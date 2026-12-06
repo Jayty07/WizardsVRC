@@ -74,8 +74,9 @@ namespace WizardsVRC.EditorTools.WorldData
         /// </summary>
         DuelCircle,
         /// <summary>
-        /// A Wizard101-style dungeon entrance (streets): a rune sigil with four pads, outside the dungeon. Stand on a pad
-        /// and a countdown starts; everyone on a pad when it ends goes in together, and nobody else can until they've all
+        /// A Wizard101-style dungeon entrance (streets): a rune sigil with four pads, outside the dungeon. Click a pad (or
+        /// its rune stone): it warns you that a dungeon is longer and harder than a street fight, then pulls you onto a free
+        /// pad and a countdown starts; everyone on a pad when it ends goes in together, and nobody else can until they've all
         /// come out. Needs a Dungeon Start cell inside and Dungeon Gate cells barring the way in. Label = the dungeon's name.
         /// </summary>
         DungeonSigil,

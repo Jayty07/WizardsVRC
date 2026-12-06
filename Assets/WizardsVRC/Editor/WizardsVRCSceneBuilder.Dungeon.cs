@@ -10,7 +10,8 @@ namespace WizardsVRC.EditorTools
 {
     /// <summary>
     /// Dungeons, Wizard101 style: a street can wall off part of itself as a dungeon. Paint a Dungeon Sigil landmark
-    /// (the four-pad sigil, outside), Dungeon Gate cells across the way in (barred for good: the sigil is the only way in),
+    /// (the four-pad sigil, outside: click a pad or its rune stone, and it asks before it takes you, since a dungeon is
+    /// longer and harder than a street fight), Dungeon Gate cells across the way in (barred for good: the sigil is the only way in),
     /// a Dungeon Start cell inside (where the party arrives) and any number of Dungeon Exit cells inside (doors out). The
     /// inside is everything you can walk to from the start without crossing the gate. Wizards defeated inside go back to
     /// the start, not out to the street.
@@ -122,6 +123,10 @@ namespace WizardsVRC.EditorTools
                 pads[i] = Child(sigilRoot, "Pad" + i, dir * 2.4f);
                 padRenderers[i] = FlatDecal(pads[i], "PadRing", new Vector3(0, 0.03f, 0), 1.8f, idle).GetComponent<Renderer>();
             }
+            // A rune stone in the middle with a gem turning over it: the easy thing to click (the pads are at your feet).
+            GameObject runeStone = Deco(sigilRoot, PrimitiveType.Cube, "RuneStone", new Vector3(0, 0.7f, 0), new Vector3(0.8f, 1.4f, 0.8f), stone, Quaternion.identity, true);
+            Deco(sigilRoot, PrimitiveType.Cube, "RuneStoneCap", new Vector3(0, 1.47f, 0), new Vector3(1.05f, 0.14f, 1.05f), gold, Quaternion.identity, false);
+            Shape(sigilRoot, "Crystal", GemMesh(), new Vector3(0, 2.0f, 0), new Vector3(0.45f, 0.75f, 0.45f), PMat("Crystal_Dungeon", purple, 1f, purple * 0.6f), false, Quaternion.identity);
             Vector3 toGate = gates.Count > 0 ? gateMid / gates.Count - sc : -away;
             toGate.y = 0f;
             Vector3 face = toGate.sqrMagnitude > 0.01f ? toGate.normalized : Vector3.forward;
@@ -145,6 +150,9 @@ namespace WizardsVRC.EditorTools
             Vector3 rootPos = root.position;
             sigil.boundsMin = rootPos + lo;
             sigil.boundsMax = rootPos + hi;
+            // Click a pad or the rune stone to take a pad; the countdown and its warning tick; and, as this is a large
+            // dungeon, the question first (WizardsVRCSceneBuilder.Sigils.cs).
+            SigilControls(sigil, sigilRoot, padRenderers, runeStone, true, behaviours);
             behaviours.Add(sigil);
             _dungeonSigil = sigil;
 

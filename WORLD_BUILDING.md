@@ -486,8 +486,9 @@ tower automatically: the boss waiting behind a door, like Wizard101's street bos
   Calloway, the Deep Seams and the casino) stays there instead, and gets no tower: the dungeon is its door.
 - **The door** is a four-pad sigil with a rune obelisk. It stays **sealed until the story reaches the boss**: it opens
   for a wizard who has started (or finished) any quest with a step against that boss, and its sign says so until then.
-  Then it works like a dungeon sigil: stand on a pad, others join during the 10 second countdown, and the party goes in
-  together; the tower is theirs until they've all left.
+  Then it works like a dungeon sigil (see *Dungeons*): click a pad or the obelisk and you're pulled onto a free pad,
+  others join during the 10 second countdown, and the party goes in together; the tower is theirs until they've all
+  left. A tower is one boss fight, so its sigil doesn't ask "are you sure?" the way a dungeon's does.
 - **Inside** is one round, closed stone chamber (a solid floor, a beamed ceiling, night through the window slits) with a
   duel ring, lit by torches and four braziers, and the boss walking the far side. As you arrive it speaks: its
   encounter's **Intro Lines** if it has any (`Name|words` lines are other speakers'), otherwise a taunt. Run into it and
@@ -523,7 +524,7 @@ Like Wizard101, part of a street can be a **dungeon** that one party has to itse
 
 | Landmark | Paint | What it does |
 | --- | --- | --- |
-| Dungeon Sigil | one cell outside, in front of the way in | a rune sigil with four pads. Stand on a pad and a 10 second countdown starts; others can step on the free pads; when it ends everyone on a pad is taken inside together. Its label is the dungeon's name |
+| Dungeon Sigil | one cell outside, in front of the way in | a rune sigil with four pads round a rune stone. Click a pad or the stone, answer its warning, and you're pulled onto a free pad; a 15 second countdown starts and others can click to take the free pads; when it ends everyone on a pad is taken inside together. Its label is the dungeon's name |
 | Dungeon Gate | right across the way in | iron bars, for good: the sigil is the only way in |
 | Dungeon Start | one cell inside | where the party arrives, and where wizards defeated inside go back to |
 | Dungeon Exit | any cells inside | a glowing doorway: click it to leave (back out by the sigil) |
@@ -531,7 +532,24 @@ Like Wizard101, part of a street can be a **dungeon** that one party has to itse
 The inside is everything you can walk to from the start without crossing the gate. While a party is inside, the sigil
 says so and nobody else can enter; it opens again once they've all left (by an exit, by going home, or by leaving the
 instance). One party at a time per dungeon. The default Hollow Keep is one: the sigil is in Watch-Captain Rhona's
-courtyard, and there are exits by the gate and in front of the throne hall.
+courtyard, outside the barred gate, Morvane waits in the throne hall at the far end (the keep has no boss tower), and
+there are exits by the gate and in front of the throne hall.
+
+**Taking a pad** (both kinds of sigil, `DungeonSigil`, built by `WizardsVRCSceneBuilder.Sigils.cs`):
+
+- **Click, don't step.** Each pad has a thin plate you can click from up to 4 m away, and so has the rune stone (or a
+  tower's obelisk) in the middle. Clicking a pad takes that pad if it's free, otherwise the free pad nearest you; the
+  stone gives you the nearest free pad. You are pulled onto it, facing the middle. Walking over a pad does nothing.
+- **Walk off to change your mind.** Step more than half a metre past your pad's edge and you give it up; if you were
+  the only one there, the countdown stops.
+- **The countdown** hangs over the sigil as a big number, held out toward whoever is looking so the stone is never in
+  front of it. It turns red for the last five seconds, and each of those seconds sounds a warning tick at the sigil
+  (`Audio/UI/Sigil_Warn.wav`, made by `Tools/make_sigil_sounds.py`), a little higher each time. Towers count 10 seconds,
+  dungeons 15 (`TowerCountdown`, `DungeonCountdown`).
+- **Large dungeons ask first.** A dungeon painted on a street runs longer and hits harder than a street fight, so its
+  sigil opens a confirmation box before it takes you: *"You are about to enter a dungeon, these usually last longer
+  than your average encounter and feature harder enemies. Would you still like to continue?"* with **Enter** and
+  **Not now** (`DungeonWarning`; the box is `ConfirmPrompt`, one for the whole world). Boss towers don't ask.
 
 ## Monsters
 

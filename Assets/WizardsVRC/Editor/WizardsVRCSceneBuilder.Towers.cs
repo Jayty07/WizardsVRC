@@ -11,7 +11,7 @@ namespace WizardsVRC.EditorTools
     /// <summary>
     /// Boss towers: every street's boss waits behind a door, like Wizard101's. The street's boss leaves the street for
     /// its tower, which rises at the far end of the street (its landmark, seen from the entrance); the door is a four-pad
-    /// sigil in front of it (DungeonSigil: the party goes in together and has the tower to itself), sealed until the
+    /// sigil in front of it (DungeonSigil: click a pad, the party goes in together and has the tower to itself), sealed until the
     /// story reaches the boss (it opens once you've started a quest that sends you to fight it, and stays open). Inside
     /// is a single round stone chamber with the boss across the duel ring; it speaks as you arrive (its encounter's
     /// Intro Lines, or a taunt), and you step into the ring to fight. Beat it and you come out on the roof, where a veil
@@ -602,7 +602,10 @@ namespace WizardsVRC.EditorTools
             DressSign(sign, 0f, 140f, false);
         }
 
-        /// <summary>The four-pad sigil in the street with a rune obelisk in its middle and the tower's name over it.</summary>
+        /// <summary>
+        /// The four-pad sigil in the street with a rune obelisk in its middle and the tower's name over it. Click a pad or
+        /// the obelisk to take a pad.
+        /// </summary>
         private static DungeonSigil TowerSigil(Transform root, Transform systems, ZoneDefinition z, Vector3 sc, Vector3 face, string towerName, Color col,
             Material stone, Material gold, WorldBuild wb)
         {
@@ -639,6 +642,10 @@ namespace WizardsVRC.EditorTools
             sigil.padTaken = taken;
             sigil.statusLabel = status;
             sigil.outside = outside;
+            // Click a pad or the obelisk to take a pad; the countdown and its warning tick (WizardsVRCSceneBuilder.Sigils.cs).
+            // A tower is one boss fight: it doesn't ask first, as the large dungeons do.
+            Transform obelisk = sigilRoot.Find("Obelisk");
+            SigilControls(sigil, sigilRoot, padRenderers, obelisk != null ? obelisk.gameObject : null, false, wb.behaviours);
             wb.behaviours.Add(sigil);
             return sigil;
         }
