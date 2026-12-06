@@ -362,12 +362,16 @@ namespace WizardsVRC.EditorTools
             _dungeonStart = null;
             _dungeonSigil = null;
             _dungeonCells = null;
+            _dungeonInnerCells = null;
+            _dungeonInnerStart = null;
             _zoneOrbSeeds.Clear();
             if (z.landmarks != null && z.landmarks.Count > 0)
                 BuildLandmarks(root, g, z, town, null, wb.data, bld, roof, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
                     PMat("BannerBlue", new Color(0.15f, 0.25f, 0.75f), 1f), door, window, wood, wb.behaviours);
             // Bigdig's dungeons: the casino's carpet, velvet and chandeliers; the siphon works' pipes (WizardsVRCSceneBuilder.Undercity.cs).
-            if (z.textureStyle == ZoneTextureStyle.Undercity && _dungeonCells != null) UndercityDungeon(layout, g, z, _dungeonCells, stairCells);
+            // (A dungeon zone builds no sigil here, so its painted inner part is worked out from the map.)
+            var dressedDungeon = z.dungeonZone ? PaintedDungeonInside(g, z) : _dungeonCells;
+            if (z.textureStyle == ZoneTextureStyle.Undercity && dressedDungeon != null) UndercityDungeon(layout, g, z, dressedDungeon, stairCells);
             if (town != null)
             {
                 foreach (var kv in town.gates)
@@ -385,7 +389,8 @@ namespace WizardsVRC.EditorTools
             if (z.world == 2 && !z.isTown)
             {
                 // Dustwind: a whistle stop by the way in, and dust storms (not down the mine) (WizardsVRCSceneBuilder.Railroad.cs).
-                WhistleStop(root, g, z, start, openDir, spawn, wb.data);
+                // (No stop in a dungeon zone: the train would carry a wizard in without their party.)
+                if (!z.dungeonZone) WhistleStop(root, g, z, start, openDir, spawn, wb.data);
                 if (z.textureStyle != ZoneTextureStyle.Mine) _stormBands.Add(new Vector2(z.height - 50f, z.height + 60f));
             }
             var sky = new SkyArea { key = k, zone = z, root = root.gameObject, radius = Mathf.Max(W, H) / 2f, garden = IsGardenZone(g) };
@@ -1211,6 +1216,8 @@ namespace WizardsVRC.EditorTools
                 client.defeatReturn = spawn;
                 // In a dungeon, defeat sends you back to the dungeon's start, not out of it.
                 if (_dungeonStart != null && _dungeonCells != null && _dungeonCells.Contains(spots[0])) client.defeatReturn = _dungeonStart;
+                // ...or, in a dungeon zone's inner part, to that part's own start (not all the way back to the entrance).
+                if (_dungeonInnerStart != null && _dungeonInnerCells != null && _dungeonInnerCells.Contains(spots[0])) client.defeatReturn = _dungeonInnerStart;
                 lanes.Add(client);
             }
             var laneManagers = new BattleManager[lanes.Count];

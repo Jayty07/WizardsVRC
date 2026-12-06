@@ -224,6 +224,36 @@ namespace WizardsVRC.EditorTools.WorldData
             };
         }
 
+        /// <summary>
+        /// v36: Copperbottom Mine, Lonesome Bend, the Deep Seams and Highroller Heights are dungeon zones, entered by a sigil
+        /// in their town, so nothing stands at the mine mouth, the trail's end, the seam mouth or the back lot any more:
+        /// the texts that sent you to a sigil there, (old, new), replaced where still unedited. (The new texts are written
+        /// out again in the quests themselves: Tools/cutscene_model.py reads quests from their literals.)
+        /// </summary>
+        public static readonly string[,] DungeonZoneTextsV36 =
+        {
+            { "Three of Nell's miners are trapped deep in the mine. Go in through the sigil at the mine mouth and find them.",
+              "Three of Nell's miners are trapped deep in the mine. Go in at the mine mouth and find them." },
+            { "The only way in now is the old sigil at the mine mouth. Take friends. It's dark down there.",
+              "The only way down now is the mine mouth. Take friends. It's dark down there." },
+            { "Find the trapped miners inside the mine (sigil at the mine mouth)",
+              "Find the trapped miners inside the mine (past the mine mouth)" },
+            { "That's a posse. Now go through the hidden trail out of Lonesome Bend. The fortress sigil is at its end. We'll hold the ways out.",
+              "That's a posse. Now go through the hidden trail out of Lonesome Bend. The fortress is at its end. We'll hold the ways out." },
+            { "Fight through the Dominion Drillers in the drill fortress (sigil at the hidden trail's end)",
+              "Fight through the Dominion Drillers in the drill fortress (at the hidden trail's end)" },
+            { "Better. Now, Surveyor Kib's found something in the deep tunnels. Runes, she says. Go in through the sigil at the seam mouth.",
+              "Better. Now, Surveyor Kib's found something in the deep tunnels. Runes, she says. Go in at the seam mouth." },
+            { "Find the ward runes inside the Deep Seams (sigil at the seam mouth)",
+              "Find the ward runes inside the Deep Seams (past the seam mouth)" },
+            { "Three chips. Press them into the sigil in the back lot and the house lets you in. The house always wins, sweetie. Tonight, you're the house.",
+              "Three chips. Show them at the back lot and the house lets you in. The house always wins, sweetie. Tonight, you're the house." },
+            { "Defeat the Jackpot Golems on the casino floor (sigil in the back lot)",
+              "Defeat the Jackpot Golems on the casino floor (in through the back lot)" },
+            { "Defeat the Assayer on the gaming floor (sigil in the back lot)",
+              "Defeat the Assayer on the gaming floor (in through the back lot)" },
+        };
+
         private static ZoneLandmark Trail(string symbol, string target, int quest, string hint)
         {
             return new ZoneLandmark { symbol = symbol, kind = LandmarkKind.StreetGate, targetZone = target, requiredQuest = quest, lockedHint = hint };
@@ -435,6 +465,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Mine);
             z.zoneKey = "CopperbottomMine";
+            z.dungeonZone = true;   // entered by its sigil in Archrock; the camp or town on the way in is part of it
             z.musicTrack = "Music_Zone_CopperbottomMine";
             z.displayName = "Copperbottom Mine";
             z.levelRange = "Lv 16-18";
@@ -739,6 +770,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Boomtown);
             z.zoneKey = "LonesomeBend";
+            z.dungeonZone = true;   // entered by its sigil in Archrock; the camp or town on the way in is part of it
             z.displayName = "Lonesome Bend";
             z.levelRange = "Lv 22-25";
             z.height = 1800f;
@@ -1004,11 +1036,11 @@ namespace WizardsVRC.EditorTools.WorldData
                     Talk("Nell", "Return to Nell Harlan", "Shift Boss Nell Harlan",
                         "Quieter. Good. Now Cobb's got something to tell you. He won't tell me; says I'll go in after them.")),
                 Q(53, "Trapped Below", 52, 16, 700, 160, 0,
-                    "Three of Nell's miners are trapped deep in the mine. Go in through the sigil at the mine mouth and find them.",
+                    "Three of Nell's miners are trapped deep in the mine. Go in at the mine mouth and find them.",
                     Talk("Cobb", "Talk to Old Cobb", "Old Cobb",
                         "Three of our crew went down to the lower galleries and never came up. The Corps sealed the mine gate behind them.",
-                        "The only way in now is the old sigil at the mine mouth. Take friends. It's dark down there."),
-                    Point(QuestStepKind.Interact, "TrappedMiner", 3, "Find the trapped miners inside the mine (sigil at the mine mouth)", "Trapped miner"),
+                        "The only way down now is the mine mouth. Take friends. It's dark down there."),
+                    Point(QuestStepKind.Interact, "TrappedMiner", 3, "Find the trapped miners inside the mine (past the mine mouth)", "Trapped miner"),
                     Talk("Nell", "Tell Nell her miners are safe", "Shift Boss Nell Harlan",
                         "All three? Alive? I could kiss you, deputy. I won't. But I could.",
                         "They say there's a works down there where the Corps pours the ore into armor. Empty armor. That walks.")),
@@ -1244,7 +1276,7 @@ namespace WizardsVRC.EditorTools.WorldData
                     Talk("Eli", "Ask Eli Barnes to ride with the posse (the railyard)", "Switchman Eli Barnes",
                         "I'll switch every track in Dustwind against them. No train is getting to that fortress."),
                     Talk("Ada", "Report to Marshal Quickwater", "Marshal Ada Quickwater",
-                        "That's a posse. Now go through the hidden trail out of Lonesome Bend. The fortress sigil is at its end. We'll hold the ways out.")),
+                        "That's a posse. Now go through the hidden trail out of Lonesome Bend. The fortress is at its end. We'll hold the ways out.")),
                 World2FinaleQuest(),
             };
         }
@@ -1254,7 +1286,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             return Q(77, "Last Spike", 76, 22, 2400, 600, 179,
                 "With Archrock's posse holding the ways out, storm Calloway's drill fortress, stop the last spike and seal the Heartstone.",
-                Fight(QuestStepKind.Defeat, 50, 3, "Fight through the Dominion Drillers in the drill fortress (sigil at the hidden trail's end)", "Dominion Drillers"),
+                Fight(QuestStepKind.Defeat, 50, 3, "Fight through the Dominion Drillers in the drill fortress (at the hidden trail's end)", "Dominion Drillers"),
                 Fight(QuestStepKind.Boss, 51, 1, "Defeat Railmaster Ironhand Calloway at the drill", "Railmaster Ironhand Calloway"),
                 Point(QuestStepKind.Interact, "VesperChains", 1, "Free Captain Vesper from the overloading drill", "Vesper's chains"),
                 Point(QuestStepKind.Interact, "Heartstone", 1, "Put your hand on the Heartstone and seal it", "The Heartstone"),

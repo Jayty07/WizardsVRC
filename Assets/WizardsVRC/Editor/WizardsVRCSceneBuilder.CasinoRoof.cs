@@ -107,7 +107,7 @@ namespace WizardsVRC.EditorTools
             client.encounterRoot = root.Find("Encounter" + name);
             client.hubReturn = arrival;
             client.victoryReturn = vaultReturn;
-            client.defeatReturn = _dungeonStart != null ? _dungeonStart : vaultReturn;
+            client.defeatReturn = _dungeonInnerStart != null ? _dungeonInnerStart : _dungeonStart != null ? _dungeonStart : vaultReturn;
             client.padTitle = bossName + "\nStep into the ring to fight";
             var zone = Child(root, "RoofZone", spot.localPosition + new Vector3(0, 1.5f, 0));
             var box = zone.gameObject.AddComponent<BoxCollider>();

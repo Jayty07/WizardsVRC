@@ -18,7 +18,8 @@ namespace WizardsVRC.EditorTools
     ///   from the start without crossing the gate.
     /// - A whole zone (ZoneDefinition.dungeonZone, DungeonZone below): nobody walks into it. Its sigil stands in the area
     ///   before it (the castle or a town), in front of its Street Gate's tunnel, whose portcullis stays down for good. The
-    ///   party arrives together at the zone's entrance (S); the tunnel there is the way out.
+    ///   party arrives together at the zone's entrance (S); the tunnel there is the way out. A Dungeon Start and Gate
+    ///   painted in such a zone mark its inner part (PaintedDungeonInside): nothing is built for them, you walk straight in.
     ///
     /// Wizards defeated inside go back to where the party arrived, not out.
     /// </summary>
@@ -30,6 +31,13 @@ namespace WizardsVRC.EditorTools
         private static HashSet<Vector2Int> _dungeonCells;
         /// <summary>The street's dungeon referee (the rooftop finale stretches its 'inside' up to the roof).</summary>
         private static DungeonSigil _dungeonSigil;
+        /// <summary>
+        /// A dungeon zone's inner part, if a Dungeon Start (and Gate) is painted in it: the mine past the camp, the fortress
+        /// past the ghost town. No sigil or bars are built for it (the whole zone is the dungeon), but it keeps its own
+        /// look (no street dressing) and wizards defeated in it go back to its start, not all the way to the entrance.
+        /// </summary>
+        private static HashSet<Vector2Int> _dungeonInnerCells;
+        private static Transform _dungeonInnerStart;
 
         /// <summary>A dungeon zone's sigil stands this far (m) out from its tunnel's mouth, on the paved way to it.</summary>
         private const float DungeonZoneSigilOut = 5f;
@@ -144,7 +152,9 @@ namespace WizardsVRC.EditorTools
         /// portcullis stays down for good. The party that takes its pads is brought in together to the zone's entrance
         /// ('spawn', at S) and has the zone to itself. The tunnel at S ('home') is the way out: walk into it and you come
         /// out by the sigil; so is any Dungeon Exit painted in the zone. It's sealed as the street's gate was: until the
-        /// gate's quest is finished, or one of the zone's own quests has been started.
+        /// gate's quest is finished, or one of the zone's own quests has been started. A Dungeon Start and Gate painted in
+        /// the zone mark its inner part (the mine past the camp): nothing is built for them, and a Dungeon Sigil painted
+        /// there is ignored.
         /// </summary>
         private static void DungeonZone(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, Transform spawn, HubGate gate,
             TunnelEnd home, Material stone, Material gold, float width, float depth, QuestManager qm, WorldDataStore.Data data,
@@ -152,22 +162,23 @@ namespace WizardsVRC.EditorTools
         {
             string name = z.displayName;
             var exits = new List<Vector2Int>();
-            bool painted = false;
             if (z.landmarks != null)
                 foreach (var l in z.landmarks)
-                {
-                    if (l == null) continue;
-                    if (l.kind == LandmarkKind.DungeonExit) exits.AddRange(g.Find(l.Symbol));
-                    else if (l.kind == LandmarkKind.DungeonSigil || l.kind == LandmarkKind.DungeonGate || l.kind == LandmarkKind.DungeonStart)
-                        painted |= g.Find(l.Symbol).Count > 0;
-                }
-            if (painted)
-                Debug.Log("[WizardsVRC World] " + name + " is a dungeon zone (entered by the sigil in the area before it), so the Dungeon Sigil, Gate " +
-                          "and Start painted on its map are ignored. Replace them with road.");
+                    if (l != null && l.kind == LandmarkKind.DungeonExit) exits.AddRange(g.Find(l.Symbol));
 
             // ---- the inside: the whole zone; the party arrives at its entrance
             _dungeonCells = DungeonInside(g, start, new HashSet<Vector2Int>());
             _dungeonStart = spawn;
+            // ---- its inner part, if one is painted: no sigil and no bars, but its own start for wizards defeated in it
+            Vector2Int innerStart;
+            Vector3 innerAway;
+            _dungeonInnerCells = PaintedDungeonInside(g, z, out innerStart, out innerAway);
+            _dungeonInnerStart = null;
+            if (_dungeonInnerCells != null)
+            {
+                _dungeonInnerStart = Child(root, "DungeonStart", g.Local(innerStart) + new Vector3(0, 0.1f, 0));
+                _dungeonInnerStart.localRotation = Quaternion.LookRotation(innerAway);
+            }
 
             // ---- the sigil, in the area before this one. In the tunnel's frame its mouth is at the origin and +Z runs into
             // the tunnel, so the sigil lies out along -Z, on the paved way to the mouth, and you face the mouth across it.
@@ -191,11 +202,15 @@ namespace WizardsVRC.EditorTools
             sigil.statusLabel = status;
             sigil.start = spawn;
             sigil.outside = outside;
-            // Inside = anywhere in the zone, and a little past its edge: the tunnel home runs out beyond the map.
-            Bounds box = ZoneCullBounds(root.position, width, depth);
-            box.Expand(20f);
+            // Inside = anywhere on the zone's map (not the wide margin the culler uses: in an open world the next district
+            // is close by), plus the tunnel home, which runs out past the map's edge.
+            Bounds cull = ZoneCullBounds(root.position, width, depth);
+            Bounds box = new Bounds(cull.center, new Vector3(width + 6f, cull.size.y, depth + 6f));
             sigil.boundsMin = box.min;
             sigil.boundsMax = box.max;
+            UnityEngine.Rect tr = TunnelFootprint(home, root);
+            DungeonAlsoInside(sigil, new Bounds(root.position + new Vector3(tr.center.x, cull.center.y - root.position.y, tr.center.y),
+                new Vector3(tr.width + 2f, cull.size.y, tr.height + 2f)));
             if (gate.landmark != null && gate.landmark.requiredQuest >= 0)
             {
                 sigil.questManager = qm;
@@ -216,8 +231,60 @@ namespace WizardsVRC.EditorTools
 
             DungeonExits(root, g, exits, openDir, sigil, name, stone, gold, behaviours);
             Debug.Log("[WizardsVRC World] " + name + " is a dungeon zone: its sigil stands before the tunnel in " + gate.tunnel.root.parent.name +
-                      ", and the party arrives at its entrance (" + _dungeonCells.Count + " cells, " + exits.Count + " exit" + (exits.Count == 1 ? "" : "s") +
-                      " besides the tunnel home).");
+                      ", and the party arrives at its entrance (" + _dungeonCells.Count + " cells" +
+                      (_dungeonInnerCells != null ? ", " + _dungeonInnerCells.Count + " of them its inner part" : "") + ", " + exits.Count + " exit" +
+                      (exits.Count == 1 ? "" : "s") + " besides the tunnel home).");
+        }
+
+        /// <summary>
+        /// The inner part painted in a dungeon zone: every cell you can walk to from its Dungeon Start without crossing a
+        /// Dungeon Gate cell, with the start cell and the way the party faces there (away from the gate). Null when no
+        /// start is painted (the Hollow Keep: the whole zone is one part).
+        /// </summary>
+        private static HashSet<Vector2Int> PaintedDungeonInside(ZoneGrid g, ZoneDefinition z, out Vector2Int startCell, out Vector3 away)
+        {
+            startCell = new Vector2Int(-1, -1);
+            away = Vector3.forward;
+            if (z.landmarks == null) return null;
+            var gates = new HashSet<Vector2Int>();
+            foreach (var l in z.landmarks)
+            {
+                if (l == null) continue;
+                if (l.kind == LandmarkKind.DungeonStart) { var c = g.Find(l.Symbol); if (c.Count > 0) startCell = c[0]; }
+                else if (l.kind == LandmarkKind.DungeonGate) foreach (var c in g.Find(l.Symbol)) gates.Add(c);
+            }
+            if (startCell.x < 0) return null;
+            if (gates.Count > 0)
+            {
+                Vector3 mid = Vector3.zero;
+                foreach (var c in gates) mid += g.Local(c);
+                Vector3 d = g.Local(startCell) - mid / gates.Count;
+                d.y = 0f;
+                if (d.sqrMagnitude > 0.01f) away = d.normalized;
+            }
+            return DungeonInside(g, startCell, gates);
+        }
+
+        /// <summary>The painted inner part of a dungeon zone (see the overload); null when there is none.</summary>
+        private static HashSet<Vector2Int> PaintedDungeonInside(ZoneGrid g, ZoneDefinition z)
+        {
+            Vector2Int startCell;
+            Vector3 away;
+            return PaintedDungeonInside(g, z, out startCell, out away);
+        }
+
+        /// <summary>Another place that counts as inside a dungeon for its party: the tunnel home, a secret boss's arena reached from it.</summary>
+        private static void DungeonAlsoInside(DungeonSigil sigil, Bounds box)
+        {
+            if (sigil == null) return;
+            var mins = new List<Vector3>();
+            var maxs = new List<Vector3>();
+            if (sigil.moreMin != null) mins.AddRange(sigil.moreMin);
+            if (sigil.moreMax != null) maxs.AddRange(sigil.moreMax);
+            mins.Add(box.min);
+            maxs.Add(box.max);
+            sigil.moreMin = mins.ToArray();
+            sigil.moreMax = maxs.ToArray();
         }
 
         /// <summary>Every cell you can walk to from 'from' without crossing a gate cell.</summary>

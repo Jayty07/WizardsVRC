@@ -101,7 +101,8 @@ namespace WizardsVRC
             if (rowRoots == null) return;
             for (int i = 0; i < rowRoots.Length; i++)
             {
-                bool show = i < Count() && i != _from;
+                // A place with no stop (a dungeon zone: you go in by its sigil) isn't on the timetable.
+                bool show = i < Count() && i != _from && stopArrivals != null && i < stopArrivals.Length && stopArrivals[i] != null;
                 if (rowRoots[i] != null) rowRoots[i].SetActive(show);
                 if (!show || rowLabels == null || i >= rowLabels.Length || rowLabels[i] == null) continue;
                 rowLabels[i].text = Reached(i) ? stopNames[i] : stopNames[i] + "  (not reached yet)";

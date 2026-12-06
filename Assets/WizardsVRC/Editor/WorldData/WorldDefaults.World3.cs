@@ -661,6 +661,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             UndercityLook(z);
             z.zoneKey = "DeepSeams";
+            z.dungeonZone = true;   // entered by its sigil in Bigdig; the street on the way in is part of it
             z.displayName = "The Deep Seams";
             z.levelRange = "Lv 31-33";
             z.musicTrack = "Music_Zone_CopperbottomMine";
@@ -803,6 +804,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             UndercityLook(z);
             z.zoneKey = "HighrollerHeights";
+            z.dungeonZone = true;   // entered by its sigil in Bigdig; the street on the way in is part of it
             z.displayName = "Highroller Heights";
             z.levelRange = "Lv 33-35";
             z.musicTrack = "Music_Zone_LanternRow";
@@ -1138,13 +1140,13 @@ namespace WizardsVRC.EditorTools.WorldData
                         "Push them back down, would you? My knees can't."),
                     Fight(QuestStepKind.Defeat, 78, 4, "Defeat Seam Crawlers around the camp", "Seam Crawlers"),
                     Talk("Mott", "Return to Old Digger Mott", "Old Digger Mott",
-                        "Better. Now, Surveyor Kib's found something in the deep tunnels. Runes, she says. Go in through the sigil at the seam mouth.")),
+                        "Better. Now, Surveyor Kib's found something in the deep tunnels. Runes, she says. Go in at the seam mouth.")),
                 Q(150, "The Dead Ward", 149, 32, 2100, 440, 0,
                     "Surveyor Kib has found runes in the deep tunnels older than Bigdig. Find them inside the seams.",
                     Talk("Kib", "Talk to Surveyor Kib", "Surveyor Kib",
                         "Three runes, deep in the seams, in a ring. I've read about this. Bigdig once had a ward, a great dome of light over the whole city.",
                         "It went out, centuries ago. Nobody remembers why. Touch the runes, wizard; see if they remember."),
-                    Point(QuestStepKind.Interact, "WardRune", 3, "Find the ward runes inside the Deep Seams (sigil at the seam mouth)", "Ward rune"),
+                    Point(QuestStepKind.Interact, "WardRune", 3, "Find the ward runes inside the Deep Seams (past the seam mouth)", "Ward rune"),
                     Talk("Kib", "Tell Surveyor Kib what the runes showed you", "Surveyor Kib",
                         "Drained? From underneath? Then a ward can be killed. Slowly, seam by seam, by draining what feeds it.",
                         "Starfall has a ward, doesn't it? Fed by your crystal? Oh, wizard. Somebody knows exactly how to do this.")),
@@ -1265,11 +1267,11 @@ namespace WizardsVRC.EditorTools.WorldData
                         "Quibb's lucky chips. He drops them everywhere when he's nervous, and he's never been more nervous. Find three."),
                     Point(QuestStepKind.Interact, "LuckyChip", 3, "Find the Assayer's lucky chips around Highroller Heights", "Lucky chip"),
                     Talk("Lulu", "Bring the chips to Lulu", "Lulu, Croupier",
-                        "Three chips. Press them into the sigil in the back lot and the house lets you in. The house always wins, sweetie. Tonight, you're the house.")),
+                        "Three chips. Show them at the back lot and the house lets you in. The house always wins, sweetie. Tonight, you're the house.")),
                 Q(159, "The House Always Wins", 158, 34, 2700, 560, 251,
                     "Get into the Golden Seam Casino through the back lot and break the Assayer's golems before the gangs arrive.",
                     Point(QuestStepKind.Explore, "CasinoBackDoor", 1, "Find the casino's back door, in the lot behind the strip", "The back door"),
-                    Fight(QuestStepKind.Defeat, 84, 2, "Defeat the Jackpot Golems on the casino floor (sigil in the back lot)", "Jackpot Golems"),
+                    Fight(QuestStepKind.Defeat, 84, 2, "Defeat the Jackpot Golems on the casino floor (in through the back lot)", "Jackpot Golems"),
                     Fight(QuestStepKind.Defeat, 85, 3, "Defeat Lightforged Legionnaires in the casino", "Lightforged Legionnaires"),
                     Talk("Lulu", "Report to Lulu", "Lulu, Croupier",
                         "Iron soldiers, on the gaming floor! In my casino! Well, Quibb's casino. Soon to be nobody's casino, if you've anything to say about it.",
@@ -1359,7 +1361,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             return Q(161, "All In", 160, 34, 4800, 1000, 252,
                 "With every gang in Bigdig behind you, storm the Golden Seam Casino: the Assayer on the gaming floor, Marshal Brannoch on the casino roof over the whole city, and the Mother Lode beneath.",
-                Fight(QuestStepKind.Boss, 86, 1, "Defeat the Assayer on the gaming floor (sigil in the back lot)", "The Assayer"),
+                Fight(QuestStepKind.Boss, 86, 1, "Defeat the Assayer on the gaming floor (in through the back lot)", "The Assayer"),
                 Fight(QuestStepKind.Boss, 87, 1, "Take the lift in the high-roller vault up to the casino roof and defeat Marshal Brannoch, the Iron Wall", "Marshal Brannoch, the Iron Wall"),
                 Point(QuestStepKind.Interact, "VaultLever", 1, "Throw the vault lever and shut the main siphon line", "Vault lever"),
                 Point(QuestStepKind.Interact, "MotherLode", 1, "Put your hand on the Mother Lode", "The Mother Lode"),

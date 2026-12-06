@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 35;
+        public const int CurrentVersion = 36;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -207,6 +207,54 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 33) UpgradeTo33();
             if (from < 34) UpgradeTo34();
             if (from < 35) UpgradeTo35();
+            if (from < 36) UpgradeTo36();
+        }
+
+        /// <summary>
+        /// v36: the other dungeons follow the Hollow Keep. Copperbottom Mine, Lonesome Bend (Calloway's drill fortress),
+        /// the Deep Seams (the Siphon Works) and Highroller Heights (the Golden Seam Casino) are dungeon zones: each is
+        /// entered by a sigil before its tunnel in its town, and the camp, town or street on the way to its old dungeon is
+        /// part of it. Their maps are left alone: the Dungeon Start and Gate painted in them now mark the inner part (no
+        /// bars, no sigil there). The quest texts that sent you to a sigil at the mine mouth, the trail's end, the seam
+        /// mouth or the back lot are reworded (where still unedited).
+        /// </summary>
+        private static void UpgradeTo36()
+        {
+            var keys = new List<string> { "CopperbottomMine", "LonesomeBend", "DeepSeams", "HighrollerHeights" };
+            var done = new List<string>();
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || !keys.Contains(z.zoneKey) || z.dungeonZone) continue;
+                z.dungeonZone = true;
+                EditorUtility.SetDirty(z);
+                done.Add(z.displayName);
+            }
+            if (done.Count > 0)
+                Debug.Log("[WizardsVRC] Upgraded world data (v36): " + string.Join(", ", done) + " are dungeon zones, entered by the sigil in their town.");
+            var texts = WorldDefaults.DungeonZoneTextsV36;
+            foreach (var ql in FindAll<Questline>())
+            {
+                if (ql == null || ql.quests == null) continue;
+                bool dirty = false;
+                foreach (var q in ql.quests)
+                {
+                    if (q == null) continue;
+                    for (int i = 0; i < texts.GetLength(0); i++)
+                    {
+                        if (q.description == texts[i, 0]) { q.description = texts[i, 1]; dirty = true; }
+                        if (q.steps == null) continue;
+                        foreach (var st in q.steps)
+                        {
+                            if (st == null) continue;
+                            if (st.objective == texts[i, 0]) { st.objective = texts[i, 1]; dirty = true; }
+                            if (st.dialogue != null)
+                                for (int d = 0; d < st.dialogue.Length; d++)
+                                    if (st.dialogue[d] == texts[i, 0]) { st.dialogue[d] = texts[i, 1]; dirty = true; }
+                        }
+                    }
+                }
+                if (dirty) EditorUtility.SetDirty(ql);
+            }
         }
 
         /// <summary>

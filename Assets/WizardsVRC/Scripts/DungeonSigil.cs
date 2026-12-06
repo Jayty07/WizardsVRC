@@ -71,6 +71,9 @@ namespace WizardsVRC
         [Tooltip("A second box that also counts as inside (the casino's roof, where its finale is fought). Zero size = none.")]
         public Vector3 extraMin;
         public Vector3 extraMax;
+        [Tooltip("Further boxes that count as inside (a dungeon zone's tunnel home, a secret boss's arena reached from it).")]
+        public Vector3[] moreMin;
+        public Vector3[] moreMax;
 
         [Header("Story seal")]
         [Tooltip("Quests (save ids) that open it: sealed for a wizard who hasn't started any of them (a street boss's tower opens " +
@@ -331,7 +334,15 @@ namespace WizardsVRC
         private bool Inside(Vector3 p)
         {
             if (p.x >= boundsMin.x && p.x <= boundsMax.x && p.y >= boundsMin.y && p.y <= boundsMax.y && p.z >= boundsMin.z && p.z <= boundsMax.z) return true;
-            return extraMax.x > extraMin.x && p.x >= extraMin.x && p.x <= extraMax.x && p.y >= extraMin.y && p.y <= extraMax.y && p.z >= extraMin.z && p.z <= extraMax.z;
+            if (extraMax.x > extraMin.x && p.x >= extraMin.x && p.x <= extraMax.x && p.y >= extraMin.y && p.y <= extraMax.y && p.z >= extraMin.z && p.z <= extraMax.z) return true;
+            if (moreMin == null || moreMax == null) return false;
+            for (int i = 0; i < moreMin.Length && i < moreMax.Length; i++)
+            {
+                Vector3 a = moreMin[i];
+                Vector3 b = moreMax[i];
+                if (p.x >= a.x && p.x <= b.x && p.y >= a.y && p.y <= b.y && p.z >= a.z && p.z <= b.z) return true;
+            }
+            return false;
         }
 
         private bool InParty(int id)

@@ -535,9 +535,8 @@ landmarks:
 
 The inside is everything you can walk to from the start without crossing the gate. While a party is inside, the sigil
 says so and nobody else can enter; it opens again once they've all left (by an exit, by going home, or by leaving the
-instance). One party at a time per dungeon. Copperbottom Mine, Calloway's drill fortress (Lonesome Bend), the Siphon
-Works (the Deep Seams) and the Golden Seam Casino (Highroller Heights) are built this way: each has a street outside its
-dungeon, and the sigil stands in that street.
+instance). One party at a time per dungeon. None of the default zones is built this way any more (see below), but it
+still works for a zone of your own.
 
 **A whole zone.** Tick **Dungeon Zone** on the zone asset and nobody walks into the zone at all:
 
@@ -549,13 +548,30 @@ dungeon, and the sigil stands in that street.
   in the zone work too. Going home or leaving the instance also counts as leaving.
 - It is sealed the way the street's gate was: until the gate's *Required Quest* is finished, or you have started one
   of the zone's own quests. The gate's *Locked Hint* shows on the sigil's sign until then.
-- Don't paint a Dungeon Sigil, Gate or Start in a dungeon zone. If they're there they are ignored and the build says so.
+- **An inner part.** A Dungeon Start and Dungeon Gate painted in a dungeon zone mark its inner part (the mine past the
+  camp, the fortress past the ghost town): everything you can walk to from the start without crossing the gate cells.
+  Nothing is built for them, no bars and no second sigil, so you walk straight in. The inner part keeps its own look
+  (no street dressing; Bigdig's casino and siphon-works dressing), and a wizard defeated there goes back to its start,
+  not all the way to `S`. A Dungeon Sigil painted in a dungeon zone is ignored.
+- No boss tower stands in a dungeon zone: a boss is fought on its ring, and the zone is its door.
+- No whistle stop either (Dustwind): the train would carry a wizard in without a party, so the zone isn't on the
+  timetable. A secret boss reached from inside (the Midnight Express) counts as inside for the party.
 - The zone needs a Street Gate leading to it; without one it is built as an ordinary zone, with a warning.
 
-The default **Hollow Keep** is a dungeon zone (world data v35): its sigil stands in the castle grounds before the
-barred tunnel past the observatory hill, the party arrives in Watch-Captain Rhona's courtyard, and Morvane waits in the
-throne hall at the far end (the keep has no boss tower). Besides the tunnel home there is an exit in front of the throne
-hall. Upgrading a folder whose Hollow Keep map was edited keeps its cells and makes it a dungeon zone all the same.
+All five default dungeons are dungeon zones:
+
+| Zone | Sigil stands in | The party arrives | Inner part |
+| --- | --- | --- | --- |
+| The Hollow Keep (world data v35) | the castle grounds, before the tunnel past the observatory hill | in Watch-Captain Rhona's courtyard | none: the keep is one part |
+| Copperbottom Mine (v36) | Archrock | at the mining camp | the mine |
+| Lonesome Bend (v36) | Archrock | at the edge of the ghost town | Calloway's drill fortress |
+| The Deep Seams (v36) | Bigdig | at the seam camp | the Siphon Works |
+| Highroller Heights (v36) | Bigdig | on the strip | the Golden Seam Casino (its roof counts as inside) |
+
+The v36 upgrade leaves the four maps alone (their painted Start and Gate become the inner part) and rewords the quest
+text that sent you to a sigil at the mine mouth, the trail's end, the seam mouth or the back lot, where it was unedited.
+Because each of these is now one party at a time for the whole zone, untick **Dungeon Zone** on any zone you would
+rather keep as a shared street with a dungeon inside it (its painted sigil and bars come back).
 
 **Taking a pad** (both kinds of sigil, `DungeonSigil`, built by `WizardsVRCSceneBuilder.Sigils.cs`):
 

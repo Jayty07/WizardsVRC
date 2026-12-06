@@ -179,6 +179,8 @@ namespace WizardsVRC.EditorTools
             var secretBox = new Bounds(root.position + new Vector3(0, 25f, 0), new Vector3(200f, 120f, 200f));
             wb.cullBounds.Add(secretBox);
             wb.MusicArea(z, secretBox, sb.displayName);
+            // Reached from inside a dungeon zone, it's still inside for the party (they come back out into the zone).
+            if (z.dungeonZone) DungeonAlsoInside(_dungeonSigil, secretBox);
             root.gameObject.SetActive(false);
             Debug.Log("[WizardsVRC World] " + z.displayName + ": " + sb.displayName + (desert ? " on its ghost train (" + sb.entranceLabel : " beneath the waves (" + sb.entranceLabel + " by the water") +
                       ", quest " + sb.questId + ").");
