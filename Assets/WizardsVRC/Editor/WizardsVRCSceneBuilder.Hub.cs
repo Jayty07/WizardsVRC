@@ -349,7 +349,8 @@ namespace WizardsVRC.EditorTools
                                 (hub != null ? hub.orbs : _zoneOrbSeeds).Add(new HubOrb { pos = g.Local(oc), cell = oc, mana = l.kind == LandmarkKind.ManaOrb });
                             break;
                         case LandmarkKind.DuelCircle: if (hub != null) DuelCircleLandmark(root, g, l, hub, stone, gold, wood); break;
-                        case LandmarkKind.DungeonSigil: if (hub == null) DungeonLandmark(root, g, z, l, behaviours, stone, gold); break;
+                        // A dungeon zone's sigil stands in the area before it, not here (WizardsVRCSceneBuilder.Dungeon.cs: DungeonZone).
+                        case LandmarkKind.DungeonSigil: if (hub == null && !z.dungeonZone) DungeonLandmark(root, g, z, l, behaviours, stone, gold); break;
                         case LandmarkKind.BackpackPedestal: if (hub != null) hub.pedestalPos = p; break;
                         case LandmarkKind.NoticeBoard:
                         {

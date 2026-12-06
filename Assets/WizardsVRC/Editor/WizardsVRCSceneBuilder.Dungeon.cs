@@ -9,12 +9,18 @@ using WizardsVRC.EditorTools.WorldData;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// Dungeons, Wizard101 style: a street can wall off part of itself as a dungeon. Paint a Dungeon Sigil landmark
-    /// (the four-pad sigil, outside: click a pad or its rune stone, and it asks before it takes you, since a dungeon is
-    /// longer and harder than a street fight), Dungeon Gate cells across the way in (barred for good: the sigil is the only way in),
-    /// a Dungeon Start cell inside (where the party arrives) and any number of Dungeon Exit cells inside (doors out). The
-    /// inside is everything you can walk to from the start without crossing the gate. Wizards defeated inside go back to
-    /// the start, not out to the street.
+    /// Dungeons, Wizard101 style, in two sizes. The sigil is always outside the dungeon, in the place you come from:
+    ///
+    /// - Part of a street: paint a Dungeon Sigil landmark (the four-pad sigil, out in the street: click a pad or its rune
+    ///   stone, and it asks before it takes you, since a dungeon is longer and harder than a street fight), Dungeon Gate
+    ///   cells across the way in (barred for good: the sigil is the only way in), a Dungeon Start cell inside (where the
+    ///   party arrives) and any number of Dungeon Exit cells inside (doors out). The inside is everything you can walk to
+    ///   from the start without crossing the gate.
+    /// - A whole zone (ZoneDefinition.dungeonZone, DungeonZone below): nobody walks into it. Its sigil stands in the area
+    ///   before it (the castle or a town), in front of its Street Gate's tunnel, whose portcullis stays down for good. The
+    ///   party arrives together at the zone's entrance (S); the tunnel there is the way out.
+    ///
+    /// Wizards defeated inside go back to where the party arrived, not out.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -24,6 +30,9 @@ namespace WizardsVRC.EditorTools
         private static HashSet<Vector2Int> _dungeonCells;
         /// <summary>The street's dungeon referee (the rooftop finale stretches its 'inside' up to the roof).</summary>
         private static DungeonSigil _dungeonSigil;
+
+        /// <summary>A dungeon zone's sigil stands this far (m) out from its tunnel's mouth, on the paved way to it.</summary>
+        private const float DungeonZoneSigilOut = 5f;
 
         private static void DungeonLandmark(Transform root, ZoneGrid g, ZoneDefinition z, ZoneLandmark sigilMark, List<UdonSharpBehaviour> behaviours,
             Material stone, Material gold)
@@ -48,20 +57,7 @@ namespace WizardsVRC.EditorTools
             float cs = g.cell;
 
             // ---- the inside: everything walkable from the start without crossing the gate
-            var inside = new HashSet<Vector2Int> { startCell };
-            var queue = new Queue<Vector2Int>();
-            queue.Enqueue(startCell);
-            while (queue.Count > 0)
-            {
-                var p = queue.Dequeue();
-                foreach (var d in ZoneGrid.Dirs)
-                {
-                    var n = p + d;
-                    if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height || inside.Contains(n) || gates.Contains(n) || !g.Walkable(n.x, n.y)) continue;
-                    inside.Add(n);
-                    queue.Enqueue(n);
-                }
-            }
+            var inside = DungeonInside(g, startCell, gates);
             if (inside.Contains(sigilCells[0]))
                 Debug.LogWarning("[WizardsVRC World] Zone '" + z.zoneKey + "': the Dungeon Sigil can be walked to from the Dungeon Start without crossing a " +
                                  "Dungeon Gate cell; paint gate cells right across the way in.");
@@ -104,37 +100,19 @@ namespace WizardsVRC.EditorTools
             start.localRotation = Quaternion.LookRotation(away.normalized);
             _dungeonStart = start;
 
-            // ---- the sigil: a glowing rune circle with four pads round it (north, east, south, west)
+            // ---- the sigil, out in the street: a glowing rune circle with four pads round it (north, east, south, west)
             Vector3 sc = g.Local(sigilCells[0]);
-            Transform sigilRoot = Child(root, "DungeonSigil", sc + new Vector3(0, RingLift, 0));
-            Color purple = new Color(0.65f, 0.4f, 1f);
-            FlatDecal(sigilRoot, "SigilRunes", Vector3.zero, 5.4f,
-                CutoutMat("DungeonSigilRunes", PixelTexture(TexturesDir + "/DuelCircleRunes.png"), purple, purple * 0.8f));
-            FlatDecal(sigilRoot, "SigilCore", new Vector3(0, 0.015f, 0), 3.2f,
-                CutoutMat("DungeonSigilCore", PixelTexture(TexturesDir + "/DuelCircleSigil.png"), purple, purple * 0.6f));
-            Texture2D padTex = PixelTexture(TexturesDir + "/DuelSeatRing.png");
-            Material idle = CutoutMat("DungeonPadIdle", padTex, new Color(0.6f, 0.55f, 0.75f), new Color(0.2f, 0.15f, 0.3f));
-            Material taken = CutoutMat("DungeonPadTaken", padTex, new Color(1f, 0.85f, 0.4f), new Color(1f, 0.75f, 0.3f) * 1.4f);
-            var pads = new Transform[DungeonSigil.PADS];
-            var padRenderers = new Renderer[DungeonSigil.PADS];
-            for (int i = 0; i < DungeonSigil.PADS; i++)
-            {
-                Vector3 dir = Quaternion.Euler(0, i * 90f, 0) * Vector3.forward;
-                pads[i] = Child(sigilRoot, "Pad" + i, dir * 2.4f);
-                padRenderers[i] = FlatDecal(pads[i], "PadRing", new Vector3(0, 0.03f, 0), 1.8f, idle).GetComponent<Renderer>();
-            }
-            // A rune stone in the middle with a gem turning over it: the easy thing to click (the pads are at your feet).
-            GameObject runeStone = Deco(sigilRoot, PrimitiveType.Cube, "RuneStone", new Vector3(0, 0.7f, 0), new Vector3(0.8f, 1.4f, 0.8f), stone, Quaternion.identity, true);
-            Deco(sigilRoot, PrimitiveType.Cube, "RuneStoneCap", new Vector3(0, 1.47f, 0), new Vector3(1.05f, 0.14f, 1.05f), gold, Quaternion.identity, false);
-            Shape(sigilRoot, "Crystal", GemMesh(), new Vector3(0, 2.0f, 0), new Vector3(0.45f, 0.75f, 0.45f), PMat("Crystal_Dungeon", purple, 1f, purple * 0.6f), false, Quaternion.identity);
             Vector3 toGate = gates.Count > 0 ? gateMid / gates.Count - sc : -away;
             toGate.y = 0f;
             Vector3 face = toGate.sqrMagnitude > 0.01f ? toGate.normalized : Vector3.forward;
-            // Canvas +Z = the way the viewer looks: someone at the sigil looking at the gate.
-            Text status = WorldText(root, "DungeonStatus", sc + new Vector3(0, 3.4f, 0) + face * 1.5f, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, name, 44);
-            status.color = new Color(0.85f, 0.75f, 1f);
-            Transform outside = Child(root, "DungeonOutside", sc - face * 4f + new Vector3(0, 0.1f, 0));
-            outside.localRotation = Quaternion.LookRotation(face);
+            Transform[] pads;
+            Renderer[] padRenderers;
+            GameObject runeStone;
+            Text status;
+            Transform outside;
+            Material idle, taken;
+            Transform sigilRoot = DungeonSigilPlates(root, sc, face, 0f, name, stone, gold, 4f, out pads, out padRenderers, out runeStone, out status,
+                out outside, out idle, out taken);
 
             // ---- the referee: under Systems (synced things stay on when the street is switched off for you)
             var holder = Child(_dungeonSystems != null ? _dungeonSystems : root, "Dungeon_" + z.zoneKey, Vector3.zero);
@@ -157,8 +135,160 @@ namespace WizardsVRC.EditorTools
             _dungeonSigil = sigil;
 
             // ---- exits: a glowing doorway; click it to leave
+            DungeonExits(root, g, exits, away, sigil, name, stone, gold, behaviours);
+        }
+
+        /// <summary>
+        /// A dungeon zone (ZoneDefinition.dungeonZone): the whole zone is the dungeon, and nobody walks into it. Its sigil
+        /// stands in the area before it, a few steps out from the mouth of its Street Gate's tunnel there ('gate'), whose
+        /// portcullis stays down for good. The party that takes its pads is brought in together to the zone's entrance
+        /// ('spawn', at S) and has the zone to itself. The tunnel at S ('home') is the way out: walk into it and you come
+        /// out by the sigil; so is any Dungeon Exit painted in the zone. It's sealed as the street's gate was: until the
+        /// gate's quest is finished, or one of the zone's own quests has been started.
+        /// </summary>
+        private static void DungeonZone(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, Transform spawn, HubGate gate,
+            TunnelEnd home, Material stone, Material gold, float width, float depth, QuestManager qm, WorldDataStore.Data data,
+            List<UdonSharpBehaviour> behaviours)
+        {
+            string name = z.displayName;
+            var exits = new List<Vector2Int>();
+            bool painted = false;
+            if (z.landmarks != null)
+                foreach (var l in z.landmarks)
+                {
+                    if (l == null) continue;
+                    if (l.kind == LandmarkKind.DungeonExit) exits.AddRange(g.Find(l.Symbol));
+                    else if (l.kind == LandmarkKind.DungeonSigil || l.kind == LandmarkKind.DungeonGate || l.kind == LandmarkKind.DungeonStart)
+                        painted |= g.Find(l.Symbol).Count > 0;
+                }
+            if (painted)
+                Debug.Log("[WizardsVRC World] " + name + " is a dungeon zone (entered by the sigil in the area before it), so the Dungeon Sigil, Gate " +
+                          "and Start painted on its map are ignored. Replace them with road.");
+
+            // ---- the inside: the whole zone; the party arrives at its entrance
+            _dungeonCells = DungeonInside(g, start, new HashSet<Vector2Int>());
+            _dungeonStart = spawn;
+
+            // ---- the sigil, in the area before this one. In the tunnel's frame its mouth is at the origin and +Z runs into
+            // the tunnel, so the sigil lies out along -Z, on the paved way to the mouth, and you face the mouth across it.
+            Transform[] pads;
+            Renderer[] padRenderers;
+            GameObject runeStone;
+            Text status;
+            Transform outside;
+            Material idle, taken;
+            Transform sigilRoot = DungeonSigilPlates(gate.tunnel.root, new Vector3(0f, 0f, -DungeonZoneSigilOut), Vector3.forward, 45f, name, stone, gold,
+                4.5f, out pads, out padRenderers, out runeStone, out status, out outside, out idle, out taken);
+
+            // ---- the referee: under Systems
+            var holder = Child(_dungeonSystems != null ? _dungeonSystems : root, "Dungeon_" + z.zoneKey, Vector3.zero);
+            var sigil = UdonSharpUndo.AddComponent<DungeonSigil>(holder.gameObject);
+            sigil.dungeonName = name;
+            sigil.pads = pads;
+            sigil.padRenderers = padRenderers;
+            sigil.padIdle = idle;
+            sigil.padTaken = taken;
+            sigil.statusLabel = status;
+            sigil.start = spawn;
+            sigil.outside = outside;
+            // Inside = anywhere in the zone, and a little past its edge: the tunnel home runs out beyond the map.
+            Bounds box = ZoneCullBounds(root.position, width, depth);
+            box.Expand(20f);
+            sigil.boundsMin = box.min;
+            sigil.boundsMax = box.max;
+            if (gate.landmark != null && gate.landmark.requiredQuest >= 0)
+            {
+                sigil.questManager = qm;
+                sigil.openIfComplete = gate.landmark.requiredQuest;
+                sigil.openIfStarted = QuestsInZone(z, data);
+                sigil.sealedText = name + "\n" + (string.IsNullOrEmpty(gate.landmark.lockedHint) ? "Locked" : gate.landmark.lockedHint);
+            }
+            SigilControls(sigil, sigilRoot, padRenderers, runeStone, true, behaviours);
+            behaviours.Add(sigil);
+            _dungeonSigil = sigil;
+
+            // ---- nobody walks in: the tunnel's portcullis stays down, and its sign points at the sigil
+            gate.gate.dungeonDoor = true;
+            gate.gate.lockedText = name + "  " + z.levelRange + "\nA dungeon: its sigil is the way in";
+            if (gate.gate.label != null) gate.gate.label.text = gate.gate.lockedText;
+            // ---- and the tunnel at the entrance is the way out
+            home.passage.leaveBy = sigil;
+
+            DungeonExits(root, g, exits, openDir, sigil, name, stone, gold, behaviours);
+            Debug.Log("[WizardsVRC World] " + name + " is a dungeon zone: its sigil stands before the tunnel in " + gate.tunnel.root.parent.name +
+                      ", and the party arrives at its entrance (" + _dungeonCells.Count + " cells, " + exits.Count + " exit" + (exits.Count == 1 ? "" : "s") +
+                      " besides the tunnel home).");
+        }
+
+        /// <summary>Every cell you can walk to from 'from' without crossing a gate cell.</summary>
+        private static HashSet<Vector2Int> DungeonInside(ZoneGrid g, Vector2Int from, HashSet<Vector2Int> gates)
+        {
+            var inside = new HashSet<Vector2Int> { from };
+            var queue = new Queue<Vector2Int>();
+            queue.Enqueue(from);
+            while (queue.Count > 0)
+            {
+                var p = queue.Dequeue();
+                foreach (var d in ZoneGrid.Dirs)
+                {
+                    var n = p + d;
+                    if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height || inside.Contains(n) || gates.Contains(n) || !g.Walkable(n.x, n.y)) continue;
+                    inside.Add(n);
+                    queue.Enqueue(n);
+                }
+            }
+            return inside;
+        }
+
+        /// <summary>
+        /// A dungeon sigil's plates, in 'parent's frame: a glowing rune circle at 'centre' with four pads round it (the
+        /// first 'padAngle' degrees round from the parent's +Z, then every quarter turn), a rune stone in the middle with
+        /// a gem turning over it (the easy thing to click: the pads are at your feet), the status sign over the side nearer
+        /// the way in ('face' points at it), and the spot you come out at, 'outsideBack' metres back from the middle,
+        /// facing it. Returns the sigil's root.
+        /// </summary>
+        private static Transform DungeonSigilPlates(Transform parent, Vector3 centre, Vector3 face, float padAngle, string name, Material stone,
+            Material gold, float outsideBack, out Transform[] pads, out Renderer[] padRenderers, out GameObject runeStone, out Text status,
+            out Transform outside, out Material idle, out Material taken)
+        {
+            Transform sigilRoot = Child(parent, "DungeonSigil", centre + new Vector3(0, RingLift, 0));
+            Color purple = new Color(0.65f, 0.4f, 1f);
+            FlatDecal(sigilRoot, "SigilRunes", Vector3.zero, 5.4f,
+                CutoutMat("DungeonSigilRunes", PixelTexture(TexturesDir + "/DuelCircleRunes.png"), purple, purple * 0.8f));
+            FlatDecal(sigilRoot, "SigilCore", new Vector3(0, 0.015f, 0), 3.2f,
+                CutoutMat("DungeonSigilCore", PixelTexture(TexturesDir + "/DuelCircleSigil.png"), purple, purple * 0.6f));
+            Texture2D padTex = PixelTexture(TexturesDir + "/DuelSeatRing.png");
+            idle = CutoutMat("DungeonPadIdle", padTex, new Color(0.6f, 0.55f, 0.75f), new Color(0.2f, 0.15f, 0.3f));
+            taken = CutoutMat("DungeonPadTaken", padTex, new Color(1f, 0.85f, 0.4f), new Color(1f, 0.75f, 0.3f) * 1.4f);
+            pads = new Transform[DungeonSigil.PADS];
+            padRenderers = new Renderer[DungeonSigil.PADS];
+            for (int i = 0; i < DungeonSigil.PADS; i++)
+            {
+                Vector3 dir = Quaternion.Euler(0, padAngle + i * 90f, 0) * Vector3.forward;
+                pads[i] = Child(sigilRoot, "Pad" + i, dir * 2.4f);
+                padRenderers[i] = FlatDecal(pads[i], "PadRing", new Vector3(0, 0.03f, 0), 1.8f, idle).GetComponent<Renderer>();
+            }
+            runeStone = Deco(sigilRoot, PrimitiveType.Cube, "RuneStone", new Vector3(0, 0.7f, 0), new Vector3(0.8f, 1.4f, 0.8f), stone, Quaternion.identity, true);
+            Deco(sigilRoot, PrimitiveType.Cube, "RuneStoneCap", new Vector3(0, 1.47f, 0), new Vector3(1.05f, 0.14f, 1.05f), gold, Quaternion.identity, false);
+            Shape(sigilRoot, "Crystal", GemMesh(), new Vector3(0, 2.0f, 0), new Vector3(0.45f, 0.75f, 0.45f), PMat("Crystal_Dungeon", purple, 1f, purple * 0.6f), false, Quaternion.identity);
+            // Canvas +Z = the way the viewer looks: someone at the sigil looking at the way in.
+            Quaternion toFace = Quaternion.LookRotation(face);
+            status = WorldText(parent, "DungeonStatus", centre + new Vector3(0, 3.4f, 0) + face * 1.5f, toFace, new Vector2(1500, 260), 0.0045f, name, 44);
+            status.color = new Color(0.85f, 0.75f, 1f);
+            outside = Child(parent, "DungeonOutside", centre - face * outsideBack + new Vector3(0, 0.1f, 0));
+            outside.localRotation = toFace;
+            return sigilRoot;
+        }
+
+        /// <summary>The ways out painted inside: a glowing doorway on each exit cell, facing back the way the party came; click it to leave.</summary>
+        private static void DungeonExits(Transform root, ZoneGrid g, List<Vector2Int> exits, Vector3 away, DungeonSigil sigil, string name,
+            Material stone, Material gold, List<UdonSharpBehaviour> behaviours)
+        {
+            Color purple = new Color(0.65f, 0.4f, 1f);
             Material glow = PMat("DungeonExitGlow", purple, 1f, purple * 1.2f);
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(sigil);
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
             foreach (var c in exits)
             {
                 Vector3 p = g.Local(c);
@@ -177,7 +307,7 @@ namespace WizardsVRC.EditorTools
                 WorldText(door, "ExitSign", new Vector3(0, 4.2f, -0.3f), Quaternion.identity, new Vector2(1000, 160), 0.004f, "Leave " + name + " (click)", 44)
                     .color = new Color(0.85f, 0.75f, 1f);
             }
-            if (target == null) Debug.LogWarning("[WizardsVRC World] Couldn't wire the dungeon exits in '" + z.zoneKey + "'.");
+            if (exits.Count > 0 && target == null) Debug.LogWarning("[WizardsVRC World] Couldn't wire the dungeon exits of " + name + ".");
         }
     }
 }

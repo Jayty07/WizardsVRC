@@ -406,6 +406,11 @@ namespace WizardsVRC.EditorTools
                 gate.gate.openIfStarted = QuestsInZone(z, wb.data);
                 inDoor = gate.front.gameObject;
                 outDoor = e.front.gameObject;
+                // A dungeon zone isn't walked into: its sigil stands before the other end of the tunnel, whose portcullis
+                // stays down; the party arrives here together, and this tunnel is their way out (WizardsVRCSceneBuilder.Dungeon.cs).
+                if (z.dungeonZone)
+                    DungeonZone(root, g, z, start, openDir, spawn, gate, e, tm[0], PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
+                        W, H, qm, wb.data, wb.behaviours);
                 sky.hubBearing = BearingOf(gate.tunnel.root.position);
                 sky.ownBearing = BearingOf(e.root.localPosition);
             }
@@ -446,6 +451,9 @@ namespace WizardsVRC.EditorTools
                 toZone.showZones = new[] { root.gameObject };
                 wb.behaviours.Add(toZone);
             }
+            if (z.dungeonZone && gate == null)
+                Debug.LogWarning("[WizardsVRC World] " + z.displayName + " is marked Dungeon Zone, but no Street Gate in the castle or a town leads to it, " +
+                                 "so there is nowhere to stand its sigil; it's built as an ordinary zone.");
             wb.skyAreas.Add(sky);
 
             sky.world = z.world;
@@ -469,7 +477,8 @@ namespace WizardsVRC.EditorTools
             }
             else
             {
-                wb.areaInNames.Add(z.displayName + (gate != null ? " tunnel (" + (homeTown != null ? homeTown.displayName : "castle") + ")" : " door (castle)"));
+                wb.areaInNames.Add(z.displayName + (gate != null ? (z.dungeonZone ? " sigil (" : " tunnel (") + (homeTown != null ? homeTown.displayName : "castle") + ")"
+                                                                 : " door (castle)"));
                 wb.areaOutNames.Add(gate != null ? "Tunnel back to " + homeName : "Door back to Starfall Castle");
             }
 

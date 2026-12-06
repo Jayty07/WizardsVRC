@@ -181,6 +181,11 @@ namespace WizardsVRC.EditorTools.WorldData
         [Tooltip("A world's town (World 2 on): you arrive through the portal room's arch for its world (the arch back is at S), " +
                  "its Street Gates are tunnels to that world's streets, and duelling circles work here. One per world.")]
         public bool isTown;
+        [Tooltip("The whole zone is a dungeon, entered from the area before it: its four-pad sigil stands in front of its " +
+                 "Street Gate there (the castle or a town), whose tunnel stays barred. A party clicks the pads, the countdown " +
+                 "runs, and only then are they taken in, arriving at S; the zone is theirs until they've all left, by the " +
+                 "tunnel at S or a Dungeon Exit. Don't paint a Dungeon Sigil, Gate or Start in such a zone (they're ignored).")]
+        public bool dungeonZone;
 
         [Header("Placement")]
         [Tooltip("Height the zone is built at, far from the castle (0), keep interior (200) and arena (400). " +

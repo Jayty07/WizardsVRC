@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 34;
+        public const int CurrentVersion = 35;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -206,6 +206,60 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 32) UpgradeTo32();
             if (from < 33) UpgradeTo33();
             if (from < 34) UpgradeTo34();
+            if (from < 35) UpgradeTo35();
+        }
+
+        /// <summary>
+        /// v35: the Hollow Keep is a dungeon zone (ZoneDefinition.dungeonZone): the whole zone is the dungeon, entered from
+        /// the castle grounds, where its sigil now stands before its barred tunnel, and the party arrives together in
+        /// Rhona's courtyard. The sigil, barred gate and start painted in the keep go, with the exit that stood just inside
+        /// the gate, if the map is still the v34 default. An edited map keeps its cells: the zone still becomes a dungeon
+        /// zone, and the builder ignores the sigil, gate and start painted on it. The quest text that sent you through
+        /// the tunnel points at the sigil (where still unedited).
+        /// </summary>
+        private static void UpgradeTo35()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || z.zoneKey != "HollowKeep") continue;
+                z.dungeonZone = true;
+                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+                WorldDefaults.FillHollowKeep(fresh);
+                bool current = Normalize(z.map) == Normalize(fresh.map);
+                if (!current && MapHash(z.map) == 0x4888FDA8u)
+                {
+                    z.map = fresh.map;
+                    if (z.landmarks != null)
+                        z.landmarks.RemoveAll(l => l != null && (l.kind == LandmarkKind.DungeonSigil || l.kind == LandmarkKind.DungeonStart ||
+                                                                 l.kind == LandmarkKind.DungeonGate));
+                }
+                else if (!current)
+                    Debug.Log("[WizardsVRC] " + z.displayName + "'s map has been edited, so its cells were left as they are. It is a dungeon zone " +
+                              "now all the same: its sigil stands in the castle grounds, and the Dungeon Sigil, Gate and Start painted on its map " +
+                              "are ignored (replace them with road when you next edit it; see WorldDefaults.FillHollowKeep).");
+                Object.DestroyImmediate(fresh);
+                EditorUtility.SetDirty(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v35): " + z.displayName + " is a dungeon zone, entered by the sigil in the castle grounds.");
+            }
+            // The two quest texts that sent you through the tunnel point at the sigil (where still unedited).
+            var texts = WorldDefaults.HollowKeepTextsV35;
+            foreach (var ql in FindAll<Questline>())
+            {
+                if (ql == null || ql.quests == null) continue;
+                bool dirty = false;
+                foreach (var q in ql.quests)
+                {
+                    if (q == null) continue;
+                    for (int i = 0; i < texts.GetLength(0); i++)
+                    {
+                        if (q.description == texts[i, 0]) { q.description = texts[i, 1]; dirty = true; }
+                        if (q.steps == null) continue;
+                        foreach (var st in q.steps)
+                            if (st != null && st.objective == texts[i, 0]) { st.objective = texts[i, 1]; dirty = true; }
+                    }
+                }
+                if (dirty) EditorUtility.SetDirty(ql);
+            }
         }
 
         /// <summary>

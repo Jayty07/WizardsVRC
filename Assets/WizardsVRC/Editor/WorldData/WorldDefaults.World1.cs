@@ -352,13 +352,18 @@ namespace WizardsVRC.EditorTools.WorldData
             z.landmarks = new List<ZoneLandmark> { new ZoneLandmark { symbol = "$", kind = LandmarkKind.Cache, label = "" } };
         }
 
-        /// <summary>The Hollow Keep (Lv 11-13): Morvane's black keep on its crag, the outer bailey, the hall of lanterns and the throne hall.</summary>
+        /// <summary>
+        /// The Hollow Keep (Lv 11-13): Morvane's black keep on its crag, the outer bailey, the hall of lanterns and the throne
+        /// hall. The whole zone is a dungeon: its sigil stands in the castle grounds before its barred tunnel, and a party
+        /// arrives together in Watch-Captain Rhona's courtyard.
+        /// </summary>
         public static void FillHollowKeep(ZoneDefinition z)
         {
             z.textureStyle = ZoneTextureStyle.Keep;
             z.zoneKey = "HollowKeep";
             z.displayName = "The Hollow Keep";
             z.levelRange = "Lv 11-13";
+            z.dungeonZone = true;
             z.height = 1100f;
             z.cellSize = 8f;
             z.map =
@@ -391,11 +396,11 @@ namespace WizardsVRC.EditorTools.WorldData
             "##.a.........a.....b.........b.##\n" +
             "##.a.........a.....b.........b.##\n" +
             "##.a........1a.....b........2b.##\n" +
-            "##.aaaaaaaaaaa..}..bbbbbbbbbbb.##\n" +
-            "##........====..;..====........##\n" +
-            "###############|||###############\n" +
+            "##.aaaaaaaaaaa.....bbbbbbbbbbb.##\n" +
+            "##........====.....====........##\n" +
+            "###############...###############\n" +
             "#########$,,,,,,,,,,,,,,#########\n" +
-            "#########,^,,...{...,,,,#########\n" +
+            "#########,^,,.......,,,,#########\n" +
             "#########,,,,..R....,,,,#########\n" +
             "#########,,,,.......,,,,#########\n" +
             "#########,^,,.......,,^,#########\n" +
@@ -439,15 +444,12 @@ namespace WizardsVRC.EditorTools.WorldData
                 new ZoneEncounter { ringSymbol = "4", key = "Chapel", roster = new List<int> { 24, 24 }, wanderers = 3, patrolSpeed = 0.9f, respawnSeconds = 20 },
                 new ZoneEncounter { ringSymbol = "5", key = "Morvane", roster = new List<int> { 25, 24, 24 }, wanderers = 1, patrolSpeed = 0.6f, respawnSeconds = 30, scaleWithParty = true },
             };
-            // The keep itself is a dungeon: the sigil in Rhona's courtyard, the barred gate, the start inside the bailey, and
-            // two ways out (by the gate, and by the throne hall after Morvane).
+            // The whole zone is the dungeon (Dungeon Zone, above): no sigil, gate or start is painted here. The way out is
+            // the tunnel at S, or the exit in front of the throne hall once Morvane has fallen.
             z.landmarks = new List<ZoneLandmark>
             {
                 new ZoneLandmark { symbol = "$", kind = LandmarkKind.Cache, label = "" },
-                new ZoneLandmark { symbol = "{", kind = LandmarkKind.DungeonSigil, label = "The Hollow Keep" },
-                new ZoneLandmark { symbol = "}", kind = LandmarkKind.DungeonStart },
                 new ZoneLandmark { symbol = ";", kind = LandmarkKind.DungeonExit },
-                new ZoneLandmark { symbol = "|", kind = LandmarkKind.DungeonGate },
             };
         }
 
@@ -720,6 +722,19 @@ namespace WizardsVRC.EditorTools.WorldData
             };
         }
 
+        /// <summary>
+        /// v35: the Hollow Keep is a dungeon zone, entered by the sigil before its tunnel in the castle grounds, so the two
+        /// texts that sent you through the tunnel point at the sigil: (old, new) pairs, replaced where still unedited. (The
+        /// new texts are written out again in FillHollowKing below: Tools/cutscene_model.py reads quests from their literals.)
+        /// </summary>
+        public static readonly string[,] HollowKeepTextsV35 =
+        {
+            { "With the Dominion's spy caught and its camp broken, the Headmaster has decided: Morvane's keep in the north must fall. The tunnel is in the north-west wall, past the observatory hill.",
+              "With the Dominion's spy caught and its camp broken, the Headmaster has decided: Morvane's keep in the north must fall. The keep is a dungeon: its sigil stands before the barred tunnel in the north-west wall, past the observatory hill." },
+            { "Find Watch-Captain Rhona Vale below the Hollow Keep (tunnel past the observatory hill)",
+              "Find Watch-Captain Rhona Vale below the Hollow Keep (sigil at the tunnel past the observatory hill)" },
+        };
+
         /// <summary>The Hollow King (the Hollow Keep, quests 36-38): the keep falls and Morvane confesses.</summary>
         public static void FillHollowKing(Questline ql)
         {
@@ -729,12 +744,12 @@ namespace WizardsVRC.EditorTools.WorldData
             ql.quests = new List<QuestEntry>
             {
                 Also(Q(36, "North to the Keep", 32, 11, 260, 80, 0,
-                    "With the Dominion's spy caught and its camp broken, the Headmaster has decided: Morvane's keep in the north must fall. The tunnel is in the north-west wall, past the observatory hill.",
+                    "With the Dominion's spy caught and its camp broken, the Headmaster has decided: Morvane's keep in the north must fall. The keep is a dungeon: its sigil stands before the barred tunnel in the north-west wall, past the observatory hill.",
                     Talk("Headmaster", "Report to Headmaster Greymantle", "Headmaster Greymantle",
                         "Smugglers, siphons, surveyors, spies. And behind them all, one word: Dominion.",
                         "Morvane did not do this alone, but he is the door they came through. His keep is in the north. Captain Vale is waiting at the crag.",
                         "Go carefully. And come back."),
-                    Talk("Rhona", "Find Watch-Captain Rhona Vale below the Hollow Keep (tunnel past the observatory hill)", "Watch-Captain Rhona Vale",
+                    Talk("Rhona", "Find Watch-Captain Rhona Vale below the Hollow Keep (sigil at the tunnel past the observatory hill)", "Watch-Captain Rhona Vale",
                         "The Headmaster's wizard. Good. My watch can hold the crag, but we can't take the keep.",
                         "The bailey is full of Hollowed Knights: empty armor, like Kiln Street's, only bigger. Thin them out and we'll talk."),
                     Fight(QuestStepKind.Defeat, 24, 4, "Defeat Hollowed Knights in the outer bailey", "Hollowed Knights"),

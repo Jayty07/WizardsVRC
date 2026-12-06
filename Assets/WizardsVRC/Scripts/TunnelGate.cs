@@ -6,7 +6,8 @@ namespace WizardsVRC
 {
     /// <summary>
     /// The portcullis at a tunnel mouth in the castle: down (blocking the way) until the local player has finished the
-    /// tunnel's quest, like Wizard101's streets opening as the story reaches them. Purely local.
+    /// tunnel's quest, like Wizard101's streets opening as the story reaches them. Purely local. A dungeon zone's tunnel
+    /// (dungeonDoor) never opens: the sigil in front of it is the way in, and it takes a party in together.
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class TunnelGate : UdonSharpBehaviour
@@ -22,11 +23,14 @@ namespace WizardsVRC
         public Text label;
         public string openText = "";
         public string lockedText = "Locked";
+        [Tooltip("The barred way into a dungeon zone: never open, whatever the quests say (its sigil stands in front of it).")]
+        public bool dungeonDoor;
 
         private float _next;
 
         public bool IsOpen()
         {
+            if (dungeonDoor) return false;
             if (requiredQuest < 0) return true;
             if (questManager == null) return false;
             if (questManager.IsComplete(requiredQuest)) return true;

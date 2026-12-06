@@ -520,7 +520,11 @@ looping native animations); a pale door takes you back to the platform.
 
 ### Dungeons
 
-Like Wizard101, part of a street can be a **dungeon** that one party has to itself. Add these landmarks:
+A **dungeon** is a place one party has to itself, like Wizard101's. Its sigil always stands outside it, in the place you
+come from: you click the pads there, the countdown runs, and only then are you taken in. There are two sizes.
+
+**Part of a street.** The street is an ordinary zone you walk into; the dungeon is a walled-off part of it. Add these
+landmarks:
 
 | Landmark | Paint | What it does |
 | --- | --- | --- |
@@ -531,9 +535,27 @@ Like Wizard101, part of a street can be a **dungeon** that one party has to itse
 
 The inside is everything you can walk to from the start without crossing the gate. While a party is inside, the sigil
 says so and nobody else can enter; it opens again once they've all left (by an exit, by going home, or by leaving the
-instance). One party at a time per dungeon. The default Hollow Keep is one: the sigil is in Watch-Captain Rhona's
-courtyard, outside the barred gate, Morvane waits in the throne hall at the far end (the keep has no boss tower), and
-there are exits by the gate and in front of the throne hall.
+instance). One party at a time per dungeon. Copperbottom Mine, Calloway's drill fortress (Lonesome Bend), the Siphon
+Works (the Deep Seams) and the Golden Seam Casino (Highroller Heights) are built this way: each has a street outside its
+dungeon, and the sigil stands in that street.
+
+**A whole zone.** Tick **Dungeon Zone** on the zone asset and nobody walks into the zone at all:
+
+- Its sigil stands in the area **before** it (the castle, or a world's town), five metres out from the mouth of the
+  zone's Street Gate tunnel there. That tunnel's portcullis stays down for good, and its sign says the sigil is the way in.
+- The party that takes the pads arrives together at the zone's entrance (`S`) and has the whole zone to itself. Wizards
+  defeated inside go back to `S`.
+- The way out is the tunnel at `S`: walk into it and you come out beside the sigil. Any **Dungeon Exit** cells painted
+  in the zone work too. Going home or leaving the instance also counts as leaving.
+- It is sealed the way the street's gate was: until the gate's *Required Quest* is finished, or you have started one
+  of the zone's own quests. The gate's *Locked Hint* shows on the sigil's sign until then.
+- Don't paint a Dungeon Sigil, Gate or Start in a dungeon zone. If they're there they are ignored and the build says so.
+- The zone needs a Street Gate leading to it; without one it is built as an ordinary zone, with a warning.
+
+The default **Hollow Keep** is a dungeon zone (world data v35): its sigil stands in the castle grounds before the
+barred tunnel past the observatory hill, the party arrives in Watch-Captain Rhona's courtyard, and Morvane waits in the
+throne hall at the far end (the keep has no boss tower). Besides the tunnel home there is an exit in front of the throne
+hall. Upgrading a folder whose Hollow Keep map was edited keeps its cells and makes it a dungeon zone all the same.
 
 **Taking a pad** (both kinds of sigil, `DungeonSigil`, built by `WizardsVRCSceneBuilder.Sigils.cs`):
 

@@ -8,7 +8,8 @@ using VRC.Udon.Common.Interfaces;
 namespace WizardsVRC
 {
     /// <summary>
-    /// A Wizard101-style dungeon entrance: a sigil on the ground with four pads. Click a pad (or the rune stone in the
+    /// A Wizard101-style dungeon entrance: a sigil on the ground with four pads, standing outside the dungeon (for a
+    /// dungeon zone, in the area before it, in front of its barred tunnel). Click a pad (or the rune stone in the
     /// middle) and you're pulled onto a free pad and a countdown starts over the sigil; others can click to take the free
     /// pads until it runs out (its last five seconds each sound a warning tick), then everyone on a pad goes in together.
     /// Walk off your pad and you give it up. Walking over a pad does nothing: taking one is a choice, and a large dungeon
@@ -75,6 +76,9 @@ namespace WizardsVRC
         [Tooltip("Quests (save ids) that open it: sealed for a wizard who hasn't started any of them (a street boss's tower opens " +
                  "when the story sends you to fight the boss). Empty = always open.")]
         public int[] openIfStarted;
+        [Tooltip("A quest (save id) that opens it once finished, as a street's gate opens (-1 = none). A dungeon zone's sigil " +
+                 "takes its gate's quest; it's also open to anyone who has started one of the zone's own quests.")]
+        public int openIfComplete = -1;
         public QuestManager questManager;
         [Tooltip("Shown on the sign while it's sealed for you.")]
         public string sealedText = "";
@@ -310,11 +314,17 @@ namespace WizardsVRC
             _tickedSecond = secs;
         }
 
-        /// <summary>Open for the local wizard: no story seal, or they've started (or finished) one of its quests.</summary>
+        /// <summary>
+        /// Open for the local wizard: no story seal, or they've finished its gate quest, or started (or finished) one of
+        /// its own quests.
+        /// </summary>
         public bool Unsealed()
         {
-            if (openIfStarted == null || openIfStarted.Length == 0 || questManager == null) return true;
-            for (int i = 0; i < openIfStarted.Length; i++) if (questManager.IsStarted(openIfStarted[i])) return true;
+            bool started = openIfStarted != null && openIfStarted.Length > 0;
+            if ((!started && openIfComplete < 0) || questManager == null) return true;
+            if (openIfComplete >= 0 && questManager.IsComplete(openIfComplete)) return true;
+            if (started)
+                for (int i = 0; i < openIfStarted.Length; i++) if (questManager.IsStarted(openIfStarted[i])) return true;
             return false;
         }
 

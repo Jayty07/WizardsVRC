@@ -89,7 +89,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Zones.cs` | Builds zones, monster tables and authored quests from the world data |
 | `Assets/WizardsVRC/Editor/WorldData/` | World authoring: Monster Catalog, Zone and Questline asset types, inspectors (map painter, spell picker, checks) |
 | `Assets/WizardsVRC/WorldData/` | **Your authored world data** (created on first rebuild). Commit it. See [WORLD_BUILDING.md](WORLD_BUILDING.md) |
-| `Assets/WizardsVRC/Scripts/DungeonSigil.cs`, `Editor/WizardsVRCSceneBuilder.Sigils.cs` | Wizard101-style dungeon entrance: four floor pads round a rune stone. **Click** a pad or the stone and you're pulled onto a free pad; a big countdown hangs over the sigil, its last five seconds each sound a warning tick, and the party goes in together and has the dungeon to itself until everyone has left (Hollow Keep). Walking off your pad gives it up |
+| `Assets/WizardsVRC/Scripts/DungeonSigil.cs`, `Editor/WizardsVRCSceneBuilder.Sigils.cs` | Wizard101-style dungeon entrance: four floor pads round a rune stone. **Click** a pad or the stone and you're pulled onto a free pad; a big countdown hangs over the sigil, its last five seconds each sound a warning tick, and the party goes in together and has the dungeon to itself until everyone has left. Walking off your pad gives it up. The sigil always stands outside the dungeon, in the place you come from: in the street for a dungeon that is part of a street, and in the area before it for a **dungeon zone** (the Hollow Keep: its sigil is in the castle grounds, before its barred tunnel, and nobody walks into the zone) |
 | `Assets/WizardsVRC/Scripts/ConfirmPrompt.cs` | The shared "are you sure?" box. A large dungeon's sigil asks with it before it takes you: dungeons last longer than a street fight and their enemies are harder. Boss towers don't ask |
 | `Assets/WizardsVRC/Scripts/InteractMuter.cs` | Keeps pop-up panels (dialogue, NPC menu, spell trainer, new-spell pop-up, book) clickable: while one is open, clickable colliders between your eyes and it are switched off, so an NPC or door you're standing against can't catch the pointer |
 | `Assets/WizardsVRC/Scripts/QuestNpc.cs` | Zone NPC: click to talk, floating ! / ? quest markers |
@@ -311,7 +311,7 @@ Bosses fight a solo wizard alone and bring one follower per extra wizard. Finish
 After Lantern Row the rest of **World 1 (Starfall Isle)** opens street by street, each through its own tunnel:
 **Tidewatch Docks** (Lv 7-9, smugglers and a spy in the castle), **Kiln Street** (Lv 8-10, the forge and the first
 Dominion war-frame), **Thornhollow Grove** (Lv 10-11, survey stakes in the old wood) and **Hollow Keep** (Lv 11-13, the
-Hollow King). Ten storylines lead to the finale, quest 16 *Rekindle the Starfall Crystal*, which ends around Lv 12-13
+Hollow King; a dungeon, so its tunnel is barred and a party goes in together by the sigil in front of it). Ten storylines lead to the finale, quest 16 *Rekindle the Starfall Crystal*, which ends around Lv 12-13
 and opens the World 2 arch in the portal room.
 
 **Levelling** gets slower as you go: XP to the next level is `100 x level + 10 x level^2` (Lv 1 → 2 takes 110, Lv 10 → 11
