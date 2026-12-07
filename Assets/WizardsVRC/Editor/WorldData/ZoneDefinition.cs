@@ -128,6 +128,18 @@ namespace WizardsVRC.EditorTools.WorldData
     public enum RailingMode { None, Drops, DropsAndPaths }
 
     /// <summary>Which set of PS1 textures a street uses (Textures/Terrain and Textures/Street; the zone colours tint them).</summary>
+    /// <summary>A dungeon's own scenery (WizardsVRCSceneBuilder.DungeonArt*.cs): five looks, each built its own way.</summary>
+    public enum DungeonLook
+    {
+        Auto,          // by the zone's Texture Style
+        Plain,         // no dungeon scenery
+        RuinedKeep,    // a roofless royal ruin: battlemented curtain walls and turrets, standing arch ribs, a throne under a rose window
+        TimberMine,    // under a rock roof: a mine railway, timber stulls and lanterns, copper veins, a headframe and a smelter
+        IronFortress,  // a railhead bolted to the rock: armour-plate bastions, watchtowers, a war train for a wall, a great drill
+        SiphonWorks,   // a brass bottling plant: floor channels running to one great siphon, glass vats, overhead mains
+        GildedCasino,  // velvet, gold and neon: carpet, chandeliers, a wheel of fortune, a vault door, a tower over the city
+    }
+
     public enum ZoneTextureStyle
     {
         Town,    // cobbles, lawns, timber-framed plaster houses, tiled roofs
@@ -184,8 +196,14 @@ namespace WizardsVRC.EditorTools.WorldData
         [Tooltip("The whole zone is a dungeon, entered from the area before it: its four-pad sigil stands in front of its " +
                  "Street Gate there (the castle or a town), whose tunnel stays barred. A party clicks the pads, the countdown " +
                  "runs, and only then are they taken in, arriving at S; the zone is theirs until they've all left, by the " +
-                 "tunnel at S or a Dungeon Exit. Don't paint a Dungeon Sigil, Gate or Start in such a zone (they're ignored).")]
+                 "tunnel at S or a Dungeon Exit. A Dungeon Start and Gate painted in such a zone mark its inner part (nothing " +
+                 "is built for them); a Dungeon Sigil painted there is ignored.")]
         public bool dungeonZone;
+        [Tooltip("How this zone's dungeon is built and dressed (its inner part if a Dungeon Start is painted, else the whole of a " +
+                 "Dungeon Zone). Each look is its own builder with its own set pieces. Auto picks by Texture Style: Keep = Ruined " +
+                 "Keep, Mine = Timber Mine, Boomtown or Desert = Iron Fortress, Undercity = Gilded Casino if the dungeon's name " +
+                 "has 'Casino' in it, else Siphon Works. Plain builds no dungeon scenery.")]
+        public DungeonLook dungeonLook = DungeonLook.Auto;
 
         [Header("Placement")]
         [Tooltip("Height the zone is built at, far from the castle (0), keep interior (200) and arena (400). " +

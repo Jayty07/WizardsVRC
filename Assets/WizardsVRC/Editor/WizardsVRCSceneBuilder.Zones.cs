@@ -341,6 +341,9 @@ namespace WizardsVRC.EditorTools
                         Vector3 c = g.Local(x, y);
                         if (rect.Overlaps(new UnityEngine.Rect(c.x - cs / 2f, c.z - cs / 2f, cs, cs))) noHouse.Add(new Vector2Int(x, y));
                     }
+            // A dungeon with a look of its own is measured now: the buildings it raises itself get no house
+            // (WizardsVRCSceneBuilder.DungeonArt.cs; the look is built further down, once the duel rings are placed).
+            DungeonArtPlan dungeonArt = PlanDungeonArt(g, z, start, openDir, noHouse);
             foreach (var r in RectsAt(g, (x, y) => g.At(x, y) == '#' && !noHouse.Contains(new Vector2Int(x, y)), 3, 3))
                 House(layout, g, z, r, houseIndex++, bld, roof, window);
             foreach (var r in Rects(g, ch => ch == '=', 6, 6))
@@ -357,7 +360,7 @@ namespace WizardsVRC.EditorTools
                 else if (IsDesert(z) || z.textureStyle == ZoneTextureStyle.Mine) Saguaro(layout, g.Local(t), 0.8f + g.Hash(t.x, t.y, 4) * 0.6f, g.Hash(t.x, t.y, 5), leaves, true);
                 else Tree(layout, g, t, trunk, leaves);
             }
-            StreetLamps(layout, g, z, wood, glow, stairCells);
+            StreetLamps(layout, g, z, wood, glow, stairCells, dungeonArt != null ? dungeonArt.cells : null);
             _dungeonSystems = systems;
             _dungeonStart = null;
             _dungeonSigil = null;
@@ -368,10 +371,6 @@ namespace WizardsVRC.EditorTools
             if (z.landmarks != null && z.landmarks.Count > 0)
                 BuildLandmarks(root, g, z, town, null, wb.data, bld, roof, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
                     PMat("BannerBlue", new Color(0.15f, 0.25f, 0.75f), 1f), door, window, wood, wb.behaviours);
-            // Bigdig's dungeons: the casino's carpet, velvet and chandeliers; the siphon works' pipes (WizardsVRCSceneBuilder.Undercity.cs).
-            // (A dungeon zone builds no sigil here, so its painted inner part is worked out from the map.)
-            var dressedDungeon = z.dungeonZone ? PaintedDungeonInside(g, z) : _dungeonCells;
-            if (z.textureStyle == ZoneTextureStyle.Undercity && dressedDungeon != null) UndercityDungeon(layout, g, z, dressedDungeon, stairCells);
             if (town != null)
             {
                 foreach (var kv in town.gates)
@@ -573,6 +572,9 @@ namespace WizardsVRC.EditorTools
             if (town != null) orbSeeds.AddRange(town.orbs);   // a town's painted orbs went to its layout, like the hub's
             BuildWanderingOrbs(root, g, z.zoneKey, orbSeeds, orbsPerKind, playerState, wb.orbs, wb);
 
+            // The dungeon's own look: the keep's ribs and throne, the mine's roof and railway, the fortress's train and
+            // drill, the works' siphon, the casino's velvet and gold (WizardsVRCSceneBuilder.DungeonArt.cs).
+            BuildDungeonArt(layout, g, z, dungeonArt, ringCells, stairCells);
             // Foliage, rounded props and drifting particles, so the street feels lived in (WizardsVRCSceneBuilder.Dressing.cs).
             // Last of all the scenery: it works round whatever has been built by now.
             DressStreet(root, layout, g, z, start, stairCells, noHouse, ringCells, towerSite, glow, roof);
@@ -830,7 +832,8 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Decorative lamp posts along road cells that border buildings, away from ring plazas.</summary>
-        private static void StreetLamps(Transform parent, ZoneGrid g, ZoneDefinition z, Material post, Material glow, HashSet<Vector2Int> stairCells)
+        private static void StreetLamps(Transform parent, ZoneGrid g, ZoneDefinition z, Material post, Material glow, HashSet<Vector2Int> stairCells,
+            HashSet<Vector2Int> skip = null)
         {
             if (z.lampDensity <= 0f) return;
             var rings = new List<Vector2Int>();
@@ -840,6 +843,7 @@ namespace WizardsVRC.EditorTools
                 for (int x = 0; x < g.width && count < 150; x++)
                 {
                     if (g.At(x, y) != '.' || g.Hash(x, y, 7) > z.lampDensity * 0.4f || stairCells.Contains(new Vector2Int(x, y))) continue;
+                    if (skip != null && skip.Contains(new Vector2Int(x, y))) continue;   // a dungeon with its own look lights itself
                     bool nearRing = false;
                     foreach (var r in rings) if (Mathf.Abs(r.x - x) <= 2 && Mathf.Abs(r.y - y) <= 2) nearRing = true;
                     if (nearRing) continue;

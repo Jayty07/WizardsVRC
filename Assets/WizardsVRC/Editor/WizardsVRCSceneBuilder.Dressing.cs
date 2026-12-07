@@ -397,9 +397,10 @@ namespace WizardsVRC.EditorTools
                 foreach (var dir in ZoneGrid.Dirs) d.tight.Add(c + dir);
             }
             foreach (var c in noHouse) d.none.Add(c);
-            // Nothing inside a dungeon. In a dungeon zone that means its painted inner part (the mine, the fortress): the
-            // street on the way to it is dressed like any street. With no inner part painted, it's the whole zone.
-            var undressed = _dungeonInnerCells != null ? _dungeonInnerCells : _dungeonCells;
+            // Nothing inside a dungeon that has a look of its own (WizardsVRCSceneBuilder.DungeonArt.cs dresses it), nor in
+            // a dungeon zone's painted inner part, nor in a dungeon painted on a street. A dungeon zone with no inner part
+            // and a Plain look is dressed like any street.
+            var undressed = _dungeonArtCells != null ? _dungeonArtCells : _dungeonInnerCells != null ? _dungeonInnerCells : z.dungeonZone ? null : _dungeonCells;
             if (undressed != null) foreach (var c in undressed) d.none.Add(c);
             foreach (var c in ringCells) d.rings.Add(g.Local(c));
             if (towerSite.x >= 0)

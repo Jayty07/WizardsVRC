@@ -123,6 +123,9 @@ Every default street follows the checklist in the *WizardsVRC Level Design Guide
   stands there (see *Boss towers*), tall enough to see from the entrance.
 - **Every dead end pays off**: a quest NPC or point, an Explore point, a minor boss's ring, or a treasure cache (the Cache
   landmark, usually `$`).
+- **A dungeon is its own place.** It gets a *Dungeon Look* instead of street dressing: one theme and one twist nothing
+  else in its world shares, its own landmark, and a set piece behind the last boss (see *Dungeon looks* under
+  *Dungeons*).
 
 ### Battle rings (where fights happen)
 
@@ -550,9 +553,9 @@ still works for a zone of your own.
   of the zone's own quests. The gate's *Locked Hint* shows on the sigil's sign until then.
 - **An inner part.** A Dungeon Start and Dungeon Gate painted in a dungeon zone mark its inner part (the mine past the
   camp, the fortress past the ghost town): everything you can walk to from the start without crossing the gate cells.
-  Nothing is built for them, no bars and no second sigil, so you walk straight in. The inner part keeps its own look
-  (no street dressing; Bigdig's casino and siphon-works dressing), and a wizard defeated there goes back to its start,
-  not all the way to `S`. A Dungeon Sigil painted in a dungeon zone is ignored.
+  Nothing is built for them, no bars and no second sigil, so you walk straight in. The inner part has its own look
+  (*Dungeon looks*, below) instead of street dressing, and a wizard defeated there goes back to its start, not all the
+  way to `S`. A Dungeon Sigil painted in a dungeon zone is ignored.
 - No boss tower stands in a dungeon zone: a boss is fought on its ring, and the zone is its door.
 - No whistle stop either (Dustwind): the train would carry a wizard in without a party, so the zone isn't on the
   timetable. A secret boss reached from inside (the Midnight Express) counts as inside for the party.
@@ -572,6 +575,45 @@ The v36 upgrade leaves the four maps alone (their painted Start and Gate become 
 text that sent you to a sigil at the mine mouth, the trail's end, the seam mouth or the back lot, where it was unedited.
 Because each of these is now one party at a time for the whole zone, untick **Dungeon Zone** on any zone you would
 rather keep as a shared street with a dungeon inside it (its painted sigil and bars come back).
+
+#### Dungeon looks
+
+A dungeon is built and dressed by its **Dungeon Look** (on the zone asset, under *Dungeon Zone*), not by the street
+dressing. The look covers the dungeon's inner part if a Dungeon Start is painted, otherwise the whole of a dungeon
+zone. There are five, and each is a builder of its own (`WizardsVRCSceneBuilder.DungeonArt.*.cs`) that lays the place
+out a different way and shares no set piece with the others. That follows the *Level Design Guide*: one theme and one
+twist that nothing else in the world shares, a landmark you can see from the entrance, the boss at the far end with
+something behind them, and a colour script of its own.
+
+| Look | Theme and twist | Laid out from | What it builds | Seen from the way in |
+| --- | --- | --- | --- | --- |
+| **Ruined Keep** | A royal castle with its roofs gone, violet dusk. Twist: haunted and open to the sky | Its walls and its long axis | The buildings round it become battlemented curtain walls (merlons, arrow slits, lit lancets) with round turrets where a wall turns a corner. A pointed arch rib stands across every passage up to three cells wide. A violet carpet runs from the way in to the throne: an apse cut into the wall behind the last boss, with a dais, a crowned throne and a rose window. Statues of hollow kings, tattered banners, violet sconces and braziers along the walls; wisps and low mist | The gatehouse turrets and the ribs of the nave beyond them |
+| **Timber Mine** | A working copper mine. Twist: the only dungeon truly underground | The ways through it | A rock roof 13.5 m up over the mine and the rock round it, with stalactites (from the camp it is a mesa). A narrow-gauge railway from the mouth to the last boss, with a branch to every other ring. Round timber stulls across the galleries with a lantern hung under each. A timber portal with the mine's name; a headframe with sheave wheels on the mesa above it. A smelter cut into the end wall: a tipped crucible, a pour, a trough, a flue smoking on top. Copper and verdigris veins, raking shores, ore heaps; grit and drips | The headframe and its lantern over the mouth |
+| **Iron Fortress** | A military railhead bolted to the rock. Twist: its wall is a train | Its outline | The buildings round it become 9 m armour-plate bastions with rivet bands, a hazard-striped foot and spikes. The longest straight wall is a raised track bed with a locomotive and armoured cars on it, nose to the drill. Behind the last boss, bare rock with glowing veins and a derrick 46 m high, the bit sunk into the stone, an engine deck with smoking stacks, a beacon. Watchtowers near the four corners; a signal gantry with the name across the way in. A yellow line round the yard, Dominion banners, crates, sandbags, drums, red lamps | The derrick, from anywhere in the zone |
+| **Siphon Works** | A bottling plant for stolen gold. Twist: everything in it runs to one machine | The distance to the last boss's ring | Over that ring, a brass bell (rim 11 m up), a neck and a banded tank on chains, gold motes rising into it. Vats of gold along the walls; from each, a glowing channel in the floor to the ring and a pipe up the wall and out overhead to the tank, so the mains fan out like spokes. A bottling line with a catwalk over it along the longest free wall. Three runs of pipe on every wall, gauges, valve wheels, red lamps; steam | The tank and its fan of mains |
+| **Gilded Casino** | Velvet, gold leaf and neon. Twist: the only dungeon that is all surface | Cell by cell | Carpet on every cell, velvet between gold skirting and cornice on every wall, neon, pilasters, chandeliers. A round vault door on the wall behind the last boss; a wheel of fortune on the wall nearest the other boss; giant dice and bowls of coins in the corners and along the walls; a gold canopy with a sign in lights over the way in; the tower and searchlights on its face to the city | The canopy and its sign; from the city, the tower |
+
+**Auto** (the default) picks by the zone's *Texture Style*: Keep gives Ruined Keep, Mine gives Timber Mine, Boomtown or
+Desert gives Iron Fortress, Undercity gives Gilded Casino if the dungeon's name has "Casino" in it and Siphon Works if
+not. Any other style, or **Plain**, builds no dungeon scenery (a dungeon zone with a Plain look and no inner part is
+dressed like a street). You can set any look on any zone.
+
+All five keep the same rules so nothing gets in the way of play:
+
+- Anything standing on the floor keeps within 2.4 m of a wall. A duel ring needs the 3x3 cells round it open, so its
+  circle never comes nearer a wall than 2.7 m. Bigger pieces (the throne, the smelter, the train, the drill, the
+  towers) stand on the buildings round the dungeon, never on the floor.
+- Things lying on the floor (carpet, rails, channels, the yard line) are 7 cm high at most, so a duel ring's dais (14 cm)
+  sits over them.
+- Things overhead are 9.6 m up or more wherever a ring could be (the casino's chandeliers always were).
+- Nothing stands on, or next to, a cell with an NPC, a quest point, a landmark or the way in, and the build leaves out
+  street lamps inside a dungeon that has a look.
+
+What a look reads from the map: the last boss is the encounter with *Scale With Party* farthest on foot from the way
+in, and the wall straight behind them (away from the way in) is where the throne, the smelter, the drill or the vault
+door goes; so paint the boss's ring with a building a few cells behind it. Passages one to three cells wide between
+buildings get the keep's ribs; one to five, the mine's stulls. The fortress wants one long straight wall with the yard
+all along it for the train (five cells or more).
 
 **Taking a pad** (both kinds of sigil, `DungeonSigil`, built by `WizardsVRCSceneBuilder.Sigils.cs`):
 

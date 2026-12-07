@@ -90,6 +90,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WorldData/` | World authoring: Monster Catalog, Zone and Questline asset types, inspectors (map painter, spell picker, checks) |
 | `Assets/WizardsVRC/WorldData/` | **Your authored world data** (created on first rebuild). Commit it. See [WORLD_BUILDING.md](WORLD_BUILDING.md) |
 | `Assets/WizardsVRC/Scripts/DungeonSigil.cs`, `Editor/WizardsVRCSceneBuilder.Sigils.cs` | Wizard101-style dungeon entrance: four floor pads round a rune stone. **Click** a pad or the stone and you're pulled onto a free pad; a big countdown hangs over the sigil, its last five seconds each sound a warning tick, and the party goes in together and has the dungeon to itself until everyone has left. Walking off your pad gives it up. The sigil always stands outside the dungeon, in the place you come from: in the street for a dungeon that is part of a street, and in the area before it for a **dungeon zone**. All five default dungeons are dungeon zones: the Hollow Keep's sigil is in the castle grounds, Copperbottom Mine's and Lonesome Bend's in Archrock, the Deep Seams' and Highroller Heights' in Bigdig, each before its barred tunnel, and nobody walks into those zones |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.DungeonArt.cs`, `...DungeonArt.Keep.cs`, `...Mine.cs`, `...Fortress.cs`, `...Siphon.cs`, `...Casino.cs` | **Dungeon looks**: each dungeon's own scenery, one builder per look, each laid out a different way with its own set pieces (a ruined keep from its walls and long axis, a timber mine from the ways through it, an iron fortress from its outline, a siphon works from the distance to the boss's ring, a gilded casino cell by cell). `DungeonArt.cs` measures the dungeon (its cells, the buildings round it, its wall faces, the last boss and the wall behind them) and holds the rules all five keep: standing things within 2.4 m of a wall, floor pieces under 7 cm, overhead pieces 9.6 m up |
 | `Assets/WizardsVRC/Scripts/ConfirmPrompt.cs` | The shared "are you sure?" box. A large dungeon's sigil asks with it before it takes you: dungeons last longer than a street fight and their enemies are harder. Boss towers don't ask |
 | `Assets/WizardsVRC/Scripts/InteractMuter.cs` | Keeps pop-up panels (dialogue, NPC menu, spell trainer, new-spell pop-up, book) clickable: while one is open, clickable colliders between your eyes and it are switched off, so an NPC or door you're standing against can't catch the pointer |
 | `Assets/WizardsVRC/Scripts/QuestNpc.cs` | Zone NPC: click to talk, floating ! / ? quest markers |
@@ -517,8 +518,8 @@ Dominion's Tech-school troops; items are 200-263 (`Tools/make_items.py`).
   has trees. Past the map there's no sea: each street stands on a rock shelf over a chasm of glowing sludge, its
   neighbourhood climbing away in shanty towers, cranes, gear towers and neon billboards, rock pillars with shanties
   clinging to them, and the cavern's walls and roof over it all, hung with stalactites, chains and lanterns. Points can
-  be neon signs, blasting barrels, heaps of gold, slot machines, card tables and roulette wheels; the casino gets red
-  carpet, velvet walls with gold pilasters and chandeliers, the Siphon Works pipe runs and warning lamps.
+  be neon signs, blasting barrels, heaps of gold, slot machines, card tables and roulette wheels. The casino and the
+  Siphon Works have looks of their own (see *Dungeon looks* below).
 - **The sky underground** (`WizardsVRCSceneBuilder.CaveSky.cs`): every World 3 place has no sky at all, only the
   cavern. Its panorama runs from far below the horizon to high overhead: the cavern roof hung with stalactites, chains,
   lanterns and glow-worm colonies, lit warm from below by the city; the city sprawling away on every side, tier on tier
@@ -678,19 +679,40 @@ Every street in Worlds 1-3 follows the checklist in the *WizardsVRC Level Design
 - About six to eight rings a street, one family of monsters, and each street's fog and sky a little darker than the one
   before it in its world.
 - The boss behind a door at the far end: its tower (sealed until the story reaches it) is the street's landmark, seen
-  from the entrance. The dungeon streets (the Hollow Keep, Copperbottom Mine, Lonesome Bend, the Deep Seams, Highroller
-  Heights) end at their dungeon's sigil instead.
+  from the entrance. The five dungeons (the Hollow Keep, Copperbottom Mine, Lonesome Bend, the Deep Seams, Highroller
+  Heights) have no tower: the boss stands at the far end with the dungeon's own set piece behind or over them (a throne,
+  a smelter, a drill, a vault door, the great siphon), and each has its own landmark (see *Dungeon looks*).
 - Every side branch ends in something: a quest NPC or object, a minor boss or a treasure cache.
+
+## Dungeon looks
+
+The five dungeons are not dressed like streets. Each has a look of its own, built by its own file in its own way, so
+no two share a set piece (`WizardsVRCSceneBuilder.DungeonArt.cs` measures the dungeon and picks the builder; the zone's
+**Dungeon Look** chooses it, Auto going by the texture style):
+
+| Dungeon | Look | In one line | Laid out from | Its landmark |
+| --- | --- | --- | --- | --- |
+| The Hollow Keep | Ruined Keep (`DungeonArt.Keep.cs`) | A roofless royal ruin: curtain walls and turrets, standing arch ribs, a violet carpet to a throne under a rose window | its walls and its long axis | the gatehouse turrets and the ribs behind them |
+| Copperbottom Mine | Timber Mine (`DungeonArt.Mine.cs`) | Truly underground: a rock roof, a mine railway to every ring, lantern-hung stulls, a smelter in the end wall | the ways through it | the headframe on the mesa over the mouth |
+| Calloway's Drill Fortress (Lonesome Bend) | Iron Fortress (`DungeonArt.Fortress.cs`) | An armoured railhead: plate bastions, a war train for a wall, watchtowers, a 46 m derrick drilling into glowing rock | its outline | the derrick |
+| The Siphon Works (the Deep Seams) | Siphon Works (`DungeonArt.Siphon.cs`) | A bottling plant: vats, floor channels and overhead mains all running to one great siphon over the boss's ring | the distance to that ring | the tank and its fan of mains |
+| The Golden Seam Casino (Highroller Heights) | Gilded Casino (`DungeonArt.Casino.cs`) | Velvet, gold and neon: carpet, chandeliers, a vault door, a wheel of fortune, giant dice, a lit canopy | cell by cell | the canopy; from the city, its tower |
+
+In the keep and the fortress the buildings round the dungeon are built by the look itself (walls, not houses). Every
+look keeps standing things within 2.4 m of a wall, floor pieces under 7 cm and overhead pieces 9.6 m up, so duel rings,
+patrols and quest spots are never blocked. `WORLD_BUILDING.md` has the full list of what each builds and what it reads
+from the map.
 
 ## Street dressing
 
 Every street and town built from a map gets a last layer that makes it look lived in, laid by
 `WizardsVRCSceneBuilder.Dressing.cs` at the end of `BuildZone` (pieces and kits in `...DressingProps.cs`, particles in
-`...DressingFx.cs`). It is seeded by the zone's key, so a rebuild looks the same each time.
+`...DressingFx.cs`). It is seeded by the zone's key, so a rebuild looks the same each time. A dungeon with a look of its
+own (above) is left alone by this layer: the Hollow Keep, and the inner parts of the other four.
 
 - **Against the walls:** each street's own kit of rounded props. Barrels, planters, sacks and woodpiles in Lantern Row;
   topiary, beehives and sunflowers in Sunpetal Gardens; rope coils, net floats and fish baskets at the docks; glazed
-  jars, coal heaps and braziers in Kiln Street; rubble, candles and stone orbs in the keep; clay jars, cactus,
+  jars, coal heaps and braziers in Kiln Street; rubble, candles and stone orbs in a keep street; clay jars, cactus,
   tumbleweeds and wagon wheels in Dustwind; ore piles, crystals and stalagmites down the mine; oil drums, pressure
   tanks, steam vents, cogs and glowing toadstools in Bigdig. Bigger pieces (a handcart, a well, a kiln, an upturned
   boat, an ore cart, a boiler) go in the corners between two walls.

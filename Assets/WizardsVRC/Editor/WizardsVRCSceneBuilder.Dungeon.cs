@@ -265,14 +265,6 @@ namespace WizardsVRC.EditorTools
             return DungeonInside(g, startCell, gates);
         }
 
-        /// <summary>The painted inner part of a dungeon zone (see the overload); null when there is none.</summary>
-        private static HashSet<Vector2Int> PaintedDungeonInside(ZoneGrid g, ZoneDefinition z)
-        {
-            Vector2Int startCell;
-            Vector3 away;
-            return PaintedDungeonInside(g, z, out startCell, out away);
-        }
-
         /// <summary>Another place that counts as inside a dungeon for its party: the tunnel home, a secret boss's arena reached from it.</summary>
         private static void DungeonAlsoInside(DungeonSigil sigil, Bounds box)
         {
