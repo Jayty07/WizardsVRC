@@ -22,7 +22,8 @@ namespace WizardsVRC.EditorTools
     ///     Name|words                   spoken by Name ("!Name|words": an enemy, red; "You|words": your own line)
     ///     Name|[nod, close] words      [tags] before the words: how it is acted (still, talk, nod, shake, think, point,
     ///                                  bow, surprise, cheer, laugh, angry, shrug, wave, sad), how it is framed (wide,
-    ///                                  medium, close, shoulder, you, group) and who it is said to ([to Name], [to you])
+    ///                                  medium, close, shoulder, you, group) and who it is said to ([to Name], [to you]).
+    ///                                  [dark]: heard over a black screen (after "@fade out": a chapter's closing voices)
     ///     @wait 1.5                    a pause
     ///     @fade out 1 / @fade in 1     to black and back
     ///     @card Words over black       a title card (the next line or shot fades back in)
@@ -56,6 +57,8 @@ namespace WizardsVRC.EditorTools
             public Transform root;
             public NpcLook look;
             public float faceY;
+            /// <summary>Lives only in story scenes (OffstageCast): this body is its own stand-in, and stands nowhere in the world.</summary>
+            public bool offstage;
         }
 
         private class SceneBeat
@@ -203,7 +206,7 @@ namespace WizardsVRC.EditorTools
                 foreach (string part in parts)
                 {
                     string low = part.Trim().ToLowerInvariant();
-                    if (low.StartsWith("to ") || EmoteNames.ContainsKey(low) || FramingNames.ContainsKey(low)) tags = true;
+                    if (low.StartsWith("to ") || low == "dark" || EmoteNames.ContainsKey(low) || FramingNames.ContainsKey(low)) tags = true;
                 }
                 if (!tags && !any) break;
                 foreach (string part in parts)
@@ -213,6 +216,7 @@ namespace WizardsVRC.EditorTools
                     if (low.StartsWith("to ")) b.whom = tag.Substring(3).Trim();
                     else if (EmoteNames.ContainsKey(low)) b.emote = EmoteNames[low];
                     else if (FramingNames.ContainsKey(low)) b.framing = FramingNames[low];
+                    else if (low == "dark") b.framing = Cutscene.SHOT_DARK;   // heard over a black screen
                     else Debug.LogWarning("[WizardsVRC Cutscenes] " + scene + ": unknown tag [" + tag + "] (left out). See CUTSCENES.md.");
                 }
                 any = true;
@@ -520,6 +524,40 @@ namespace WizardsVRC.EditorTools
             return copy;
         }
 
+        /// <summary>
+        /// People the story brings on who stand nowhere in the world: name, key and look (NamedLook). Each gets one body,
+        /// kept out of sight with the stand-ins, so "@enter Varkas" or a line of Captain Vesper's has someone to show.
+        /// (Captain Vesper is fought as a monster in two towers; this is her in person, for the scenes she talks in.)
+        /// </summary>
+        private static readonly string[,] OffstageCast =
+        {
+            { "Captain Vesper", "Vesper" },
+            { "Grand General Ysolde Varkas", "Varkas" },
+            { "Legionnaire Wim Ashlock", "Ashlock" },
+        };
+
+        /// <summary>Builds the offstage cast's bodies (unless someone of that name already stands in the world).</summary>
+        private static void RegisterOffstageCast()
+        {
+            for (int i = 0; i < OffstageCast.GetLength(0); i++)
+            {
+                string title = OffstageCast[i, 0], key = OffstageCast[i, 1];
+                if (NpcBodies.ContainsKey(title)) continue;
+                if (_standInRoot == null)
+                {
+                    _standInRoot = new GameObject("CutsceneStandIns").transform;
+                    _standInRoot.position = new Vector3(0f, RespawnHeight - 80f, 0f);
+                }
+                NpcLook look = NamedLook(key);
+                float top, face;
+                Transform root = NpcModel(_standInRoot, "StandIn_" + key, Vector3.zero, 0f, look, title, "", out top, out face, true);
+                root.gameObject.SetActive(false);
+                var body = new NpcBody { title = title, key = key, root = root, look = look, faceY = face, offstage = true };
+                NpcBodies[title] = body;
+                StandIns[title] = body;
+            }
+        }
+
         private static Animator BodyAnimator(Transform root)
         {
             Transform model = root != null ? root.Find("Model") : null;
@@ -532,6 +570,7 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static int WireCutsceneCasts()
         {
+            RegisterOffstageCast();
             int directed = 0, shared = 0;
             foreach (SceneScript sc in SceneScripts)
             {
@@ -551,8 +590,11 @@ namespace WizardsVRC.EditorTools
                     SceneBeat b = sc.beats[i];
                     bool line = b.kind == Cutscene.BEAT_SAY;
                     // A line's speaker goes by their full name; directions (and "[to ...]") can use a first name.
-                    about[i] = line ? CastIndex(b.who, false, cast, sc.name) : (b.who.Length == 0 ? Cutscene.ACTOR_NOBODY : CastIndex(b.who, true, cast, sc.name));
-                    towards[i] = CastIndex(b.whom, true, cast, sc.name);
+                    // (A line heard over black is spoken somewhere else: its speaker is not brought on.)
+                    bool unseen = line && b.framing == Cutscene.SHOT_DARK;
+                    about[i] = unseen ? Cutscene.ACTOR_NOBODY
+                        : line ? CastIndex(b.who, false, cast, sc.name) : (b.who.Length == 0 ? Cutscene.ACTOR_NOBODY : CastIndex(b.who, true, cast, sc.name));
+                    towards[i] = unseen ? Cutscene.ACTOR_NOBODY : CastIndex(b.whom, true, cast, sc.name);
                     if (line && b.speaker == "You") about[i] = Cutscene.ACTOR_PLAYER;
                     // A gesture with no name is the scene's own character's.
                     if (b.kind == Cutscene.BEAT_EMOTE && b.who.Length == 0) about[i] = 0;
@@ -575,7 +617,7 @@ namespace WizardsVRC.EditorTools
                     cs.actorAnimators[k] = BodyAnimator(plays.root);
                     cs.actorFaces[k] = plays.faceY;
                     cs.actorStandIns[k] = !near;
-                    if (!near)
+                    if (!near && !body.offstage)
                     {
                         Transform model = body.root.Find("Model");
                         cs.actorOriginals[k] = model != null ? model.gameObject : null;

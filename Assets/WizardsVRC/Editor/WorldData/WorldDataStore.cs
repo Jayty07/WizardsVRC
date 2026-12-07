@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 37;
+        public const int CurrentVersion = 38;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -209,6 +209,133 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 35) UpgradeTo35();
             if (from < 36) UpgradeTo36();
             if (from < 37) UpgradeTo37();
+            if (from < 38) UpgradeTo38();
+        }
+
+        /// <summary>The hash a dialogue is known by in WorldDefaults.StoryPassV38: FNV-1a over its rows joined by line breaks.</summary>
+        private static uint RowsHash(string[] rows)
+        {
+            uint h = 2166136261u;
+            if (rows == null) return h;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                if (i > 0) { h ^= '\n'; h *= 16777619u; }
+                foreach (char ch in rows[i] ?? "") { h ^= ch; h *= 16777619u; }
+            }
+            return h;
+        }
+
+        /// <summary>
+        /// v38: the story pass (see WorldDefaults.StoryPassV38 and the "WizardsVRC Main Story Remaster"). Nothing about
+        /// any quest changes but what is said and shown: 46 Talk steps are re-staged with a cast, 22 more steps and offers
+        /// open on their chapter's title card, and twelve bosses get entrance lines. Each is taken only where the saved
+        /// rows are still the ones the game shipped with (a boss's entrance lines only where it has none); edited scenes
+        /// are left alone and listed in the Console. The new enemy voices join World 1's dialogue-music speakers.
+        /// </summary>
+        private static void UpgradeTo38()
+        {
+            // Every default quest as it now is, by save id, and every default zone, by key.
+            var fresh = new Dictionary<int, QuestEntry>();
+            foreach (System.Action<Questline> fill in new System.Action<Questline>[]
+            {
+                WorldDefaults.FillTutorialQuests, WorldDefaults.FillGardenQuests, WorldDefaults.FillLanternRowQuests, WorldDefaults.FillWorld1Finale,
+                WorldDefaults.FillSmugglersTide, WorldDefaults.FillColdIron, WorldDefaults.FillStarsAndCiphers, WorldDefaults.FillStraightLines,
+                WorldDefaults.FillQuietMerchant, WorldDefaults.FillLostName, WorldDefaults.FillHollowKing,
+                WorldDefaults.FillDeputized, WorldDefaults.FillStagecoachRobberies, WorldDefaults.FillBoneDry, WorldDefaults.FillLightInTheDark,
+                WorldDefaults.FillFullSteam, WorldDefaults.FillWardensTrust, WorldDefaults.FillGhostsOfLonesomeBend, WorldDefaults.FillWorld2Finale,
+                WorldDefaults.FillUnderEverything, WorldDefaults.FillCompanyBusiness, WorldDefaults.FillUnionStrong, WorldDefaults.FillSmugglersRun,
+                WorldDefaults.FillNeonNights, WorldDefaults.FillDeepSeamsLine, WorldDefaults.FillParley, WorldDefaults.FillAllIn, WorldDefaults.FillWorld3Finale,
+            })
+            {
+                var ql = ScriptableObject.CreateInstance<Questline>();
+                fill(ql);
+                foreach (var q in ql.quests) if (q != null) fresh[q.saveId] = q;
+                Object.DestroyImmediate(ql);
+            }
+            var was = new HashSet<ulong>();
+            var listed = new HashSet<int>();
+            uint[,] table = WorldDefaults.StoryPassV38;
+            for (int i = 0; i < table.GetLength(0); i++)
+            {
+                was.Add(((ulong)table[i, 0] << 32) | table[i, 1]);
+                listed.Add((int)table[i, 0]);
+            }
+            int scenes = 0;
+            var edited = new List<string>();
+            foreach (var ql in FindAll<Questline>())
+            {
+                if (ql == null || ql.quests == null) continue;
+                bool dirty = false;
+                foreach (var q in ql.quests)
+                {
+                    QuestEntry f;
+                    if (q == null || !listed.Contains(q.saveId) || !fresh.TryGetValue(q.saveId, out f)) continue;
+                    ulong id = (ulong)(uint)q.saveId << 32;
+                    int taken = 0, mine = 0;
+                    if (f.offerDialogue != null && q.offerDialogue != null && was.Contains(id | RowsHash(q.offerDialogue)))
+                    {
+                        q.offerDialogue = (string[])f.offerDialogue.Clone();
+                        taken++;
+                    }
+                    for (int i = 0; q.steps != null && f.steps != null && i < q.steps.Count && i < f.steps.Count; i++)
+                    {
+                        QuestStepEntry st = q.steps[i], fs = f.steps[i];
+                        if (st == null || fs == null || st.kind != QuestStepKind.Talk || fs.kind != QuestStepKind.Talk || st.npc != fs.npc || fs.dialogue == null) continue;
+                        if (RowsHash(st.dialogue) == RowsHash(fs.dialogue)) continue;      // (already the new rows)
+                        if (was.Contains(id | RowsHash(st.dialogue)))
+                        {
+                            st.dialogue = (string[])fs.dialogue.Clone();
+                            taken++;
+                        }
+                        else mine++;
+                    }
+                    if (taken > 0) { dirty = true; scenes += taken; }
+                    if (mine > 0) edited.Add(q.title);
+                }
+                if (dirty) EditorUtility.SetDirty(ql);
+            }
+            // Entrance lines for bosses that have none.
+            var zoneFills = new Dictionary<string, System.Action<ZoneDefinition>>
+            {
+                { "LanternRow", WorldDefaults.FillLanternRow }, { "KilnStreet", WorldDefaults.FillKilnStreet }, { "ThornhollowGrove", WorldDefaults.FillThornhollowGrove },
+                { "HollowKeep", WorldDefaults.FillHollowKeep }, { "TumbleweedRow", WorldDefaults.FillTumbleweedRow }, { "CopperbottomMine", WorldDefaults.FillCopperbottomMine },
+                { "IronLineRailyard", WorldDefaults.FillIronLineRailyard }, { "LonesomeBend", WorldDefaults.FillLonesomeBend }, { "SprocketRow", WorldDefaults.FillSprocketRow },
+                { "Rustworks", WorldDefaults.FillRustworks }, { "FusewickCanals", WorldDefaults.FillFusewickCanals }, { "GlimmerMile", WorldDefaults.FillGlimmerMile },
+            };
+            int speeches = 0;
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                System.Action<ZoneDefinition> fill;
+                if (z == null || z.encounters == null || string.IsNullOrEmpty(z.zoneKey) || !zoneFills.TryGetValue(z.zoneKey, out fill)) continue;
+                var fz = ScriptableObject.CreateInstance<ZoneDefinition>();
+                fill(fz);
+                bool dirty = false;
+                foreach (var fe in fz.encounters)
+                {
+                    if (fe == null || fe.introLines == null || fe.introLines.Length == 0) continue;
+                    foreach (var e in z.encounters)
+                    {
+                        if (e == null || e.key != fe.key || (e.introLines != null && e.introLines.Length > 0)) continue;
+                        if (e.roster == null || fe.roster == null || e.roster.Count == 0 || e.roster[0] != fe.roster[0]) continue;
+                        e.introLines = (string[])fe.introLines.Clone();
+                        dirty = true;
+                        speeches++;
+                    }
+                }
+                Object.DestroyImmediate(fz);
+                if (dirty) EditorUtility.SetDirty(z);
+            }
+            foreach (var w in FindAll<WorldArc>())
+            {
+                if (w == null || w.order != 1 || string.IsNullOrEmpty(w.dialogueMusicTrack)) continue;
+                if (w.dialogueMusicSpeakers == null) w.dialogueMusicSpeakers = new List<string>();
+                foreach (string who in WorldDefaults.StoryPassVoices)
+                    if (!w.dialogueMusicSpeakers.Contains(who)) { w.dialogueMusicSpeakers.Add(who); EditorUtility.SetDirty(w); }
+            }
+            Debug.Log("[WizardsVRC] Upgraded world data (v38): the story pass. " + scenes + " scenes and offers re-staged (chapter cards, a recurring cast, questions, closing voices) and " +
+                      speeches + " bosses given entrance lines." + (edited.Count > 0
+                          ? " Left alone because their dialogue has been edited: " + string.Join(", ", edited) + " (the new rows are in WorldDefaults and the remaster document)."
+                          : ""));
         }
 
         /// <summary>

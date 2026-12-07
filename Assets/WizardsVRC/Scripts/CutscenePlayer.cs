@@ -514,7 +514,16 @@ namespace WizardsVRC
             string speaker = cs.SpeakerAt(i);
             int listener = Listener(i, who);
             _text = cs.LineAt(i);
-            Reveal();
+            // A [dark] line is heard over black (a voice from somewhere else, as a chapter closes): the picture goes
+            // out, or stays out, and only the talk window shows.
+            bool dark = cs.FramingAt(i) == Cutscene.SHOT_DARK;
+            if (dark)
+            {
+                _fadeTarget = 1f;
+                _fadeSpeed = 2.5f;
+                _cutAt = 0f;
+            }
+            else Reveal();
             ShowTalk(speaker, Mathf.Clamp(cs.StanceAt(i), 0, 2));
 
             _typed = 0;
@@ -535,7 +544,11 @@ namespace WizardsVRC
             }
             if (_text.Length == 0) FinishTyping();
 
-            if (_directed)
+            if (dark)
+            {
+                // (Nobody on stage speaks it, so nobody turns, gestures or is framed.)
+            }
+            else if (_directed)
             {
                 Address(who, listener);
                 int emote = cs.EmoteAt(i);

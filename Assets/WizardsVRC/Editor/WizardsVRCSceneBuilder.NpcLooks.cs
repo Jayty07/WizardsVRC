@@ -253,6 +253,20 @@ namespace WizardsVRC.EditorTools
                     L = Look(NpcBuild.Tall, false, SkinLight, HairBrown, NpcHair.Short, NpcBeard.None, NpcOutfit.Armor,
                         new Color(0.38f, 0.4f, 0.44f), new Color(0.6f, 0.6f, 0.64f), new Color(0.6f, 0.08f, 0.1f), NpcHat.PlumedHelmet, new Color(0.6f, 0.08f, 0.1f), NpcItem.Flag);
                     L.cape = true; L.extra = new Color(0.45f, 0.06f, 0.08f); L.brows = 6f; return L;
+                // ---------------- The Dominion's people who appear only in story scenes (Cutscenes.cs, OffstageCast)
+                case "Vesper":   // Captain Vesper, Lantern Corps: "the lady in the red coat". An engineer: goggles, gauntlets, a hollow lantern
+                    L = Look(NpcBuild.Slim, true, SkinPale, HairBlack, NpcHair.Bun, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.58f, 0.1f, 0.1f), new Color(0.2f, 0.2f, 0.23f), new Color(0.75f, 0.6f, 0.3f), NpcHat.None, Color.black, NpcItem.Lantern);
+                    L.goggles = true; L.gloves = true; L.highCollar = true; L.epaulettes = true; L.coatLength = 1.3f; L.brows = 9f; L.height = 1.02f; return L;
+                case "Varkas":   // Grand General Ysolde Varkas, thrown in light by a signal-lantern: tall, armoured, all pale gold, and see-through
+                    L = Look(NpcBuild.Tall, true, new Color(1f, 0.93f, 0.74f), new Color(1f, 0.96f, 0.82f), NpcHair.Bun, NpcBeard.None, NpcOutfit.Armor,
+                        new Color(0.98f, 0.86f, 0.55f), new Color(1f, 0.94f, 0.76f), new Color(1f, 0.97f, 0.86f), NpcHat.Circlet, new Color(1f, 0.95f, 0.8f), NpcItem.None);
+                    L.cape = true; L.epaulettes = true; L.highCollar = true; L.extra = new Color(0.95f, 0.8f, 0.5f); L.gem = new Color(1f, 0.9f, 0.6f);
+                    L.ghost = true; L.glowEyes = true; L.eyes = new Color(1f, 0.95f, 0.8f); L.brows = 7f; L.height = 1.08f; L.idle = 2; return L;
+                case "Ashlock":   // Legionnaire Wim Ashlock, the deserter: young, bare-headed, in the Dominion's grey iron with the red gone dull
+                    L = Look(NpcBuild.Average, false, SkinPale, HairBrown, NpcHair.Short, NpcBeard.None, NpcOutfit.Armor,
+                        new Color(0.38f, 0.4f, 0.44f), new Color(0.55f, 0.55f, 0.58f), new Color(0.42f, 0.14f, 0.14f), NpcHat.None, Color.black, NpcItem.None);
+                    L.brows = -8f; L.height = 0.97f; return L;
                 case "Moss":   // Gardener Moss: old, stooped, straw hat and green overalls, a trowel
                     L = Look(NpcBuild.Elder, false, SkinTan, HairGrey, NpcHair.Short, NpcBeard.Short, NpcOutfit.Overalls,
                         new Color(0.3f, 0.45f, 0.2f), new Color(0.88f, 0.84f, 0.7f), new Color(0.45f, 0.35f, 0.15f), NpcHat.Straw, new Color(0.88f, 0.75f, 0.42f), NpcItem.Trowel);

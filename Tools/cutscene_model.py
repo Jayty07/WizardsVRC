@@ -36,8 +36,8 @@ FONT = os.path.join(ROOT, "Assets", "WizardsVRC", "Fonts", "PsxPixel.ttf")
 # ---------------------------------------------------------------------------------------------- Cutscene.cs
 SAY, WAIT, FADE_OUT, FADE_IN, CARD, CHOICE, EMOTE, LOOK, ENTER, EXIT, SHOT = range(11)
 KIND_NAMES = ["say", "wait", "fade out", "fade in", "card", "choice", "emote", "look", "enter", "exit", "shot"]
-AUTO, WIDE, MEDIUM, CLOSE, SHOULDER, YOU, GROUP = range(7)
-FRAMING_NAMES = ["auto", "wide", "medium", "close", "shoulder", "you", "group"]
+AUTO, WIDE, MEDIUM, CLOSE, SHOULDER, YOU, GROUP, DARK = range(8)
+FRAMING_NAMES = ["auto", "wide", "medium", "close", "shoulder", "you", "group", "dark"]
 E_AUTO, E_NONE, E_TALK, E_NOD, E_SHAKE, E_THINK, E_POINT, E_BOW, E_SURPRISE, E_CHEER, E_LAUGH, E_ANGRY, E_SHRUG, E_WAVE, E_SAD = range(15)
 EMOTE_LABELS = ["auto", "still", "talk", "nod", "shake", "think", "point", "bow", "surprise", "cheer", "laugh", "angry", "shrug", "wave", "sad"]
 NOBODY, PLAYER = -1, -2
@@ -130,7 +130,8 @@ def read_tags(scene, words, b, warn):
         if end < 0:
             break
         parts = words[1:end].split(",")
-        tags = any(p.strip().lower().startswith("to ") or p.strip().lower() in EMOTE_NAMES or p.strip().lower() in FRAMINGS for p in parts)
+        tags = any(p.strip().lower().startswith("to ") or p.strip().lower() == "dark" or p.strip().lower() in EMOTE_NAMES or p.strip().lower() in FRAMINGS
+                   for p in parts)
         if not tags and not seen:
             break
         for part in parts:
@@ -144,6 +145,8 @@ def read_tags(scene, words, b, warn):
                 b.emote = EMOTE_NAMES[low]
             elif low in FRAMINGS:
                 b.framing = FRAMINGS[low]
+            elif low == "dark":
+                b.framing = DARK   # heard over a black screen
             else:
                 warn(scene + ": unknown tag [" + tag + "]")
         seen = True
@@ -386,6 +389,39 @@ def load_story():
                         scenes.append({"name": "Quest %d step %d (%s)" % (quest, step, strings[0]), "lead_key": strings[0], "rows": strings[3:],
                                        "quest": quest, "step": step})
                 step += 1
+        # The first quests are written out in full: saveId = n, ..., steps = new List<QuestStepEntry> { Talk(...), ... }.
+        for m in re.finditer(r"saveId = (\d+)\b", src):
+            at = src.find("steps = new List<QuestStepEntry>", m.end())
+            nxt = re.search(r"saveId = \d+\b", src[m.end():])
+            if at < 0 or (nxt and m.end() + nxt.start() < at):
+                continue
+            args, _ = read_call(src, src.index("{", at))
+            quest, step = int(m.group(1)), 0
+            for kind, code in args:
+                if kind != "x":
+                    continue
+                call = re.match(r"(?:Voiced\()?(Talk|Fight|Point)\(", code)
+                if not call:
+                    continue
+                if call.group(1) == "Talk":
+                    targs, _ = read_call(code, call.end() - 1)
+                    strings = [a[1] for a in targs if a[0] == "s"]
+                    lead = strings[0]
+                    rows = strings[3:] if len([a for a in targs[:3] if a[0] == "s"]) == 3 else strings[2:]   # (an objective given by a constant)
+                    if rows:
+                        scenes.append({"name": "Quest %d step %d (%s)" % (quest, step, lead), "lead_key": lead, "rows": rows, "quest": quest, "step": step})
+                step += 1
+    # People with bodies who are not in the world data: the kobold foremen, the story's offstage cast, the Headmaster.
+    editor = os.path.join(ROOT, "Assets", "WizardsVRC", "Editor")
+    kobolds = open(os.path.join(editor, "WizardsVRCSceneBuilder.Kobolds.cs"), encoding="utf-8").read()
+    for m in re.finditer(r'foremanKey = "(\w+)", foremanName = "([^"]+)"', kobolds):
+        npcs.setdefault(m.group(1), {"name": m.group(2), "robe": (0.45, 0.35, 0.25), "hat": (0.3, 0.25, 0.2)})
+    director = open(os.path.join(editor, "WizardsVRCSceneBuilder.Cutscenes.cs"), encoding="utf-8").read()
+    cast_at = director.find("OffstageCast =")
+    if cast_at >= 0:
+        for m in re.finditer(r'\{ "([^"]+)", "(\w+)" \}', director[cast_at:director.index("};", cast_at)]):
+            npcs.setdefault(m.group(2), {"name": m.group(1), "robe": (0.5, 0.2, 0.2), "hat": (0.2, 0.2, 0.2)})
+    npcs.setdefault("Headmaster", {"name": "Headmaster Greymantle", "robe": (0.2, 0.4, 0.45), "hat": (0.3, 0.3, 0.4)})
     for s in scenes:
         s["lead"] = npcs.get(s["lead_key"], {}).get("name", s["lead_key"])
     return npcs, scenes
@@ -708,6 +744,9 @@ def stage(scene, npcs, warn=lambda m: None, gap=2.4, face=1.75, player_eye=1.6):
     for name in order:
         index(name, True)
     for b in beats:
+        if b.kind == SAY and b.framing == DARK:   # spoken somewhere else: the speaker is not brought on
+            b.actor = b.target = NOBODY
+            continue
         b.actor = index(b.who, b.kind != SAY) if (b.kind == SAY or b.who) else NOBODY
         b.target = index(b.whom, True)
         if b.kind == EMOTE and not b.who:
@@ -733,7 +772,10 @@ def play(beats, cast, director, answer=1):
             continue
         who = d.who(b.actor)
         d.notes = []
-        if b.kind == SAY:
+        if b.kind == SAY and b.framing == DARK:
+            d.says += 1
+            yield b, d.cam, [], "dark", None
+        elif b.kind == SAY:
             listener = d.listener(b.target, who)
             d.address(who, listener)
             if who >= 0 and not (d.says == 0 and who == 0 and b.emote in (E_AUTO, E_TALK)):
@@ -1157,7 +1199,7 @@ def storyboard(quest, step, out, answer=1):
             label = "cutaway: " + how + (" on " + d.name_of(b.actor) if b.actor != NOBODY else "")
         elif b.kind == ENTER:
             label = d.name_of(b.actor) + " walks on"
-        dark = b.kind in (CARD, FADE_OUT)
+        dark = b.kind in (CARD, FADE_OUT) or (b.kind == SAY and b.framing == DARK)
         for shot, text, extra in [(cam, label, notes)] + ([(cut[1], "... then in: medium", cut[2])] if cut else []):
             img = np.zeros((270, 480, 3)) if shot is None else render(shot, cast, d, t)
             panels.append((dress(img, b, fade=1.0 if dark else 0.0), text, extra))
@@ -1215,7 +1257,7 @@ def film(quest, step, out, answer=1, fps=10):
             else:
                 pos, look, fov = shot
                 img = render((pos + norm(look - pos) * min(since * 0.04, 0.25), look, fov), cast, d, t + lt)
-            fade = 1.0 if b.kind == CARD else (min(1.0, lt / hold) if b.kind == FADE_OUT else (max(0.0, 1.0 - lt / hold) if b.kind == FADE_IN else 0.0))
+            fade = 1.0 if b.kind == CARD or (b.kind == SAY and b.framing == DARK) else (min(1.0, lt / hold) if b.kind == FADE_OUT else (max(0.0, 1.0 - lt / hold) if b.kind == FADE_IN else 0.0))
             if first and b.kind != CARD:
                 fade = max(fade, 1.0 - lt / 0.4)
             shown = int(lt * 45.0) if b.kind == SAY else None

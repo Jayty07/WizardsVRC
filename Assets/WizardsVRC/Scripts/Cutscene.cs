@@ -26,6 +26,8 @@ namespace WizardsVRC
                          BEAT_EMOTE = 6, BEAT_LOOK = 7, BEAT_ENTER = 8, BEAT_EXIT = 9, BEAT_SHOT = 10;
         // How a beat is framed (0 = the director picks).
         public const int SHOT_AUTO = 0, SHOT_WIDE = 1, SHOT_MEDIUM = 2, SHOT_CLOSE = 3, SHOT_SHOULDER = 4, SHOT_YOU = 5, SHOT_GROUP = 6;
+        /// <summary>A line heard over a black screen (the tag [dark]): the picture fades out, or stays out, and nobody is shown.</summary>
+        public const int SHOT_DARK = 7;
         // How a speaker acts a line out (0 = the director picks from the words; 1 = they keep still).
         public const int EMOTE_AUTO = 0, EMOTE_NONE = 1, EMOTE_TALK = 2, EMOTE_NOD = 3, EMOTE_SHAKE = 4, EMOTE_THINK = 5, EMOTE_POINT = 6,
                          EMOTE_BOW = 7, EMOTE_SURPRISE = 8, EMOTE_CHEER = 9, EMOTE_LAUGH = 10, EMOTE_ANGRY = 11, EMOTE_SHRUG = 12,

@@ -45,6 +45,11 @@ clicked (its *own character*); every other speaker with a body joins the cast, a
   character is, fanned out either side of them: the first on your right of them, the next on your left, then further
   right, further left. Each mark has to be on solid ground, have room to stand and be in your sight; a mark that
   fails is passed over. If the real one is standing in view somewhere, they are hidden until the scene ends.
+- Three people stand nowhere in the world and exist only as stand-ins, for the scenes that bring them on: **Captain
+  Vesper** (in person; she is a monster in her two towers), **Grand General Ysolde Varkas** (a see-through figure of
+  pale gold light) and **Legionnaire Wim Ashlock**. They are listed in `OffstageCast` in
+  `WizardsVRCSceneBuilder.Cutscenes.cs`, with their looks in `NamedLook` (keys `Vesper`, `Varkas`, `Ashlock`). Add a
+  row there for anyone else a scene needs who has no place on a map.
 - At most eight bodies. A speaker with no body anywhere (a monster, a voice off stage) is heard, not seen.
 
 **Acting.** Whoever speaks turns to whoever they are speaking to: the name in a `[to ...]` tag; else whoever they were
@@ -112,6 +117,9 @@ Tags:
   `shrug`, `wave`, `sad`.
 - **Framing**: `wide`, `medium`, `close`, `shoulder`, `you`, `group`.
 - **Who it is said to**: `to Name` (a first name will do), `to you`, `to all`.
+- **`dark`**: the line is heard over a black screen. The picture fades out (or stays out after `@fade out`), only the
+  talk window shows, and the speaker is not brought on even if they have a body. It is for a voice from somewhere
+  else: the enemy talking among themselves as a chapter closes. Write it `[still, dark]`.
 
 A line with no acting tag gets one picked from its words when the world is built, cautiously: a refusal shakes its
 head, "thank you" bows, a greeting waves, "sorry" or "alas" hangs its head, "perhaps" or "they say" tilts it,

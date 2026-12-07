@@ -344,7 +344,9 @@ namespace WizardsVRC.EditorTools.WorldData
                 Enc("2", "CollectorsCorner", 3, 1.1f, 61, 60),
                 Enc("3", "CountingHouse", 3, 1.1f, 61, 61),
                 Enc("4", "BruiserLot", 3, 1.2f, 62, 61, 62),
-                Boss("5", "Copperjaw", 63, 62, 62),
+                Speaks(Boss("5", "Copperjaw", 63, 62, 62),
+                    "!Copperjaw Grubb|Lot's closed. Strongbox's closed. My mouth's closed. That's three things closed, wizard, and you're still walking.",
+                    "!Copperjaw Grubb|Fella in a grey coat pays me to sit on this box and not ask. Best job I ever had. You're ruining it."),
                 Enc("6", "ScrapYard", 3, 1.1f, 62, 60),
             };
             // Treasure caches at the ends of side alleys.
@@ -420,7 +422,9 @@ namespace WizardsVRC.EditorTools.WorldData
                 Enc("2", "MiddleWorks", 3, 1.1f, 65, 64),
                 Enc("3", "FoundryLine", 3, 1f, 64, 65, 64),
                 Enc("4", "FurnaceWatch", 3, 1f, 66, 65),
-                Boss("5", "DrillmasterVane", 67, 68, 66),
+                Speaks(Boss("5", "DrillmasterVane", 67, 68, 66),
+                    "!Drillmaster Vane|Stand clear of the bit. This is a precision instrument, and you are an imprecise person.",
+                    "!Drillmaster Vane|The Marshal wants this seam dry by the end of the shift. The Marshal has never had to ask me for anything twice."),
                 Enc("6", "EastSmelters", 3, 1.1f, 65, 66),
             };
             z.landmarks = new List<ZoneLandmark>
@@ -553,7 +557,9 @@ namespace WizardsVRC.EditorTools.WorldData
                 Enc("2", "RunnerDen", 3, 1.3f, 70, 69, 70),
                 Enc("3", "WestWharf", 3, 1.1f, 70, 69),
                 Enc("4", "MarineWatch", 3, 1f, 71, 70),
-                Boss("5", "LieutenantSorrel", 73, 71, 72),
+                Speaks(Boss("5", "LieutenantSorrel", 73, 71, 72),
+                    "!Lieutenant Sorrel|You opened my lock gates. Do you know how long a Threadfleet barge takes to back out of a kobold canal? Neither do I. Nobody has ever had to.",
+                    "!Lieutenant Sorrel|This cargo sails on the Admiral's tide, wizard, and Kell's fleet waits for no one. Marines! Clear my deck!"),
                 Enc("6", "EastWharf", 3, 1.1f, 71, 71),
                 Enc("7", "CanalBed", 3, 1.1f, 72, 69),
             };
@@ -690,7 +696,10 @@ namespace WizardsVRC.EditorTools.WorldData
                 Enc("2", "LowerThieves", 3, 1.2f, 75, 74),
                 Enc("3", "WestTerrace", 3, 1.1f, 75, 75),
                 Enc("4", "EastTerrace", 3, 1.2f, 76, 74),
-                Boss("5", "AgentNightglass", 77, 76, 75),
+                Speaks(Boss("5", "AgentNightglass", 77, 76, 75),
+                    "!Agent Nightglass|There you are. Docks, forge, grove, bazaar. Archrock, the railyard, the mesa. I have read so much about you that this feels like meeting an author.",
+                    "!Agent Nightglass|The Colonel sends regards, and asked me to say that Selwyn's maps were excellent, and that yours are out of date.",
+                    "!Agent Nightglass|Shall we? I do have a report to finish."),
                 Enc("6", "MiddleArcade", 3, 1.1f, 76, 75),
             };
             // Treasure caches at the ends of side alleys.
@@ -990,13 +999,21 @@ namespace WizardsVRC.EditorTools.WorldData
                     "With the Heartstone sealed, the third arch in the portal room has woken, and a kobold runner came up through the old door under Copperbottom Mine asking for you. Step through.",
                     Point(QuestStepKind.Explore, "BigdigArrival", 1, "Step through the World 3 arch in the portal room, beneath the Headmaster's tower", "Bigdig"),
                     Talk("RunnerPip", "Find the runner who came looking for you", "Runner Pip Quickfuse",
+                        "@card Chapter Twenty\nUnder Everything",
                         "You came! I ran all the way up to that dusty mine to fetch you and you actually came! Pip Quickfuse, fastest legs under the world.",
                         "Welcome to Bigdig, wizard. Mind the neon, mind the pickpockets, and mind your wallet. Actually, mind your wallet twice.",
                         "The Deepwarden sent me. She's at her hall at the top of the square. Come on, come on!"),
                     Talk("Bruma", "Meet the Deepwarden at the top of Lodestone Square", "Deepwarden Bruma Stonehum",
-                        "So you're the wizard from the dream-tales. Marshal Quickwater's letters say you stopped a railroad. Let's see if you can stop a city.",
-                        "Bigdig runs on gold. Not coins: the singing gold, the Mother Lode under all our feet. It lights our lamps and warms our forges.",
-                        "And it's going quiet, seam by seam. Every gang in the city blames every other. I need someone none of them owns.")),
+                        "@cast RunnerPip",
+                        "Runner Pip Quickfuse|[cheer, to Bruma] Deepwarden! I got them! All the way from the dusty place! I only fell down two shafts!",
+                        "[nod, to RunnerPip] Well run, Pip. Now go and lie down before you fall down a third.",
+                        "@exit RunnerPip 1",
+                        "[think, wide, to you] So you're the wizard from the dream-tales. Marshal Quickwater's letters say you stopped a railroad. Let's see if you can stop a city.",
+                        "[medium] Bigdig runs on gold. Not coins: the singing gold, the Mother Lode under all our feet. It lights our lamps and warms our forges.",
+                        "[sad, close] And it's going quiet, seam by seam. Every gang in the city blames every other. I need someone none of them owns.",
+                        "@choice The Deepwarden studies you.|Nobody owns me.|What do the gangs say?",
+                        "1> [laugh, medium] Give Ozza a week, wizard. She'll have made an offer.",
+                        "2> [shrug, medium] That it's the others. Loudly, and with their fists. You'll hear it yourself.")),
                 Q(131, "Gang Colours", 130, 25, 1100, 240, 0,
                     "Four gangs carve up Bigdig, and the Deepwarden wants you to know who's who before you go poking around their turf.",
                     Talk("Mags", "Talk to Mags at the Gilded Rivet Hotel", "Mags, Manager of the Gilded Rivet Hotel",
@@ -1014,9 +1031,15 @@ namespace WizardsVRC.EditorTools.WorldData
                         "Go on. Strike it."),
                     Point(QuestStepKind.Interact, "DeepBell", 1, "Strike the Deep Bell in Lodestone Square", "The Deep Bell"),
                     Talk("Bruma", "Tell the Deepwarden what you heard", "Deepwarden Bruma Stonehum",
-                        "Nothing. A dull clank. I feared as much. The gold isn't running out, wizard. Something is drinking it.",
-                        "Start with Sprocket Row. Madame Ozza of the Company swears the Syndicate is passing fake gold on her turf. The tunnel's on the east side of the square.",
-                        "Take this lamp. It was lit from the Mother Lode the year I became Deepwarden. Let's hope it stays lit.")));
+                        "@cast Grindle",
+                        "[sad, close] Nothing. A dull clank. I feared as much.",
+                        "Grandpa Grindle|[sad, to Bruma] I heard it sing the day you were born, Bruma. The whole square shook.",
+                        "[think, medium, to you] The gold isn't running out, wizard. Something is drinking it.",
+                        "@choice You have heard those words before.|On Starfall, it was lanterns that drank the light.|In Dustwind, it was a spike in the heart.",
+                        "1> [nod, close] Then you know the taste of it. Good. I haven't time to teach you to believe me.",
+                        "2> [nod, close] Quickwater wrote to me about the spike. I burned the letter. I should have framed it.",
+                        "[point, to you] Start with Sprocket Row. Madame Ozza of the Company swears the Syndicate is passing fake gold on her turf. The tunnel's on the east side of the square.",
+                        "[medium] Take this lamp. It was lit from the Mother Lode the year I became Deepwarden. Let's hope it stays lit.")));
         }
 
         /// <summary>Company Business (Sprocket Row, quests 133-136): fake gold, Reach scrip and Copperjaw Grubb.</summary>
@@ -1026,6 +1049,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(133, "The Company Line", 132, 25, 1400, 300, 0,
                     "Madame Ozza Goldtongue runs the Bigdig Prospecting Company from Sprocket Row. She says Brassknuckle muscle is shaking down her market.",
                     Talk("Ozza", "Find Madame Ozza on Sprocket Row", "Madame Ozza Goldtongue",
+                        "@card Chapter Twenty-One\nCompany Business",
                         "The Deepwarden's wizard! Darling, you have impeccable timing. Brassknuckle bruisers are shaking down every stall on my Row.",
                         "Persuade them to leave. Persuasively. I'll pay. Well. I'll consider paying."),
                     Fight(QuestStepKind.Defeat, 62, 4, "Defeat Brassknuckle Bruisers on Sprocket Row", "Brassknuckle Bruisers"),
@@ -1053,9 +1077,13 @@ namespace WizardsVRC.EditorTools.WorldData
                     Fight(QuestStepKind.Boss, 63, 1, "Defeat Copperjaw Grubb at the top of the Row", "Copperjaw Grubb"),
                     Point(QuestStepKind.Interact, "ScripStash", 1, "Open Copperjaw's strongbox", "Copperjaw's strongbox"),
                     Talk("Ozza", "Bring the strongbox's secret to Madame Ozza", "Madame Ozza Goldtongue",
-                        "Stacks of that gauntlet scrip, and a note: 'Buy all the singing gold. Pay any price. The Assayer will weigh it.' The Assayer!",
-                        "Quibb Silvernose weighs every ounce in Bigdig. If he's buying for foreigners... no. No, it has to be the Syndicate.",
-                        "Here, the Company signet. You've earned a share. A small share. Rustclaw Hesk says her furnaces are being sabotaged; go and gloat at her for me.")));
+                        "@cast Fenna",
+                        "[surprise] Stacks of that gauntlet scrip, and a note: 'Buy all the singing gold. Pay any price. The Assayer will weigh it.' The Assayer!",
+                        "Fenna Sprocketsnap, Market Fixer|[think, to Ozza] Quibb weighs for everybody, boss. If Quibb's bent, every scale in Bigdig is bent.",
+                        "[shake, close, to Fenna] Quibb Silvernose weighs every ounce in Bigdig. He came to all three of my weddings. If he's buying for foreigners... no. No, it has to be the Syndicate.",
+                        "@shot you 1.4",
+                        "[shrug, medium, to you] Here, the Company signet. You've earned a share. A small share.",
+                        "[laugh] Rustclaw Hesk says her furnaces are being sabotaged; go and gloat at her for me.")));
         }
 
         /// <summary>Union Strong (the Rustworks, quests 137-140): the Rustclaw Union, sabotaged furnaces, Dominion drills and Drillmaster Vane.</summary>
@@ -1065,6 +1093,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(137, "Rustclaw Hall", 136, 27, 1550, 330, 0,
                     "Grandmaw Hesk Rustclaw runs the Diggers' Union in the Rustworks. Slag is crawling out of her furnaces, and she blames the Company.",
                     Talk("Hesk", "Find Grandmaw Hesk in the Rustworks", "Grandmaw Hesk Rustclaw",
+                        "@card Chapter Twenty-Two\nUnion Strong",
                         "Ozza sent you? Ha! Ozza's been trying to buy my Union for forty years. Now somebody's wrecking my furnaces. Guess who I suspect.",
                         "First, the slag. It's crawling out of the furnaces on its own. Put it back where it belongs."),
                     Fight(QuestStepKind.Defeat, 64, 4, "Defeat Slag Elementals in the Rustworks", "Slag Elementals"),
@@ -1084,16 +1113,27 @@ namespace WizardsVRC.EditorTools.WorldData
                     Point(QuestStepKind.Interact, "UnionLedger", 1, "Read the Union ledger", "Union ledger"),
                     Fight(QuestStepKind.Defeat, 66, 2, "Defeat the Dominion Sappers laying charges under the furnaces", "Dominion Sappers"),
                     Talk("Hesk", "Tell Grandmaw Hesk what the ledger says", "Grandmaw Hesk Rustclaw",
-                        "'Ten siphon drills, on loan, from the office of Marshal Brannoch.' Who in the deep dark is Marshal Brannoch?",
-                        "And those were Dominion soldiers under my furnaces. Not the Company. Not this time. Hm."),
+                        "@cast Vix",
+                        "[angry] 'Ten siphon drills, on loan, from the office of Marshal Brannoch.' Who in the deep dark is Marshal Brannoch?",
+                        "@choice Hesk glares at you as if you had signed it.|A Dominion marshal commands a whole world's invasion.|I fought the last one. He had a railroad.",
+                        "1> [think, close] A whole world's. And he's lending drills to my grandson like a neighbor lending sugar.",
+                        "2> [laugh, close] And you're still walking. Hm. Maybe Bruma can pick them after all.",
+                        "Smelter Vix|[sad, to Hesk] Grandmaw, the lad didn't know. He thought he was saving our backs. 'Nobody should dig by hand at seventy,' he said.",
+                        "[sad, medium, to Vix] I know what he said. I'm seventy-three, and I'll dig by hand at ninety.",
+                        "[think, to you] And those were Dominion soldiers under my furnaces. Not the Company. Not this time. Hm."),
                     Talk("Hesk", "Hear what else Hesk has to say", "Grandmaw Hesk Rustclaw",
                         "Their drillmaster is in the old smelter yard with the biggest drill I've ever seen. Pulling our heat and our gold downward.")),
                 Q(140, "Drillmaster Vane", 139, 28, 2600, 560, 244,
                     "Drillmaster Vane and his Siphon Drill are in the old smelter yard. Shut them down.",
                     Fight(QuestStepKind.Boss, 67, 1, "Defeat Drillmaster Vane and the Siphon Drill in the smelter yard", "Drillmaster Vane"),
                     Talk("Hesk", "Return to Grandmaw Hesk", "Grandmaw Hesk Rustclaw",
-                        "The drill's quiet. And the gold in the furnace walls is humming again. Faintly. But humming.",
-                        "Take my old pick, sharpened into a blade. And wizard: the Syndicate's barges have been riding low on the canals. Big Pinch knows why. He always knows why.")));
+                        "[nod] The drill's quiet. And the gold in the furnace walls is humming again. Faintly. But humming.",
+                        "@shot you 1.4",
+                        "[think, close, to you] You've topside dust on you. Dustwind dust. My fool brother Fennick went up there to dig a ghost town. Never writes.",
+                        "@choice Old Digger Fennick Rustclaw, of Lonesome Bend.|He's well. He keeps the ghosts company.|He spotted the black crown before anyone.",
+                        "[laugh, medium] Ha! That's him. Still nosing at other folk's walls. ...Good. That's good.",
+                        "[medium, to you] Take my old pick, sharpened into a blade.",
+                        "[point] And wizard: the Syndicate's barges have been riding low on the canals. Big Pinch knows why. He always knows why.")));
         }
 
         /// <summary>Smuggler's Run (the Fusewick Canals, quests 141-144): Big Pinch, smuggled gold, the Threadfleet's marines and Lieutenant Sorrel.</summary>
@@ -1103,6 +1143,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(141, "Brassknuckle Business", 140, 28, 1750, 370, 0,
                     "\"Big Pinch\" Brassknuckle runs the Syndicate from the Fusewick Canals. Everyone says he's behind everything. He says the same about everyone else.",
                     Talk("Pinch", "Find Big Pinch on the Fusewick Canals", "\"Big Pinch\" Brassknuckle",
+                        "@card Chapter Twenty-Three\nSmuggler's Run",
                         "The Company says I'm faking gold. The Union says I'm wrecking furnaces. You know what I'm actually doing? Fighting newts.",
                         "The sludge newts have gone mad. Clear the wharves and maybe I'll talk."),
                     Fight(QuestStepKind.Defeat, 69, 4, "Defeat Sludge Newts on the wharves", "Sludge Newts"),
@@ -1129,9 +1170,15 @@ namespace WizardsVRC.EditorTools.WorldData
                     Fight(QuestStepKind.Boss, 73, 1, "Defeat Lieutenant Sorrel on the barge in the locks", "Lieutenant Sorrel"),
                     Point(QuestStepKind.Explore, "CanalMouth", 1, "Watch the barge sink in the canal mouth", "The canal mouth"),
                     Talk("Pinch", "Tell Big Pinch what his runners were really moving", "\"Big Pinch\" Brassknuckle",
-                        "My runners. My barges. Shipping Bigdig's gold to some foreign admiral, and I never knew. That's... that's embarrassing.",
-                        "Kell. The lieutenant kept saying 'Admiral Kell's fleet'. Whoever she is, she's not paying the Syndicate. Somebody is, though.",
-                        "Take these. Smuggler's boots, never leave a print. And try the Glimmer Mile; the Glimmerfang pups have money they shouldn't.")));
+                        "@cast SludgeMarla",
+                        "[sad] My runners. My barges. Shipping Bigdig's gold to some foreign admiral, and I never knew. That's... that's embarrassing.",
+                        "[think, medium] Kell. The lieutenant kept saying 'Admiral Kell's fleet'. Whoever she is, she's not paying the Syndicate. Somebody is, though.",
+                        "@choice You know that name.|Kell's fleet is sailing on my home.|The gold is fuel. Their ships burn light.",
+                        "1> [surprise, close] On YOUR... and you're down here in my sludge? Wizard, either you're mad, or we matter more than I thought.",
+                        "2> [angry, close] Fuel. Three hundred years of singing gold, and they shovel it into a boiler.",
+                        "Sludge-Pilot Marla|[to Pinch] Boss. The crews want to know if we're still loading tonight.",
+                        "[angry, medium, to SludgeMarla] Nobody loads. Sink the manifests. If a crate so much as hums, it stays in Bigdig.",
+                        "[medium, to you] Take these. Smuggler's boots, never leave a print. And try the Glimmer Mile; the Glimmerfang pups have money they shouldn't.")));
         }
 
         /// <summary>Neon Nights (the Glimmer Mile, quests 145-148): Tixi Glimmerfang, stolen neon, the Silent Office and Agent Nightglass.</summary>
@@ -1141,6 +1188,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(145, "Glimmerfang", 144, 30, 1900, 400, 0,
                     "Tixi Glimmerfang runs the Glimmer Mile. Her lights are going out, and wisps of loose neon are running wild.",
                     Talk("Tixi", "Find Tixi Glimmerfang on the Glimmer Mile", "Tixi Glimmerfang",
+                        "@card Chapter Twenty-Four\nNeon Nights",
                         "The old gangs send a wizard? Cute. The Mile's lights are dying and the neon's gone feral. You want to help, catch some sparks."),
                     Fight(QuestStepKind.Defeat, 74, 4, "Defeat Neon Wisps on the lower terrace", "Neon Wisps"),
                     Talk("Tixi", "Return to Tixi", "Tixi Glimmerfang",
@@ -1165,9 +1213,15 @@ namespace WizardsVRC.EditorTools.WorldData
                     "Agent Nightglass of the Silent Office runs the Dominion's spies in Bigdig from the arcade roof.",
                     Fight(QuestStepKind.Boss, 77, 1, "Defeat Agent Nightglass on the arcade roof", "Agent Nightglass"),
                     Talk("Tixi", "Return to Tixi", "Tixi Glimmerfang",
-                        "Her ledger. Every gang in Bigdig, paid off, played off, and every ounce of singing gold sold to the same broker.",
-                        "The Assayer. Old Quibb Silvernose, who weighs everyone's gold so fairly. He's been weighing it for the Dominion.",
-                        "Here, my jacket. Neon-lined; you'll never get lost in the dark. And wizard? Old Mott in the Deep Seams has been asking for you.")));
+                        "@cast Flick",
+                        "[think] Her ledger. Every gang in Bigdig, paid off, played off, and every ounce of singing gold sold to the same broker.",
+                        "[angry, close] The Assayer. Old Quibb Silvernose, who weighs everyone's gold so fairly. He's been weighing it for the Dominion.",
+                        "Doc Flick, Arcade Owner|[sad, to Tixi] He weighed my first nugget, Tix. Gave me a sweet for it.",
+                        "[shrug, to Flick] He gave everybody a sweet, Doc. That's how you get everybody.",
+                        "[medium, to you] Here, my jacket. Neon-lined; you'll never get lost in the dark. And wizard? Old Mott in the Deep Seams has been asking for you.",
+                        "@fade out 1",
+                        "!The Quiet Colonel|[still, dark] Nightglass is burned. So the gangs will have the broker's name by morning. Earlier than I planned. Not earlier than I allowed for.",
+                        "!The Quiet Colonel|[still, dark] Tell the Marshal his vault must hold a little longer. And tell the Admiral that their ward will be thin enough by the time she arrives.")));
         }
 
         /// <summary>The Deep Seams (quests 149-152): the dead ward's runes, the siphon works and Chief Engineer Strake.</summary>
@@ -1177,6 +1231,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(149, "Down the Deep", 148, 31, 2050, 430, 0,
                     "Old Digger Mott keeps the camp at the top of the Deep Seams. Something is crawling up from below.",
                     Talk("Mott", "Find Old Digger Mott at the seam camp", "Old Digger Mott",
+                        "@card Chapter Twenty-Five\nThe Deep Seams",
                         "You're the Deepwarden's wizard? Good. The crawlers are coming up the seams, following the warmth. There's less warmth below than there used to be.",
                         "Push them back down, would you? My knees can't."),
                     Fight(QuestStepKind.Defeat, 78, 4, "Defeat Seam Crawlers around the camp", "Seam Crawlers"),
@@ -1189,8 +1244,14 @@ namespace WizardsVRC.EditorTools.WorldData
                         "It went out, centuries ago. Nobody remembers why. Touch the runes, wizard; see if they remember."),
                     Point(QuestStepKind.Interact, "WardRune", 3, "Find the ward runes inside the Deep Seams (past the seam mouth)", "Ward rune"),
                     Talk("Kib", "Tell Surveyor Kib what the runes showed you", "Surveyor Kib",
-                        "Drained? From underneath? Then a ward can be killed. Slowly, seam by seam, by draining what feeds it.",
-                        "Starfall has a ward, doesn't it? Fed by your crystal? Oh, wizard. Somebody knows exactly how to do this.")),
+                        "@cast Mott",
+                        "[surprise] Drained? From underneath? Then a ward can be killed. Slowly, seam by seam, by draining what feeds it.",
+                        "Old Digger Mott|[sad, to Kib] My gran's gran saw it go. Said the sky over Bigdig went out like a lamp with nobody watching it.",
+                        "[think, close, to you] Starfall has a ward, doesn't it? Fed by your crystal?",
+                        "@choice The Headmaster said it on your first day: 'If one fails, so will the other.'|Yes.|The crystal and your gold were struck from the same star.",
+                        "[sad, close] Oh, wizard. Somebody knows exactly how to do this.",
+                        "@shot you 1.6",
+                        "[sad, medium] They practised on us first.")),
                 Q(151, "Siphon Works", 150, 32, 2150, 450, 0,
                     "The Dominion's siphon works lie deep in the seams. Find them and break the valves.",
                     Fight(QuestStepKind.Defeat, 79, 4, "Defeat Hollowed Diggers in the seams", "Hollowed Diggers"),
@@ -1203,9 +1264,15 @@ namespace WizardsVRC.EditorTools.WorldData
                     Fight(QuestStepKind.Defeat, 81, 1, "Defeat the Siphon Colossus in the works", "Siphon Colossus"),
                     Fight(QuestStepKind.Boss, 82, 1, "Defeat Chief Engineer Strake at the heart of the siphon works", "Chief Engineer Strake"),
                     Talk("Bruma", "Tell the Deepwarden in Bigdig", "Deepwarden Bruma Stonehum",
-                        "The siphons are cut. But their main line runs up under the city, to Highroller Heights. Under the Golden Seam Casino.",
-                        "The Assayer's casino. And beneath it, the Mother Lode itself. Brannoch is sitting on our heart, wizard.",
-                        "Here, a pendant made from one of those old ward runes. Then we do the hardest thing in Bigdig: get the gangs in one room.")));
+                        "[think] The siphons are cut. But their main line runs up under the city, to Highroller Heights. Under the Golden Seam Casino.",
+                        "[angry, close] The Assayer's casino. And beneath it, the Mother Lode itself. Brannoch is sitting on our heart, wizard.",
+                        "@enter RunnerPip 1",
+                        "Runner Pip Quickfuse|[cheer, to you] Letter! For the wizard! Came down through the dusty door, three hands, very official. It's from a Gate-keeper.",
+                        "@shot you 1.4",
+                        "Runner Pip Quickfuse|[think, to you] It says: 'The ward cracked last night. One line over the east wall, thin as a hair. The Headmaster watched it till dawn and said nothing. Finish there. Then come home. B.'",
+                        "@wait 0.8",
+                        "[sad, medium, to you] Then we both have a sky to mend. Here, a pendant made from one of those old ward runes.",
+                        "[nod, to you] Now we do the hardest thing in Bigdig: get the gangs in one room.")));
         }
 
         /// <summary>The Parley (Bigdig, quests 153-156): the gang bosses in the Moot Hall, the Assayer unmasked, the silence and the handshake.</summary>
@@ -1215,6 +1282,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(153, "Calling the Bosses", 152, 33, 2200, 460, 0,
                     "The Deepwarden is calling a Moot, the first in a hundred years. Every gang boss must come. Carry the invitations.",
                     Talk("Bruma", "Talk to the Deepwarden", "Deepwarden Bruma Stonehum",
+                        "@card Chapter Twenty-Six\nThe Parley",
                         "A Moot. All four bosses, one room, no wands drawn. They'll come if you ask. You're the only one they've all owed."),
                     Talk("Ozza", "Invite Madame Ozza (Sprocket Row)", "Madame Ozza Goldtongue",
                         "A Moot? With Hesk and that oaf Pinch and the neon brat? Darling, I'd sooner eat a fuse. ...What time?"),
@@ -1298,6 +1366,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 Q(157, "High Rollers Only", 156, 33, 2500, 520, 0,
                     "Highroller Heights is the Assayer's street, and his bouncers have the Golden Seam locked tight. Snick the doorman might be persuaded.",
                     Talk("Snick", "Talk to Snick, the casino doorman", "Snick, Casino Doorman",
+                        "@card Chapter Twenty-Seven\nAll In",
                         "No chip, no entry. No exceptions. Except for whoever clears the bouncers off my steps; they've been very rude to me."),
                     Fight(QuestStepKind.Defeat, 83, 4, "Defeat Casino Bouncers on the strip", "Casino Bouncers"),
                     Talk("Snick", "Return to Snick", "Snick, Casino Doorman",
@@ -1417,11 +1486,26 @@ namespace WizardsVRC.EditorTools.WorldData
                     "Grandmaw Hesk Rustclaw|[bow, to you] Bigdig owes you, wizard. And a Rustclaw always pays her debts.",
                     "@shot you 1.6",
                     "Deepwarden Bruma Stonehum|[sad, close, to you] But Brannoch said something as he fled. 'The vault was a test. Starfall's ward is next.' Go home, wizard. Your crystal needs you now.",
+                    "@enter Rhona 1.4",
+                    "Watch-Captain Rhona Vale|[bow, to Bruma] Deepwarden. Forgive the door; nobody answered it. Captain Vale, of the Starfall watch.",
+                    "Watch-Captain Rhona Vale|[sad, close, to you] The ward is failing. Cracks from wall to wall, and the fleet is over the castle. The Headmaster is holding the portal room himself. He sent me for you. Only you.",
                     "@wait 0.8",
-                    "Deepwarden Bruma Stonehum|[group, to you] And when the Dominion comes for Starfall, Bigdig will dig its way to your door. All of us. Together.",
-                    "@emote Hesk nod", "@emote Pinch cheer", "@emote Ozza nod", "@emote Tixi cheer",
+                    "\"Big Pinch\" Brassknuckle|[angry, to Rhona] 'Only you.' Hear that? Tall folk. Can't count past one.",
+                    "Madame Ozza Goldtongue|[shrug, to Rhona] Captain, darling, we have just invested heavily in this wizard. The Company protects its investments.",
+                    "Grandmaw Hesk Rustclaw|[point, to Rhona] Every world's got a cellar, girl, and every cellar's got a door down to us. Tell me where your castle keeps its cellar.",
+                    "Tixi Glimmerfang|[cheer, to all] We're digging UP? We never dig up! Oh, this is the best day.",
+                    "@wait 0.8",
+                    "Deepwarden Bruma Stonehum|[group, to you] Go on ahead, wizard. Bigdig will dig its way to your door. All of us. Together.",
+                    "@emote Hesk nod",
+                    "@emote Pinch cheer",
+                    "@emote Ozza nod",
+                    "@emote Tixi cheer",
                     "@shot group 2.4",
-                    "@fade out 1.2"));
+                    "@fade out 1.2",
+                    "!Marshal Brannoch, the Iron Wall|[still, dark] I lost the vault, Grand General. I have never lost a position before. I offer my sword.",
+                    "!Grand General Ysolde Varkas|[still, dark] Keep it, Brannoch. The vault bought me the days I needed. Their ward is coming down.",
+                    "!Grand General Ysolde Varkas|[still, dark] I am going ashore myself. There is a room under that tower that opens only for someone born under that sky.",
+                    "!Grand General Ysolde Varkas|[still, dark] It will open for me."));
         }
 
         // ================================================================== the world

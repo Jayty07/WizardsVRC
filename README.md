@@ -329,7 +329,27 @@ clear view. Lines type into a talk window under the speaker's name plate; click 
 leave **Auto** on. A scene can also wait, fade, show a title card, cut away, have someone gesture, turn, walk on or
 leave, and ask you a question whose answer changes the lines that follow.
 
-Every existing conversation gets this from its plain lines. The scenes that matter most are directed row by row
+**The main story is staged in chapters** (world data v38, from the *WizardsVRC Main Story Remaster*). Nothing about
+any quest changed but what is said and shown:
+
+- Each of the 27 locations is a chapter that opens on a title card (`Chapter Five` / `Cold Iron`) and ends back with
+  someone you know.
+- A recurring cast carries it. The castle's people (Bramwell, Mabel, Holloway, Wick, Wren, Captain Vale) form a
+  company in Chapter 8 and turn up in Dustwind and Bigdig; Marshal Quickwater's posse and the four kobold bosses do
+  the same in their worlds; the Dominion's officers (Captain Vesper, the Herald, the Grand General, the Quiet
+  Colonel, Admiral Kell, Marshal Brannoch) keep coming back.
+- 46 conversations are directed row by row with stand-ins, arrivals and exits, and you are asked 21 questions. An
+  answer changes the next line or two and nothing else.
+- Twelve more bosses speak as you walk up to their ring (15 in all).
+- Six chapters (3, 5, 8, 19, 24, 27) close with the picture faded out and the enemy talking among themselves (the
+  `[dark]` tag).
+- Three characters exist only in these scenes: Captain Vesper in person, the Grand General as a figure of light,
+  and the deserter Wim Ashlock.
+
+A project with saved world data takes the new rows only where a step's dialogue is still what the game shipped with;
+the upgrade lists any quest it left alone because you had edited it.
+
+Every other conversation gets this from its plain lines. The scenes that matter most are directed row by row
 (tags like `[bow, close, to Ozza]`, directions like `@cast`, `@shot`, `@choice`): how to write them, the house style
 the director follows otherwise, and a model that storyboards a scene without Unity (`Tools/cutscene_model.py`) are in
 [CUTSCENES.md](CUTSCENES.md).
