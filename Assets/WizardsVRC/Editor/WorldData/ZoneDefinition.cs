@@ -127,7 +127,6 @@ namespace WizardsVRC.EditorTools.WorldData
     /// </summary>
     public enum RailingMode { None, Drops, DropsAndPaths }
 
-    /// <summary>Which set of PS1 textures a street uses (Textures/Terrain and Textures/Street; the zone colours tint them).</summary>
     /// <summary>A dungeon's own scenery (WizardsVRCSceneBuilder.DungeonArt*.cs): five looks, each built its own way.</summary>
     public enum DungeonLook
     {
@@ -140,6 +139,7 @@ namespace WizardsVRC.EditorTools.WorldData
         GildedCasino,  // velvet, gold and neon: carpet, chandeliers, a wheel of fortune, a vault door, a tower over the city
     }
 
+    /// <summary>Which set of PS1 textures a street uses (Textures/Terrain and Textures/Street; the zone colours tint them).</summary>
     public enum ZoneTextureStyle
     {
         Town,    // cobbles, lawns, timber-framed plaster houses, tiled roofs

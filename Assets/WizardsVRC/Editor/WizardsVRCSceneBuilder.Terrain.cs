@@ -147,6 +147,17 @@ namespace WizardsVRC.EditorTools
                 Mesh grid = GridMesh(Mathf.Clamp(Mathf.CeilToInt(w / 2f), 2, 32), Mathf.Clamp(Mathf.CeilToInt(h / 2f), 2, 32), false);
                 Shape(t, "Water", grid, new Vector3(c.x, y, c.z), new Vector3(w, 1f, h), m.water, false, Quaternion.identity);
             }
+            // Where one reach of a stream stands above the next: a sheet of falling water down the step between them.
+            foreach (var kv in surface)
+                foreach (var d in ZoneGrid.Dirs)
+                {
+                    float lower;
+                    if (!surface.TryGetValue(kv.Key + d, out lower) || lower > kv.Value - 0.05f) continue;
+                    Vector3 dir = ZoneGrid.ToLocalDir(d);
+                    Vector3 at = g.Local(kv.Key) + dir * (cs * 0.5f + 0.05f);
+                    Shape(t, "WaterStep", GridMesh(4, 4, true), new Vector3(at.x, lower, at.z), new Vector3(cs, kv.Value - lower, 1f), PsxWaterfallMat(), false,
+                        Quaternion.LookRotation(dir));
+                }
 
             // ---- one mesh per chunk and material (solid ones get colliders)
             var mats = new[] { m.wall, m.paving, m.lawn, m.bed, m.kerb, m.iron };
@@ -356,6 +367,21 @@ namespace WizardsVRC.EditorTools
             }
             // Order the corner points anticlockwise (they already are) and lay the top.
             TopPoly(Pile(piles, cell, tc.Surface(x, y)), pts, yc);
+
+            // The map's outer edge: a plain skirt wall from the ground down to the top of the slab under the map (which
+            // sits below the map's lowest cell, sunk water included; the slab's own side carries on down from there).
+            // Without it the edge buildings of a map whose water lies lower than its land stand over a gap, seen from
+            // outside (the other districts of an open world).
+            if (!g.zone.roundCastle && !tc.Water(x, y))
+                for (int k = 0; k < 4; k++)
+                {
+                    Vector2Int d = SideDirs[k];
+                    int nx = x + d.x, ny = y + d.y;
+                    if (nx >= 0 && ny >= 0 && nx < g.width && ny < g.height) continue;
+                    if (_skipNow != null && _skipNow.Contains(new Vector2Int(nx, ny))) continue;
+                    float skirtTop = Mathf.Min(lc, tc.Lv(nx, ny)) * g.step + Lift, skirtFoot = g.minLevel * g.step - GroundDrop;
+                    if (skirtTop - skirtFoot > 0.01f) Wall(Pile(piles, cell, MatWall), tc.Corner(x, y, k), tc.Corner(x, y, (k + 1) % 4), skirtFoot, skirtTop);
+                }
 
             // Walls and trim along the outline.
             for (int i = 0; i < pts.Count; i++)
@@ -619,38 +645,70 @@ namespace WizardsVRC.EditorTools
             return (first + last) / 2f + dir * (g.cell / 2f + inset);
         }
 
-        /// <summary>Water surface height for every water cell: each pond sits a little below its lowest rim.</summary>
+        /// <summary>
+        /// Water surface height for every water cell: each pond sits a little below its lowest rim. Water whose bed is at
+        /// more than one level (a stream down a hillside) is taken a reach at a time: each level's cells get their own
+        /// surface, so the top reach's water never hangs in the air over the lower banks. A deeper part with no bank
+        /// lower than the water beside it (the deep middle of a pond) is filled to that water's level.
+        /// </summary>
         private static Dictionary<Vector2Int, float> WaterSurfaces(ZoneGrid g)
         {
             var result = new Dictionary<Vector2Int, float>();
+            var reachOf = new Dictionary<Vector2Int, int>();
+            var bodies = new List<List<Vector2Int>>();
+            var surfaces = new List<float>();
+            var lowBank = new List<float>();     // the lowest ground of any kind beside the reach
+            var beds = new List<float>();
             for (int y = 0; y < g.height; y++)
                 for (int x = 0; x < g.width; x++)
                 {
                     var s = new Vector2Int(x, y);
-                    if (!ZoneGrid.IsWater(g.At(x, y)) || result.ContainsKey(s)) continue;
-                    // Flood the pond, noting its floor and the lowest ground round it.
+                    if (!ZoneGrid.IsWater(g.At(x, y)) || reachOf.ContainsKey(s)) continue;
+                    // Flood one reach (water cells at one level), noting the lowest ground round it.
+                    int id = bodies.Count, level = g.Level(s);
                     var body = new List<Vector2Int>();
                     var queue = new Queue<Vector2Int>();
-                    var seen = new HashSet<Vector2Int> { s };
+                    reachOf[s] = id;
                     queue.Enqueue(s);
-                    float floor = float.MinValue, rim = float.MaxValue;
+                    float floor = g.Elevation(x, y), rim = float.MaxValue, bank = float.MaxValue;
                     while (queue.Count > 0)
                     {
                         var p = queue.Dequeue();
                         body.Add(p);
-                        floor = Mathf.Max(floor, g.Elevation(p.x, p.y));
                         foreach (var d in ZoneGrid.Dirs)
                         {
                             var n = p + d;
-                            if (seen.Contains(n)) continue;
-                            if (ZoneGrid.IsWater(g.At(n.x, n.y))) { seen.Add(n); queue.Enqueue(n); }
-                            else if (g.Walkable(n.x, n.y)) rim = Mathf.Min(rim, g.Elevation(n.x, n.y));
+                            if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height) continue;
+                            if (ZoneGrid.IsWater(g.At(n.x, n.y)))
+                            {
+                                if (g.Level(n) == level && !reachOf.ContainsKey(n)) { reachOf[n] = id; queue.Enqueue(n); }
+                                continue;
+                            }
+                            bank = Mathf.Min(bank, g.Elevation(n.x, n.y));
+                            if (g.Walkable(n.x, n.y)) rim = Mathf.Min(rim, g.Elevation(n.x, n.y));
                         }
                     }
                     if (rim == float.MaxValue) rim = floor;
-                    float surface = rim > floor + 0.6f ? Mathf.Max(floor + 0.35f, rim - 0.8f) : floor + 0.12f;
-                    foreach (var p in body) result[p] = surface;
+                    bodies.Add(body);
+                    beds.Add(floor);
+                    lowBank.Add(bank);
+                    surfaces.Add(rim > floor + 0.6f ? Mathf.Max(floor + 0.35f, rim - 0.8f) : floor + 0.12f);
                 }
+            // From the highest reach down: a lower reach with no bank below the water above it is the same pool, filled to
+            // that level; one with a lower bank keeps its own level (the water falls to it).
+            var order = new List<int>();
+            for (int i = 0; i < bodies.Count; i++) order.Add(i);
+            order.Sort((a, b) => beds[b].CompareTo(beds[a]));
+            foreach (int i in order)
+                foreach (var p in bodies[i])
+                    foreach (var d in ZoneGrid.Dirs)
+                    {
+                        int j;
+                        if (!reachOf.TryGetValue(p + d, out j) || j == i || beds[j] >= beds[i]) continue;
+                        if (lowBank[j] + Lift >= surfaces[i] - 0.02f && surfaces[j] < surfaces[i]) surfaces[j] = surfaces[i];
+                    }
+            for (int i = 0; i < bodies.Count; i++)
+                foreach (var p in bodies[i]) result[p] = surfaces[i];
             return result;
         }
 

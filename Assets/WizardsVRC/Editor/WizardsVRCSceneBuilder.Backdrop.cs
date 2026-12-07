@@ -19,6 +19,25 @@ namespace WizardsVRC.EditorTools
     {
         private const float BackdropMargin = 46f;
 
+        /// <summary>
+        /// Which sides of a map meet the sea: north, east, south, west (map up = north). A side does when more than 30% of
+        /// its outermost row or column is water; never in a desert, a mine, the undercity or an open world (no sea there).
+        /// Past such a side there is no island: the map's own sea carries on to the horizon along the whole of it (OuterSea).
+        /// </summary>
+        private static bool[] SeaSides(ZoneGrid g, ZoneDefinition z)
+        {
+            var wet = new bool[4];
+            if (IsDesert(z) || z.textureStyle == ZoneTextureStyle.Mine || z.textureStyle == ZoneTextureStyle.Undercity || InOpenWorld(z)) return wet;
+            for (int side = 0; side < 4; side++)
+            {
+                int n = side % 2 == 0 ? g.width : g.height, water = 0;
+                for (int i = 0; i < n; i++)
+                    if (ZoneGrid.IsWater(g.At(side == 1 ? g.width - 1 : side == 3 ? 0 : i, side == 0 ? 0 : side == 2 ? g.height - 1 : i))) water++;
+                wet[side] = water > n * 0.3f;
+            }
+            return wet;
+        }
+
         /// <summary>The island, sea and scenery round a street (zone-local; the map is W x H centred on the origin).</summary>
         private static void BuildStreetBackdrop(Transform root, ZoneGrid g, ZoneDefinition z, float W, float H, float baseY, Vector3 mouth,
             Material bld, Material roof, Material leaves, Material trunk, Material glow)
@@ -40,27 +59,21 @@ namespace WizardsVRC.EditorTools
             bool open = InOpenWorld(z);
 
             // ---- which sides meet the water (a side with a lot of '~' on its edge has no land beyond it)
-            bool[] wet = new bool[4];   // north, east, south, west (map up = north)
+            bool[] wet = SeaSides(g, z);   // north, east, south, west (map up = north)
             float seaY = baseY - 22f;
             var surfaces = WaterSurfaces(g);
             float edgeWater = float.MaxValue;
             for (int side = 0; side < 4; side++)
             {
-                int n = side % 2 == 0 ? g.width : g.height, water = 0;
+                int n = side % 2 == 0 ? g.width : g.height;
                 for (int i = 0; i < n; i++)
                 {
-                    for (int d = 0; d < 1; d++)   // the outermost row or column only: a canal inside the edge doesn't count
-                    {
-                        int x = side == 1 ? g.width - 1 - d : side == 3 ? d : i;
-                        int y = side == 0 ? d : side == 2 ? g.height - 1 - d : i;
-                        if (!ZoneGrid.IsWater(g.At(x, y))) continue;
-                        water++;
-                        float s;
-                        if (surfaces.TryGetValue(new Vector2Int(x, y), out s)) edgeWater = Mathf.Min(edgeWater, s);
-                        break;
-                    }
+                    // The outermost row or column only: a canal inside the edge doesn't count.
+                    int x = side == 1 ? g.width - 1 : side == 3 ? 0 : i;
+                    int y = side == 0 ? 0 : side == 2 ? g.height - 1 : i;
+                    float s;
+                    if (ZoneGrid.IsWater(g.At(x, y)) && surfaces.TryGetValue(new Vector2Int(x, y), out s)) edgeWater = Mathf.Min(edgeWater, s);
                 }
-                wet[side] = !desert && !under && !open && water > n * 0.3f;
             }
             if (edgeWater < float.MaxValue) seaY = edgeWater - 0.08f;
             // The map's own sea level, which OuterSea carries on past its wet edges: boats and buoys out there float on it.
@@ -68,6 +81,9 @@ namespace WizardsVRC.EditorTools
             // Never above the island's top (or it floods the street and the land round it); the map's own sea carries on
             // to the horizon at its level past the wet edges (OuterSea).
             seaY = Mathf.Min(seaY, baseY - GroundDrop - 0.3f - 0.5f);
+            // ...and where the map has a sea of its own, well under that sea's bed (OuterSeaBed, 3 m down and half a metre
+            // thick), swell and all: otherwise the island's sea shows through the map's as a second surface below it.
+            if (edgeWater < float.MaxValue) seaY = Mathf.Min(seaY, wetY - 4.6f);
             if (under) seaY = baseY - 45f;   // the chasm floor, far below
             if (open) seaY = OpenFloorY(z) - root.position.y;
 
@@ -191,7 +207,10 @@ namespace WizardsVRC.EditorTools
             else if (under) CavernShell(root, poly, seaY, top, roofline * 2.8f + 55f, rng, rock, bld, roof, glow, key);
             else if (desert) DesertButtes(holder, Mathf.Max(hw, hh) + BackdropMargin + 60f, Mathf.Max(hw, hh) + BackdropMargin + 170f, seaY, 9, rng, rock, tm[6],
                 top - seaY + roofline * 2.1f + 10f);
-            else Islets(holder, Vector3.zero, Mathf.Max(hw, hh) + BackdropMargin + 40f, Mathf.Max(hw, hh) + BackdropMargin + 150f, seaY, 7, rng, rock, leaves, trunk);
+            // (Past a side that is on the sea they stand in the map's own sea, which runs out there at its own level: set
+            // on the island's sea, metres lower, they were sunk to their treetops in it.)
+            else Islets(holder, Vector3.zero, Mathf.Max(hw, hh) + BackdropMargin + 40f, Mathf.Max(hw, hh) + BackdropMargin + 150f, seaY, 7, rng, rock, leaves, trunk,
+                spot => (wet[0] && spot.z > hh) || (wet[2] && spot.z < -hh) || (wet[1] && spot.x > hw) || (wet[3] && spot.x < -hw) ? wetY : seaY);
 
             foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
             MergeRenderers(holder, "BackdropMesh");
@@ -250,18 +269,33 @@ namespace WizardsVRC.EditorTools
             Bounds b = rends[0].bounds;
             foreach (var r in rends) b.Encapsulate(r.bounds);
             Vector3 lo = b.min - root.position, hi = b.max - root.position;
+
+            // First fit the piece into the strip between the map and the cliffs: slid outward off the map's edge, inward
+            // off the cliff, along off the strip's ends. A wide piece (a hill) placed by its middle would otherwise hang
+            // out over the street's edge roofs, or past its own terrace. One too big for the strip is left out.
+            float o0 = Vector3.Dot(lo, outward), o1 = Vector3.Dot(hi, outward);
+            float a0 = Vector3.Dot(lo, along), a1 = Vector3.Dot(hi, along);
+            float oLo = Mathf.Min(o0, o1), oHi = Mathf.Max(o0, o1), aLo = Mathf.Min(a0, a1), aHi = Mathf.Max(a0, a1);
+            float oFrom = edge + 0.6f, oTo = edge + margin - 0.6f, aFrom = alongMin + 0.6f, aTo = alongMax - 0.6f;
+            if (oHi - oLo > oTo - oFrom || aHi - aLo > aTo - aFrom)
+            {
+                Object.DestroyImmediate(piece.gameObject);
+                return;
+            }
+            float slideOut = oLo < oFrom ? oFrom - oLo : oHi > oTo ? oTo - oHi : 0f;
+            float slideAlong = aLo < aFrom ? aFrom - aLo : aHi > aTo ? aTo - aHi : 0f;
+            Vector3 slide = outward * slideOut + along * slideAlong;
+            oLo += slideOut; oHi += slideOut; aLo += slideAlong; aHi += slideAlong;
+            piece.localPosition = slide;
+
             float lift = Mathf.Clamp(target - (hi.y - p.y), 0f, 52f);
             if (lift < 1f) return;
-            piece.localPosition = new Vector3(0f, lift, 0f);
-
-            // The terrace's footprint: the piece's own, a little wider, clamped to the strip between the map and the cliffs.
-            float o0 = Vector3.Dot(lo, outward), o1 = Vector3.Dot(hi, outward);
-            float oMin = Mathf.Min(o0, o1) - 1.2f, oMax = Mathf.Max(o0, o1) + 1.2f;
-            oMin = Mathf.Max(oMin, edge + 0.6f);
-            oMax = Mathf.Min(oMax, edge + margin - 0.6f);
-            float a0 = Vector3.Dot(lo, along), a1 = Vector3.Dot(hi, along);
-            float aMin = Mathf.Max(Mathf.Min(a0, a1) - 1.2f, alongMin + 0.6f), aMax = Mathf.Min(Mathf.Max(a0, a1) + 1.2f, alongMax - 0.6f);
-            if (oMax - oMin < 2f || aMax - aMin < 2f) return;
+            // The terrace's footprint: the piece's own, a little wider, kept inside the strip. No terrace, no lift: a
+            // piece is never raised with nothing under it.
+            float oMin = Mathf.Max(oLo - 1.2f, oFrom), oMax = Mathf.Min(oHi + 1.2f, oTo);
+            float aMin = Mathf.Max(aLo - 1.2f, aFrom), aMax = Mathf.Min(aHi + 1.2f, aTo);
+            if (oMax - oMin < 0.5f || aMax - aMin < 0.5f) return;
+            piece.localPosition = slide + new Vector3(0f, lift, 0f);
             Vector3 centre = outward * ((oMin + oMax) / 2f) + along * ((aMin + aMax) / 2f);
             float wOut = oMax - oMin, wAlong = aMax - aMin;
             Vector3 size = new Vector3(Mathf.Abs(along.x) * wAlong + Mathf.Abs(outward.x) * wOut, 0f, Mathf.Abs(along.z) * wAlong + Mathf.Abs(outward.z) * wOut);
@@ -451,9 +485,14 @@ namespace WizardsVRC.EditorTools
         private static void Crag(Transform holder, Vector3 p, float h, Material rock, System.Random rng)
         {
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+            // Three spires side by side, each with its foot in the ground (the second and third used to be set higher up
+            // and, a few metres to one side of the first, hung in the air).
             for (int k = 0; k < 3; k++)
-                Shape(holder, "Crag", BlobMesh(), p + new Vector3(Rr(-3f, 3f), h * (0.3f + k * 0.15f), Rr(-3f, 3f)), new Vector3(Rr(5f, 9f), h * (0.9f - k * 0.2f), Rr(5f, 9f)), rock, false,
+            {
+                float hk = h * (1f - k * 0.22f);
+                Shape(holder, "Crag", BlobMesh(), p + new Vector3(Rr(-3f, 3f), hk * 0.42f, Rr(-3f, 3f)), new Vector3(Rr(5f, 9f), hk, Rr(5f, 9f)), rock, false,
                     Quaternion.Euler(Rr(-10f, 10f), Rr(0, 360f), Rr(-10f, 10f)));
+            }
         }
 
         private static void RuinedTower(Transform holder, Vector3 p, float h, Material bld, Material rock)
@@ -499,7 +538,8 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Low islets scattered between two radii round 'centre': a rock with a grassy top and a tree or two.</summary>
-        private static void Islets(Transform holder, Vector3 centre, float r0, float r1, float seaY, int count, System.Random rng, Material rock, Material leaves, Material trunk)
+        private static void Islets(Transform holder, Vector3 centre, float r0, float r1, float seaY, int count, System.Random rng, Material rock, Material leaves, Material trunk,
+            System.Func<Vector3, float> seaAt = null)
         {
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var grass = PMat("IsletGrass", new Color(0.35f, 0.55f, 0.3f), 4f);
@@ -508,12 +548,19 @@ namespace WizardsVRC.EditorTools
                 float a = (k + Rr(0.1f, 0.9f)) / count * 360f;
                 float r = Rr(r0, r1);
                 Vector3 p = centre + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, r);
-                p.y = seaY;
-                float w = Rr(18f, 40f);
-                Shape(holder, "Islet", BlobMesh(), p + new Vector3(0, 1f, 0), new Vector3(w, Rr(6f, 12f), w * Rr(0.6f, 1f)), rock, false, Quaternion.Euler(0, Rr(0, 360f), 0));
-                Shape(holder, "IsletTop", BlobMesh(), p + new Vector3(0, 4.2f, 0), new Vector3(w * 0.8f, 2.4f, w * 0.6f), grass, false, Quaternion.Euler(0, Rr(0, 360f), 0));
+                p.y = seaAt != null ? seaAt(p) : seaY;      // (the sea's level where it stands, if that varies)
+                // The grassy cap is cut to the rock: the same turn, a low mound over the rock's top whose rim meets the
+                // rock (0.42 of its width, where the rock is still within half a metre of its top). (It used to be a
+                // fixed 4.2 m up, 0.8 of the rock's width and turned its own way: on a low rock it hung over the peak
+                // like a lid, on a tall one it was buried.) Trees stand on it.
+                float w = Rr(18f, 40f), ih = Rr(6f, 12f), d = w * Rr(0.6f, 1f), turn = Rr(0, 360f);
+                float peak = 1f + ih * 0.5f;
+                Quaternion rot = Quaternion.Euler(0, turn, 0);
+                Shape(holder, "Islet", BlobMesh(), p + new Vector3(0, 1f, 0), new Vector3(w, ih, d), rock, false, rot);
+                Shape(holder, "IsletTop", BlobMesh(), p + new Vector3(0, peak - 0.35f, 0), new Vector3(w * 0.42f, 1.5f, d * 0.42f), grass, false, rot);
                 int trees = rng.Next(0, 3);
-                for (int t = 0; t < trees; t++) RoundTree(holder, p + new Vector3(Rr(-w * 0.2f, w * 0.2f), 5f, Rr(-w * 0.15f, w * 0.15f)), Rr(0.8f, 1.3f), leaves, trunk);
+                for (int t = 0; t < trees; t++)
+                    RoundTree(holder, p + rot * new Vector3(Rr(-w * 0.12f, w * 0.12f), 0f, Rr(-d * 0.12f, d * 0.12f)) + new Vector3(0, peak - 0.6f, 0), Rr(0.8f, 1.3f), leaves, trunk);
             }
         }
 

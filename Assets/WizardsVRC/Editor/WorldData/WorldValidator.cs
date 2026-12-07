@@ -165,6 +165,44 @@ namespace WizardsVRC.EditorTools.WorldData
             if (steep > 0)
                 r.Warn(zn + ": " + steep + " path edge(s) climb more than " + ZoneGrid.MaxStairSteps + " height steps, too steep for stairs (first at column " +
                        first.x + ", row " + first.y + "). They become walls.");
+            // A strip of open ground one cell wide at its own height, with a step running all along it: almost always a
+            // height map drawn a column or a row out of place (a ledge along one wall of a room). Castle grounds are left
+            // out: their lawns are terraced in rings on purpose.
+            if (!z.castleStyle)
+                foreach (var across in new[] { new Vector2Int(1, 0), new Vector2Int(0, 1) })
+                {
+                    var along = new Vector2Int(across.y, across.x);
+                    var seen = new HashSet<Vector2Int>();
+                    for (int y = 0; y < g.height; y++)
+                        for (int x = 0; x < g.width; x++)
+                        {
+                            var c = new Vector2Int(x, y);
+                            if (seen.Contains(c) || !AloneAcross(g, c, across)) continue;
+                            int n = 0;
+                            for (var p = c; AloneAcross(g, p, across) && g.Level(p) == g.Level(c); p += along) { seen.Add(p); n++; }
+                            if (n >= 3)
+                                r.Warn(zn + ": " + n + " cells of open ground from column " + x + ", row " + y + " are a strip one cell wide at their own " +
+                                       "height, with a step all along it. If that isn't meant, the height map is a cell out of place there.");
+                        }
+                }
+        }
+
+        /// <summary>
+        /// A walkable cell with no walkable neighbour at its own height on either side along 'across', and a walkable one
+        /// at another height on at least one side: one cell of a strip that stands alone at its level.
+        /// </summary>
+        private static bool AloneAcross(ZoneGrid g, Vector2Int c, Vector2Int across)
+        {
+            if (!g.Walkable(c.x, c.y)) return false;
+            bool stepped = false;
+            foreach (int s in new[] { -1, 1 })
+            {
+                var n = c + across * s;
+                if (!g.Walkable(n.x, n.y)) continue;
+                if (g.Level(n) == g.Level(c)) return false;
+                stepped = true;
+            }
+            return stepped;
         }
 
         public static void ValidateZone(ZoneDefinition z, MonsterCatalog cat, Report r)

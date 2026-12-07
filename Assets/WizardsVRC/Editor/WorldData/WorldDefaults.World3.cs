@@ -486,6 +486,47 @@ namespace WizardsVRC.EditorTools.WorldData
             "##############~~~###############\n" +
             "##############~~~###############\n" +
             "################################\n";
+            z.heightMap =
+            "00000000000000000000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "000aa00000aaaaaaaaaaaaaaaa000000\n" +
+            "000aa00000aaaaaaaaaaaaaaaa000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000000000000000000000\n" +
+            "00000000000000000000000000000000\n" +
+            "00000000000000000000000000000000\n" +
+            "00000000000000000000000000000000\n" +
+            "00000000000000000000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000aaa000000000000000\n" +
+            "00000000000000000000000000000000\n";
             // Its place in Bigdig's open world: metres above (+) or below (-) the town.
             z.openWorldRise = -6f;
             z.npcs = new List<ZoneNpc>
@@ -730,10 +771,10 @@ namespace WizardsVRC.EditorTools.WorldData
             "bbbbbbbbbbbbbbbbbb000000000000\n" +
             "bbbbbbbbbbbbbbbbbb000000000000\n" +
             "bbbbbbbbbbbbbbbbbb000000000000\n" +
-            "bbbbbbbbdddddddddddddddddddd00\n" +
-            "bbbbbbbbdddddddddddddddddddd00\n" +
-            "bbbbbbbbdddddddddddddddddddd00\n" +
-            "bbbbbbbbdddddddddddddddddddd00\n" +
+            "bbbbbbbbbddddddddddddddddddd00\n" +
+            "bbbbbbbbbddddddddddddddddddd00\n" +
+            "bbbbbbbbbddddddddddddddddddd00\n" +
+            "bbbbbbbbbddddddddddddddddddd00\n" +
             "dddddddddddddddddddddddddddddd\n" +
             "dddddddddddddddddddddddddddddd\n" +
             "dddddddddddddddddddddddddddddd\n" +

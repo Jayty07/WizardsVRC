@@ -214,11 +214,13 @@ namespace WizardsVRC.EditorTools
             var room = Child(info.root, "Classroom_" + SchoolLabels[s], center);
             room.localRotation = Quaternion.Euler(0, yaw, 0);
             info.classrooms[s] = room;
-            info.professors[s] = FurnishClassroom(room, s, size.x, size.y, h, trim, wood);
+            // (The room's walls stand on its outline, half inside it: the furnishing wants the clear space between them.)
+            info.professors[s] = FurnishClassroom(room, s, size.x - WallThick, size.y - WallThick, h, trim, wood);
         }
 
         /// <summary>
-        /// A school's classroom in a room W x D x h centred on 'room' (local +Z = the back wall, the way in at -Z): rug,
+        /// A school's classroom in a room W x D x h centred on 'room' (local +Z = the back wall, the way in at -Z; W and D
+        /// are the clear space between the walls' inner faces, which the board and the banners hang on): rug,
         /// chalkboard, lectern, rows of desks sized to the room, banners, the school's theme props and the professor at
         /// the front facing the door. Returns the professor.
         /// </summary>
@@ -231,10 +233,12 @@ namespace WizardsVRC.EditorTools
             // The school's carpet and the aisle runner up to it from the door (WizardsVRCSceneBuilder.Classroom.cs).
             ClassroomCarpet(room, s, W, D);
             float boardW = Mathf.Clamp(W * 0.42f, 6f, 10f);
-            Block(room, "Board", new Vector3(0, 3.4f, back - 0.25f), new Vector3(boardW, 2.6f, 0.12f), PMat("Chalkboard", new Color(0.15f, 0.25f, 0.2f), 1f));
-            // A wooden frame round the board (behind it, so only its edge shows) and a chalk ledge.
-            Block(room, "BoardFrame", new Vector3(0, 3.4f, back - 0.18f), new Vector3(boardW + 0.3f, 2.9f, 0.1f), wood);
-            Block(room, "ChalkLedge", new Vector3(0, 2.05f, back - 0.4f), new Vector3(boardW + 0.1f, 0.08f, 0.22f), wood);
+            // The board hangs on the back wall: its frame flat against the wall, the board on the frame, a chalk ledge
+            // under it. (They used to stand 13 cm out from the wall, with air behind them.)
+            Block(room, "Board", new Vector3(0, 3.4f, back - 0.12f), new Vector3(boardW, 2.6f, 0.12f), PMat("Chalkboard", new Color(0.15f, 0.25f, 0.2f), 1f));
+            // A wooden frame round the board (behind it, so only its edge shows).
+            Block(room, "BoardFrame", new Vector3(0, 3.4f, back - 0.05f), new Vector3(boardW + 0.3f, 2.9f, 0.1f), wood);
+            Block(room, "ChalkLedge", new Vector3(0, 2.05f, back - 0.27f), new Vector3(boardW + 0.1f, 0.08f, 0.22f), wood);
             Block(room, "Lectern", new Vector3(0, 0.6f, back - 3.4f), new Vector3(1.2f, 1.2f, 0.7f), wood);
             // Desks fill the middle of the room in rows facing the board, leaving an aisle down the middle to the door.
             ClassroomDesks(room, s, W, D);

@@ -443,35 +443,58 @@ namespace WizardsVRC.EditorTools
             var roofMat = PMat("TowerRoof_" + ColorUtility.ToHtmlStringRGB(col), Color.Lerp(col, new Color(0.2f, 0.18f, 0.25f), 0.45f), 1f);
             var glow = PMat("TowerSlitGlow", new Color(1f, 0.7f, 0.35f), 1f, new Color(1f, 0.55f, 0.2f));
             const float h = 28f;   // well over the street's roofs: the street's landmark, seen from the way in
-            Shape(t, "TowerBase", CylMesh(), new Vector3(0, 1f, 0), new Vector3(r * 2f + 1.2f, 1f, r * 2f + 1.2f), stone, true, Quaternion.identity);
-            Shape(t, "TowerBody", CylMesh(), new Vector3(0, h / 2f, 0), new Vector3(r * 2f, h / 2f, r * 2f), stone, true, Quaternion.identity);
+            // The tower is eight-sided. It is turned so a flat side (not a corner) faces the sigil, and everything set on
+            // its wall follows the wall (TowerWallAt): a flat's middle is 0.924 of the way out to a corner, so the door,
+            // the banner and the slits, placed by the corner radius, used to stand off the wall with air behind them
+            // (the door and banner right across a corner).
+            Quaternion turned = Quaternion.Euler(0, 22.5f, 0);
+            Shape(t, "TowerBase", CylMesh(), new Vector3(0, 1f, 0), new Vector3(r * 2f + 1.2f, 1f, r * 2f + 1.2f), stone, true, turned);
+            Shape(t, "TowerBody", CylMesh(), new Vector3(0, h / 2f, 0), new Vector3(r * 2f, h / 2f, r * 2f), stone, true, turned);
             foreach (float y in new[] { 7.5f, 14.5f, 21.5f })
-                Shape(t, "TowerBand", CylMesh(), new Vector3(0, y, 0), new Vector3(r * 2f + 0.4f, 0.25f, r * 2f + 0.4f), gold, false, Quaternion.identity);
-            // Window slits round it, lit from inside.
+                Shape(t, "TowerBand", CylMesh(), new Vector3(0, y, 0), new Vector3(r * 2f + 0.4f, 0.25f, r * 2f + 0.4f), gold, false, turned);
+            // Window slits round it, lit from inside: each flat on its wall, 3 cm proud of it.
             for (int k = 0; k < 4; k++)
                 for (int i = 0; i < 6; i++)
                 {
                     float a = i * 60f + k * 30f + 30f;
                     if (AngleGap(a, 90f) < 25f && k == 0) continue;   // over the door
-                    Block(t, "TowerSlit", TPolar(Vector3.zero, r * 0.99f, a, 4.5f + k * 7f), new Vector3(0.45f, 1.6f, 0.12f), glow, TFacing(a));
+                    Block(t, "TowerSlit", TPolar(Vector3.zero, TowerWallAt(r, a) - 0.03f, a, 4.5f + k * 7f), new Vector3(0.45f, 1.6f, 0.12f), glow, TFacing(TowerFlat(a)));
                 }
-            // The door, its arch and the banner over it.
-            Vector3 d = TPolar(Vector3.zero, r * 0.97f, 90f, 0f);
-            Block(t, "TowerDoor", d + new Vector3(0, 1.9f, 0.05f), new Vector3(2.2f, 3.8f, 0.2f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f), TFacing(90f));
-            Block(t, "TowerDoorArch", d + new Vector3(0, 4f, 0.15f), new Vector3(3f, 0.5f, 0.4f), gold, TFacing(90f));
-            Block(t, "TowerBanner", TPolar(Vector3.zero, r + 0.1f, 90f, 9.5f), new Vector3(1.8f, 4f, 0.08f), banner, TFacing(90f));
+            // The door, on the flat that faces the sigil. The tower's base stands 55 cm out from its wall and 2 m high,
+            // so a door set in the wall had its lower half behind the base: it is set in a stone doorway built out
+            // through the base instead, with the arch on the doorway's face. The banner hangs on the wall above,
+            // between the first two bands.
+            Vector3 d = TPolar(Vector3.zero, TowerWallAt(r, 90f), 90f, 0f);
+            float porch = TowerWallAt(r + 0.6f, 90f) - TowerWallAt(r, 90f) + 0.25f;      // how far the doorway's face stands out from the wall
+            // (It runs 1.2 m back into the tower: on a slim tower it is wider than the flat it stands on, and the walls
+            // either side fall away behind it.)
+            Block(t, "TowerDoorway", d + new Vector3(0, 2.3f, (porch - 1.2f) / 2f), new Vector3(3.4f, 4.6f, porch + 1.2f), stone, TFacing(90f));
+            Block(t, "TowerDoor", d + new Vector3(0, 1.9f, porch - 0.03f), new Vector3(2.2f, 3.8f, 0.2f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f), TFacing(90f));
+            Block(t, "TowerDoorArch", d + new Vector3(0, 4.05f, porch + 0.12f), new Vector3(3f, 0.5f, 0.4f), gold, TFacing(90f));
+            Block(t, "TowerBanner", d + new Vector3(0, 11f, 0.06f), new Vector3(1.8f, 4f, 0.08f), banner, TFacing(90f));
             // The top: battlements, then a pointed roof (or a flat lookout in the desert) and the school's crystal.
-            Shape(t, "TowerCrown", CylMesh(), new Vector3(0, h + 0.3f, 0), new Vector3(r * 2f + 1.2f, 0.3f, r * 2f + 1.2f), stone, false, Quaternion.identity);
-            for (int i = 0; i < 12; i++)
+            Shape(t, "TowerCrown", CylMesh(), new Vector3(0, h + 0.3f, 0), new Vector3(r * 2f + 1.2f, 0.3f, r * 2f + 1.2f), stone, false, turned);
+            // (One merlon on the middle of each of the crown's eight sides. Six of them every 60 degrees fell off-centre on
+            // four of the sides and, on a slim tower, hung over the corners.)
+            for (int i = 0; i < 8; i++)
             {
-                float a = i * 30f;
-                if (i % 2 == 0) Block(t, "TowerMerlon", TPolar(Vector3.zero, r + 0.35f, a, h + 1.2f), new Vector3(1.3f, 1.4f, 0.6f), stone, TFacing(a));
+                float a = i * 45f;
+                Block(t, "TowerMerlon", TPolar(Vector3.zero, TowerWallAt(r + 0.6f, a) - 0.35f, a, h + 1.2f), new Vector3(1.3f, 1.4f, 0.6f), stone, TFacing(a));
             }
-            if (desert) Shape(t, "TowerLookout", CylMesh(), new Vector3(0, h + 2.4f, 0), new Vector3(r * 1.4f, 1.8f, r * 1.4f), stone, false, Quaternion.identity);
-            else Shape(t, "TowerRoof", ConeMesh(), new Vector3(0, h + 4.5f, 0), new Vector3(r * 2.3f, 8f, r * 2.3f), roofMat, false, Quaternion.identity);
+            if (desert) Shape(t, "TowerLookout", CylMesh(), new Vector3(0, h + 2.4f, 0), new Vector3(r * 1.4f, 1.8f, r * 1.4f), stone, false, turned);
+            else Shape(t, "TowerRoof", ConeMesh(), new Vector3(0, h + 4.5f, 0), new Vector3(r * 2.3f, 8f, r * 2.3f), roofMat, false, turned);
             Shape(t, "TowerCrystal", GemMesh(), new Vector3(0, h + (desert ? 6.5f : 10.5f), 0), new Vector3(1.2f, 2f, 1.2f), PMat("Crystal_" + ColorUtility.ToHtmlStringRGB(col), col, 1f, col * 0.6f), false, Quaternion.identity);
             PointLight(t, TPolar(Vector3.zero, r + 2f, 90f, 4f), new Color(1f, 0.7f, 0.4f), 10f, 1.2f);
             // No name sign on the tower itself: the sigil's sign in front of it names the tower (and says when it's taken).
+        }
+
+        /// <summary>The middle of the flat side of an eight-sided tower that an angle falls on (flats face every 45 degrees).</summary>
+        private static float TowerFlat(float deg) { return Mathf.Round(deg / 45f) * 45f; }
+
+        /// <summary>How far out an eight-sided tower's wall is at an angle: 0.924 of its corner radius at a flat's middle, the full radius at a corner.</summary>
+        private static float TowerWallAt(float r, float deg)
+        {
+            return r * 0.9239f / Mathf.Cos(Mathf.DeltaAngle(TowerFlat(deg), deg) * Mathf.Deg2Rad);
         }
 
         private static string MonsterLabel(int id)

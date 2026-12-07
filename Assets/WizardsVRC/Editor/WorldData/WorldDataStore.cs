@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 36;
+        public const int CurrentVersion = 37;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -208,6 +208,57 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 34) UpgradeTo34();
             if (from < 35) UpgradeTo35();
             if (from < 36) UpgradeTo36();
+            if (from < 37) UpgradeTo37();
+        }
+
+        /// <summary>
+        /// v37: four maps whose ground or water came out wrong when built (each fixed only where it is still as shipped):
+        ///   - Coyote Gulch's height map was drawn for an earlier layout: its sunk creek bed was a rectangle that cut
+        ///     through the rooms, leaving a ledge one cell wide along two walls, a step across the middle of a third, and
+        ///     buildings standing in pits beside the dam plaza. It now follows the rooms.
+        ///   - The Deep Seams: one column of the west gallery was two levels (6 m) lower than the rest of it.
+        ///   - Tidewatch Docks: the sea stopped one cell short of the map's edge behind a row of buildings, so it was built
+        ///     as a pond level with the quay. It reaches the edge again (sunk a step, running out to the horizon), and the
+        ///     inner basin lies at the same level.
+        ///   - The Fusewick Canals: the canals lay level with the wharves, a film of water over paving. They are sunk a step.
+        /// </summary>
+        private static void UpgradeTo37()
+        {
+            var done = new List<string>();
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null) continue;
+                uint mapWas = 0u, heightsWas = 0u;
+                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+                switch (z.zoneKey)
+                {
+                    case "CoyoteGulch": WorldDefaults.FillCoyoteGulch(fresh); heightsWas = 0x4BE8F9AEu; break;
+                    case "DeepSeams": WorldDefaults.FillDeepSeams(fresh); heightsWas = 0xE0423266u; break;
+                    case "TidewatchDocks": WorldDefaults.FillTidewatchDocks(fresh); mapWas = 0x9565CB24u; break;
+                    case "FusewickCanals": WorldDefaults.FillFusewickCanals(fresh); break;
+                    default: Object.DestroyImmediate(fresh); continue;
+                }
+                bool changed = false;
+                if (mapWas != 0u && MapHash(z.map) == mapWas) { z.map = fresh.map; changed = true; }
+                // The new heights fit the shipped map only, and replace only the heights it shipped with (or none).
+                bool shippedHeights = heightsWas != 0u ? MapHash(z.heightMap) == heightsWas : Normalize(z.heightMap).Length == 0;
+                if (Normalize(z.map) == Normalize(fresh.map) && shippedHeights && Normalize(z.heightMap) != Normalize(fresh.heightMap))
+                {
+                    z.heightMap = fresh.heightMap;
+                    changed = true;
+                }
+                if (changed)
+                {
+                    EditorUtility.SetDirty(z);
+                    done.Add(z.displayName);
+                }
+                else if (Normalize(z.map) != Normalize(fresh.map) || Normalize(z.heightMap) != Normalize(fresh.heightMap))
+                    Debug.Log("[WizardsVRC] " + z.displayName + "'s map or height map has been edited, so the v37 ground and water fixes were not " +
+                              "applied to it (see WorldDefaults for the corrected map).");
+                Object.DestroyImmediate(fresh);
+            }
+            if (done.Count > 0)
+                Debug.Log("[WizardsVRC] Upgraded world data (v37): ground and water corrected in " + string.Join(", ", done) + ".");
         }
 
         /// <summary>

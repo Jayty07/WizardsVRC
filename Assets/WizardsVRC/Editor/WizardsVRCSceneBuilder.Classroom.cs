@@ -134,7 +134,9 @@ namespace WizardsVRC.EditorTools
             foreach (float side in new[] { -1f, 1f })
                 foreach (float z in zs)
                 {
-                    float x = side * (W / 2f - 0.14f);
+                    // On the wall: the cloth 4 cm off it, its rod just in front. (W is the clear width between the
+                    // walls; the banners used to hang 14 cm out in the room, or 6 cm inside the wall in the old hall.)
+                    float x = side * (W / 2f - 0.04f);
                     // A quad shows its face to -Z: turn it so that faces into the room.
                     var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
                     q.name = "Banner";
@@ -145,9 +147,10 @@ namespace WizardsVRC.EditorTools
                     q.GetComponent<Renderer>().sharedMaterial = cloth;
                     Object.DestroyImmediate(q.GetComponent<Collider>());
                     // Gold rod across the top with a knob at each end.
-                    Shape(room, "BannerRod", CylMesh(), new Vector3(x, 5.78f, z), new Vector3(0.07f, 0.85f, 0.07f), gold, false, Quaternion.Euler(90f, 0, 0));
+                    float rodX = side * (W / 2f - 0.07f);
+                    Shape(room, "BannerRod", CylMesh(), new Vector3(rodX, 5.78f, z), new Vector3(0.07f, 0.85f, 0.07f), gold, false, Quaternion.Euler(90f, 0, 0));
                     foreach (float e in new[] { -0.9f, 0.9f })
-                        Shape(room, "BannerKnob", GemMesh(), new Vector3(x, 5.78f, z + e), new Vector3(0.18f, 0.22f, 0.18f), gold, false, Quaternion.identity);
+                        Shape(room, "BannerKnob", GemMesh(), new Vector3(rodX - side * 0.03f, 5.78f, z + e), new Vector3(0.18f, 0.22f, 0.18f), gold, false, Quaternion.identity);
                 }
         }
 

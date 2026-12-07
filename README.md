@@ -667,6 +667,29 @@ Each player's client only runs what's near them: areas you aren't in (hub, boss 
 locally, nothing past the fog is drawn, and small props are chunked so they stop drawing beyond each zone's Detail
 Distance. See *Performance (culling)* in [WORLD_BUILDING.md](WORLD_BUILDING.md).
 
+## Geometry checks
+
+Three things keep the built world free of flicker, buried signs, pointless drops, floating backdrop and water you can
+see under:
+
+- **The maps (world data v37).** Coyote Gulch's height map is redrawn for its present layout (it was drawn for an
+  older one, and left ledges one cell wide along walls and a step across a room); a sunken strip in the Deep Seams is
+  raised to its neighbours; Tidewatch Docks' sea is open to the map's edge again and lies 0.8 m below the quays;
+  Fusewick's canals lie below their wharves. Maps you have edited are left alone. **Validate World Data** now also
+  warns about a strip of ground one cell wide at a height of its own.
+- **The builders.** Water is filled a reach at a time, so a stream down a hillside steps down with a fall instead of
+  hanging over its lower banks. The map's sea runs the whole length of a side that is on the sea and on to the
+  horizon, with the island's own sea kept under its bed, and the far islets, boats and buoys sit on whichever sea is
+  under them. A skirt wall closes the map's outer edge. Backdrop pieces are fitted to the strip of land they stand on
+  and only raised where a terrace can be built under them; crags and islet caps are grounded on their rocks. A street
+  tower's door, banner and window slits sit on the flats of its eight-sided wall (the door in a doorway built out
+  through the base); classroom boards and banners hang on the walls.
+- **The geometry audit** (`WizardsVRCSceneBuilder.Audit.cs`), the last step of **Rebuild Scene** before the scenery is
+  merged. It measures what was built: blocks whose faces lie in one plane and would flicker are moved 1 cm apart,
+  upright signs, banners and windows whose face is inside a wall or a tower are moved out onto its surface, and
+  scenery that touches neither ground, water nor floor is listed. It writes one Console entry starting
+  `[WizardsVRC Audit]`: see *The geometry audit* in [WORLD_BUILDING.md](WORLD_BUILDING.md) for how to read it.
+
 ## How the streets are laid out
 
 Every street in Worlds 1-3 follows the checklist in the *WizardsVRC Level Design Guide* (world data v32):

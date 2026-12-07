@@ -720,37 +720,59 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>
         /// Water that reaches the map's edge (a harbour, a lake shore) carries on out to the horizon: a water plane past
-        /// each edge where the map's water meets it, over a dark sea bed so nothing shows through. East and west planes run
-        /// on past the corners they reach; north and south ones stop at the map's corners, so the planes never overlap.
+        /// each edge where the map's water meets it, over a dark sea bed so nothing shows through.
+        ///
+        /// Past a side that is on the sea (SeaSides: more than 30% of its edge is water) the plane runs the whole length of
+        /// the side and on past both corners, so the sea is one sea all the way round that side: behind the buildings on
+        /// the dry part of the side too. (It used to be only as wide as the stretch of edge that was water. Its ends then
+        /// showed from the quays as a slab of sea standing metres over the island's lower sea beside it, and the boats and
+        /// buoys moored off the dry part hung in the air.) Past any other side it is as wide as the water that reaches the
+        /// edge (a river mouth). East and west planes run on past the corners unless the north or south plane already
+        /// covers that corner, so the planes never overlap.
         /// </summary>
         private static void OuterSea(Transform parent, ZoneGrid g)
         {
             const float Out = 600f;
             float cs = g.cell, W = g.width * cs, H = g.height * cs;
             var surfaces = WaterSurfaces(g);
+            bool[] onSea = SeaSides(g, g.zone);          // north, east, south, west
             Material water = PsxWaterMat();
             Material bed = PMat("SeaBed", new Color(0.05f, 0.09f, 0.16f), 4f);
+            // side 0 north (row 0), 1 south (last row), 2 east (last column), 3 west (column 0)
+            int[] firstAt = { -1, -1, -1, -1 }, lastAt = { -1, -1, -1, -1 };
+            float[] level = new float[4];
+            bool[] whole = new bool[4];
             for (int side = 0; side < 4; side++)
             {
-                // side 0 north (row 0), 1 south (last row), 2 east (last column), 3 west (column 0)
                 bool alongX = side < 2;
                 int n = alongX ? g.width : g.height;
-                int first = -1, last = -1;
-                float y = 0f;
                 for (int i = 0; i < n; i++)
                 {
                     int x = alongX ? i : side == 2 ? g.width - 1 : 0;
                     int row = alongX ? (side == 0 ? 0 : g.height - 1) : i;
                     if (!ZoneGrid.IsWater(g.At(x, row))) continue;
-                    if (first < 0) { first = i; y = surfaces[new Vector2Int(x, row)]; }
-                    last = i;
+                    if (firstAt[side] < 0) { firstAt[side] = i; level[side] = surfaces[new Vector2Int(x, row)]; }
+                    lastAt[side] = i;
                 }
+                whole[side] = firstAt[side] >= 0 && onSea[side == 0 ? 0 : side == 1 ? 2 : side == 2 ? 1 : 3];
+            }
+            for (int side = 0; side < 4; side++)
+            {
+                bool alongX = side < 2;
+                int n = alongX ? g.width : g.height;
+                int first = firstAt[side], last = lastAt[side];
+                float y = level[side];
                 if (first < 0) continue;
-                float a0 = first * cs, a1 = (last + 1) * cs;
-                if (!alongX)
+                float a0 = whole[side] ? 0f : first * cs, a1 = whole[side] ? n * cs : (last + 1) * cs;
+                if (alongX)
                 {
-                    if (first == 0) a0 -= Out;
-                    if (last == n - 1) a1 += Out;
+                    if (whole[side]) { a0 -= Out; a1 += Out; }
+                }
+                else
+                {
+                    // (Rows count from the north: a0 is this side's north end.)
+                    if ((whole[side] || first == 0) && !whole[0]) a0 -= Out;
+                    if ((whole[side] || last == n - 1) && !whole[1]) a1 += Out;
                 }
                 float mid = (a0 + a1) / 2f, len = a1 - a0;
                 Vector3 c;

@@ -85,7 +85,14 @@ size of a step (1.5 m by default). The builder then:
   heights, up to **2 steps** apart. Lawns, trees and water never get stairs, so a raised lawn is a wall you can't climb;
 - caps every drop with a **coping** stone, or a waist-high **parapet** along paths more than 2.5 m above the ground below;
 - fills **water** (`~`) a little below its lowest rim, with a railing (or an invisible fence) round it. Paint the
-  water's cells lower than the ground round it for a proper pond.
+  water's cells lower than the ground round it for a proper pond. Water painted at more than one height (a stream
+  down a hillside) is filled a level at a time, with a sheet of falling water down each step; a deeper middle with no
+  lower bank is simply filled to the level of the water round it;
+- carries water that reaches the **map's edge** on out to the horizon at its own level. If more than 30% of a side's
+  outermost row is water, that side is *on the sea*: no land is built beyond it and the sea runs the whole length of
+  it, behind the buildings on the rest of that edge too. So a harbour wants its water painted right up to the edge,
+  not fenced in by a row of `#`;
+- closes the map's **outer edge** with a plain wall from the ground down to the slab under the map.
 
 **Corner Radius** (metres, 0 = square) rounds the map's corners: outer corners of raised ground are rounded off, inner
 corners (a sunken plaza's corners, a pond's banks) curve in, and so do the corners where paths meet lawns, with the
@@ -98,7 +105,10 @@ staircase. *Drops And Paths* also lines paths with low railings where they meet 
 Lawns up on a hill or down in a sunken garden can be pure scenery (nothing has to reach them); only paths, NPCs and points
 must be reachable from `S`.
 
-Keep buildings, fountains and battle-ring plazas on one height each (the checks warn otherwise). The map preview shades
+Keep buildings, fountains and battle-ring plazas on one height each (the checks warn otherwise). The checks also warn
+about a **strip one cell wide at a height of its own** (three or more walkable cells with a step along both sides):
+it is nearly always a height map that no longer matches the map above it, and it builds as a ledge along a wall or a
+trench across a room. The map preview shades
 cells by height, with white edges where stairs join and black edges where walls drop; red tint still means "can't be
 reached from S".
 
@@ -356,6 +366,31 @@ Every zone is culled on each player's own client automatically, so you don't hav
 
 Tips: keep zones at least 100 m apart in height (the checks enforce it), lower Detail Distance for dense mazes, and
 lower `Lamp Density` if a zone has lots of lamps. The rebuild log says how many props were chunked per zone.
+
+### The geometry audit
+
+The last step of a rebuild, just before the scenery is merged, looks over everything that was built
+(`WizardsVRCSceneBuilder.Audit.cs`) and writes one Console entry that starts `[WizardsVRC Audit]`. It covers every
+zone, your own edits to the world data included, but not objects in **My Changes**.
+
+| It finds | What it does | In the log |
+| --- | --- | --- |
+| **Z-fighting**: two blocks of different materials with a face each in the same plane, overlapping, so the surfaces flicker through each other | moves the smaller block 1 cm out along that face | `z-fight: <object> at (x, y, z) lay in one plane with <other> over N m2 (facing up); moved out.` |
+| **Buried signs**: an upright banner, flag, sign, poster, plaque, emblem, window or slit (a thin block or a quad) whose face is inside a solid block or an upright tower or pillar | moves it out through the nearer face onto the surface; deeper than 1.2 m it is left and reported | `buried: <object> had its face inside <solid>; moved N cm out to (x, y, z).` |
+| **Floating scenery**: a group of static pieces, one of them 8 m3 or more, that touches neither the ground, water, a floor nor anything standing on those | nothing: it lists them, largest first | `floating: <object> at (x, y, z), W x H x D m, with N other piece(s): its foot is at Y m...` |
+
+The first line gives the totals, including what it left alone on purpose: pairs of the same material (they shade
+alike), undersides (nearly always blocks standing side by side on the ground) and very large blocks. Each kind lists
+its first 40 objects by path (`Zone_X/Layout/House/Window`), which is enough to find them in the Hierarchy before the
+merge, or in the builder by name.
+
+What to do with it: nothing, if the numbers are small, because the mends are already in the scene. If the same object
+turns up in every rebuild it is worth putting right where it is built (move the block or the sign by the distance
+the log gives). The floating list is for looking at: some things are meant to hang in the air and their names are not
+all known to the audit (it skips clouds, stars, chandeliers, beams of light and the like).
+
+What it cannot see: rounded shapes and terrain meshes (for the first two checks), and whether anyone can see the face
+at all. Sudden drops and water at the wrong height come from the maps: the height checks above cover those.
 
 ### Street dressing (foliage, props, particles)
 

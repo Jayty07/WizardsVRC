@@ -432,6 +432,11 @@ namespace WizardsVRC.EditorTools
             Debug.Log("[WizardsVRC] Styled " + StyleWorldUi(scene.GetRootGameObjects()) + " menu panels and buttons.");
             Lap("interface styling");
             // Static scenery sharing a material, combined per 32 m chunk (WizardsVRCSceneBuilder.Merge.cs).
+            // First a last look over the scenery while every block is still its own object: faces that flicker against
+            // each other are moved apart, buried signs and banners pushed out, floating pieces listed
+            // (WizardsVRCSceneBuilder.Audit.cs).
+            AuditGeometry(scene, cullAreas);
+            Lap("geometry audit");
             MergeStaticScenery(scene);
             Lap("merging static scenery");
             RestoreMyChanges(scene);
