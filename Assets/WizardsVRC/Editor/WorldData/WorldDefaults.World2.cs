@@ -103,6 +103,13 @@ namespace WizardsVRC.EditorTools.WorldData
             return new ZoneEncounter { ringSymbol = ring, key = key, roster = new List<int>(roster), wanderers = 1, patrolSpeed = 0.7f, respawnSeconds = 30, scaleWithParty = true };
         }
 
+        /// <summary>An encounter whose boss speaks as you walk up to its ring (rows as in CUTSCENES.md).</summary>
+        private static ZoneEncounter Speaks(ZoneEncounter e, params string[] introLines)
+        {
+            e.introLines = introLines;
+            return e;
+        }
+
         /// <summary>Dustwind's warm desert palette (each street then tweaks its own).</summary>
         private static void DesertLook(ZoneDefinition z, ZoneTextureStyle style)
         {
