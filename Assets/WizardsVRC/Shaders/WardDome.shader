@@ -9,6 +9,10 @@
 //   - every few seconds a pulse spreading out from the crown (so, from a street, rolling towards you from the castle);
 //   - the crystal's beam, motes of light streaming up it to the crown;
 //   - a ring of slowly turning runes and a glowing seam where it meets the ground.
+// The ward stands BEHIND the land painted on the horizon: it is given the place's own skyline strip (the sky material's
+// _Skyline, _Low, _High and _Rotation) and its light is cut wherever the strip is painted, by the strip's alpha. So the
+// far mountains, islands, the castle and the clouds of the skybox are drawn over the lattice, not under it. The
+// crystal's beam alone is left in front.
 // _Crack (0 = whole, 1 = failing) is for the story to come: dark fractures spread, the light gutters and goes red.
 Shader "WizardsVRC/WardDome"
 {
@@ -26,6 +30,11 @@ Shader "WizardsVRC/WardDome"
         _Radius ("Dome radius (m)", Float) = 1600
         _Screen ("Distance it's drawn at (m, inside the draw distance)", Float) = 280
         _BeamWidth ("Crystal beam half-width (m)", Float) = 7
+        [Header(The skyline it stands behind (copied from the sky material))]
+        _Skyline ("Skyline Strip", 2D) = "black" {}
+        _Low ("Strip Bottom (degrees)", Float) = -6
+        _High ("Strip Top (degrees)", Float) = 16
+        _Rotation ("Turn (degrees)", Float) = 0
     }
     SubShader
     {
@@ -45,6 +54,8 @@ Shader "WizardsVRC/WardDome"
             fixed4 _Color, _Glow, _Aurora, _Gold;
             float _Strength, _Cells, _PulseEvery, _Crack, _Radius, _Screen, _BeamWidth;
             float4 _Centre;
+            sampler2D _Skyline;
+            float _Low, _High, _Rotation;
 
             struct appdata
             {
@@ -210,6 +221,10 @@ Shader "WizardsVRC/WardDome"
                 col += _Aurora.rgb * aurora * 0.45 + _Color.rgb * aurora * folds * 0.15;
                 col += _Gold.rgb * star * (0.4 + 0.6 * up) * 0.8;
                 col += _Glow.rgb * (flare * 0.4 + pulse * (0.1 + 0.55 * line_) + rune * 0.9 + seam * 0.9);
+                // Behind the skyline: the same lookup the sky makes (PSXSkyline), so what is painted there covers the ward.
+                float bearing = atan2(v.x, v.z) / 6.2831853 + _Rotation / 360.0;
+                float sv = (degrees(asin(clamp(v.y, -1.0, 1.0))) - _Low) / max(_High - _Low, 0.01);
+                if (sv <= 1.0) col *= 1.0 - tex2Dlod(_Skyline, float4(frac(bearing), saturate(sv), 0, 0)).a * saturate(1.0 + min(sv, 0.0) * 4.0);
                 col += lerp(_Glow.rgb, _Gold.rgb, 0.35) * beam * 1.2;
                 col *= gutter * (1.0 - broken * 0.85);
                 col = lerp(col, col.grr * float3(1.6, 0.35, 0.3), _Crack * 0.7);

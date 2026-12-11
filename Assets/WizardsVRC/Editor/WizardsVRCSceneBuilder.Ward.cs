@@ -94,6 +94,17 @@ namespace WizardsVRC.EditorTools
                 mat.SetFloat("_Radius", radius);
                 mat.SetFloat("_Screen", screen);
                 mat.SetFloat("_BeamWidth", 7f);
+                // The ward stands behind the land on the horizon: give it this place's skyline strip (BuildSkies made the
+                // sky material just before), and the shader cuts its light wherever the strip is painted.
+                var sky = AssetDatabase.LoadAssetAtPath<Material>(MaterialsDir + "/Sky_" + a.key + ".mat");
+                if (sky != null && sky.HasProperty("_Skyline"))
+                {
+                    mat.SetTexture("_Skyline", sky.GetTexture("_Skyline"));
+                    mat.SetFloat("_Low", sky.GetFloat("_Low"));
+                    mat.SetFloat("_High", sky.GetFloat("_High"));
+                    mat.SetFloat("_Rotation", sky.GetFloat("_Rotation"));
+                }
+                else mat.SetTexture("_Skyline", null);
                 EditorUtility.SetDirty(mat);
 
                 var go = new GameObject("StarfallWard");
