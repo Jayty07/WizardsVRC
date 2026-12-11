@@ -61,6 +61,8 @@ namespace WizardsVRC
         public RawImage[] itemSlotArts;
         public Text[] itemSlotPips;
         public Text[] itemSlotNames;
+        [Tooltip("A big red X over each square of the item row, shown on an item spell that is switched off.")]
+        public GameObject[] itemSlotCrosses;
         public Text statusLabel;
         [Tooltip("The two tabs over the row under the deck: Item Spells / Treasure Cards (their images light up).")]
         public Image itemTabImage;
@@ -400,11 +402,45 @@ namespace WizardsVRC
             Refresh();
         }
 
-        /// <summary>A square in the row under the deck clicked: a sideboard card goes back to your collection; an item spell shows its details.</summary>
+        /// <summary>Is this square of the item row a copy that is switched off? (The last copies of a spell in the row are.)</summary>
+        private bool ItemSlotOff(CharacterData c, int slot)
+        {
+            if (slot < 0 || slot >= _itemCount) return false;
+            int off = c.ItemSpellOff(_items[slot]);
+            if (off <= 0) return false;
+            int fromHere = 0;
+            for (int k = slot; k < _itemCount; k++) if (_items[k] == _items[slot]) fromHere++;
+            return fromHere <= off;
+        }
+
+        /// <summary>
+        /// An item spell clicked: that copy is switched off (a red X; it stays out of your battle deck) or back on. It is
+        /// kept by spell, so it carries over to other gear that gives the same spell. A duel already under way keeps the
+        /// deck it started with.
+        /// </summary>
+        private void ToggleItemSpell(int slot)
+        {
+            if (slot >= _itemCount) return;
+            CharacterData c = playerState.current;
+            int card = _items[slot];
+            int copies = 0;
+            for (int k = 0; k < _itemCount; k++) if (_items[k] == card) copies++;
+            int off = Mathf.Min(c.ItemSpellOff(card), copies);
+            bool wasOff = ItemSlotOff(c, slot);
+            c.SetItemSpellOff(card, wasOff ? off - 1 : off + 1);
+            playerState.MarkDirty();
+            string name = cardDatabase.GetName(card);
+            SetStatus((wasOff ? name + " is back in your battle deck" : name + " will stay out of your battle deck") +
+                      (playerState.inCombat ? ", from your next duel." : "."));
+            Refresh();
+            HoverItem(slot);
+        }
+
+        /// <summary>A square in the row under the deck clicked: a sideboard card goes back to your collection; an item spell is switched off or on.</summary>
         private void ClickLower(int slot)
         {
             if (!HasCharacter()) return;
-            if (!_lowerTreasure) { HoverItem(slot); return; }
+            if (!_lowerTreasure) { ToggleItemSpell(slot); return; }
             if (slot >= _sideCount) return;
             if (playerState.inCombat) { SetStatus("You can't change decks in the middle of a duel."); return; }
             CharacterData c = playerState.current;
@@ -585,7 +621,12 @@ namespace WizardsVRC
                 if (_lowerTreasure)
                     itemLabel.text = _deckItem > 0 ? "Sideboard: " + _sideCount.ToString() + " / " + sideCap.ToString() + " treasure cards  (click one to take it out)" : "Sideboard: no deck";
                 else
-                    itemLabel.text = itemTotal > 0 ? "Item spells from your gear: " + itemTotal.ToString() + "  (added in battle)" : "Item spells from your gear: none";
+                {
+                    int offCount = 0;
+                    for (int k = 0; k < _itemCount; k++) if (ItemSlotOff(c, k)) offCount++;
+                    itemLabel.text = itemTotal <= 0 ? "Item spells from your gear: none"
+                        : "Item spells from your gear: " + (itemTotal - offCount).ToString() + " in battle" + (offCount > 0 ? ", " + offCount.ToString() + " switched off" : "") + "  (click one to switch it)";
+                }
             }
             if (itemTabImage != null) itemTabImage.color = _lowerTreasure ? _tabOff : _tabOn;
             if (treasureTabImage != null) treasureTabImage.color = _lowerTreasure ? _tabOn : _tabOff;
@@ -604,6 +645,17 @@ namespace WizardsVRC
                 if (on) DrawSquare(ImageAt(itemSlotFrames, slot), ArtAt(itemSlotArts, slot), TextAt(itemSlotPips, slot), TextAt(itemSlotNames, slot), id);
                 if (on && _lowerTreasure && id == 0 && slot >= sideCap && itemSlotFrames != null && slot < itemSlotFrames.Length && itemSlotFrames[slot] != null)
                     itemSlotFrames[slot].color = new Color(0.4f, 0.34f, 0.28f, 0.25f);
+                // An item spell that is switched off: dimmed, under a big red X.
+                bool crossed = on && !_lowerTreasure && id != 0 && ItemSlotOff(c, slot);
+                GameObject cross = itemSlotCrosses != null && slot < itemSlotCrosses.Length ? itemSlotCrosses[slot] : null;
+                if (cross != null && cross.activeSelf != crossed) cross.SetActive(crossed);
+                RawImage slotArt = ArtAt(itemSlotArts, slot);
+                if (slotArt != null) slotArt.color = crossed ? new Color(0.45f, 0.45f, 0.45f, 1f) : Color.white;
+                if (crossed && itemSlotFrames != null && slot < itemSlotFrames.Length && itemSlotFrames[slot] != null)
+                {
+                    Color fc = itemSlotFrames[slot].color;
+                    itemSlotFrames[slot].color = new Color(fc.r * 0.45f, fc.g * 0.45f, fc.b * 0.45f, fc.a);
+                }
             }
 
             // ---- the school icons across the top
@@ -688,6 +740,7 @@ namespace WizardsVRC
         private string ItemCardNote(CharacterData c)
         {
             int n = itemDatabase != null ? itemDatabase.EquippedItemCardCount(c) : 0;
+            for (int k = 0; k < _itemCount; k++) if (ItemSlotOff(c, k)) n--;
             return n > 0 ? "   -   + " + n.ToString() + " item spell" + (n > 1 ? "s" : "") + " from gear" : "";
         }
     }

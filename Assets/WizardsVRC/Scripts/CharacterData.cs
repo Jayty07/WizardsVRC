@@ -38,12 +38,13 @@ namespace WizardsVRC
 /// v12 appends: discoveredA u32, discoveredB u32 (places found, AreaDiscovery).
 /// v13 appends treasure cards: tcUsed u16, then tcUsed * (spellId u16, count u8) (the ones in your collection), then per
 ///   deck list: sideCount u8, then sideCount * spellId u16 (its treasure-card sideboard).
+/// v14 appends the item spells switched off: offUsed u8 (at most 32), then offUsed * (spellId u16, copies u8).
     /// Typical saves are 1-2 KB raw; the worst case (every quest slot used, every kind of treasure card) is about 3.4 KB raw (budget: 4 KB).
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class CharacterData : UdonSharpBehaviour
     {
-        public const int FORMAT_VERSION = 13;
+        public const int FORMAT_VERSION = 14;
         public const int HEADER_SIZE = 5;
         public const int CHECKSUM_SIZE = 4;
 
@@ -128,6 +129,12 @@ namespace WizardsVRC
         public byte[] treasureCounts = new byte[TREASURE_KINDS];
         public ushort[] sideCards = new ushort[DECK_COUNT * SIDE_SIZE];
         public byte[] sideLengths = new byte[DECK_COUNT];
+        /// <summary>
+        /// Item spells you have switched off on the Deck page: how many copies of spell LEARNED_BASE_ID + i your gear's
+        /// item cards (and wand's basic attacks) leave OUT of the battle deck. It goes by spell, not by item, so it
+        /// carries over when you change gear that gives the same spell.
+        /// </summary>
+        public byte[] itemSpellOff = new byte[TREASURE_KINDS];
 
         [Header("Quests (progress/stage per quest id)")]
         public byte[] questProgress = new byte[QUEST_SLOTS];
@@ -301,6 +308,7 @@ namespace WizardsVRC
             System.Array.Copy(other.treasureCounts, treasureCounts, TREASURE_KINDS);
             System.Array.Copy(other.sideCards, sideCards, DECK_COUNT * SIDE_SIZE);
             System.Array.Copy(other.sideLengths, sideLengths, DECK_COUNT);
+            System.Array.Copy(other.itemSpellOff, itemSpellOff, TREASURE_KINDS);
             trainingPoints = other.trainingPoints;
             trackedQuest = other.trackedQuest;
             starshards = other.starshards; titleBits = other.titleBits; equippedTitle = other.equippedTitle;
@@ -332,6 +340,7 @@ namespace WizardsVRC
             if (questCounters == null || questCounters.Length != QUEST_SLOTS) questCounters = new byte[QUEST_SLOTS];
             if (learnedSpells == null || learnedSpells.Length != LEARNED_BYTES) learnedSpells = new byte[LEARNED_BYTES];
             if (treasureCounts == null || treasureCounts.Length != TREASURE_KINDS) treasureCounts = new byte[TREASURE_KINDS];
+            if (itemSpellOff == null || itemSpellOff.Length != TREASURE_KINDS) itemSpellOff = new byte[TREASURE_KINDS];
             if (sideCards == null || sideCards.Length != DECK_COUNT * SIDE_SIZE) sideCards = new ushort[DECK_COUNT * SIDE_SIZE];
             if (sideLengths == null || sideLengths.Length != DECK_COUNT) sideLengths = new byte[DECK_COUNT];
         }
@@ -570,8 +579,25 @@ namespace WizardsVRC
         {
             EnsureArrays();
             for (int i = 0; i < TREASURE_KINDS; i++) treasureCounts[i] = 0;
+            for (int i = 0; i < TREASURE_KINDS; i++) itemSpellOff[i] = 0;
             for (int i = 0; i < sideCards.Length; i++) sideCards[i] = 0;
             for (int d = 0; d < DECK_COUNT; d++) sideLengths[d] = 0;
+        }
+
+        /// <summary>How many copies of this item spell are switched off (left out of the battle deck).</summary>
+        public int ItemSpellOff(int cardId)
+        {
+            EnsureArrays();
+            int k = cardId - LEARNED_BASE_ID;
+            return k >= 0 && k < TREASURE_KINDS ? itemSpellOff[k] : 0;
+        }
+
+        /// <summary>Sets how many copies of this item spell are switched off (0 = all of them go into the battle deck).</summary>
+        public void SetItemSpellOff(int cardId, int copies)
+        {
+            EnsureArrays();
+            int k = cardId - LEARNED_BASE_ID;
+            if (k >= 0 && k < TREASURE_KINDS) itemSpellOff[k] = (byte)Mathf.Clamp(copies, 0, 255);
         }
 
         /// <summary>Treasure cards of this spell in your collection (not counting any in a sideboard).</summary>
@@ -817,6 +843,18 @@ namespace WizardsVRC
                 WriteU8(sc);
                 for (int i = 0; i < sc; i++) WriteU16(sideCards[d * SIDE_SIZE + i]);
             }
+            // v14: item spells switched off
+            int offUsed = 0;
+            for (int i = 0; i < TREASURE_KINDS; i++) if (itemSpellOff[i] != 0 && offUsed < 32) offUsed++;   // (at most 32 spells: under 100 bytes of the save)
+            WriteU8(offUsed);
+            int offWritten = 0;
+            for (int i = 0; i < TREASURE_KINDS && offWritten < offUsed; i++)
+            {
+                if (itemSpellOff[i] == 0) continue;
+                WriteU16(LEARNED_BASE_ID + i);
+                WriteU8(itemSpellOff[i]);
+                offWritten++;
+            }
 
             int payloadLength = _pos - HEADER_SIZE;
             _buf[0] = (byte)'W';
@@ -1061,6 +1099,19 @@ namespace WizardsVRC
                     if (sc > SIDE_SIZE || !Need(sc * 2)) { lastError = "bad sideboard"; return false; }
                     sideLengths[d] = (byte)sc;
                     for (int i = 0; i < sc; i++) sideCards[d * SIDE_SIZE + i] = (ushort)ReadU16();
+                }
+            }
+            if (version >= 14)
+            {
+                if (!Need(1)) return false;
+                int offUsed = ReadU8();
+                if (!Need(offUsed * 3)) { lastError = "bad item spell switches"; return false; }
+                for (int i = 0; i < offUsed; i++)
+                {
+                    int id = ReadU16();
+                    int n = ReadU8();
+                    int k = id - LEARNED_BASE_ID;
+                    if (k >= 0 && k < TREASURE_KINDS) itemSpellOff[k] = (byte)n;
                 }
             }
             MigrateDecks(version);

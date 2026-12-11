@@ -1042,12 +1042,14 @@ namespace WizardsVRC.EditorTools
             deck.itemSlotArts = new RawImage[items];
             deck.itemSlotPips = new Text[items];
             deck.itemSlotNames = new Text[items];
+            deck.itemSlotCrosses = new GameObject[items];
             for (int i = 0; i < items; i++)
             {
                 int col = i % DeckPages.ITEM_ROW, row = i / DeckPages.ITEM_ROW;
                 var pos = new Vector2(-pitch * (DeckPages.ITEM_ROW - 1) / 2f + col * pitch, -228f - row * pitch);
                 DeckSquare(left, "ItemSlot" + i, pos, square, target, "ItemSlot" + i, out deck.itemSlotRoots[i], out deck.itemSlotFrames[i],
                     out deck.itemSlotArts[i], out deck.itemSlotPips[i], out deck.itemSlotNames[i]);
+                deck.itemSlotCrosses[i] = DeckCross(deck.itemSlotRoots[i].transform, square);
             }
             deck.statusLabel = InkLabel(left, "Status", new Vector2(0, -392), new Vector2(810, 40), "", 23, TextAnchor.MiddleCenter);
             deck.statusLabel.resizeTextForBestFit = true;
@@ -1161,6 +1163,33 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A card square on the Deck page: a button framed in the card's school colour, its art, its pip cost in the corner, and its name when it has no art.</summary>
+        /// <summary>
+        /// A big red X across a deck square, switched off until it is wanted: an item spell left out of the battle deck
+        /// (DeckPages.itemSlotCrosses). Two bars corner to corner, on top of the square's art, name and pips.
+        /// </summary>
+        private static GameObject DeckCross(Transform squareRoot, float square)
+        {
+            var go = new GameObject("Off", typeof(RectTransform));
+            go.transform.SetParent(squareRoot, false);
+            ((RectTransform)go.transform).sizeDelta = new Vector2(square, square);
+            foreach (float turn in new[] { 45f, -45f })
+            {
+                var bar = new GameObject("Bar", typeof(RectTransform));
+                bar.transform.SetParent(go.transform, false);
+                var rt = (RectTransform)bar.transform;
+                rt.sizeDelta = new Vector2(square * 1.22f, square * 0.17f);
+                rt.localRotation = Quaternion.Euler(0f, 0f, turn);
+                var img = bar.AddComponent<Image>();
+                img.color = new Color(0.92f, 0.1f, 0.08f, 0.96f);
+                img.raycastTarget = false;
+                var edge = bar.AddComponent<Outline>();
+                edge.effectColor = new Color(0.2f, 0.02f, 0.02f, 0.9f);
+                edge.effectDistance = new Vector2(2f, -2f);
+            }
+            go.SetActive(false);
+            return go;
+        }
+
         private static void DeckSquare(Transform parent, string name, Vector2 pos, float square, UdonBehaviour target, string eventName,
             out GameObject root, out Image frame, out RawImage art, out Text pips, out Text label)
         {

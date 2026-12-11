@@ -1668,6 +1668,17 @@ namespace WizardsVRC
 
         // ------------------------------------------------------------------ hand
 
+        private int[] _itemOff;
+
+        /// <summary>True (once for each copy switched off) when this copy of an item spell stays out of the deck.</summary>
+        private bool SkipItemSpell(int card)
+        {
+            int k = card - CharacterData.LEARNED_BASE_ID;
+            if (_itemOff == null || k < 0 || k >= _itemOff.Length || _itemOff[k] <= 0) return false;
+            _itemOff[k]--;
+            return true;
+        }
+
         private void BuildPile(CharacterData c)
         {
             _pileCount = 0;
@@ -1680,6 +1691,11 @@ namespace WizardsVRC
                 if (cardDatabase.IndexOf(id) >= 0) _pile[_pileCount++] = id;
             }
             // Item cards (Wizard101): spells from equipped gear join the deck for the fight, whatever your school.
+            // Copies switched off on the Deck page (CharacterData.itemSpellOff) are left out: _itemOff counts down
+            // the copies still to skip for each spell.
+            c.EnsureArrays();
+            if (_itemOff == null || _itemOff.Length != CharacterData.TREASURE_KINDS) _itemOff = new int[CharacterData.TREASURE_KINDS];
+            for (int k = 0; k < _itemOff.Length; k++) _itemOff[k] = c.itemSpellOff[k];
             if (itemDatabase != null && itemDatabase.itemCardItems != null && itemDatabase.itemCardIds != null)
                 for (int s = 0; s < CharacterData.EQUIP_SLOTS; s++)
                 {
@@ -1688,7 +1704,7 @@ namespace WizardsVRC
                     for (int k = 0; k < itemDatabase.itemCardItems.Length && k < itemDatabase.itemCardIds.Length && _pileCount < _pile.Length; k++)
                     {
                         int card = itemDatabase.itemCardIds[k];
-                        if (itemDatabase.itemCardItems[k] == item && cardDatabase.IndexOf(card) >= 0) _pile[_pileCount++] = card;
+                        if (itemDatabase.itemCardItems[k] == item && cardDatabase.IndexOf(card) >= 0 && !SkipItemSpell(card)) _pile[_pileCount++] = card;
                     }
                 }
             // Any other wand: copies of a basic attack (its school's, or yours for a wand of any school).
@@ -1696,7 +1712,8 @@ namespace WizardsVRC
             {
                 int basicCard = itemDatabase.WandBasicSpell(c.equipped[CharacterData.EQUIP_WEAPON], (int)c.school);
                 if (basicCard > 0 && cardDatabase.IndexOf(basicCard) >= 0)
-                    for (int k = 0; k < itemDatabase.wandBasicCopies && _pileCount < _pile.Length; k++) _pile[_pileCount++] = basicCard;
+                    for (int k = 0; k < itemDatabase.wandBasicCopies && _pileCount < _pile.Length; k++)
+                        if (!SkipItemSpell(basicCard)) _pile[_pileCount++] = basicCard;
             }
             if (_pileCount == 0)
             {
