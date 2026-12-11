@@ -26,6 +26,8 @@ namespace WizardsVRC.EditorTools
         private const float SunBearingDefault = 150f;
         /// <summary>The sky's animation runs in steps, like a sprite: this many a second (0 = smooth).</summary>
         private const float SunSkyFps = 12f;
+        /// <summary>How fast the sun and its winds move: 1 = as first made, 0.5 = half that (the shader's _SkySpeed).</summary>
+        private const float SunSkySpeed = 0.5f;
 
         private static readonly Color SunCore = new Color(1f, 0.98f, 0.84f), SunGold = new Color(1f, 0.82f, 0.34f), SunDeep = new Color(1f, 0.52f, 0.24f);
         private static readonly Color SunWindA = new Color(1f, 0.88f, 0.52f), SunWindB = new Color(1f, 0.62f, 0.78f), SunWindC = new Color(0.62f, 0.93f, 1f);
@@ -73,6 +75,7 @@ namespace WizardsVRC.EditorTools
             mat.SetFloat("_SunSize", SunSize);
             mat.SetFloat("_SkyPixels", SkyW / 360f);       // the strip's own pixels, so the whole sky is one size of pixel
             mat.SetFloat("_SkyFps", SunSkyFps);
+            mat.SetFloat("_SkySpeed", SunSkySpeed);
 
             Color horizon = a.zone.skyHorizonColor;
             float lum = horizon.r * 0.3f + horizon.g * 0.59f + horizon.b * 0.11f;

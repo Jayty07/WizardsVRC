@@ -40,6 +40,7 @@ Shader "WizardsVRC/PSXSkyline"
         _WindPower ("Wind strength", Range(0, 2)) = 1
         _SkyPixels ("Sky pixels per degree", Float) = 5.69
         _SkyFps ("Animation steps per second (0 = smooth)", Float) = 12
+        _SkySpeed ("Animation speed (1 = as first made; 0.5 = half)", Range(0, 2)) = 0.5
         _SunCore ("Sun: white-hot", Color) = (1, 0.98, 0.84, 1)
         _SunGold ("Sun: gold", Color) = (1, 0.82, 0.34, 1)
         _SunDeep ("Sun: deep orange", Color) = (1, 0.52, 0.24, 1)
@@ -80,7 +81,7 @@ Shader "WizardsVRC/PSXSkyline"
 #ifdef PSX_SUN
             fixed4 _SunCore, _SunGold, _SunDeep, _WindA, _WindB, _WindC;
             float4 _SunDir;
-            float _SunSize, _SunPower, _WindPower, _SkyPixels, _SkyFps;
+            float _SunSize, _SunPower, _WindPower, _SkyPixels, _SkyFps, _SkySpeed;
 
             float SunHash(float2 p)
             {
@@ -130,7 +131,9 @@ Shader "WizardsVRC/PSXSkyline"
                 const float PI = 3.14159265;
                 const float TAU = 6.2831853;
                 const float DEG = 57.29578;
-                float tq = _SkyFps > 0.5 ? floor(_Time.y * _SkyFps) / _SkyFps : _Time.y;
+                // Everything of the sun and winds runs off this one clock, so _SkySpeed slows or quickens all of it together.
+                // (It still steps _SkyFps times a second: the steps are just smaller.)
+                float tq = (_SkyFps > 0.5 ? floor(_Time.y * _SkyFps) / _SkyFps : _Time.y) * _SkySpeed;
                 float3 S = normalize(_SunDir.xyz);
                 float3 R = normalize(cross(float3(0.0, 1.0, 0.0), S));
                 float3 U = cross(S, R);
