@@ -367,6 +367,21 @@ Every zone is culled on each player's own client automatically, so you don't hav
 Tips: keep zones at least 100 m apart in height (the checks enforce it), lower Detail Distance for dense mazes, and
 lower `Lamp Density` if a zone has lots of lamps. The rebuild log says how many props were chunked per zone.
 
+### The zone builder (a 3D editor outside Unity)
+
+`Tools/zone_builder/zone_builder.html` is a page you open in a browser. It holds every default zone and lets you
+paint its layout, raise and lower its terrain, mark the dungeon's parts and stand set pieces, watching a 3D block-out
+beside the 2D map. It runs the main rules above as you paint (rings open and flat, everything reachable from `S`,
+walls where stairs cannot go, one-cell strips, sides on the sea, the boss ring).
+
+- **Copy map text** and **Copy height map text** paste straight into a zone's *Edit map as text* and *Height Map*.
+- **Copy zone brief for Claude** copies everything, set pieces and notes included, to hand over for the art pass.
+  Set pieces are requests in the brief; the game's builders do not read them by themselves.
+- The 3D view is a block-out (boxes for buildings, steps for stairs, flat water), not the built scene.
+- It keeps your work in that browser. **Reset zone** goes back to the game's version.
+
+After changing the default maps, run `python3 Tools/make_zone_builder.py` to rebuild the page from them.
+
 ### The geometry audit
 
 The last step of a rebuild, just before the scenery is merged, looks over everything that was built

@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WizardsVRC zone builder</title>
+<meta name="claude:search" content="A 3D zone editor for the WizardsVRC world. Pick one of the game's zones, paint its layout, raise and lower its terrain, mark the dungeon's start, gates and boss ring, and place set pieces, watching the result as a 3D block-out beside a 2D map. It checks the layout against the builder's rules and copies a zone brief, the map text and the height map text. A level editor, map painter and block-out tool.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&family=Bitter:wght@600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a one-screen workbench. Tools on the left, the 3D block-out (and the map) in the middle, checks and hand-off on the right. One dark theme by choice: it is a viewport tool. */
+:root{
+  --bg:#1b222c; --panel:#242d39; --panel2:#2c3745; --line:#3a4656; --ink:#e9e4d6; --dim:#a3acb9;
+  --accent:#e8a94a; --accent-ink:#1b222c; --good:#7fc48a; --warn:#e9c46a; --bad:#e2725b; --water:#5aa9c9; --dungeon:#b08be0;
+  --display:"Bitter",Georgia,serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--body);display:flex;flex-direction:column;overflow:hidden}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font:600 17px/1 var(--display);margin:0;letter-spacing:.01em;white-space:nowrap}
+header select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 8px;max-width:260px}
+.meta{color:var(--dim);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11.5px;font-weight:600;border:1px solid var(--line);color:var(--dim)}
+.pill.on{border-color:var(--accent);color:var(--accent)}
+.pill.dz{border-color:var(--dungeon);color:var(--dungeon)}
+.spacer{flex:1}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:5px 11px;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px}
+.btn:hover{border-color:var(--dim)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn:disabled{opacity:.45;cursor:default}
+main{flex:1;min-height:0;display:grid;grid-template-columns:268px minmax(0,1fr) 312px}
+aside{background:var(--panel);overflow:auto;padding:12px 14px 20px;display:flex;flex-direction:column;gap:14px}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line)}
+h2{font:600 11.5px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--dim);margin:0 0 7px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.tabs button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 2px;font-size:12.5px}
+.tabs button[aria-selected="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.brushes{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.brush{display:flex;align-items:center;gap:7px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 7px;text-align:left;min-width:0}
+.brush span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.brush[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.sw{flex:none;width:20px;height:20px;border-radius:4px;display:grid;place-items:center;font:600 12px/1 var(--mono);color:#111;border:1px solid rgba(0,0,0,.35)}
+.brush.wide{grid-column:1/-1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row label{color:var(--dim);font-size:12.5px}
+input[type=range]{accent-color:var(--accent);flex:1;min-width:80px}
+input[type=number],input[type=text],select.s,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:4px 7px}
+input[type=number]{width:62px}
+.hint{color:var(--dim);font-size:12px;margin:0}
+.stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-columns:1fr;background:#141a22}
+.stage.split{grid-template-columns:1fr 1fr}
+.stage.map #view3d{display:none}
+.stage.three #mapwrap{position:absolute;right:12px;bottom:12px;width:230px;height:230px;border:1px solid var(--line);border-radius:8px;background:rgba(20,26,34,.92);overflow:hidden}
+#view3d{position:relative;min-width:0;min-height:0;overflow:hidden}
+#view3d canvas{display:block;width:100%;height:100%;touch-action:none}
+#mapwrap{position:relative;min-width:0;min-height:0;overflow:hidden;border-left:1px solid var(--line)}
+.stage.map #mapwrap{border-left:0}
+#map2d{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#status{position:absolute;left:12px;bottom:12px;background:rgba(20,26,34,.88);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font:12px/1.4 var(--mono);pointer-events:none;max-width:60%}
+#help{position:absolute;left:12px;top:12px;background:rgba(20,26,34,.82);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:12px;color:var(--dim);pointer-events:none}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.checks li{display:flex;gap:8px;align-items:flex-start;background:var(--panel2);border-left:3px solid var(--line);border-radius:4px;padding:5px 8px;font-size:12.5px}
+.checks li.bad{border-left-color:var(--bad)} .checks li.warn{border-left-color:var(--warn)} .checks li.ok{border-left-color:var(--good)} .checks li.info{border-left-color:var(--water)}
+.checks li button{background:none;border:0;padding:0;color:var(--accent);text-decoration:underline;font-size:12px;white-space:nowrap}
+.tag{font:600 10.5px/1.5 var(--body);letter-spacing:.06em;text-transform:uppercase;flex:none;width:34px}
+.bad .tag{color:var(--bad)} .warn .tag{color:var(--warn)} .ok .tag{color:var(--good)} .info .tag{color:var(--water)}
+.pieces{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.pieces li{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:12.5px}
+.pieces li.sel{border-color:var(--accent)}
+.pieces li input[type=text]{grid-column:1/-1;width:100%;font-size:12px}
+.pieces .x{background:none;border:0;color:var(--bad);padding:0 2px}
+textarea{width:100%;min-height:74px;font:12px/1.35 var(--mono);resize:vertical}
+.stack{display:flex;flex-direction:column;gap:6px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--accent);color:var(--accent-ink);font-weight:600;padding:7px 14px;border-radius:99px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+[hidden]{display:none!important}
+@media (max-width:980px){
+  body{overflow:auto}
+  main{display:flex;flex-direction:column}
+  .stage{height:62vh;flex:none}
+  aside{overflow:visible;border:0!important;border-top:1px solid var(--line)!important}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Zone builder</h1>
+  <select id="zoneSel" aria-label="Zone"></select>
+  <span class="meta" id="zoneMeta"></span>
+  <span class="pill" id="editedPill">as shipped</span>
+  <span class="pill dz" id="dzPill" hidden>dungeon zone</span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="View">
+    <button id="v3" aria-pressed="true">3D</button><button id="vs" aria-pressed="false">Split</button><button id="vm" aria-pressed="false">Map</button>
+  </div>
+  <button class="btn" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+  <button class="btn" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+  <button class="btn" id="reset">Reset zone</button>
+</header>
+<main>
+  <aside class="left">
+    <div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="layout" aria-selected="true">Layout</button>
+        <button role="tab" data-tab="heights" aria-selected="false">Terrain</button>
+        <button role="tab" data-tab="dungeon" aria-selected="false">Dungeon</button>
+        <button role="tab" data-tab="pieces" aria-selected="false">Pieces</button>
+      </div>
+    </div>
+    <div class="row">
+      <button class="btn" id="lookBtn" aria-pressed="false" title="Drag to turn the view without painting (or hold the right mouse button any time)">Look around</button>
+      <label for="size">Brush</label><input type="range" id="size" min="1" max="5" value="1"><span class="meta" id="sizeV">1</span>
+    </div>
+
+    <section id="tab-layout">
+      <h2>Ground and walls</h2>
+      <div class="brushes" id="baseBrushes"></div>
+      <h2 style="margin-top:14px">Battle rings and patrols</h2>
+      <div class="row" id="ringRow"></div>
+      <p class="hint" style="margin-top:6px">A ring needs the 3 x 3 cells round it open and flat. One digit may be painted in several places: the same encounter, more rings. Patrol letters a to i walk for rings 1 to 9.</p>
+      <h2 style="margin-top:14px">This zone's people and places</h2>
+      <div class="brushes" id="ownBrushes"></div>
+      <h2 style="margin-top:14px">Map size</h2>
+      <div class="row" id="growRow"></div>
+    </section>
+
+    <section id="tab-heights" hidden>
+      <h2>Terrain height</h2>
+      <div class="brushes">
+        <button class="brush" data-h="raise"><span class="sw" style="background:#cdb98a">+</span><span class="n">Raise one step</span></button>
+        <button class="brush" data-h="lower"><span class="sw" style="background:#8a9db0">&minus;</span><span class="n">Lower one step</span></button>
+        <button class="brush wide" data-h="set"><span class="sw" style="background:#e8a94a">=</span><span class="n">Set to level</span>
+          <input type="number" id="setLevel" min="-5" max="9" value="0" aria-label="Level to set" onclick="event.stopPropagation()"></button>
+        <button class="brush wide" data-h="pick"><span class="sw" style="background:#9fd3c7">?</span><span class="n">Pick a level from the map</span></button>
+      </div>
+      <div class="row" style="margin-top:10px"><label for="stepM">One step is</label><input type="number" id="stepM" min="0.5" max="4" step="0.5"><span class="meta">m</span></div>
+      <p class="hint" style="margin-top:8px">Levels run from -5 to 9. Paved cells one or two steps apart get stairs. Anything else gets a retaining wall, and a drop no one can walk. Water painted lower than its banks makes a proper pond or sea.</p>
+      <div class="row" style="margin-top:8px"><label><input type="checkbox" id="showLevels" checked> Show levels on the map</label></div>
+    </section>
+
+    <section id="tab-dungeon" hidden>
+      <h2>Dungeon</h2>
+      <div class="stack">
+        <label><input type="checkbox" id="dzChk"> The whole zone is a dungeon (one party at a time)</label>
+        <div class="row"><label for="lookSel">Look</label>
+          <select id="lookSel" class="s"><option>Auto</option><option>Plain</option><option>RuinedKeep</option><option>TimberMine</option><option>IronFortress</option><option>SiphonWorks</option><option>GildedCasino</option></select></div>
+        <p class="hint" id="lookHint"></p>
+      </div>
+      <h2 style="margin-top:14px">Dungeon parts</h2>
+      <div class="brushes" id="dungeonBrushes"></div>
+      <p class="hint" style="margin-top:8px">The inner part is every cell that can only be reached through the Dungeon Start. It is tinted violet. The boss ring is the ring farthest on foot from the entrance.</p>
+    </section>
+
+    <section id="tab-pieces" hidden>
+      <h2>Set pieces for <span id="pieceLook"></span></h2>
+      <div class="brushes" id="pieceBrushes"></div>
+      <div class="row" style="margin-top:10px"><label for="facing">Faces</label>
+        <select id="facing" class="s"><option value="N">North</option><option value="E">East</option><option value="S" selected>South</option><option value="W">West</option></select>
+        <button class="btn" id="eraseP" aria-pressed="false">Remove tool</button></div>
+      <p class="hint" style="margin-top:8px">Click a cell to stand a piece there. A placed piece goes into the brief as a request for the art pass: it is built there in place of the builder's own choice.</p>
+      <h2 style="margin-top:14px">Placed</h2>
+      <ul class="pieces" id="pieceList"></ul>
+    </section>
+  </aside>
+
+  <div class="stage three" id="stage">
+    <div id="view3d">
+      <div id="help">Left drag paints. Right drag turns. Wheel zooms. Middle drag or WASD moves.</div>
+      <div id="status">Move over the zone</div>
+    </div>
+    <div id="mapwrap"><canvas id="map2d"></canvas></div>
+  </div>
+
+  <aside class="right">
+    <section>
+      <h2>Checks</h2>
+      <ul class="checks" id="checks"></ul>
+    </section>
+    <section>
+      <h2>Notes for the art pass</h2>
+      <textarea id="notes" placeholder="What this zone should feel like, what must stay, what I may change."></textarea>
+    </section>
+    <section>
+      <h2>Hand off</h2>
+      <div class="stack">
+        <button class="btn primary" id="copyBrief">Copy zone brief for Claude</button>
+        <div class="row"><button class="btn" id="copyMap">Copy map text</button><button class="btn" id="copyH">Copy height map text</button></div>
+        <p class="hint">The brief holds the layout, the terrain, the dungeon parts, your set pieces and notes. Paste it into the chat. The two text buttons paste straight into the zone's map and height map in Unity.</p>
+        <textarea id="io" placeholder="The copied text also appears here. To load, paste a brief or a map here."></textarea>
+        <div class="row"><button class="btn" id="loadIo">Load what is in the box</button><button class="btn" id="loadH">Load it as a height map</button></div>
+      </div>
+    </section>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+const ZONES = /*ZONES*/[];
+const $ = id => document.getElementById(id);
+const STORE = "wvrc-zone-builder:v1:";
+
+// ---------- what each symbol means
+const BASE = [
+  {ch:".", name:"Road", col:"#8d8794"}, {ch:",", name:"Grass or yard", col:"#6f9a5c"},
+  {ch:"#", name:"Building", col:"#9a7f6a"}, {ch:"=", name:"Low wall", col:"#b7ad9f"},
+  {ch:"^", name:"Tree", col:"#3f7a48"}, {ch:"~", name:"Water", col:"#5aa9c9"},
+  {ch:"S", name:"Entrance", col:"#7fe0a0"},
+];
+const SOLID_KINDS = new Set(["SchoolHall","Keep","Fountain","Library","ShopStall","Tower","Statue","Shop","Waterfall","Tavern","Saloon","TrainDepot"]);
+const KIND_HEIGHT = {SchoolHall:12,Keep:18,Fountain:2.2,Library:10,ShopStall:3,Tower:20,Statue:5,Shop:6,Waterfall:4,Tavern:9,Saloon:9,TrainDepot:7};
+const DUNGEON_KINDS = [
+  {kind:"DungeonStart", name:"Dungeon Start", col:"#b08be0", pref:"{"},
+  {kind:"DungeonGate", name:"Dungeon Gate", col:"#8a6fb8", pref:"|"},
+  {kind:"DungeonExit", name:"Dungeon Exit", col:"#d6c2f2", pref:"}"},
+  {kind:"DungeonSigil", name:"Dungeon Sigil", col:"#f0a6d8", pref:"@"},
+];
+const LOOK_BY_STYLE = {Keep:"RuinedKeep", Mine:"TimberMine", Boomtown:"IronFortress", Desert:"IronFortress", Undercity:"SiphonWorks"};
+const LOOK_TEXT = {
+  Plain:"No dungeon scenery is built.",
+  RuinedKeep:"A ruined keep: curtain walls with turrets, arch ribs over the passages, a carpet to the throne.",
+  TimberMine:"A timber mine under a rock roof: a railway, props, a headframe at the mouth, a smelter at the end.",
+  IronFortress:"An iron fortress: bastions, a war train, watchtowers, a gantry, the great drill behind the boss.",
+  SiphonWorks:"A siphon works: vats, channels in the floor, a bottling line, the great siphon.",
+  GildedCasino:"A gilded casino: a marquee, chandeliers, dice and coin piles, the wheel, the vault door.",
+};
+// set pieces: w x d cells, height in metres, where it goes
+const PIECES = {
+  RuinedKeep:[["Throne",1,1,4.5,"floor"],["Rose window",1,1,7,"wall"],["Corner turret",1,1,13,"wall"],["Arch rib",1,1,9.6,"over"],["Carpet run",1,1,0.1,"flat"],["Statue",1,1,5,"floor"],["Banner wall",1,1,6,"wall"]],
+  TimberMine:[["Headframe",1,1,12,"floor"],["Smelter",1,1,7,"floor"],["Rail track",1,1,0.1,"flat"],["Ore cart",1,1,1.5,"floor"],["Timber prop",1,1,9.6,"over"],["Ore vein",1,1,4,"wall"]],
+  IronFortress:[["Great drill",3,1,16,"floor"],["War train",3,1,4.5,"floor"],["Watchtower",1,1,15,"wall"],["Gantry",1,1,9.6,"over"],["Bastion",1,1,8,"wall"],["Banner",1,1,6,"wall"]],
+  SiphonWorks:[["Great siphon",2,2,14,"floor"],["Vat",1,1,5,"floor"],["Floor channel",1,1,0.1,"flat"],["Bottling line",3,1,3,"wall"],["Pipe run",1,1,9.6,"over"]],
+  GildedCasino:[["Vault door",1,1,7,"wall"],["Prize wheel",1,1,5,"wall"],["Marquee",3,1,4,"over"],["Dice pile",1,1,2,"floor"],["Coin bowl",1,1,1.6,"floor"],["Chandelier",1,1,9.6,"over"],["Crown",1,1,6,"floor"]],
+  Any:[["Note",1,1,2.5,"floor"]],
+};
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]], FACE = {N:0,E:1,S:2,W:3};
+
+// ---------- state
+let Z = null;            // the zone being edited
+let shipped = null;      // the same zone as the game has it
+let brush = {type:"char", ch:"."};
+let lookMode = false, eraseMode = false, selPiece = -1;
+let undoStack = [], redoStack = [];
+let dirty3d = true, dirty2d = true;
+
+const isRing = c => c >= "1" && c <= "9";
+const isPatrol = c => c >= "a" && c <= "i";
+const lvChar = l => l >= 0 ? String(l) : "abcde"[-l-1];
+const charLv = c => c >= "0" && c <= "9" ? +c : (c >= "a" && c <= "e" ? -("abcde".indexOf(c)+1) : 0);
+
+function parseZone(src){
+  const rows = src.map.replace(/\r/g,"").split("\n").filter(r => r.trim().length).map(r => r.replace(/\s+$/,""));
+  const w = Math.max(...rows.map(r => r.length)), h = rows.length;
+  const hr = (src.heights||"").replace(/\r/g,"").split("\n").filter(r => r.trim().length);
+  const map = [], lev = [];
+  for (let y=0;y<h;y++){ map.push([]); lev.push([]);
+    for (let x=0;x<w;x++){ map[y].push(rows[y][x] || "#"); lev[y].push(hr[y] && hr[y][x] ? charLv(hr[y][x]) : 0); } }
+  const defs = {};
+  (src.landmarks||[]).forEach(l => defs[l.s] = {type:"landmark", kind:l.kind, name:l.label || l.kind.replace(/([a-z])([A-Z])/g,"$1 $2")});
+  (src.npcs||[]).forEach(n => { if (!defs[n.s]) defs[n.s] = {type:"npc", name:n.name}; });
+  (src.points||[]).forEach(p => { if (!defs[p.s]) defs[p.s] = {type:"point", name:p.name}; });
+  return {key:src.key, name:src.name, levels:src.levels, world:src.world, style:src.style, cell:src.cell, step:src.step, w, h, map, lev, defs,
+          dungeonZone:!!src.dungeonZone, look:src.look||"Auto", colors:src.colors||{}, bh:src.bh||[7,14], hub:!!src.hub, round:!!src.round,
+          pieces:(src.pieces||[]).map(p => ({...p})), notes:src.notes||"", added:src.added||[]};
+}
+const mapText = z => z.map.map(r => r.join("")).join("\n");
+const heightText = z => z.lev.map(r => r.map(lvChar).join("")).join("\n");
+function snapshot(){ return JSON.stringify({map:mapText(Z), heights:heightText(Z), pieces:Z.pieces, w:Z.w, h:Z.h, defs:Z.defs, added:Z.added, dz:Z.dungeonZone, look:Z.look, step:Z.step}); }
+function restore(s){ const o = JSON.parse(s); const t = parseZone({...Z, map:o.map, heights:o.heights, landmarks:[], npcs:[], points:[]});
+  Z.map=t.map; Z.lev=t.lev; Z.w=t.w; Z.h=t.h; Z.pieces=o.pieces; Z.defs=o.defs; Z.added=o.added; Z.dungeonZone=o.dz; Z.look=o.look; Z.step=o.step; }
+function pushUndo(){ undoStack.push(snapshot()); if (undoStack.length > 80) undoStack.shift(); redoStack = []; }
+function changed(){ dirty3d = dirty2d = true; save(); refreshUI(); }
+function save(){ try { localStorage.setItem(STORE + Z.key, JSON.stringify(brief(true))); } catch(e){} }
+function effLook(){ if (Z.look !== "Auto") return Z.look; let l = LOOK_BY_STYLE[Z.style] || "Plain"; if (Z.style === "Undercity" && /casino/i.test(JSON.stringify(Z.defs))) l = "GildedCasino"; return l; }
+
+// ---------- grid questions (the builder's rules)
+const inMap = (x,y) => x>=0 && y>=0 && x<Z.w && y<Z.h;
+const at = (x,y) => inMap(x,y) ? Z.map[y][x] : "#";
+const lv = (x,y) => inMap(x,y) ? Z.lev[y][x] : 0;
+function solid(x,y){ const c = at(x,y); if ("#=^~".includes(c)) return true; const d = Z.defs[c]; return !!(d && d.type==="landmark" && SOLID_KINDS.has(d.kind)); }
+const walkable = (x,y) => inMap(x,y) && !solid(x,y);
+const paved = (x,y) => walkable(x,y) && at(x,y) !== ",";
+function canStep(ax,ay,bx,by){ if (!walkable(ax,ay) || !walkable(bx,by)) return false; const d = Math.abs(lv(ax,ay)-lv(bx,by)); return d===0 || (d<=2 && paved(ax,ay) && paved(bx,by)); }
+function find(ch){ const out=[]; for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) if (Z.map[y][x]===ch) out.push([x,y]); return out; }
+function walkFrom(sx,sy,block){ const dist = new Int32Array(Z.w*Z.h).fill(-1); if (!walkable(sx,sy)) return dist; const q=[[sx,sy]]; dist[sy*Z.w+sx]=0;
+  for (let i=0;i<q.length;i++){ const [x,y]=q[i]; for (const [dx,dy] of DIRS){ const nx=x+dx, ny=y+dy; if (!inMap(nx,ny) || dist[ny*Z.w+nx]>=0) continue;
+    if (block && block[0]===nx && block[1]===ny) continue; if (!canStep(x,y,nx,ny)) continue; dist[ny*Z.w+nx]=dist[y*Z.w+x]+1; q.push([nx,ny]); } }
+  return dist; }
+function symbolFor(kind){ for (const s in Z.defs) if (Z.defs[s].type==="landmark" && Z.defs[s].kind===kind) return s; return null; }
+function analysis(){
+  const S = find("S")[0]; const dist = S ? walkFrom(S[0],S[1]) : new Int32Array(Z.w*Z.h).fill(-1);
+  const startSym = symbolFor("DungeonStart"); const start = startSym ? find(startSym)[0] : null;
+  let inner = null;
+  if (start && S){ const without = walkFrom(S[0],S[1],start); inner = new Uint8Array(Z.w*Z.h);
+    for (let i=0;i<inner.length;i++) if (dist[i]>=0 && without[i]<0 && !(i===start[1]*Z.w+start[0])) inner[i]=1; }
+  let boss = null, far = -1;
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) if (isRing(Z.map[y][x]) && dist[y*Z.w+x] > far){ far = dist[y*Z.w+x]; boss = [x,y,Z.map[y][x]]; }
+  return {S, dist, inner, boss, start};
+}
+
+// ---------- checks
+function runChecks(){
+  const out = [], A = analysis(); const add = (lvl,text,cell) => out.push({lvl,text,cell});
+  const Ss = find("S");
+  if (Ss.length===0) add("bad","No entrance. Paint one S where players arrive."); else if (Ss.length>1) add("bad","There are "+Ss.length+" entrances. A zone has one S.",Ss[1]);
+  const rings = {};
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ const c = Z.map[y][x]; if (isRing(c)) (rings[c] = rings[c]||[]).push([x,y]); }
+  for (const d in rings) for (const [x,y] of rings[d]){ let open=true, flat=true;
+    for (let j=-1;j<=1;j++) for (let i=-1;i<=1;i++){ if (!walkable(x+i,y+j)) open=false; else if (lv(x+i,y+j)!==lv(x,y)) flat=false; }
+    if (!open) add("bad","Ring "+d+" needs the 3 x 3 cells round it open.",[x,y]); else if (!flat) add("bad","Ring "+d+"'s plaza is not flat.",[x,y]);
+    if (A.S && A.dist[y*Z.w+x]<0) add("bad","Ring "+d+" cannot be reached on foot from the entrance.",[x,y]); }
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ const c = Z.map[y][x]; if (isPatrol(c) && !rings[String("abcdefghi".indexOf(c)+1)]){ add("warn","Patrol '"+c+"' has no ring "+("abcdefghi".indexOf(c)+1)+".",[x,y]); y=Z.h; break; } }
+  if (A.S){ let lost=0, first=null; for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ const c=Z.map[y][x]; if (Z.defs[c] && walkable(x,y) && A.dist[y*Z.w+x]<0){ lost++; first=first||[x,y,c]; } }
+    if (lost) add("bad",lost+" place(s) cannot be reached from the entrance, first '"+first[2]+"' ("+(Z.defs[first[2]].name)+").",first);
+    let cut=0, fc=null; for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) if (walkable(x,y) && A.dist[y*Z.w+x]<0 && !Z.defs[Z.map[y][x]]){ cut++; fc=fc||[x,y]; }
+    if (cut) add("warn",cut+" walkable cell(s) are cut off from the entrance.",fc); }
+  let walls=0, wc=null, drops=0, dc=null;
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) for (const [dx,dy] of [[1,0],[0,1]]){ const nx=x+dx, ny=y+dy; if (!walkable(x,y) || !walkable(nx,ny)) continue;
+    const d = Math.abs(lv(x,y)-lv(nx,ny)); if (!d) continue;
+    if (paved(x,y) && paved(nx,ny)){ if (d>2){ walls++; wc=wc||[x,y]; } } else { drops++; dc=dc||[x,y]; } }
+  if (walls) add("warn",walls+" paved edge(s) differ by more than 2 steps: a wall is built there, not stairs.",wc);
+  if (drops) add("info",drops+" edge(s) between open ground at different heights have no stairs (lawn drops).",dc);
+  let strips=0, sc=null; const seen = new Uint8Array(Z.w*Z.h);
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) for (const [dx,dy] of [[1,0],[0,1]]){ if (seen[y*Z.w+x]) continue; let n=0, cx=x, cy=y;
+    while (walkable(cx,cy) && lv(cx,cy)===lv(x,y) && walkable(cx+dy,cy+dx) && walkable(cx-dy,cy-dx) && lv(cx+dy,cy+dx)!==lv(x,y) && lv(cx-dy,cy-dx)!==lv(x,y)){ n++; cx+=dx; cy+=dy; }
+    if (n>=3){ strips++; sc=sc||[x,y]; for (let k=0;k<n;k++) seen[(y+dy*k)*Z.w+x+dx*k]=1; } }
+  if (strips) add("warn",strips+" strip(s) one cell wide sit at a height of their own. They build as a ledge or a trench.",sc);
+  const edges = {North:[], East:[], South:[], West:[]};
+  for (let x=0;x<Z.w;x++){ edges.North.push(at(x,0)); edges.South.push(at(x,Z.h-1)); } for (let y=0;y<Z.h;y++){ edges.West.push(at(0,y)); edges.East.push(at(Z.w-1,y)); }
+  const sea = Object.keys(edges).filter(k => edges[k].filter(c => c==="~").length > edges[k].length*0.3);
+  if (sea.length) add("info","On the sea: "+sea.join(", ")+". The sea runs to the horizon past the whole of those sides.");
+  const gate = symbolFor("DungeonGate"), exit = symbolFor("DungeonExit");
+  if (A.start && !(gate && find(gate).length)) add("warn","There is a Dungeon Start with no Dungeon Gate.",A.start);
+  if (gate && find(gate).length && !A.start) add("warn","There is a Dungeon Gate with no Dungeon Start.",find(gate)[0]);
+  if (A.inner && !A.inner.some(v => v)) add("warn","Nothing lies behind the Dungeon Start: the inner part is empty.",A.start);
+  if (Z.dungeonZone && symbolFor("DungeonSigil") && find(symbolFor("DungeonSigil")).length) add("info","A Dungeon Sigil painted in a dungeon zone is ignored.",find(symbolFor("DungeonSigil"))[0]);
+  if ((Z.dungeonZone || A.start) && A.boss) add("info","Boss ring: "+A.boss[2]+", the farthest on foot ("+(A.dist[A.boss[1]*Z.w+A.boss[0]]*Z.cell)+" m).",A.boss);
+  Z.pieces.forEach((p,i) => { if (!inMap(p.x,p.y)) add("bad","Set piece '"+p.kind+"' is off the map."); else {
+    const spec = pieceSpec(p.kind); const c = Z.map[p.y][p.x];
+    if (spec[4]==="wall"){ if (!DIRS.some(([dx,dy]) => solid(p.x+dx,p.y+dy)) && !solid(p.x,p.y)) add("warn","'"+p.kind+"' belongs on or against a wall.",[p.x,p.y]); }
+    else if (solid(p.x,p.y) && spec[4]!=="over") add("warn","'"+p.kind+"' stands on a solid cell.",[p.x,p.y]);
+    if (isRing(c) || c==="S" || Z.defs[c]) add("warn","'"+p.kind+"' is on a cell that is already in use ('"+c+"').",[p.x,p.y]); } });
+  if (!out.some(o => o.lvl==="bad" || o.lvl==="warn")) out.unshift({lvl:"ok",text:"The layout follows the builder's rules."});
+  return out;
+}
+
+// ---------- the hand-off
+function brief(forSave){
+  const sm = mapText(shipped), sh = heightText(shipped), m = mapText(Z), hh = heightText(Z);
+  let dm=0, dh=0; if (Z.w===shipped.w && Z.h===shipped.h){ for (let i=0;i<m.length;i++){ if (m[i]!==sm[i]) dm++; if (hh[i]!==sh[i]) dh++; } } else dm = dh = -1;
+  const A = analysis();
+  const b = {wizardsvrcZoneBrief:1, zone:Z.key, name:Z.name, size:Z.w+" x "+Z.h+" cells of "+Z.cell+" m", heightStep:Z.step, textureStyle:Z.style,
+    dungeonZone:Z.dungeonZone, dungeonLook:Z.look, lookBuilt:effLook(),
+    changedFromGame: dm<0 ? "the map was resized" : dm+" map cell(s), "+dh+" height cell(s)" + (Z.pieces.length ? ", "+Z.pieces.length+" set piece(s)" : ""),
+    bossRing: A.boss ? A.boss[2]+" at ("+A.boss[0]+", "+A.boss[1]+")" : null,
+    newSymbols: Z.added.map(s => ({symbol:s, kind:Z.defs[s] && Z.defs[s].kind})),
+    setPieces: Z.pieces.map(p => ({piece:p.kind, cell:[p.x,p.y], faces:p.facing, note:p.note||undefined})),
+    notes: Z.notes || undefined, map: m.split("\n"), heightMap: hh.split("\n"),
+    handOff: "Layout, heights, dungeon parts and set pieces are the designer's. Dress and detail on top without moving them."};
+  if (forSave){ b.defs = Z.defs; b.added = Z.added; }
+  return b;
+}
+function loadBrief(o){ pushUndo();
+  const t = parseZone({...Z, map:o.map.join("\n"), heights:(o.heightMap||[]).join("\n"), landmarks:[], npcs:[], points:[]});
+  Z.map=t.map; Z.lev=t.lev; Z.w=t.w; Z.h=t.h; if (o.defs) Z.defs=o.defs; if (o.added) Z.added=o.added;
+  if (typeof o.dungeonZone==="boolean") Z.dungeonZone=o.dungeonZone; if (o.dungeonLook) Z.look=o.dungeonLook; if (o.heightStep) Z.step=o.heightStep;
+  Z.pieces=(o.setPieces||[]).map(p => ({kind:p.piece, x:p.cell[0], y:p.cell[1], facing:p.faces||"S", note:p.note||""})); Z.notes=o.notes||""; }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(() => el.classList.remove("show"),1800); }
+function copy(text,what){ $("io").value=text; const done = () => toast(what+" copied"); const fail = () => { $("io").focus(); $("io").select(); toast("Select all in the box and copy"); };
+  try { navigator.clipboard.writeText(text).then(done, fail); } catch(e){ fail(); } }
+
+// ---------- editing
+function pieceSpec(kind){ for (const k in PIECES) for (const p of PIECES[k]) if (p[0]===kind) return p; return PIECES.Any[0]; }
+function ensureSymbol(dk){ let s = symbolFor(dk.kind); if (s) return s;
+  const used = new Set(mapText(Z)); Object.keys(Z.defs).forEach(c => used.add(c));
+  for (const c of dk.pref+"{}|@$%&*+?!<>[]()/:;") if (!used.has(c) && !"#=^~.,S".includes(c)){ s=c; break; }
+  if (!s) return null; Z.defs[s] = {type:"landmark", kind:dk.kind, name:dk.name}; Z.added.push(s); return s; }
+function applyBrush(cx,cy,first){
+  if (!inMap(cx,cy)) return false; let did=false;
+  if (brush.type==="piece"){ if (!first) return false;
+    const i = Z.pieces.findIndex(p => p.x===cx && p.y===cy);
+    if (eraseMode){ if (i>=0){ Z.pieces.splice(i,1); did=true; } }
+    else if (i>=0){ selPiece=i; did=true; }
+    else { Z.pieces.push({kind:brush.kind, x:cx, y:cy, facing:$("facing").value, note:""}); selPiece=Z.pieces.length-1; did=true; }
+    return did; }
+  if (brush.type==="height" && brush.mode==="pick"){ $("setLevel").value = lv(cx,cy); setBrush({type:"height",mode:"set"}); return false; }
+  const r = +$("size").value - 1, single = brush.type==="char" && (brush.ch==="S" || isRing(brush.ch) || brush.unique);
+  const moves = brush.type==="char" && (brush.ch==="S" || brush.unique);   // one of these per zone: painting it again moves it
+  const a = single ? 0 : Math.floor(r/2), b = single ? 0 : Math.ceil(r/2);
+  for (let y=cy-a;y<=cy+b;y++) for (let x=cx-a;x<=cx+b;x++){ if (!inMap(x,y)) continue;
+    if (brush.type==="char"){ if (Z.map[y][x]!==brush.ch){
+        if (moves) for (const [ox,oy] of find(brush.ch)) Z.map[oy][ox]=".";
+        Z.map[y][x]=brush.ch; did=true; } }
+    else { const l = Z.lev[y][x]; let n = brush.mode==="raise" ? l+(first||!strokeCells.has(y*Z.w+x)?1:0) : brush.mode==="lower" ? l-(first||!strokeCells.has(y*Z.w+x)?1:0) : +$("setLevel").value;
+      n = Math.max(-5,Math.min(9,n|0)); if (strokeCells.has(y*Z.w+x) && brush.mode!=="set") n=l; strokeCells.add(y*Z.w+x); if (n!==l){ Z.lev[y][x]=n; did=true; } } }
+  return did;
+}
+let strokeCells = new Set(), stroking = false, lastCell = null;
+function strokeStart(c){ if (!c) return; pushUndo(); strokeCells = new Set(); stroking = true; lastCell = null; strokeMove(c,true); }
+function strokeMove(c,first){ if (!stroking || !c) return; if (lastCell && lastCell[0]===c[0] && lastCell[1]===c[1]) return; lastCell=c; if (applyBrush(c[0],c[1],!!first)) changed(); }
+function strokeEnd(){ if (stroking){ stroking=false; if (undoStack.length && undoStack[undoStack.length-1]===snapshot()) undoStack.pop(); refreshUI(); } }
+function grow(side,by){ pushUndo();
+  if (by<0 && ((side==="N"||side==="S") ? Z.h : Z.w) <= 5) return;
+  if (side==="N"||side==="S"){ if (by>0){ const r = () => [Array(Z.w).fill("#"), Array(Z.w).fill(0)]; const [a,b]=r(); if (side==="N"){ Z.map.unshift(a); Z.lev.unshift(b); } else { Z.map.push(a); Z.lev.push(b); } }
+    else if (side==="N"){ Z.map.shift(); Z.lev.shift(); } else { Z.map.pop(); Z.lev.pop(); }
+    Z.h = Z.map.length; if (side==="N") Z.pieces.forEach(p => p.y += by); }
+  else { for (let y=0;y<Z.h;y++){ if (by>0){ if (side==="W"){ Z.map[y].unshift("#"); Z.lev[y].unshift(0); } else { Z.map[y].push("#"); Z.lev[y].push(0); } }
+      else if (side==="W"){ Z.map[y].shift(); Z.lev[y].shift(); } else { Z.map[y].pop(); Z.lev[y].pop(); } }
+    Z.w = Z.map[0].length; if (side==="W") Z.pieces.forEach(p => p.x += by); }
+  Z.pieces = Z.pieces.filter(p => inMap(p.x,p.y)); frameCamera(); changed(); }
+
+// ---------- 3D (a small WebGL renderer of its own: coloured triangles, one sun, fog; labels are HTML laid over it)
+const view = $("view3d");
+const glc = document.createElement("canvas"); view.insertBefore(glc, view.firstChild);
+const labelLayer = document.createElement("div"); labelLayer.style.cssText = "position:absolute;inset:0;pointer-events:none;overflow:hidden"; view.insertBefore(labelLayer, glc.nextSibling);
+const renderer = {domElement: glc};
+const gl = glc.getContext("webgl", {antialias:true});
+const BG = [0.078, 0.102, 0.133];
+let prog = null, bufs = {opaque:null, water:null, hover:null}, counts = {opaque:0, water:0, hover:0};
+if (gl){
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, "attribute vec3 p;attribute vec3 c;attribute vec3 n;uniform mat4 m;varying vec3 vc;varying float vd;void main(){gl_Position=m*vec4(p,1.0);float l=0.5+0.5*max(dot(n,normalize(vec3(-0.45,0.8,0.4))),0.0)+0.06*n.y;vc=c*l;vd=gl_Position.w;}"));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, "precision mediump float;varying vec3 vc;varying float vd;uniform float a;uniform vec2 f;void main(){float k=clamp((vd-f.x)/(f.y-f.x),0.0,0.85);gl_FragColor=vec4(mix(vc,vec3(0.078,0.102,0.133),k),a);}"));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  for (const k in bufs) bufs[k] = gl.createBuffer();
+} else { const m = document.createElement("p"); m.className = "hint"; m.style.cssText = "position:absolute;left:12px;top:48px"; m.textContent = "This browser has no WebGL, so there is no 3D view. The map on the right still works: switch to Map."; view.appendChild(m); }
+const cam = {target:[0,0,0], dist:300, yaw:0.5, pitch:0.95, pos:[0,0,0], mvp:new Float32Array(16)};
+function mul(a,b){ const o = new Float32Array(16); for (let c=0;c<4;c++) for (let r=0;r<4;r++){ let s=0; for (let k=0;k<4;k++) s += a[k*4+r]*b[c*4+k]; o[c*4+r]=s; } return o; }
+function placeCamera(){ const cp=Math.cos(cam.pitch), sp=Math.sin(cam.pitch), t=cam.target;
+  const e = cam.pos = [t[0]+cam.dist*cp*Math.sin(cam.yaw), t[1]+cam.dist*sp, t[2]+cam.dist*cp*Math.cos(cam.yaw)];
+  let fx=t[0]-e[0], fy=t[1]-e[1], fz=t[2]-e[2]; const fl=Math.hypot(fx,fy,fz); fx/=fl; fy/=fl; fz/=fl;
+  let sx=-fz, sz=fx; const sl=Math.hypot(sx,sz)||1; sx/=sl; sz/=sl; const ux=-sz*fy, uy=sz*fx-sx*fz, uz=sx*fy;
+  const V = new Float32Array([sx,ux,-fx,0, 0,uy,-fy,0, sz,uz,-fz,0, -(sx*e[0]+sz*e[2]), -(ux*e[0]+uy*e[1]+uz*e[2]), fx*e[0]+fy*e[1]+fz*e[2], 1]);
+  const asp = (glc.width||1)/(glc.height||1), f = 1/Math.tan(0.39), nr = Math.max(1,cam.dist*0.02), fr = cam.dist*6+2000;
+  const Pm = new Float32Array([f/asp,0,0,0, 0,f,0,0, 0,0,(fr+nr)/(nr-fr),-1, 0,0,2*fr*nr/(nr-fr),0]);
+  cam.mvp = mul(Pm,V); cam.right=[sx,0,sz]; cam.up=[ux,uy,uz]; cam.fwd=[fx,fy,fz]; cam.f=f; cam.asp=asp; dirtyLabels = true; }
+function frameCamera(){ cam.target = [0,0,0]; const asp = (view.clientWidth||1)/(view.clientHeight||1); cam.dist = Math.max(Z.w*Z.cell/Math.min(1.6,asp), Z.h*Z.cell)*1.05; placeCamera(); }
+function focusCell(c){ cam.target = [(c[0]+0.5-Z.w/2)*Z.cell, lv(c[0],c[1])*Z.step, (c[1]+0.5-Z.h/2)*Z.cell]; cam.dist = Math.min(cam.dist, Z.cell*14); placeCamera(); flash = {c, t:performance.now()}; dirty2d = true; }
+let flash = null, labels = [], dirtyLabels = true, terrain = null;
+function rgb(c, f){ if (!c) return null; f = f||1; let o = [c[0]*f, c[1]*f, c[2]*f]; const m = Math.max(o[0],o[1],o[2]);   // the game's colours are dark: lift them so shapes read
+  if (m < 0.5){ const k = 0.5/Math.max(m,0.05); o = o.map(v => v*Math.min(k,2.2) + 0.06); } return o.map(v => Math.min(1,v)); }
+function css(h){ return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255]; }
+const scale = (c,f) => [Math.min(1,c[0]*f), Math.min(1,c[1]*f), Math.min(1,c[2]*f)];
+const mix = (a,b,t) => [a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t, a[2]+(b[2]-a[2])*t];
+function rnd(x,y){ let n = (x*374761393 + y*668265263) ^ 0x5bf03635; n = Math.imul(n ^ (n>>>13), 1274126177); return ((n ^ (n>>>16))>>>0)/4294967296; }
+
+function build3d(){
+  const D=[], WD=[]; labels = [];                     // D: x,y,z, r,g,b, nx,ny,nz per vertex
+  const cs=Z.cell, st=Z.step, ox=-Z.w*cs/2, oz=-Z.h*cs/2; const col = Z.colors||{}; const B = 1.3;
+  const cRoad = rgb(col.road,B)||css("#8d8794"), cGrass = rgb(col.grass,B)||css("#6f9a5c"), cBuild = rgb(col.building,B)||css("#9a7f6a"),
+        cRoof = rgb(col.roof,B*1.2)||css("#5b4a5f"), cWall = rgb(col.lowWall,B)||css("#b7ad9f"), cTree = rgb(col.tree,B)||css("#3f7a48"),
+        cGround = rgb(col.ground,B)||css("#6a6f66"), cAccent = rgb(col.accent,1)||css("#e8a94a");
+  const cCliff = scale(cGround,0.72), cBed = css("#2b4a55"), cStair = mix(cRoad,[1,1,1],0.25), cInner = css("#b08be0"), cPiece = css("#d9618f"), cSel = css("#ffd27a");
+  const tri = (T,a,b,c,k) => { const ux=b[0]-a[0], uy=b[1]-a[1], uz=b[2]-a[2], vx=c[0]-a[0], vy=c[1]-a[1], vz=c[2]-a[2]; let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l; ny/=l; nz/=l;
+    for (const v of [a,b,c]) T.push(v[0],v[1],v[2],k[0],k[1],k[2],nx,ny,nz); };
+  const quad = (a,b,c,d,k,T) => { tri(T||D,a,b,c,k); tri(T||D,a,c,d,k); };
+  const box = (x0,y0,z0,x1,y1,z1,side,top) => { quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],top||side);
+    quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],side); quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],side);
+    quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],side); quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],side); };
+  const cyl = (cx,y0,cz,r,h,k,r1) => { const n=14; r1 = r1===undefined ? r : r1; for (let i=0;i<n;i++){ const a0=i/n*6.2832, a1=(i+1)/n*6.2832, c0=Math.cos(a0), s0=Math.sin(a0), c1=Math.cos(a1), s1=Math.sin(a1);
+      quad([cx+c0*r,y0,cz+s0*r],[cx+c0*r1,y0+h,cz+s0*r1],[cx+c1*r1,y0+h,cz+s1*r1],[cx+c1*r,y0,cz+s1*r],k); tri(D,[cx,y0+h,cz],[cx+c1*r1,y0+h,cz+s1*r1],[cx+c0*r1,y0+h,cz+s0*r1],k); } };
+  const annulus = (cx,y,cz,r0,r1,k) => { const n=40; for (let i=0;i<n;i++){ const a0=i/n*6.2832, a1=(i+1)/n*6.2832; quad([cx+Math.cos(a0)*r0,y,cz+Math.sin(a0)*r0],[cx+Math.cos(a1)*r0,y,cz+Math.sin(a1)*r0],[cx+Math.cos(a1)*r1,y,cz+Math.sin(a1)*r1],[cx+Math.cos(a0)*r1,y,cz+Math.sin(a0)*r1],k); } };
+  const A = analysis(); let minL = 0; for (const r of Z.lev) for (const l of r) minL = Math.min(minL,l); const floorY = (minL-1)*st - 1;
+  // water: one surface per reach, as the builder fills it
+  const surf = new Float32Array(Z.w*Z.h).fill(NaN), done = new Uint8Array(Z.w*Z.h);
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ if (Z.map[y][x]!=="~" || done[y*Z.w+x]) continue; const L=Z.lev[y][x], q=[[x,y]], cells=[]; done[y*Z.w+x]=1; let rim=Infinity;
+    for (let i=0;i<q.length;i++){ const [qx,qy]=q[i]; cells.push(q[i]); for (const [dx,dy] of DIRS){ const nx=qx+dx, ny=qy+dy; if (!inMap(nx,ny)) continue;
+        if (Z.map[ny][nx]==="~"){ if (Z.lev[ny][nx]===L){ if (!done[ny*Z.w+nx]){ done[ny*Z.w+nx]=1; q.push([nx,ny]); } } }
+        else rim=Math.min(rim, Z.lev[ny][nx]*st); } }
+    const f=L*st, s = rim>f+0.6 && rim<Infinity ? Math.max(f+0.35, rim-0.8) : f+0.12; for (const [qx,qy] of cells) surf[qy*Z.w+qx]=s; }
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){
+    const c=Z.map[y][x], L=Z.lev[y][x], Y=L*st, x0=ox+x*cs, z0=oz+y*cs, x1=x0+cs, z1=z0+cs, d=Z.defs[c];
+    let top = c==="," ? cGrass : c==="~" ? cBed : (c==="#"||c==="=") ? cGround : c==="^" ? mix(cGrass,cGround,0.4) : cRoad;
+    if (A.inner && A.inner[y*Z.w+x]) top = mix(top,cInner,0.4); else if (Z.dungeonZone && !A.inner && !solid(x,y)) top = mix(top,cInner,0.16);
+    if (((x+y)&1)===0) top = scale(top,0.93);
+    quad([x0,Y,z0],[x0,Y,z1],[x1,Y,z1],[x1,Y,z0],top);
+    DIRS.forEach(([dx,dy],k) => { const nx=x+dx, ny=y+dy; const nY = inMap(nx,ny) ? Z.lev[ny][nx]*st : floorY; if (nY>=Y) return;
+      const e = k===0 ? [[x1,z0],[x0,z0]] : k===1 ? [[x1,z1],[x1,z0]] : k===2 ? [[x0,z1],[x1,z1]] : [[x0,z0],[x0,z1]];
+      quad([e[0][0],nY,e[0][1]],[e[1][0],nY,e[1][1]],[e[1][0],Y,e[1][1]],[e[0][0],Y,e[0][1]],cCliff);
+      if (inMap(nx,ny) && paved(x,y) && paved(nx,ny) && L-Z.lev[ny][nx]<=2){ const n=(L-Z.lev[ny][nx])*4, run=cs*0.6/n, m=cs*0.12;   // stairs down into the lower cell
+        for (let i=0;i<n;i++){ const hh=Y-(i+1)*(Y-nY)/(n+1), a=i*run, b2=(i+1)*run;
+          if (k===0) box(x0+m,nY,z0-b2,x1-m,hh,z0-a,cStair); else if (k===2) box(x0+m,nY,z1+a,x1-m,hh,z1+b2,cStair);
+          else if (k===1) box(x1+a,nY,z0+m,x1+b2,hh,z1-m,cStair); else box(x0-b2,nY,z0+m,x0-a,hh,z1-m,cStair); } } });
+    if (c==="#"){ const hgt = Z.bh[0] + rnd(x>>1,y>>1)*(Z.bh[1]-Z.bh[0]); box(x0,Y,z0,x1,Y+hgt,z1,scale(cBuild,0.9+rnd(x,y)*0.12),cRoof); }
+    else if (c==="="){ box(x0,Y,z0,x1,Y+1.2,z1,cWall); }
+    else if (c==="^"){ const m=cs*0.42, t=cs*0.2, hgt=5+rnd(x,y)*4; box(x0+m,Y,z0+m,x1-m,Y+hgt*0.4,z1-m,css("#6b4a32")); box(x0+t,Y+hgt*0.4,z0+t,x1-t,Y+hgt,z1-t,scale(cTree,0.85+rnd(y,x)*0.3)); }
+    else if (c==="~"){ const s=surf[y*Z.w+x]; quad([x0,s,z0],[x0,s,z1],[x1,s,z1],[x1,s,z0],css("#5aa9c9"),WD); }
+    else if (d && d.type==="landmark" && SOLID_KINDS.has(d.kind)){ box(x0,Y,z0,x1,Y+(KIND_HEIGHT[d.kind]||6),z1,scale(cAccent,0.8),cRoof); }
+    else if (d && d.type==="landmark" && d.kind==="DungeonGate"){ for (let i=0;i<5;i++){ const bx=x0+cs*(0.1+i*0.2); box(bx-0.15,Y,z0+cs*0.45,bx+0.15,Y+5,z0+cs*0.55,css("#8a6fb8")); } }
+  }
+  terrain = new Float32Array(D);                      // what the pointer can hit
+  const mid = (x,y) => [ox+(x+0.5)*cs, lv(x,y)*st, oz+(y+0.5)*cs];
+  const say = (text,color,p,up) => labels.push({text, color, p:[p[0],p[1]+up,p[2]]});
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ const c=Z.map[y][x], d=Z.defs[c], p=mid(x,y);
+    if (c==="S"){ cyl(p[0],p[1],p[2],cs*0.42,0.3,css("#7fe0a0")); say("Entrance","#7fe0a0",p,4.5); }
+    else if (isRing(c)){ const boss = A.boss && A.boss[0]===x && A.boss[1]===y && (Z.dungeonZone || A.start), r = Math.min(9.3,cs*1.45);
+      annulus(p[0],p[1]+0.2,p[2],r-0.8,r,css(boss?"#e2725b":"#e8a94a")); say(boss?"Boss ring "+c:"Ring "+c, boss?"#e2725b":"#e8a94a", p, 3.5); }
+    else if (isPatrol(c)){ box(p[0]-cs*0.12,p[1],p[2]-cs*0.12,p[0]+cs*0.12,p[1]+0.25,p[2]+cs*0.12,css("#e8a94a")); }
+    else if (d){ const dun = d.kind && d.kind.startsWith("Dungeon"), tall = d.type==="landmark" && SOLID_KINDS.has(d.kind);
+      if (d.type==="npc") cyl(p[0],p[1],p[2],0.6,1.9,css("#f3d9b0"),0.4); else if (!tall) cyl(p[0],p[1],p[2],cs*0.3,0.3,css(dun?"#b08be0":"#9fd3c7"));
+      const first = find(c)[0]; if (first[0]===x && first[1]===y) say(d.name.length>26 ? d.name.slice(0,25)+"…" : d.name, dun?"#b08be0":d.type==="npc"?"#f3d9b0":"#9fd3c7", p, tall ? (KIND_HEIGHT[d.kind]||6)+2 : 3.5); }
+    else if (!"#=^~.,".includes(c)){ cyl(p[0],p[1],p[2],cs*0.22,0.3,[0.55,0.55,0.55]); } }
+  Z.pieces.forEach((pc,i) => { if (!inMap(pc.x,pc.y)) return; const sp = pieceSpec(pc.kind), f = FACE[pc.facing]||0, along = f%2===0, p = mid(pc.x,pc.y);
+    const wd = (along?sp[1]:sp[2])*cs*0.43, dp = (along?sp[2]:sp[1])*cs*0.43, flat = sp[4]==="flat", over = sp[4]==="over", k = i===selPiece ? cSel : cPiece;
+    const base = p[1] + (solid(pc.x,pc.y) && !over && !flat ? Z.bh[0] : 0), hgt = flat ? 0.3 : over ? 1.2 : sp[3];
+    if (over){ box(p[0]-wd,base+sp[3],p[2]-dp,p[0]+wd,base+sp[3]+hgt,p[2]+dp,k); for (const sg of [-1,1]){ const lx = along ? p[0]+sg*wd : p[0], lz = along ? p[2] : p[2]+sg*dp; box(lx-0.25,base,lz-0.25,lx+0.25,base+sp[3],lz+0.25,scale(k,0.8)); } }
+    else box(p[0]-wd,base+0.05,p[2]-dp,p[0]+wd,base+0.05+hgt,p[2]+dp,k,scale(k,1.15));
+    const dx = DIRS[f][0], dz = DIRS[f][1], ay = p[1]+0.35, len = cs*0.8, hw = cs*0.16;          // which way it faces: a flat arrow on the ground
+    tri(D,[p[0]+dx*len,ay,p[2]+dz*len],[p[0]+dx*cs*0.45-dz*hw,ay,p[2]+dz*cs*0.45+dx*hw],[p[0]+dx*cs*0.45+dz*hw,ay,p[2]+dz*cs*0.45-dx*hw],cSel);
+    tri(D,[p[0]+dx*len,ay,p[2]+dz*len],[p[0]+dx*cs*0.45+dz*hw,ay,p[2]+dz*cs*0.45-dx*hw],[p[0]+dx*cs*0.45-dz*hw,ay,p[2]+dz*cs*0.45+dx*hw],cSel);
+    say(pc.kind,"#d9618f",[p[0],base,p[2]], over ? sp[3]+2.4 : hgt+1.6); });
+  if (gl){ gl.bindBuffer(gl.ARRAY_BUFFER, bufs.opaque); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(D), gl.STATIC_DRAW); counts.opaque = D.length/9;
+    gl.bindBuffer(gl.ARRAY_BUFFER, bufs.water); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(WD), gl.STATIC_DRAW); counts.water = WD.length/9; }
+  labelLayer.textContent = ""; labels.forEach(l => { const el = document.createElement("div"); el.textContent = l.text;
+    el.style.cssText = "position:absolute;left:0;top:0;white-space:nowrap;font:600 11.5px/1.2 var(--body);padding:2px 6px;border-radius:3px;background:rgba(20,26,34,.82);border-bottom:2px solid "+l.color; l.el = el; labelLayer.appendChild(el); });
+  dirtyLabels = true;
+}
+function project(p){ const m = cam.mvp, w = m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15]; if (w <= 0.1) return null;
+  return [((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*0.5+0.5)*view.clientWidth, (1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*0.5+0.5))*view.clientHeight, w]; }
+function placeLabels(){ const far = cam.dist*1.5 + Z.cell*12; for (const l of labels){ const s = project(l.p); if (!s || s[2] > far || s[0] < -60 || s[1] < -20 || s[0] > view.clientWidth+60 || s[1] > view.clientHeight+20){ l.el.style.display = "none"; continue; }
+    l.el.style.display = ""; l.el.style.transform = "translate(-50%,-100%) translate("+s[0].toFixed(1)+"px,"+s[1].toFixed(1)+"px)"; l.el.style.opacity = s[2] > far*0.75 ? "0.6" : "1"; } }
+function drawBuf(buf, n, alpha){ if (!n) return; gl.bindBuffer(gl.ARRAY_BUFFER, buf); ["p","c","n"].forEach((a,i) => { const loc = gl.getAttribLocation(prog,a); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,3,gl.FLOAT,false,36,i*12); });
+  gl.uniform1f(gl.getUniformLocation(prog,"a"), alpha); gl.drawArrays(gl.TRIANGLES, 0, n); }
+function render3d(){ if (!gl || !glc.width) return; gl.viewport(0,0,glc.width,glc.height); gl.clearColor(BG[0],BG[1],BG[2],1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+  gl.uniformMatrix4fv(gl.getUniformLocation(prog,"m"), false, cam.mvp); gl.uniform2f(gl.getUniformLocation(prog,"f"), cam.dist*1.6, cam.dist*5+900);
+  drawBuf(bufs.opaque, counts.opaque, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); drawBuf(bufs.water, counts.water, 0.7);
+  gl.disable(gl.DEPTH_TEST); drawBuf(bufs.hover, counts.hover, 0.45); if (dirtyLabels){ dirtyLabels = false; placeLabels(); } }
+function resize(){ const w = view.clientWidth, h = view.clientHeight; if (w && h){ const dpr = Math.min(2, window.devicePixelRatio||1); glc.width = Math.round(w*dpr); glc.height = Math.round(h*dpr); placeCamera(); } dirty2d = true; }
+function pick(ev){ if (!terrain) return null; const r = glc.getBoundingClientRect(); const nx = ((ev.clientX-r.left)/r.width)*2-1, ny = -(((ev.clientY-r.top)/r.height)*2-1);
+  const t = 1/cam.f, d = [cam.fwd[0]+cam.right[0]*nx*t*cam.asp+cam.up[0]*ny*t, cam.fwd[1]+cam.up[1]*ny*t, cam.fwd[2]+cam.right[2]*nx*t*cam.asp+cam.up[2]*ny*t], o = cam.pos;
+  let best = Infinity, bn = null; const T = terrain;
+  for (let i=0;i<T.length;i+=27){ const ax=T[i], ay=T[i+1], az=T[i+2], e1x=T[i+9]-ax, e1y=T[i+10]-ay, e1z=T[i+11]-az, e2x=T[i+18]-ax, e2y=T[i+19]-ay, e2z=T[i+20]-az;
+    const px=d[1]*e2z-d[2]*e2y, py=d[2]*e2x-d[0]*e2z, pz=d[0]*e2y-d[1]*e2x, det=e1x*px+e1y*py+e1z*pz; if (det>-1e-7 && det<1e-7) continue; const inv=1/det;
+    const tx=o[0]-ax, ty=o[1]-ay, tz=o[2]-az, u=(tx*px+ty*py+tz*pz)*inv; if (u<0||u>1) continue;
+    const qx=ty*e1z-tz*e1y, qy=tz*e1x-tx*e1z, qz=tx*e1y-ty*e1x, v=(d[0]*qx+d[1]*qy+d[2]*qz)*inv; if (v<0||u+v>1) continue;
+    const k=(e2x*qx+e2y*qy+e2z*qz)*inv; if (k>0.01 && k<best){ best=k; bn=i; } }
+  if (bn===null) return null; const hx = o[0]+d[0]*best-T[bn+6]*0.05, hz = o[2]+d[2]*best-T[bn+8]*0.05;
+  const x = Math.floor((hx+Z.w*Z.cell/2)/Z.cell), y = Math.floor((hz+Z.h*Z.cell/2)/Z.cell); return inMap(x,y) ? [x,y] : null; }
+function describe(c){ if (!c) return "Move over the zone"; const ch = at(c[0],c[1]), d = Z.defs[ch], b = BASE.find(b => b.ch===ch);
+  const what = d ? d.name + (d.kind ? " ("+d.kind+")" : "") : b ? b.name : isRing(ch) ? "Battle ring "+ch : isPatrol(ch) ? "Patrol of ring "+("abcdefghi".indexOf(ch)+1) : "Symbol '"+ch+"' (not in the lists I could read)";
+  const p = Z.pieces.find(p => p.x===c[0] && p.y===c[1]); return "("+c[0]+", "+c[1]+")  '"+ch+"'  "+what+"  ·  level "+lv(c[0],c[1])+" = "+(lv(c[0],c[1])*Z.step).toFixed(1)+" m"+(p ? "  ·  "+p.kind : ""); }
+let hoverCell = null;
+function setHover(c){ if (hoverCell && c && hoverCell[0]===c[0] && hoverCell[1]===c[1]) return; if (!hoverCell && !c) return; hoverCell = c; $("status").textContent = describe(c); dirty2d = true; if (!gl) return;
+  const H = []; if (c){ const n = +$("size").value, a = brush.type==="piece" ? 0 : Math.floor((n-1)/2), b = brush.type==="piece" ? 0 : Math.ceil((n-1)/2);
+    for (let y=c[1]-a;y<=c[1]+b;y++) for (let x=c[0]-a;x<=c[0]+b;x++){ if (!inMap(x,y)) continue; const Y = lv(x,y)*Z.step+0.15, x0=(x-Z.w/2)*Z.cell, z0=(y-Z.h/2)*Z.cell, x1=x0+Z.cell, z1=z0+Z.cell;
+      for (const v of [[x0,z0],[x0,z1],[x1,z1],[x0,z0],[x1,z1],[x1,z0]]) H.push(v[0],Y,v[1], 1,0.82,0.4, 0,1,0); } }
+  gl.bindBuffer(gl.ARRAY_BUFFER, bufs.hover); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(H), gl.DYNAMIC_DRAW); counts.hover = H.length/9; }
+// pointer: paint, orbit, pan
+const ptrs = new Map(); let drag = null;
+renderer.domElement.addEventListener("contextmenu", e => e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => { renderer.domElement.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (ptrs.size===2){ strokeEnd(); const [a,b]=[...ptrs.values()]; drag={mode:"pinch", d:Math.hypot(a.x-b.x,a.y-b.y), x:(a.x+b.x)/2, y:(a.y+b.y)/2}; return; }
+  const orbit = e.button===2 || lookMode || e.altKey, pan = e.button===1 || e.shiftKey;
+  if (pan) drag={mode:"pan",x:e.clientX,y:e.clientY}; else if (orbit) drag={mode:"orbit",x:e.clientX,y:e.clientY}; else { drag={mode:"paint"}; strokeStart(pick(e)); } });
+renderer.domElement.addEventListener("pointermove", e => { if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if (!drag){ setHover(pick(e)); return; }
+  if (drag.mode==="pinch" && ptrs.size===2){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y), mx=(a.x+b.x)/2, my=(a.y+b.y)/2; cam.dist=Math.max(20,Math.min(2500,cam.dist*drag.d/d));
+    cam.yaw -= (mx-drag.x)*0.006; cam.pitch = Math.max(0.15,Math.min(1.52,cam.pitch+(my-drag.y)*0.005)); drag.d=d; drag.x=mx; drag.y=my; placeCamera(); return; }
+  if (drag.mode==="orbit"){ cam.yaw -= (e.clientX-drag.x)*0.006; cam.pitch = Math.max(0.15,Math.min(1.52,cam.pitch+(e.clientY-drag.y)*0.005)); drag.x=e.clientX; drag.y=e.clientY; placeCamera(); }
+  else if (drag.mode==="pan"){ panBy(-(e.clientX-drag.x)*cam.dist*0.0016, -(e.clientY-drag.y)*cam.dist*0.0016); drag.x=e.clientX; drag.y=e.clientY; }
+  else if (drag.mode==="paint"){ const c = pick(e); setHover(c); strokeMove(c); } });
+const endPtr = e => { ptrs.delete(e.pointerId); if (drag && drag.mode==="paint") strokeEnd(); if (ptrs.size===0) drag=null; };
+renderer.domElement.addEventListener("pointerup", endPtr); renderer.domElement.addEventListener("pointercancel", endPtr);
+renderer.domElement.addEventListener("pointerleave", () => { if (!drag) setHover(null); });
+renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(20,Math.min(2500,cam.dist*Math.exp(e.deltaY*0.0012))); placeCamera(); }, {passive:false});
+function panBy(dx,dz){ const s=Math.sin(cam.yaw), c=Math.cos(cam.yaw); cam.target[0] += dx*c + dz*s; cam.target[2] += -dx*s + dz*c; placeCamera(); }
+const keys = new Set();
+window.addEventListener("keydown", e => { if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="z"){ e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+  if ((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==="y"){ e.preventDefault(); doRedo(); return; }
+  keys.add(e.key.toLowerCase()); });
+window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()));
+
+// ---------- 2D map
+const mapC = $("map2d"), mg = mapC.getContext("2d");
+function colorOf(ch){ const b = BASE.find(b => b.ch===ch); if (b) return b.col; if (isRing(ch)) return "#e8a94a"; if (isPatrol(ch)) return "#b9a06a"; const d = Z.defs[ch];
+  if (d) return d.kind && d.kind.startsWith("Dungeon") ? "#b08be0" : d.type==="npc" ? "#f3d9b0" : d.type==="landmark" && SOLID_KINDS.has(d.kind) ? "#c98f5a" : "#9fd3c7"; return "#777"; }
+let mapGeom = {s:1, ox:0, oy:0};
+function draw2d(){ const wrap = $("mapwrap"), W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return; const dpr = Math.min(2, window.devicePixelRatio||1);
+  if (mapC.width !== W*dpr || mapC.height !== H*dpr){ mapC.width = W*dpr; mapC.height = H*dpr; }
+  mg.setTransform(dpr,0,0,dpr,0,0); mg.fillStyle = "#141a22"; mg.fillRect(0,0,W,H);
+  const s = Math.max(2, Math.floor(Math.min((W-8)/Z.w, (H-8)/Z.h))), ox = Math.floor((W - s*Z.w)/2), oy = Math.floor((H - s*Z.h)/2); mapGeom = {s, ox, oy};
+  const A = analysis(), showL = $("showLevels").checked;
+  mg.textAlign = "center"; mg.textBaseline = "middle";
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ const ch = Z.map[y][x], L = Z.lev[y][x]; mg.fillStyle = colorOf(ch); mg.fillRect(ox+x*s, oy+y*s, s, s);
+    if (L){ mg.fillStyle = L>0 ? "rgba(255,255,255,"+Math.min(0.5,L*0.09)+")" : "rgba(0,0,20,"+Math.min(0.6,-L*0.14)+")"; mg.fillRect(ox+x*s, oy+y*s, s, s); }
+    if (A.inner && A.inner[y*Z.w+x]){ mg.fillStyle = "rgba(176,139,224,.38)"; mg.fillRect(ox+x*s, oy+y*s, s, s); }
+    if (s>=11){ if (!".,#~^=".includes(ch)){ mg.fillStyle = "#111"; mg.font = "600 "+Math.floor(s*0.7)+"px IBM Plex Mono, monospace"; mg.fillText(ch, ox+x*s+s/2, oy+y*s+s/2+1); }
+      else if (showL && L){ mg.fillStyle = L>0 ? "rgba(0,0,0,.6)" : "rgba(255,255,255,.75)"; mg.font = Math.floor(s*0.52)+"px IBM Plex Mono, monospace"; mg.fillText(L>0?L:"−"+(-L), ox+x*s+s/2, oy+y*s+s/2+1); } } }
+  if (s>=7){ mg.strokeStyle = "rgba(0,0,0,.16)"; mg.lineWidth = 1; mg.beginPath(); for (let x=0;x<=Z.w;x++){ mg.moveTo(ox+x*s+.5,oy); mg.lineTo(ox+x*s+.5,oy+Z.h*s); } for (let y=0;y<=Z.h;y++){ mg.moveTo(ox,oy+y*s+.5); mg.lineTo(ox+Z.w*s,oy+y*s+.5); } mg.stroke(); }
+  // level changes
+  mg.strokeStyle = "rgba(20,20,30,.85)"; mg.lineWidth = Math.max(1, s*0.12); mg.beginPath();
+  for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++){ if (x+1<Z.w && Z.lev[y][x]!==Z.lev[y][x+1] && !(paved(x,y)&&paved(x+1,y)&&Math.abs(Z.lev[y][x]-Z.lev[y][x+1])<=2)){ mg.moveTo(ox+(x+1)*s, oy+y*s); mg.lineTo(ox+(x+1)*s, oy+(y+1)*s); }
+    if (y+1<Z.h && Z.lev[y][x]!==Z.lev[y+1][x] && !(paved(x,y)&&paved(x,y+1)&&Math.abs(Z.lev[y][x]-Z.lev[y+1][x])<=2)){ mg.moveTo(ox+x*s, oy+(y+1)*s); mg.lineTo(ox+(x+1)*s, oy+(y+1)*s); } } mg.stroke();
+  Z.pieces.forEach((p,i) => { mg.fillStyle = i===selPiece ? "#ffd27a" : "#d9618f"; mg.beginPath(); mg.arc(ox+p.x*s+s/2, oy+p.y*s+s/2, Math.max(2.5,s*0.36), 0, 7); mg.fill();
+    const f = DIRS[FACE[p.facing]||0]; mg.strokeStyle = "#fff"; mg.lineWidth = Math.max(1,s*0.12); mg.beginPath(); mg.moveTo(ox+p.x*s+s/2, oy+p.y*s+s/2); mg.lineTo(ox+p.x*s+s/2+f[0]*s*0.55, oy+p.y*s+s/2+f[1]*s*0.55); mg.stroke(); });
+  if (A.boss && (Z.dungeonZone || A.start)){ mg.strokeStyle = "#e2725b"; mg.lineWidth = 2; mg.strokeRect(ox+(A.boss[0]-1)*s+1, oy+(A.boss[1]-1)*s+1, s*3-2, s*3-2); }
+  if (hoverCell){ mg.strokeStyle = "#fff"; mg.lineWidth = 1.5; mg.strokeRect(ox+hoverCell[0]*s+.5, oy+hoverCell[1]*s+.5, s-1, s-1); }
+  if (flash && performance.now()-flash.t < 1600){ mg.strokeStyle = "#e8a94a"; mg.lineWidth = 3; mg.strokeRect(ox+(flash.c[0]-1)*s, oy+(flash.c[1]-1)*s, s*3, s*3); dirty2d = true; }
+}
+function cell2d(e){ const r = mapC.getBoundingClientRect(); const x = Math.floor((e.clientX-r.left-mapGeom.ox)/mapGeom.s), y = Math.floor((e.clientY-r.top-mapGeom.oy)/mapGeom.s); return inMap(x,y) ? [x,y] : null; }
+let map2dDown = false;
+mapC.addEventListener("pointerdown", e => { mapC.setPointerCapture(e.pointerId); const c = cell2d(e); if (lookMode){ if (c) focusCell(c); return; } map2dDown = true; strokeStart(c); });
+mapC.addEventListener("pointermove", e => { const c = cell2d(e); setHover(c); if (map2dDown) strokeMove(c); });
+mapC.addEventListener("pointerup", () => { map2dDown = false; strokeEnd(); }); mapC.addEventListener("pointerleave", () => { if (!map2dDown) setHover(null); });
+
+// ---------- panels
+function swatch(col,ch){ return '<span class="sw" style="background:'+col+'">'+(ch||"")+'</span>'; }
+function setBrush(b){ brush = b; lookMode = false; eraseMode = false; refreshUI(); }
+function brushButton(html, on, pressed, cls){ const b = document.createElement("button"); b.className = "brush"+(cls?" "+cls:""); b.innerHTML = html; b.setAttribute("aria-pressed", pressed?"true":"false"); b.onclick = on; return b; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function refreshUI(){
+  const isCh = ch => brush.type==="char" && brush.ch===ch && !lookMode;
+  const bb = $("baseBrushes"); bb.textContent = ""; BASE.forEach(b => bb.appendChild(brushButton(swatch(b.col,b.ch)+'<span class="n">'+b.name+'</span>', () => setBrush({type:"char",ch:b.ch}), isCh(b.ch))));
+  const rr = $("ringRow"); rr.textContent = "";
+  const mk = (t,ch,title) => { const b = document.createElement("button"); b.className = "btn"; b.textContent = t; b.title = title; b.style.padding = "3px 7px"; b.style.fontFamily = "var(--mono)"; if (isCh(ch)){ b.style.borderColor = "var(--accent)"; b.style.color = "var(--accent)"; } b.onclick = () => setBrush({type:"char",ch}); rr.appendChild(b); };
+  for (let i=1;i<=9;i++) mk(String(i), String(i), "Battle ring "+i); for (let i=0;i<9;i++) mk("abcdefghi"[i], "abcdefghi"[i], "Patrol of ring "+(i+1));
+  const ob = $("ownBrushes"); ob.textContent = ""; const own = Object.keys(Z.defs).filter(s => !(Z.defs[s].kind||"").startsWith("Dungeon")).sort((a,b) => Z.defs[a].name.localeCompare(Z.defs[b].name));
+  own.forEach(s => { const d = Z.defs[s]; ob.appendChild(brushButton(swatch(colorOf(s),esc(s))+'<span class="n" title="'+esc(d.name)+'">'+esc(d.name)+'</span>', () => setBrush({type:"char",ch:s,unique:d.type!=="landmark"}), isCh(s))); });
+  if (!own.length) ob.innerHTML = '<p class="hint" style="grid-column:1/-1">This zone lists none.</p>';
+  const gr = $("growRow"); gr.textContent = ""; [["N","North"],["S","South"],["W","West"],["E","East"]].forEach(([k,n]) => { const w = document.createElement("span"); w.className = "row"; w.style.gap = "3px";
+    w.innerHTML = '<span class="meta" style="width:38px">'+n+'</span>'; [["+",1],["−",-1]].forEach(([t,by]) => { const b = document.createElement("button"); b.className = "btn"; b.style.padding = "1px 8px"; b.textContent = t; b.title = (by>0?"Add a row or column on the ":"Remove the row or column on the ")+n.toLowerCase()+" side"; b.onclick = () => grow(k,by); w.appendChild(b); }); gr.appendChild(w); });
+  document.querySelectorAll("[data-h]").forEach(b => b.setAttribute("aria-pressed", brush.type==="height" && brush.mode===b.dataset.h && !lookMode ? "true":"false"));
+  const db = $("dungeonBrushes"); db.textContent = ""; DUNGEON_KINDS.forEach(dk => { const s = symbolFor(dk.kind);
+    db.appendChild(brushButton(swatch(dk.col, s?esc(s):"+")+'<span class="n">'+dk.name+(s?"":" (adds a symbol)")+'</span>', () => { const sym = ensureSymbol(dk); if (!sym){ toast("No free symbol left"); return; } setBrush({type:"char",ch:sym,unique:dk.kind!=="DungeonExit"}); }, s && isCh(s), "wide")); });
+  db.appendChild(brushButton(swatch("#e2725b","9")+'<span class="n">Boss ring: paint a ring digit at the far end</span>', () => { document.querySelector('[data-tab="layout"]').click(); }, false, "wide"));
+  $("dzChk").checked = Z.dungeonZone; $("lookSel").value = Z.look; const el = effLook();
+  $("lookHint").textContent = (Z.look==="Auto" ? "Auto picks "+el.replace(/([a-z])([A-Z])/g,"$1 $2")+" from the "+Z.style+" texture style. " : "") + (LOOK_TEXT[el]||"");
+  $("pieceLook").textContent = el.replace(/([a-z])([A-Z])/g,"$1 $2");
+  const pb = $("pieceBrushes"); pb.textContent = ""; (PIECES[el]||[]).concat(PIECES.Any).forEach(p => pb.appendChild(brushButton(swatch("#d9618f","")+'<span class="n" title="'+p[0]+'">'+p[0]+'</span>', () => setBrush({type:"piece",kind:p[0]}), brush.type==="piece" && brush.kind===p[0] && !eraseMode && !lookMode)));
+  $("eraseP").setAttribute("aria-pressed", eraseMode?"true":"false"); $("eraseP").style.borderColor = eraseMode ? "var(--bad)" : "";
+  const pl = $("pieceList"); pl.textContent = ""; if (!Z.pieces.length) pl.innerHTML = '<li style="display:block;color:var(--dim)">None yet. The builder places its own.</li>';
+  Z.pieces.forEach((p,i) => { const li = document.createElement("li"); if (i===selPiece) li.className = "sel";
+    li.innerHTML = '<span><strong>'+esc(p.kind)+'</strong> <span class="meta">('+p.x+', '+p.y+') faces '+p.facing+'</span></span><span><button class="btn" style="padding:0 6px" data-a="turn" title="Turn it a quarter">↻</button> <button class="x" data-a="del" title="Remove">✕</button></span><input type="text" placeholder="Note for this piece" value="'+esc(p.note||"")+'" aria-label="Note for '+esc(p.kind)+'">';
+    li.onclick = e => { if (e.target.dataset.a==="del"){ pushUndo(); Z.pieces.splice(i,1); selPiece=-1; changed(); } else if (e.target.dataset.a==="turn"){ pushUndo(); p.facing = "NESW"[("NESW".indexOf(p.facing)+1)%4]; changed(); } else if (e.target.tagName!=="INPUT"){ selPiece=i; focusCell([p.x,p.y]); dirty3d=true; refreshUI(); } };
+    li.querySelector("input").onchange = e => { p.note = e.target.value; save(); }; pl.appendChild(li); });
+  $("lookBtn").setAttribute("aria-pressed", lookMode?"true":"false"); $("lookBtn").style.borderColor = lookMode ? "var(--accent)" : "";
+  $("sizeV").textContent = $("size").value + " x " + $("size").value; $("stepM").value = Z.step;
+  $("zoneMeta").textContent = Z.w+" x "+Z.h+" cells of "+Z.cell+" m · "+Z.style+(Z.levels?" · "+Z.levels:"");
+  const edited = mapText(Z)!==mapText(shipped) || heightText(Z)!==heightText(shipped) || Z.pieces.length>0 || Z.dungeonZone!==shipped.dungeonZone || Z.look!==shipped.look || Z.step!==shipped.step;
+  $("editedPill").textContent = edited ? "edited" : "as shipped"; $("editedPill").classList.toggle("on", edited);
+  $("dzPill").hidden = !Z.dungeonZone; $("undo").disabled = !undoStack.length; $("redo").disabled = !redoStack.length;
+  const cl = $("checks"); cl.textContent = ""; runChecks().forEach(c => { const li = document.createElement("li"); li.className = c.lvl;
+    li.innerHTML = '<span class="tag">'+({bad:"Fix",warn:"Look",ok:"Good",info:"Note"}[c.lvl])+'</span><span>'+esc(c.text)+(c.cell?' <button>Show</button>':'')+'</span>'; if (c.cell) li.querySelector("button").onclick = () => focusCell(c.cell); cl.appendChild(li); });
+  $("help").textContent = lookMode ? "Drag turns the view. Click the map to go there." : "Left drag paints. Right drag turns. Wheel zooms. Shift drag or WASD moves.";
+}
+function doUndo(){ if (!undoStack.length) return; redoStack.push(snapshot()); restore(undoStack.pop()); changed(); }
+function doRedo(){ if (!redoStack.length) return; undoStack.push(snapshot()); restore(redoStack.pop()); changed(); }
+function loadZone(i){ const src = ZONES[i]; shipped = parseZone(src); Z = parseZone(src);
+  try { const d = JSON.parse(localStorage.getItem(STORE + src.key) || "null"); if (d && d.map){ loadBrief(d); undoStack = []; } } catch(e){}
+  undoStack = []; redoStack = []; selPiece = -1; $("notes").value = Z.notes; frameCamera(); dirty3d = dirty2d = true; refreshUI(); try { localStorage.setItem(STORE+"last", src.key); } catch(e){} }
+
+// ---------- wiring
+const sel = $("zoneSel"); const worlds = {1:"World 1 · Starfall Isle", 2:"World 2 · Dustwind", 3:"World 3 · Bigdig"};
+[1,2,3].forEach(w => { const g = document.createElement("optgroup"); g.label = worlds[w]; ZONES.forEach((z,i) => { if (z.world!==w) return; const o = document.createElement("option"); o.value = i; o.textContent = z.name + (z.dungeonZone?" (dungeon)":z.hub||z.town?" (hub)":""); g.appendChild(o); }); sel.appendChild(g); });
+sel.onchange = () => loadZone(+sel.value);
+document.querySelectorAll("[role=tab]").forEach(t => t.onclick = () => { document.querySelectorAll("[role=tab]").forEach(o => o.setAttribute("aria-selected", o===t?"true":"false"));
+  ["layout","heights","dungeon","pieces"].forEach(n => $("tab-"+n).hidden = n!==t.dataset.tab);
+  if (t.dataset.tab==="heights" && brush.type!=="height") setBrush({type:"height",mode:"raise"}); else if (t.dataset.tab==="pieces" && brush.type!=="piece") setBrush({type:"piece",kind:(PIECES[effLook()]||PIECES.Any)[0][0]}); else if (t.dataset.tab==="layout" && brush.type!=="char") setBrush({type:"char",ch:"."}); });
+document.querySelectorAll("[data-h]").forEach(b => b.onclick = () => setBrush({type:"height",mode:b.dataset.h}));
+$("lookBtn").onclick = () => { lookMode = !lookMode; refreshUI(); };
+$("eraseP").onclick = () => { eraseMode = !eraseMode; if (brush.type!=="piece") brush = {type:"piece",kind:"Note"}; lookMode = false; refreshUI(); };
+$("size").oninput = refreshUI; $("showLevels").onchange = () => dirty2d = true;
+$("stepM").onchange = e => { pushUndo(); Z.step = Math.max(0.5,Math.min(4,+e.target.value||1.5)); changed(); };
+$("dzChk").onchange = e => { pushUndo(); Z.dungeonZone = e.target.checked; changed(); };
+$("lookSel").onchange = e => { pushUndo(); Z.look = e.target.value; changed(); };
+$("notes").oninput = e => { Z.notes = e.target.value; save(); };
+$("undo").onclick = doUndo; $("redo").onclick = doRedo;
+let resetArmed = 0;
+$("reset").onclick = () => { if (Date.now()-resetArmed > 3000){ resetArmed = Date.now(); $("reset").textContent = "Click again to reset"; setTimeout(() => $("reset").textContent = "Reset zone", 3000); return; }
+  resetArmed = 0; $("reset").textContent = "Reset zone"; try { localStorage.removeItem(STORE + Z.key); } catch(e){} loadZone(+sel.value); toast("Back to the game's version"); };
+const setView = m => { $("stage").className = "stage "+m; setTimeout(() => { resize(); frameCamera(); }, 30); $("v3").setAttribute("aria-pressed", m==="three"); $("vs").setAttribute("aria-pressed", m==="split"); $("vm").setAttribute("aria-pressed", m==="map"); setTimeout(resize, 0); };
+$("v3").onclick = () => setView("three"); $("vs").onclick = () => setView("split"); $("vm").onclick = () => setView("map");
+$("copyBrief").onclick = () => copy("WizardsVRC zone brief: " + Z.name + "\n" + JSON.stringify(brief(false), null, 1), "Brief");
+$("copyMap").onclick = () => copy(mapText(Z), "Map text");
+$("copyH").onclick = () => copy(heightText(Z), "Height map text");
+$("loadIo").onclick = () => { const t = $("io").value.trim(); if (!t){ toast("The box is empty"); return; }
+  try { const j = t.indexOf("{"); if (j>=0 && t.includes("wizardsvrcZoneBrief")){ const o = JSON.parse(t.slice(j)); if (o.zone && o.zone!==Z.key){ const i = ZONES.findIndex(z => z.key===o.zone); if (i>=0){ sel.value = i; loadZone(i); } } loadBrief(o); $("notes").value = Z.notes; }
+    else { const rows = t.replace(/\r/g,"").split("\n").filter(r => r.trim().length); if (rows.length<3) throw 0; pushUndo(); const k = parseZone({...Z, map:rows.join("\n"), heights: rows.length===Z.h ? heightText(Z) : "", landmarks:[], npcs:[], points:[]}); Z.map=k.map; Z.lev=k.lev; Z.w=k.w; Z.h=k.h; }
+    frameCamera(); changed(); toast("Loaded"); } catch(e){ toast("That is not a brief or a map"); } };
+$("loadH").onclick = () => { const rows = $("io").value.replace(/\r/g,"").split("\n").filter(r => r.trim().length); if (rows.length!==Z.h || !rows.every(r => /^[0-9a-e ]+$/.test(r))){ toast("A height map has "+Z.h+" rows of 0-9 and a-e"); return; }
+  pushUndo(); for (let y=0;y<Z.h;y++) for (let x=0;x<Z.w;x++) Z.lev[y][x] = rows[y][x] ? charLv(rows[y][x]) : 0; changed(); toast("Height map loaded"); };
+new ResizeObserver(resize).observe($("stage"));
+function tick(){ requestAnimationFrame(tick);
+  let mx=0, mz=0; if (keys.has("w")||keys.has("arrowup")) mz-=1; if (keys.has("s")||keys.has("arrowdown")) mz+=1; if (keys.has("a")||keys.has("arrowleft")) mx-=1; if (keys.has("d")||keys.has("arrowright")) mx+=1;
+  if (mx||mz) panBy(mx*cam.dist*0.012, mz*cam.dist*0.012);
+  if (dirty3d){ dirty3d = false; build3d(); }
+  if (dirty2d){ dirty2d = false; draw2d(); }
+  render3d(); }
+let start = 0; try { const k = localStorage.getItem(STORE+"last"); const i = ZONES.findIndex(z => z.key===k); if (i>=0) start = i; else start = Math.max(0, ZONES.findIndex(z => z.key==="CoyoteGulch")); } catch(e){}
+sel.value = start; resize(); loadZone(start); tick();
+</script>
+</body>
+</html>
