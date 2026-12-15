@@ -19,7 +19,7 @@ namespace WizardsVRC.EditorTools.WorldData
         /// <summary>The professors, by School (as in the castle's school halls).</summary>
         private static readonly string[] ProfessorTitles =
         {
-            "Professor Ignatia Embercrest", "Professor Halvard Rimeholt", "Professor Zephyra Voltwind", "Professor Briar Meadowsong",
+            "Professor Ignatia Embercrest", "Professor Halvard Rimeholt", "Professor Zephyr Voltwind", "Professor Briar Meadowsong",
             "Professor Mortimer Gloamsby", "Professor Orsolya Fablewright", "Professor Sahra Dunewise",
         };
 

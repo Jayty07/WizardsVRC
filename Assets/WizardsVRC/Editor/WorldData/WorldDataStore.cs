@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 38;
+        public const int CurrentVersion = 39;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -210,6 +210,7 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 36) UpgradeTo36();
             if (from < 37) UpgradeTo37();
             if (from < 38) UpgradeTo38();
+            if (from < 39) UpgradeTo39();
         }
 
         /// <summary>The hash a dialogue is known by in WorldDefaults.StoryPassV38: FNV-1a over its rows joined by line breaks.</summary>
@@ -336,6 +337,37 @@ namespace WizardsVRC.EditorTools.WorldData
                       speeches + " bosses given entrance lines." + (edited.Count > 0
                           ? " Left alone because their dialogue has been edited: " + string.Join(", ", edited) + " (the new rows are in WorldDefaults and the remaster document)."
                           : ""));
+        }
+
+        /// <summary>
+        /// v39: the Storm professor is a he, Professor Zephyr Voltwind (was Zephyra). His name is renamed wherever the world
+        /// data spells it out (quest text, step labels, and the speaker of his dialogue rows, which names the voice and the
+        /// portrait), whether edited or not. Quests find him by school, not by name, so none of them break either way.
+        /// </summary>
+        private static void UpgradeTo39()
+        {
+            const string was = "Zephyra Voltwind", now = "Zephyr Voltwind";
+            int strings = 0, assets = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:ScriptableObject", new[] { Folder }))
+            {
+                var asset = AssetDatabase.LoadAssetAtPath<ScriptableObject>(AssetDatabase.GUIDToAssetPath(guid));
+                if (asset == null) continue;
+                var so = new SerializedObject(asset);
+                var it = so.GetIterator();
+                int here = 0;
+                while (it.Next(true))
+                    if (it.propertyType == SerializedPropertyType.String && it.stringValue != null && it.stringValue.Contains(was))
+                    {
+                        it.stringValue = it.stringValue.Replace(was, now);
+                        here++;
+                    }
+                if (here == 0) continue;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(asset);
+                strings += here;
+                assets++;
+            }
+            Debug.Log("[WizardsVRC] Upgraded world data (v39): the Storm professor is Professor " + now + " (" + strings + " mentions renamed in " + assets + " assets).");
         }
 
         /// <summary>

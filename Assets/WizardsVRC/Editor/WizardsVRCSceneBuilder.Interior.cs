@@ -30,7 +30,7 @@ namespace WizardsVRC.EditorTools
 
         private static readonly string[] ProfessorNames =
         {
-            "Professor Ignatia Embercrest", "Professor Halvard Rimeholt", "Professor Zephyra Voltwind", "Professor Briar Meadowsong",
+            "Professor Ignatia Embercrest", "Professor Halvard Rimeholt", "Professor Zephyr Voltwind", "Professor Briar Meadowsong",
             "Professor Mortimer Gloamsby", "Professor Orsolya Fablewright", "Professor Sahra Dunewise",
         };
 
