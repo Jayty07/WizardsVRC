@@ -8,7 +8,8 @@ namespace WizardsVRC.EditorTools
     ///   - textures: point filtered (hard texels, as the PlayStation drew them), no mipmaps, uncompressed (the 15-bit
     ///     palette is baked in; compression would smear it), no resizing;
     ///   - models: normals as stored in the file (crease-angle normals the tool wrote), no animation imported (the file
-    ///     has none), the rig as a Humanoid avatar so shared humanoid animations can drive it, and the material taken
+    ///     has none), the rig as Generic (the scene builder drives an NPC's bones itself, with the built bodies' clips
+    ///     carried over: WizardsVRCSceneBuilder.NpcModels.cs), and the material taken
     ///     from the file so the model shows its texture when dropped in a scene.
     /// Only on the first import: change any setting by hand afterwards and it stays.
     /// </summary>
@@ -36,7 +37,7 @@ namespace WizardsVRC.EditorTools
             var m = (ModelImporter)assetImporter;
             m.importNormals = ModelImporterNormals.Import;
             m.importAnimation = false;
-            m.animationType = ModelImporterAnimationType.Human;
+            m.animationType = ModelImporterAnimationType.Generic;
             m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             m.meshCompression = ModelImporterMeshCompression.Off;

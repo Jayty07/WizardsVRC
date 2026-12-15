@@ -78,6 +78,10 @@ namespace WizardsVRC.EditorTools
             public Color gem = new Color(0.6f, 0.85f, 1f);
             public bool ghost;
             public int idle = -1;   // -1 = picked from the name
+            // A body from a model file in place of the built one (WizardsVRCSceneBuilder.NpcModels.cs): the FBX's path, how
+            // tall it stands (metres). The rest of the look still says how it stands and moves (stand, idle) but is not built.
+            public string modelPath;
+            public float modelHeight = 1f;
         }
 
         // Skin and hair colours the looks pick from.
@@ -193,6 +197,15 @@ namespace WizardsVRC.EditorTools
                 foreach (float y in new[] { 0.06f, L.stand - 0.06f })
                     NBox(root, "CrateBand", new Vector3(0, y, 0), new Vector3(0.92f, 0.05f, 0.72f), brass);
                 model.localPosition = new Vector3(0, L.stand, 0);
+            }
+
+            // A body from a model file replaces everything built below (if the file can't be had, the built one is used).
+            float modelTall, modelFace;
+            if (!string.IsNullOrEmpty(L.modelPath) && ImportedNpcBody(model, L, name, out modelTall, out modelFace))
+            {
+                top = L.stand + modelTall;
+                faceY = L.stand + modelFace;
+                return FinishNpc(root, name, title, hint, top, faceY, L, standIn, 1.1f, 1.1f);
             }
 
             var skin = NpcMat(L, "Skin", L.stony ? new Color(0.5f, 0.48f, 0.46f) : L.skin);
@@ -399,13 +412,19 @@ namespace WizardsVRC.EditorTools
             if (L.build == NpcBuild.Elder) headTop -= 0.06f;
             top = headTop * B.scale + (L.ghost ? 0.15f : 0f) + L.stand;
             faceY = (1.05f + neckAt.y + 0.25f * B.head) * B.scale + (L.ghost ? 0.15f : 0f) + L.stand;
+            return FinishNpc(root, name, title, hint, top, faceY, L, standIn, Mathf.Max(1.1f, w * 2.2f * B.scale), Mathf.Max(1.1f, d * 2.6f * B.scale));
+        }
+
+        /// <summary>A body's name tag, talk hint and click box, and its place in the story scenes' cast list.</summary>
+        private static Transform FinishNpc(Transform root, string name, string title, string hint, float top, float faceY, NpcLook L, bool standIn, float boxW, float boxD)
+        {
             if (standIn) return root;
             // (The tags float over their head for your own eyes only: story scenes and spell films are shot without them.)
             OffCamera(NameTag(root, "NameTag", new Vector3(0, top + 0.4f, 0), title));
             OffCamera(HintTag(root, "TalkHint", new Vector3(0, top + 0.08f, 0), hint));
             var box = root.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0, top * 0.5f, 0);
-            box.size = new Vector3(Mathf.Max(1.1f, w * 2.2f * B.scale), top, Mathf.Max(1.1f, d * 2.6f * B.scale));
+            box.size = new Vector3(boxW, top, boxD);
             RegisterNpcBody(title, name, root, L, faceY);
             return root;
         }
@@ -1374,10 +1393,10 @@ namespace WizardsVRC.EditorTools
         ///   - A trigger and a state for each emote (NpcEmoteNames), from any state, going back to Attend or Idle: "Talk"
         ///     (a nod and an open hand) when you click them, the rest as a scene's lines call for them.
         /// </summary>
-        private static RuntimeAnimatorController NpcController(int idle, bool elder = false)
+        private static RuntimeAnimatorController NpcController(int idle, bool elder = false, string rigKey = null, System.Func<AnimationClip, AnimationClip> retarget = null)
         {
             if (idle == 4) elder = false;   // the slouch sets its own spine
-            string key = "Npc_Idle" + idle + (elder ? "_Elder" : "");
+            string key = "Npc_Idle" + idle + (elder ? "_Elder" : "") + (rigKey != null ? "_" + rigKey : "");
             RuntimeAnimatorController rc;
             if (_npcControllers.TryGetValue(key, out rc)) return rc;
             Directory.CreateDirectory(NpcDir);
@@ -1394,6 +1413,13 @@ namespace WizardsVRC.EditorTools
             var order = new int[clips.Count];
             for (int i = 0; i < order.Length; i++) order[i] = i;
             CompleteClips(clips.ToArray(), order);
+            // A body from a model file has its own skeleton: each clip is carried over onto it (NpcModels.cs).
+            if (retarget != null)
+            {
+                for (int i = 0; i < clips.Count; i++) clips[i] = retarget(clips[i]);
+                attend = clips[clips.Count - 2];
+                idleClip = clips[clips.Count - 1];
+            }
             foreach (var clip in clips) AssetDatabase.AddObjectToAsset(clip, ctrl);
             ctrl.AddParameter("Scene", AnimatorControllerParameterType.Bool);
             foreach (string emote in NpcEmoteNames) ctrl.AddParameter(emote, AnimatorControllerParameterType.Trigger);

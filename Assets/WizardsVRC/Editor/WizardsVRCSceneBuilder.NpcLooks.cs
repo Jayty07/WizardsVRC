@@ -74,6 +74,9 @@ namespace WizardsVRC.EditorTools
                         new Color(0.38f, 0.14f, 0.58f), new Color(0.16f, 0.1f, 0.26f), new Color(1f, 0.86f, 0.2f), NpcHat.None, Color.black, NpcItem.SparkRod);
                     L.species = NpcSpecies.Kobold; L.belly = new Color(0.8f, 0.84f, 0.95f); L.extra = new Color(1f, 0.84f, 0.3f); L.eyes = new Color(1f, 0.82f, 0.22f);
                     L.height = 0.8f; L.stand = 0.45f; L.goggles = true; L.highCollar = true; L.gloves = true; L.brows = 6f; L.gem = new Color(0.95f, 0.85f, 1f); L.idle = 1;
+                    // Her body is a model (Models/StormProfessor, made PSX-style by Tools/psx_model): the look above is
+                    // the built stand-in if the file is ever missing.
+                    L.modelPath = "Assets/WizardsVRC/Models/StormProfessor/StormProfessor.fbx"; L.modelHeight = 1.15f;
                     return L;
                 case 3:
                     // Briar Meadowsong, a unicorn: warm and motherly, with a full hourglass figure. A pearl-white coat, a flowing mane in blossom pink and mint,
