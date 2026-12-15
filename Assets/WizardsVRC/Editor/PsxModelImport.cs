@@ -1,0 +1,46 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace WizardsVRC.EditorTools
+{
+    /// <summary>
+    /// Import settings for character models under Assets/WizardsVRC/Models (made by Tools/psx_model/psxify.py):
+    ///   - textures: point filtered (hard texels, as the PlayStation drew them), no mipmaps, uncompressed (the 15-bit
+    ///     palette is baked in; compression would smear it), no resizing;
+    ///   - models: normals as stored in the file (crease-angle normals the tool wrote), no animation imported (the file
+    ///     has none), the rig as a Humanoid avatar so shared humanoid animations can drive it, and the material taken
+    ///     from the file so the model shows its texture when dropped in a scene.
+    /// Only on the first import: change any setting by hand afterwards and it stays.
+    /// </summary>
+    public class PsxModelImport : AssetPostprocessor
+    {
+        private const string Folder = "Assets/WizardsVRC/Models/";
+
+        private bool Ours { get { return assetPath.Replace('\\', '/').StartsWith(Folder) && assetImporter.importSettingsMissing; } }
+
+        private void OnPreprocessTexture()
+        {
+            if (!Ours) return;
+            var t = (TextureImporter)assetImporter;
+            t.filterMode = FilterMode.Point;
+            t.mipmapEnabled = false;
+            t.textureCompression = TextureImporterCompression.Uncompressed;
+            t.npotScale = TextureImporterNPOTScale.None;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.sRGBTexture = true;
+        }
+
+        private void OnPreprocessModel()
+        {
+            if (!Ours) return;
+            var m = (ModelImporter)assetImporter;
+            m.importNormals = ModelImporterNormals.Import;
+            m.importAnimation = false;
+            m.animationType = ModelImporterAnimationType.Human;
+            m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            m.meshCompression = ModelImporterMeshCompression.Off;
+            m.isReadable = false;
+        }
+    }
+}
