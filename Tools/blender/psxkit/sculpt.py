@@ -55,6 +55,7 @@ class Sculpt:
         self.v, self.w = [], []                 # points; per point [(bone, weight), ...]
         self.f, self.fst = [], []               # faces (point indices); per corner (s, t)
         self.fmat, self.fdetail, self.fpart, self.fcrease = [], [], [], []
+        self.floose = []                        # faces given without saying which side is out (see finish.face_out)
         self.paints, self.bones, self.decals = {}, {}, []
         self.slots = {}                         # paint name -> material slot, for parts the game colours itself
         self.parts = 0
@@ -136,6 +137,7 @@ class Sculpt:
             self.fdetail.append(self._detail if detail is None else detail)
             self.fcrease.append(self._crease if crease is None else crease)
             self.fpart.append(self.parts)
+            self.floose.append(not orient)
         self.parts += 1
         return base
 

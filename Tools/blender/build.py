@@ -83,7 +83,9 @@ def family_summons(names, sheet, part):
 
 # what the game might put in the slots, for the contact sheets only
 LOOKS_LIKE = dict(Leaf=(.34, .56, .26), Petal=(1, .55, .75), Tuft=(.46, .66, .28), Rock=(.55, .55, .58), Cap=(.92, .28, .24), Crystal=(.45, .75, 1), Pot=(.80, .46, .30), Pool=(.2, .4, .5), Paint=(.80, .24, .18), Roof=(.55, .30, .25),
-                  Globe=(1, .85, .5), Flame=(1, .6, .2), Trim=(.75, .55, .25), Wall=(.80, .74, .64), Cloth=(.3, .35, .65), School=(.6, .4, .9), Glow=(1, .8, .45), Neon=(1, .3, .8), Stone=(.62, .6, .58), Wood=(.55, .38, .24), Body=(.6, .6, .62))
+                  Globe=(1, .85, .5), Flame=(1, .6, .2), Trim=(.75, .55, .25), Wall=(.80, .74, .64), Cloth=(.3, .35, .65), School=(.6, .4, .9), Glow=(1, .8, .45), Neon=(1, .3, .8), Glass=(1, .82, .45), Stone=(.62, .6, .58), Wood=(.55, .38, .24), Body=(.6, .6, .62))
+_TILES = os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Textures')
+LOOKS_LIKE.update({'@Wall': (_TILES + '/Street/Adobe.png', (.86, .78, .66), 4.0), '@Roof': (_TILES + '/Street/RoofTiles.png', (.95, .55, .45), 2.6), '@Trim': (_TILES + '/Street/Timber.png', (.80, .60, .45), 1.4), '@Stone': (_TILES + '/Terrain/StoneWall.png', (.75, .73, .72), 2.2)})
 
 
 def family_props(names, sheet, part):
@@ -107,6 +109,8 @@ def family_props(names, sheet, part):
             s.hewn = .026
             make(s)
             s.bones = {}
+            if any(s.floose) and fam in ('Town', 'Arch'):
+                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam == 'Arch' else [((-9, -9, -9), (9, 14, -.02))]))
             done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach')))
         if not done:
             continue
@@ -117,22 +121,25 @@ def family_props(names, sheet, part):
         if only:
             continue
         pages, rest = [], sorted(done, key=lambda m: (-m.image.shape[0], m.name))
-        while rest:                         # as few pages as will hold them, none over 512
+        plain = [m for m in rest if m.image.shape[0] == 0]; rest = [m for m in rest if m.image.shape[0]]
+        while rest or plain:                # as few pages as will hold them, none over 512
             take = []
             for m in rest:
                 if sum(x.image.shape[0] ** 2 for x in take + [m]) <= 512 * 512 and finish.page_size(take + [m]):
                     take.append(m)
             rest = [m for m in rest if m not in take]
-            pages.append(take)
+            pages.append(take + plain); plain = []      # (those with no picture of their own go with the first page)
         keep = set()
         for i, ms in enumerate(pages):
             page = fam + (str(i + 1) if len(pages) > 1 else '')
             png = os.path.join(out, page + '.png')
-            finish.save_png(png, finish.pack_page(ms, finish.page_size(ms)))
-            keep.add(page + '.png')
+            painted = [m for m in ms if m.image.shape[0]]
+            if painted:
+                finish.save_png(png, finish.pack_page(painted, finish.page_size(painted)))
+                keep.add(page + '.png')
             for k, m in enumerate(ms):
-                m.materials = [page + ('' if x == 'Painted' else '__' + x) for x in m.materials]
-                finish.write_fbx(os.path.join(out, m.name + '.fbx'), m, page + '.png')
+                m.materials = [x if x[0] == '@' else page + ('' if x == 'Painted' else '__' + x) for x in m.materials]
+                finish.write_fbx(os.path.join(out, m.name + '.fbx'), m, page + '.png' if painted else None)
                 keep.add(m.name + '.fbx')
                 if not sheet:
                     finish.dress_blend(m, png, at=((k % 12) * 2.5, (k // 12) * 2.5 + i * 24, 0))

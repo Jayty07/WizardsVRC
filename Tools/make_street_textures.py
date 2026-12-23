@@ -239,6 +239,17 @@ def plaster():
     return finish(v, PLASTER)
 
 
+def stucco():
+    """Limewashed plaster laid on by hand (its timbers are modelled now): broad trowel sweeps, a damp patch, a few bare bricks."""
+    v = 0.80 + 0.20 * (fbm(84) - 0.5) + 0.05 * np.sin((XX * 0.35 + YY + 5 * np.sin(XX / N * 2 * np.pi)) / N * 6 * np.pi)
+    v -= np.clip(value_noise(4, 85) - 0.72, 0, 1) * 0.5
+    for x, y, w in ((40, 14, 9), (45, 18, 9), (38, 22, 8), (10, 46, 8), (15, 50, 9)):      # where the plaster has come off
+        on = (XX >= x) & (XX < x + w) & (YY >= y) & (YY < y + 3)
+        v = np.where(on, 0.44 + 0.10 * ((x + y) % 3) / 2, v)
+        v = np.where((XX >= x) & (XX < x + w) & (YY == y + 3), 0.30, v)
+    return finish(v, PLASTER)
+
+
 def boards():
     """Weathered vertical boards (sheds, warehouses)."""
     r = rng(91)
@@ -600,6 +611,7 @@ TERRAIN = {
 }
 STREET = {
     'Plaster': plaster, 'Boards': boards, 'RoofTiles': roof_tiles, 'Leaves': leaves, 'Hedge': hedge, 'Bark': bark, 'Velvet': velvet,
+    'Stucco': stucco,
     'Metal': metal, 'Sand': sand, 'Cloth': cloth, 'Chalkboard': chalkboard,
     'Adobe': adobe, 'Clapboard': clapboard, 'Shingles': shingles, 'Cactus': cactus, 'Timber': timber,
     'Corrugated': corrugated,

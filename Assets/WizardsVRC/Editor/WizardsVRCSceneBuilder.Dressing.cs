@@ -58,6 +58,9 @@ namespace WizardsVRC.EditorTools
             _chimneyTops.Clear();
             _stackTops.Clear();
             _lampTops.Clear();
+            _houseMasses.Clear();
+            _frontThings.Clear();
+            _houseSills.Clear();
         }
 
         /// <summary>Called by each house builder: what stands on these cells, how tall its wall is and which way it faces.</summary>
@@ -115,6 +118,7 @@ namespace WizardsVRC.EditorTools
                     // The ground itself (paving, lawns, kerbs, pond beds, water) isn't in the way; its railings are.
                     string n = mf.name;
                     if ((n.StartsWith("TerrainMesh_") && !n.EndsWith("Railings")) || n == "Water" || n == "OuterSea" || n == "Ground") continue;
+                    if (n == "HouseFace" || n == "HouseRoof") continue;   // (their doors and windows are noted one by one: HouseFronts)
                     Matrix4x4 m = toRoot * mf.transform.localToWorldMatrix;
                     Bounds lb = mesh.bounds;
                     Vector3 c = m.MultiplyPoint3x4(lb.center);
@@ -128,6 +132,7 @@ namespace WizardsVRC.EditorTools
                     if (n.Contains("Door")) b.Expand(new Vector3(3.2f, 0f, 3.2f));   // nothing set down on a doorstep
                     Add(b);
                 }
+                foreach (var b in _frontThings) Add(b);
             }
 
             /// <summary>
@@ -474,17 +479,15 @@ namespace WizardsVRC.EditorTools
                             // Things on its face, and flower boxes under the windows that look out here.
                             int faces = d.Count(kit.faceRate * per);
                             for (int k = 0; k < faces; k++) DressOnFace(d, kit.face, foot, o);
-                            if (note.kind == HouseWindows && kit.windowBoxes > 0f && g.Hash(n.x, n.y, 10 - dir.x * 3 - dir.y) <= 0.55f &&
-                                d.Chance(kit.windowBoxes * Mathf.Min(1f, d.density)))
-                            {
-                                Vector3 sill = foot + new Vector3(0f, 2.36f, 0f);
-                                if (d.occ.FaceFree(foot, Mathf.Abs(o.x) > 0.5f ? 0.3f : 0.7f, Mathf.Abs(o.x) > 0.5f ? 0.7f : 0.3f, 2.1f, 2.44f))
-                                {
-                                    DrWindowBox(d, sill, o);
-                                    d.occ.Claim(foot + o * 0.2f, Mathf.Abs(o.x) > 0.5f ? 0.3f : 0.7f, Mathf.Abs(o.x) > 0.5f ? 0.7f : 0.3f, 1.9f, 2.9f);
-                                    d.props++;
-                                }
-                            }
+                            List<HouseSill> sills;
+                            if (kit.windowBoxes > 0f && _houseSills.TryGetValue(cell, out sills))
+                                foreach (var sill in sills)
+                                    if (Vector3.Dot(sill.facing, o) > 0.9f && d.Chance(kit.windowBoxes * 0.7f * Mathf.Min(1f, d.density)))
+                                    {
+                                        DrWindowBox(d, sill.at, o);
+                                        d.occ.Claim(new Vector3(sill.at.x, foot.y, sill.at.z) + o * 0.2f, Mathf.Abs(o.x) > 0.5f ? 0.3f : 0.7f, Mathf.Abs(o.x) > 0.5f ? 0.7f : 0.3f, 0.6f, 1.6f);
+                                        d.props++;
+                                    }
                         }
                         else if (low && kit.drapes && d.Chance(0.4f * Mathf.Min(1f, per)))
                         {

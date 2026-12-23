@@ -92,10 +92,19 @@ def shot(m, size=(300, 380), yaw=25, pitch=8, fov=28, pose_=None, back=(0.16, 0.
     cv.camera(c + dirn * (d + r * 0.6), c, fov)
     # The sun a little to the camera's left, so the front of a model that faces away from the game's sun is still readable.
     s = euler(38, yaw + 35, 0) @ np.array([0, 0, -1.0])
-    t = None
-    if tint:
-        t = np.array([lin(tint.get(m.materials[k], (1, 1, 1))) for k in m.mat])[m.tri_face]
-    cv.tris(P, N, uv, np.zeros(len(P), int), [linear_sheet(m.image)], tint=t, light=lights(N, s))
+    sheets, tex, t, L = [linear_sheet(m.image if m.image.shape[0] else np.full((4, 4, 4), 255, np.uint8))], np.zeros(len(P), int), None, lights(N, s)
+    if tint:                    # slot -> colour, or for the game's own tiles (picture, colour, metres a tile)
+        look = [tint.get(x, (1, 1, 1)) for x in m.materials]
+        t = np.array([lin(x[1] if isinstance(x[0], str) else x) for x in look])[m.mat][m.tri_face]
+        for k, x in enumerate(look):
+            if isinstance(x[0], str):
+                on = (m.mat == k)[m.tri_face]
+                tex[on] = len(sheets); sheets.append(linear_sheet(np.asarray(Image.open(x[0]).convert('RGBA'))) | np.array([0, 0, 0, 255], np.uint8))
+                an = np.abs(N[on]); w2 = np.where((an[..., 1] > .6)[..., None], P[on][..., [0, 2]], np.where((an[..., 0] > an[..., 2])[..., None], P[on][..., [2, 1]], P[on][..., [0, 1]]))
+                uv = uv.copy(); uv[on] = w2 / x[2]
+    if getattr(m, 'colors', None) is not None:
+        L = L * m.colors[m.tri_corner]
+    cv.tris(P, N, uv, tex, sheets, tint=t, light=L)
     return cv.picture()
 
 

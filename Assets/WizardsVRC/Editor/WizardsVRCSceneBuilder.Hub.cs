@@ -203,16 +203,17 @@ namespace WizardsVRC.EditorTools
             var stairCells = new HashSet<Vector2Int>();
             GateGround(g, z, data);
             BuildTerrain(layout, g, MakeTerrainMats(z, k), baseY, stairCells);
-            int houseIndex = 0;
             if (round) RoundCurtainWall(layout, g, baseY, stone, roof, gold, banner, TunnelBearings(g, z, data));
             else
             {
+                var blocks = new List<RectInt>();
                 foreach (var r in Rects(g, ch => ch == '#', 3, 3))
                 {
                     bool edge = r.xMin == 0 || r.yMin == 0 || r.xMax == g.width || r.yMax == g.height;
                     if (z.castleStyle && edge) Rampart(layout, g, r, stone, roof);
-                    else House(layout, g, z, r, houseIndex++, stone, roof, window);
+                    else blocks.Add(r);
                 }
+                Houses(layout, g, z, blocks);
                 if (z.castleStyle) WallTowers(layout, g, stone, roof, gold, banner);
             }
             foreach (var r in Rects(g, ch => ch == '=', 6, 6))

@@ -306,7 +306,6 @@ namespace WizardsVRC.EditorTools
             else if (town != null) GateGround(g, z, wb.data);
             BuildTerrain(layout, g, MakeTerrainMats(z, k), baseY, stairCells);
             OuterSea(layout, g);
-            int houseIndex = 0;
             var noHouse = new HashSet<Vector2Int>();
             var keepClear = new List<UnityEngine.Rect>(townTunnels);
             if (gate != null) keepClear.Add(tunnelRect);
@@ -320,8 +319,7 @@ namespace WizardsVRC.EditorTools
             // A dungeon with a look of its own is measured now: the buildings it raises itself get no house
             // (WizardsVRCSceneBuilder.DungeonArt.cs; the look is built further down, once the duel rings are placed).
             DungeonArtPlan dungeonArt = PlanDungeonArt(g, z, start, openDir, noHouse);
-            foreach (var r in RectsAt(g, (x, y) => g.At(x, y) == '#' && !noHouse.Contains(new Vector2Int(x, y)), 3, 3))
-                House(layout, g, z, r, houseIndex++, bld, roof, window);
+            Houses(layout, g, z, RectsAt(g, (x, y) => g.At(x, y) == '#' && !noHouse.Contains(new Vector2Int(x, y)), 3, 3));   // WizardsVRCSceneBuilder.Houses.cs
             foreach (var r in Rects(g, ch => ch == '=', 6, 6))
             {
                 Vector3 c = RectCenter(g, r);
@@ -662,7 +660,6 @@ namespace WizardsVRC.EditorTools
             return go;
         }
 
-        /// <summary>A house filling the rectangle: walls, an overhanging roof, sometimes a ridge, lit windows facing the roads.</summary>
         /// <summary>Cells lying wholly past 'mouth' in direction 'dir', within 'halfWidth' of its line and 'length' of it.</summary>
         private static HashSet<Vector2Int> CellsBehind(ZoneGrid g, Vector3 mouth, Vector3 dir, float halfWidth, float length)
         {
@@ -770,55 +767,6 @@ namespace WizardsVRC.EditorTools
                 Shape(parent, "OuterSea", GridMesh(24, 24, false), new Vector3(c.x, y, c.z), size, water, false, Quaternion.identity);
                 Block(parent, "OuterSeaBed", new Vector3(c.x, y - 3f, c.z), new Vector3(size.x, 0.5f, size.z), bed);
             }
-        }
-
-        private static void House(Transform parent, ZoneGrid g, ZoneDefinition z, RectInt r, int index, Material wall, Material roof, Material window)
-        {
-            if (z.textureStyle == ZoneTextureStyle.Boomtown || z.textureStyle == ZoneTextureStyle.Desert || z.textureStyle == ZoneTextureStyle.Mine)
-            {
-                // Dustwind's buildings (WizardsVRCSceneBuilder.Frontier.cs).
-                FrontierHouse(parent, g, z, r, wall, roof, window);
-                return;
-            }
-            if (z.textureStyle == ZoneTextureStyle.Undercity)
-            {
-                // Bigdig's corrugated, neon-lit buildings (WizardsVRCSceneBuilder.Undercity.cs).
-                UndercityHouse(parent, g, z, r, index, wall, roof, window);
-                return;
-            }
-            float cs = g.cell;
-            Vector3 c = RectCenter(g, r);
-            bool edge = r.xMin == 0 || r.yMin == 0 || r.xMax == g.width || r.yMax == g.height;
-            float h = Mathf.Lerp(z.buildingHeight.x, z.buildingHeight.y, g.Hash(r.xMin, r.yMin, 1)) + (edge ? 4f : 0f);
-            float sx = r.width * cs, sz = r.height * cs;
-            NoteHouse(r, Vector2Int.zero, h, HouseWindows);
-            Block(parent, "House", c + new Vector3(0, h / 2f, 0), new Vector3(sx, h, sz), wall);
-            Deco(parent, PrimitiveType.Cube, "Roof", c + new Vector3(0, h + 0.3f, 0), new Vector3(sx + 1f, 0.6f, sz + 1f), roof, Quaternion.identity, false);
-            if (g.Hash(r.xMin, r.yMin, 2) > 0.45f)
-            {
-                bool alongX = sx >= sz;
-                Deco(parent, PrimitiveType.Cube, "Ridge", c + new Vector3(0, h + 1.1f, 0), alongX ? new Vector3(sx * 0.9f, 1.2f, sz * 0.45f) : new Vector3(sx * 0.45f, 1.2f, sz * 0.9f),
-                    roof, Quaternion.identity, false);
-            }
-            if (g.Hash(r.xMin, r.yMin, 3) > 0.6f)
-            {
-                Deco(parent, PrimitiveType.Cube, "Chimney", c + new Vector3(sx * 0.25f, h + 1.6f, -sz * 0.2f), new Vector3(0.9f, 2.4f, 0.9f), wall, Quaternion.identity, false);
-                _chimneyTops.Add(c + new Vector3(sx * 0.25f, h + 2.8f, -sz * 0.2f));
-            }
-
-            // Glowing windows on faces that look onto a road.
-            for (int y = r.yMin; y < r.yMax; y++)
-                for (int x = r.xMin; x < r.xMax; x++)
-                    foreach (var d in ZoneGrid.Dirs)
-                    {
-                        if (!g.Walkable(x + d.x, y + d.y) || g.Hash(x, y, 10 + d.x * 3 + d.y) > 0.55f) continue;
-                        Vector3 dir = ZoneGrid.ToLocalDir(d);
-                        Vector3 face = g.Local(x, y) + dir * (cs * 0.5f + 0.03f);
-                        Quaternion rot = Quaternion.LookRotation(dir);
-                        Deco(parent, PrimitiveType.Cube, "Window", face + new Vector3(0, 3.2f, 0), new Vector3(1.1f, 1.4f, 0.08f), window, rot, false);
-                        if (h > 9f && g.Hash(x, y, 20 + d.x + d.y * 5) > 0.4f)
-                            Deco(parent, PrimitiveType.Cube, "Window", face + new Vector3(0, 6.6f, 0), new Vector3(1.1f, 1.4f, 0.08f), window, rot, false);
-                    }
         }
 
         private static void Tree(Transform parent, ZoneGrid g, Vector2Int cell, Material trunk, Material leaves)

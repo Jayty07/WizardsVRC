@@ -293,10 +293,13 @@ namespace WizardsVRC.EditorTools
         {
             var fp = g.Footprint(l.Symbol);
             if (fp.width == 0) return;
+            // Its boards painted its own colour, whatever the street's.
             Color[] paints = { new Color(0.78f, 0.6f, 0.42f), new Color(0.55f, 0.62f, 0.7f), new Color(0.75f, 0.5f, 0.42f), new Color(0.62f, 0.68f, 0.5f) };
-            var wall = PsxTexMat("ShopBoards" + index % paints.Length, paints[index % paints.Length], TileTexture(StreetTexDir + "/Clapboard.png"), 3f);
-            var roof = PsxTexMat("ShopShingles", new Color(0.45f, 0.3f, 0.22f), TileTexture(StreetTexDir + "/Shingles.png"), 2.6f);
-            FrontierHouse(root, g, g.zone, fp, wall, roof, window);
+            var mats = HouseMatsFor(g.zone);
+            mats.kit = "Front";
+            mats.wall = new[] { PsxTexMat("ShopBoards" + index % paints.Length, paints[index % paints.Length], TileTexture(StreetTexDir + "/Clapboard.png"), 3f) };
+            mats.roof = PsxTexMat("ShopShingles", new Color(0.45f, 0.3f, 0.22f), TileTexture(StreetTexDir + "/Shingles.png"), 2.6f);
+            LoneHouse(root, g, g.zone, fp, index, mats);
             Vector2Int fd = g.FrontSide(fp);
             Vector3 front = fd == Vector2Int.zero ? Vector3.back : ZoneGrid.ToLocalDir(fd);
             Vector3 c = RectCenter(g, fp);

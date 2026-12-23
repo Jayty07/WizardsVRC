@@ -101,6 +101,51 @@ namespace WizardsVRC.EditorTools
                    n.StartsWith("HearthFire") || n.StartsWith("ClassroomMagic") || n.StartsWith("Classroom_") || n.StartsWith("RingSpots_") || n.StartsWith("Point_");
         }
 
+        /// <summary>
+        /// One material's part of a mesh as a mesh of its own, with only the vertices it uses: combining takes every vertex of
+        /// what it's given, so a house front in eight materials would otherwise be stored eight times over.
+        /// </summary>
+        private static Mesh OneMaterialOf(Mesh whole, int part)
+        {
+            if (whole.subMeshCount <= 1) return whole;
+            var key = new KeyValuePair<Mesh, int>(whole, part);
+            Mesh m;
+            if (_meshParts.TryGetValue(key, out m) && m != null) return m;
+            int[] tris = whole.GetTriangles(part);
+            Vector3[] v = whole.vertices, n = whole.normals;
+            Vector2[] uv = whole.uv;
+            Color[] c = whole.colors;
+            var to = new Dictionary<int, int>();
+            var vs = new List<Vector3>();
+            var ns = new List<Vector3>();
+            var us = new List<Vector2>();
+            var cs = new List<Color>();
+            for (int i = 0; i < tris.Length; i++)
+            {
+                int at;
+                if (!to.TryGetValue(tris[i], out at))
+                {
+                    to[tris[i]] = at = vs.Count;
+                    vs.Add(v[tris[i]]);
+                    if (n.Length == v.Length) ns.Add(n[tris[i]]);
+                    if (uv.Length == v.Length) us.Add(uv[tris[i]]);
+                    if (c.Length == v.Length) cs.Add(c[tris[i]]);
+                }
+                tris[i] = at;
+            }
+            m = new Mesh { name = whole.name + "_" + part, indexFormat = whole.indexFormat };
+            m.SetVertices(vs);
+            if (ns.Count > 0) m.SetNormals(ns);
+            if (us.Count > 0) m.SetUVs(0, us);
+            if (cs.Count > 0) m.SetColors(cs);
+            m.SetTriangles(tris, 0);
+            m.RecalculateBounds();
+            _meshParts[key] = m;
+            return m;
+        }
+
+        private static readonly Dictionary<KeyValuePair<Mesh, int>, Mesh> _meshParts = new Dictionary<KeyValuePair<Mesh, int>, Mesh>();
+
         /// <summary>Combines static scenery renderers (see the class summary). Returns how many renderers it removed.</summary>
         private static int MergeStaticScenery(Scene scene)
         {
@@ -185,12 +230,15 @@ namespace WizardsVRC.EditorTools
                 }
             }
 
-            // A renderer is only taken apart if every one of its materials found a group with company.
+            // A renderer is taken apart if any one of its materials found a group with company (the others become meshes of
+            // their own, which costs nothing: they were drawn apart anyway).
             var merged = new HashSet<MeshRenderer>();
             var lonely = new HashSet<MeshRenderer>();
+            var sociable = new HashSet<MeshRenderer>();
             foreach (var kv in groups)
-                if (kv.Value.Count < 2)
-                    foreach (var e in kv.Value) lonely.Add(e.Key);
+                foreach (var e in kv.Value)
+                    if (kv.Value.Count > 1) sociable.Add(e.Key); else lonely.Add(e.Key);
+            lonely.ExceptWith(sociable);
 
             var newByLod = new Dictionary<LODGroup, List<Renderer>>();
             int made = 0;
@@ -201,10 +249,11 @@ namespace WizardsVRC.EditorTools
                 {
                     if (lonely.Contains(e.Key)) continue;
                     Transform anchorT = kv.Key.anchor.transform;
+                    Mesh whole = e.Key.GetComponent<MeshFilter>().sharedMesh;
                     parts.Add(new CombineInstance
                     {
-                        mesh = e.Key.GetComponent<MeshFilter>().sharedMesh,
-                        subMeshIndex = e.Value,
+                        mesh = OneMaterialOf(whole, e.Value),
+                        subMeshIndex = whole.subMeshCount > 1 ? 0 : e.Value,
                         transform = anchorT.worldToLocalMatrix * e.Key.transform.localToWorldMatrix,
                     });
                     merged.Add(e.Key);
@@ -230,6 +279,8 @@ namespace WizardsVRC.EditorTools
                 }
                 made++;
             }
+
+            _meshParts.Clear();
 
             // Point each chunk at its merged meshes (and whatever of it wasn't merged).
             foreach (var kv in newByLod)

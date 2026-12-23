@@ -11,6 +11,7 @@ namespace WizardsVRC.EditorTools
     /// did), so whatever stands near each other merges into a mesh or two (WizardsVRCSceneBuilder.Merge.cs). The page a
     /// model wears is its material's name; "Page__Slot" marks a part the game colours itself (a street's own trim, a
     /// school's own cloth): give those as slot, Tint pairs.
+    /// "@Wall", "@Roof" and the like wear the place's own tiling materials: give those as slot, Material pairs.
     /// There are no stand-in shapes: a name with no file is an error in the Console (once), and nothing is placed.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
@@ -100,7 +101,7 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>
         /// Places a model (see the class comment), static and without a collider. slots: a part's name, then its Tint (or
-        /// Color), two by two.
+        /// Color, or for "@" parts a Material), two by two.
         /// </summary>
         private static GameObject Model(Transform parent, string model, Vector3 pos, Quaternion rot, Vector3 scale, params object[] slots)
         {
@@ -117,12 +118,20 @@ namespace WizardsVRC.EditorTools
             for (int i = 0; i < mats.Length; i++)
             {
                 string page = s.materials[i], slot = null;
+                if (page[0] == '@')
+                {
+                    // A part that wears the place's own tiling material (its walls', its roofs').
+                    for (int k = 0; k + 1 < slots.Length; k += 2) if ((string)slots[k] == page.Substring(1)) mats[i] = slots[k + 1] as Material;
+                    if (mats[i] == null && _modelsMissing.Add(model + page)) Debug.LogError("[WizardsVRC] " + model + " needs a material for its " + page.Substring(1) + ".");
+                    if (mats[i] == null) mats[i] = PMat("ModelUntold", new Color(0.7f, 0.6f, 0.5f), 1f);
+                    continue;
+                }
                 int cut = page.IndexOf("__");
                 if (cut > 0) { slot = page.Substring(cut + 2); page = page.Substring(0, cut); }
                 Color tint = Color.white;
                 float glow = 0f;
                 for (int k = 0; slot != null && k + 1 < slots.Length; k += 2)
-                    if ((string)slots[k] == slot)
+                    if ((string)slots[k] == slot && !(slots[k + 1] is Material))
                     {
                         Tint t = slots[k + 1] is Color ? new Tint((Color)slots[k + 1]) : (Tint)slots[k + 1];
                         tint = t.color;

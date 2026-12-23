@@ -3,6 +3,7 @@
 //   - shadowed sides tinted cool (a purple-blue bounce) instead of going grey, and slightly boosted saturation
 //   - "hand-painted" vertex colour: each vertex a touch lighter or darker, warmer or cooler, so big flat faces get the
 //     soft colour gradients of baked PS1 levels
+//   - light baked into the corners of buildings (vertex colours painted by Tools/blender), as those PS1 levels had it
 //   - vertices snapped to a coarse screen grid (the PS1 wobble), partly affine texture mapping (the texture swim)
 //   - point-filtered textures, per-vertex fog, and 15-bit colour with the PS1's 4x4 ordered dither
 // Built-in pipeline, VR-safe (single-pass instanced).
@@ -62,6 +63,7 @@ Shader "WizardsVRC/PSX"
                 float4 vertex : POSITION;
                 float3 normal : NORMAL;
                 float2 uv : TEXCOORD0;
+                fixed4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -116,6 +118,9 @@ Shader "WizardsVRC/PSX"
                 float h2 = PsxHash(v.vertex.zxy * 2.3 + 11.7);
                 light *= 1.0 + (h1 - 0.5) * _VertexPaint * 0.5;
                 light += (h2 - 0.5) * _VertexPaint * float3(0.16, 0.04, -0.14);
+                // Light baked into a building's corners by Tools/blender (its alpha says how much it counts; a mesh without
+                // vertex colours is untouched).
+                light *= lerp(float3(1, 1, 1), v.color.rgb, v.color.a);
                 // The PS1 modulated texture by vertex colour up to 2x brightness.
                 o.light = clamp(light, 0, 2);
 

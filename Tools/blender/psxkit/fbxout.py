@@ -73,14 +73,22 @@ def write(path, name, meshes, bones=None):
         pts = np.round(pts, 3)
         nors, nori = np.unique(np.round(np.array(nor), 2), axis=0, return_inverse=True)
         many = len(M['materials']) > 1
+        tint = []
+        if M.get('colors') is not None:         # light baked into the corners (r, g, b; how much it counts = 1)
+            cc, k = [], 0
+            for q in M['polys']:
+                cc += [M['colors'][k + i] for i in [0] + list(range(len(q) - 1, 0, -1))]; k += len(q)
+            cols, coli = np.unique(np.round(np.array(cc), 2), axis=0, return_inverse=True)
+            tint = [layer('LayerElementColor', 'Col', 'ByPolygonVertex', 'IndexToDirect', rec('Colors', A('d', np.concatenate([cols, np.ones((len(cols), 1))], 1))), rec('ColorIndex', A('i', coli.reshape(-1))))]
         objects.append(rec('Geometry', L(geo), named(mn, 'Geometry'), S('Mesh'), kids=[
             rec('GeometryVersion', I(124)), rec('Vertices', A('d', pts)), rec('PolygonVertexIndex', A('i', np.array(idx, int))),
             layer('LayerElementNormal', '', 'ByPolygonVertex', 'IndexToDirect', rec('Normals', A('d', nors)), rec('NormalsIndex', A('i', nori.reshape(-1)))),
             layer('LayerElementUV', 'UVMap', 'ByPolygonVertex', 'IndexToDirect', rec('UV', A('d', uvs)), rec('UVIndex', A('i', uvi.reshape(-1)))),
+            *tint,
             layer('LayerElementMaterial', '', 'ByPolygon' if many else 'AllSame', 'IndexToDirect',
                   rec('Materials', A('i', np.array(M['mat'] if many else [0], int)))),
             rec('Layer', I(0), kids=[rec('Version', I(100))] + [rec('LayerElement', kids=[rec('Type', S(t)), rec('TypedIndex', I(0))])
-                                                                for t in ('LayerElementNormal', 'LayerElementUV', 'LayerElementMaterial')])]))
+                                                                for t in ('LayerElementNormal', 'LayerElementUV') + (('LayerElementColor',) if tint else ()) + ('LayerElementMaterial',)])]))
         objects.append(model(('mesh', mn), mn, 'Mesh', at * flip * CM))
         join(node, 0); join(geo, node)
         for m in M['materials']:

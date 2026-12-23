@@ -62,6 +62,85 @@ def _polys(sc):
     return v, polys, st, np.array(src)
 
 
+def face_out(sc, behind=()):
+    """Turns every loose face (Sculpt.mesh with orient=False) towards whichever of its sides is more open to the sky.
+    behind: boxes (low corner, high corner) of what the game puts there, which count as solid."""
+    loose = [i for i, on in enumerate(sc.floose) if on]
+    if not loose:
+        return
+    v = np.array(sc.v, float); tris = [v[[q[0], q[k], q[k + 1]]] for q in sc.f for k in range(1, len(q) - 1)]
+    for a, b in behind:
+        c = np.array([[(b if i >> k & 1 else a)[k] for k in range(3)] for i in range(8)], float)
+        tris += [c[list(t)] for t in ((0, 1, 3), (0, 3, 2), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 3, 7), (1, 7, 5))]
+    P, N = [], []
+    for i in loose:
+        p = v[list(sc.f[i])]; n = np.zeros(3)
+        for k in range(1, len(p) - 1):
+            n += np.cross(p[k] - p[0], p[k + 1] - p[0])
+        n /= np.linalg.norm(n) + 1e-12
+        P += [p.mean(0) + n * .012, p.mean(0) - n * .012]; N += [n, -n]
+    sky = native.open_sky(np.array(tris), np.array(P), np.array(N), 64, 40.0, None).reshape(-1, 2)
+    for i, (front, back) in zip(loose, sky):
+        if back > front + .02:
+            sc.f[i] = sc.f[i][::-1]; sc.fst[i] = list(sc.fst[i])[::-1]
+
+
+def grid(v, polys, st, src, which, step):
+    """Cuts the big faces of 'which' into pieces no longer than step, so light can be laid on them corner by corner."""
+    V = [tuple(p) for p in v]; at = {}
+    out, ost, osrc, owhich = [], [], [], []
+
+    def point(p):
+        k = tuple(np.round(p, 5))
+        if k not in at:
+            at[k] = len(V); V.append(tuple(p))
+        return at[k]
+    for q, s, i, w in zip(polys, st, src, which):
+        p = np.array([v[k] for k in q], float); e = [np.linalg.norm(p[k] - p[(k + 1) % len(q)]) for k in range(len(q))]
+        if not w or max(e) <= step:
+            out.append(q); ost.append(s); osrc.append(i); owhich.append(w); continue
+        if len(q) == 4:
+            a, b = max(1, math.ceil(max(e[0], e[2]) / step - 1e-6)), max(1, math.ceil(max(e[1], e[3]) / step - 1e-6))
+            P = [[(p[0] * (1 - x / a) + p[1] * x / a) * (1 - y / b) + (p[3] * (1 - x / a) + p[2] * x / a) * y / b for x in range(a + 1)] for y in range(b + 1)]
+            for y in range(b):
+                for x in range(a):
+                    out.append(tuple(point(P[yy][xx]) for yy, xx in ((y, x), (y, x + 1), (y + 1, x + 1), (y + 1, x)))); ost.append(s); osrc.append(i); owhich.append(w)
+        else:
+            todo = [p]
+            while todo:
+                t = todo.pop(); e = [np.linalg.norm(t[k] - t[(k + 1) % 3]) for k in range(3)]; k = int(np.argmax(e))
+                if e[k] <= step * 1.35:
+                    out.append(tuple(point(x) for x in t)); ost.append(s[:3]); osrc.append(i); owhich.append(w); continue
+                m = (t[k] + t[(k + 1) % 3]) / 2
+                todo += [np.array([t[k], m, t[(k + 2) % 3]]), np.array([m, t[(k + 1) % 3], t[(k + 2) % 3]])]
+    return np.array(V), out, ost, np.array(osrc), np.array(owhich)
+
+
+SHADE = np.array([0.40, 0.33, 0.56])        # what a tiled wall's corners fall to in the deepest shade (of its own colour)
+
+
+def shaded(M, v, polys, un, tris, part, which, foot, reach):
+    """The light baked into the corners of the parts that wear the game's own tiles: dark in the nooks and at the foot."""
+    col = np.ones((sum(len(q) for q in polys), 3))
+    k = 0; pts, nor, at, ys = [], [], [], []
+    for i, q in enumerate(polys):
+        if which[i]:
+            p = v[list(q)]; c = p.mean(0)
+            for j in range(len(q)):
+                pts.append(p[j] * .93 + c * .07 + un[i] * .004); nor.append(un[i]); at.append(k + j); ys.append(p[j][1])
+        k += len(q)
+    if not pts:
+        return col
+    ao = native.open_sky(tris, np.array(pts), np.array(nor), 48, reach, foot)
+    ao = np.clip(ao * 1.12, 0, 1) ** 1.15
+    low = np.clip((np.array(ys) - (foot if foot is not None else -1e9)) / 1.6, 0, 1)
+    tone = 1 + .05 * np.sin(np.array(at) * 0 + np.concatenate([[part[i] * 2.4] * len(q) for i, q in enumerate(polys) if which[i]]))
+    c = SHADE + (1 - SHADE) * ao[:, None]
+    c = c * (np.array([.80, .77, .82]) + np.array([.20, .23, .18]) * low[:, None]) * tone[:, None]
+    col[np.array(at)] = np.clip(c, 0, 1)
+    return col
+
+
 def face_normals(v, polys):
     out = np.zeros((len(polys), 3))
     for i, q in enumerate(polys):
@@ -192,16 +271,30 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     """sc -> Model. size: texture size in texels (w and h). ground: 'foot' = it stands on its lowest point, None = it hangs."""
     v, polys, st, src = _polys(sc)
     names = list(sc.paints)
+    tiled = np.array([sc.paints[sc.fmat[i]]['kind'] == 'tile' for i in src])
+    if tiled.any():
+        v, polys, st, src, tiled = grid(v, polys, st, src, tiled, getattr(sc, 'step', 2.4))
     mat = np.array([names.index(sc.fmat[i]) for i in src])
     det = np.array([sc.fdetail[i] for i in src], float)
-    ob = _blender_mesh(sc.name, v, polys)
-    turned = other_way([len(q) for q in polys])
-    uv = unwrap(ob, det, size)[turned]
+    if tiled.any():             # only what is painted needs a place on the picture
+        uv = np.zeros((sum(len(q) for q in polys), 2)); own = [i for i in range(len(polys)) if not tiled[i]]
+        if own:
+            tmp = _blender_mesh(sc.name, v, [polys[i] for i in own])
+            corner = np.repeat(~tiled, [len(q) for q in polys])
+            uv[corner] = unwrap(tmp, det[own], size)[other_way([len(polys[i]) for i in own])]
+            bpy.data.objects.remove(tmp, do_unlink=True)
+        else:
+            size = 0
+        ob = _blender_mesh(sc.name, v, polys); ob.data.uv_layers.new(name='UVMap')
+    else:
+        ob = _blender_mesh(sc.name, v, polys)
+        uv = unwrap(ob, det, size)[other_way([len(q) for q in polys])]
     M = Model()
     M.name, M.v, M.polys, M.uv = sc.name, v, polys, uv.astype(float)
     M.w = sc.w if sc.bones else None
     M.bones = dict(sc.bones)
     M.normals, un = corner_normals(v, polys, [sc.fcrease[i] for i in src], src)
+    M.colors = None
     # ---- triangles, for painting and drawing
     starts = np.concatenate([[0], np.cumsum([len(q) for q in polys])])
     tc, tf = [], []
@@ -212,6 +305,23 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     corner_v = np.concatenate([list(q) for q in polys]).astype(int)
     P = v[corner_v][tc]
     M.tri_corner, M.tri_face, M.corner_v = tc, tf, corner_v
+    span = np.ptp(v, axis=0)
+    if reach is None:
+        reach = float(np.clip(np.max(span) * 0.3, 0.12, 2.5))
+    foot = v[:, 1].min() if ground == 'foot' else ground
+    if tiled.any():
+        M.colors = shaded(M, v, polys, un, P, np.array([sc.fpart[i] for i in src]), tiled, foot, reach)
+    M.tris = len(tc)
+    slot_of = [sc.slots.get(names[k], 'Painted') for k in mat]
+    if size == 0:               # nothing painted: no picture at all
+        M.image, M.fill = np.zeros((0, 0, 4), np.uint8), 0.0
+        turn_(M, sc, ob)
+        M.materials = sorted(set(slot_of)); M.mat = np.array([M.materials.index(s) for s in slot_of])
+        if keep_blend:
+            M.object = ob
+        else:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        return M
     # ---- worn edges and creases: how sharply each edge turns (a face's inner diagonal doesn't count)
     edge = {}
     for i, q in enumerate(polys):
@@ -235,22 +345,20 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     sharp = np.array([[turn(tf[t], corner_v[tc[t][(k + 1) % 3]], corner_v[tc[t][(k + 2) % 3]]) for k in range(3)] for t in range(len(tc))])
     # ---- the texels
     w = h = size
-    tid, bary = native.lay_out((uv[tc] * [w, h]), w, h, 0.95)
+    ptc = tc[~tiled[tf]]; pick = np.nonzero(~tiled[tf])[0]        # (the triangles on the picture)
+    tid, bary = native.lay_out((uv[ptc] * [w, h]), w, h, 0.95)
+    tid = np.where(tid >= 0, pick[np.maximum(tid, 0)], -1)
     m = tid >= 0
     t, b = tid[m], np.clip(bary[m], 0, 1); b /= b.sum(1)[:, None]
     P_ = (P[t] * b[:, :, None]).sum(1)
     N_ = (M.normals[tc][t] * b[:, :, None]).sum(1); N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-12
     sts = np.concatenate([np.array(s, float) for s in st])
     st_ = (sts[tc][t] * b[:, :, None]).sum(1)
-    span = np.ptp(v, axis=0)
-    if reach is None:
-        reach = float(np.clip(np.max(span) * 0.3, 0.12, 2.5))
-    foot = v[:, 1].min() if ground == 'foot' else ground
     ao = native.open_sky(P, P_ + 0.0, un[tf[t]] * 0.6 + N_ * 0.4, rays, reach, foot)
     tri = P[t]
     a2 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
     e = np.zeros(len(t))
-    texel = math.sqrt(max(1e-12, float(np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1).sum() / 2)) / max(1, m.sum()))
+    texel = math.sqrt(max(1e-12, float(np.linalg.norm(np.cross(P[pick][:, 1] - P[pick][:, 0], P[pick][:, 2] - P[pick][:, 0]), axis=1).sum() / 2)) / max(1, m.sum()))
     wid = max(texel * 1.25, float(np.max(span)) * 0.007)
     for k in range(3):
         ln = np.linalg.norm(tri[:, (k + 2) % 3] - tri[:, (k + 1) % 3], axis=1)
@@ -277,11 +385,9 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     M.image = np.dstack([px, 255 - g])[::-1]            # (row 0 at the top, as pictures are kept)
     M.fill = float(mask.mean())
     # ---- material slots: the painted sheet, and one for each part the game colours itself
-    slot_of = [sc.slots.get(names[k], 'Painted') for k in mat]
     turn_(M, sc, ob)
     M.materials = sorted(set(slot_of), key=lambda s: (s != 'Painted', s))
     M.mat = np.array([M.materials.index(s) for s in slot_of])
-    M.tris = len(tc)
     if keep_blend:
         M.object = ob
     else:
@@ -345,7 +451,7 @@ def page_size(models):
 
 def write_fbx(path, m, texture):
     return fbxout.write(path, m.name, [dict(name=m.name + '_Mesh' if m.bones else m.name, v=m.v, polys=m.polys, normals=m.normals, uv=m.uv, mat=m.mat,
-                                            materials=m.materials, texture=texture, w=m.w if m.bones else None)], m.bones or None)
+                                            colors=m.colors, materials=m.materials, texture=texture, w=m.w if m.bones else None)], m.bones or None)
 
 
 def dress_blend(m, png, at=(0, 0, 0)):
