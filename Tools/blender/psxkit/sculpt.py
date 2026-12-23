@@ -1,0 +1,444 @@
+"""Shapes to model with. A Sculpt gathers parts (lofted bodies, tubes, blobs, turned solids, cut sheets, chamfered boxes), each with a
+paint (paint.py), the bone(s) that move it and how finely it is textured. Everything is in the game's own space: metres,
+Y up, and whichever way the game's model faces; finish.py turns it round for Blender and for the FBX.
+"""
+import contextlib
+import math
+
+import numpy as np
+
+
+def vec(*a):
+    return np.array(a, float)
+
+
+def euler(x, y=0, z=0):
+    """The same turn as Unity's Quaternion.Euler(x, y, z)."""
+    x, y, z = map(math.radians, (x, y, z))
+    cx, sx, cy, sy, cz, sz = math.cos(x), math.sin(x), math.cos(y), math.sin(y), math.cos(z), math.sin(z)
+    rx = np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]])
+    ry = np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]])
+    rz = np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])
+    return ry @ rx @ rz
+
+
+def lerp(a, b, t):
+    return a + (b - a) * t
+
+
+def smooth(a, b, x):
+    t = np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def curve(keys, t):
+    """A smooth curve through (t, value) keys, for radii and paths."""
+    ts = [k[0] for k in keys]
+    vs = np.array([np.atleast_1d(k[1]) for k in keys], float)
+    t = min(max(t, ts[0]), ts[-1])
+    i = max(0, min(len(ts) - 2, int(np.searchsorted(ts, t) - 1)))
+    p0, p1, p2, p3 = vs[max(0, i - 1)], vs[i], vs[i + 1], vs[min(len(vs) - 1, i + 2)]
+    u = (t - ts[i]) / max(1e-9, ts[i + 1] - ts[i])
+    v = 0.5 * ((2 * p1) + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u ** 3)
+    return v if len(v) > 1 else float(v[0])
+
+
+def bend(points, steps):
+    """A smooth path of steps + 1 points through a few control points."""
+    n = len(points) - 1
+    return [curve([(i / n, p) for i, p in enumerate(points)], k / steps) for k in range(steps + 1)]
+
+
+class Sculpt:
+    def __init__(self, name):
+        self.name = name
+        self.v, self.w = [], []                 # points; per point [(bone, weight), ...]
+        self.f, self.fst = [], []               # faces (point indices); per corner (s, t)
+        self.fmat, self.fdetail, self.fpart, self.fcrease = [], [], [], []
+        self.paints, self.bones, self.decals = {}, {}, []
+        self.slots = {}                         # paint name -> material slot, for parts the game colours itself
+        self.parts = 0
+        self._m = [np.eye(4)]
+        self._bone, self._detail, self._crease = None, 1.0, 50.0
+        self.hewn = 0.0                         # boxes with a bevel up to this are cut crooked instead of chamfered
+        self.rng = np.random.default_rng(abs(hash_name(name)) % (2 ** 32))
+
+    # ------------------------------------------------------------ settings that hold for a while
+    @contextlib.contextmanager
+    def at(self, pos=(0, 0, 0), rot=(0, 0, 0), scale=1.0, bone=None, detail=None, crease=None):
+        m = np.eye(4)
+        r = rot if isinstance(rot, np.ndarray) and rot.shape == (3, 3) else euler(*rot)
+        m[:3, :3] = r @ np.diag(np.broadcast_to(np.array(scale, float), 3))
+        m[:3, 3] = pos
+        keep = self._bone, self._detail, self._crease
+        self._m.append(self._m[-1] @ m)
+        if bone is not None:
+            self._bone = bone
+        if detail is not None:
+            self._detail = detail
+        if crease is not None:
+            self._crease = crease
+        try:
+            yield self
+        finally:
+            self._m.pop()
+            self._bone, self._detail, self._crease = keep
+
+    def bone(self, name, pos, parent=None):
+        self.bones[name] = (parent, np.array(pos, float))
+
+    def paint(self, name, kind, color=(0.5, 0.5, 0.5), slot=None, **kw):
+        self.paints[name] = dict(kind=kind, color=np.array(color[:3], float), **kw)
+        if slot:
+            self.slots[name] = slot
+        return name
+
+    def decal(self, fn):
+        """fn(texels) repaints over what's there: texels has P, N, st, mat, rgb, glow."""
+        self.decals.append(fn)
+
+    # ------------------------------------------------------------ the one way in
+    def mesh(self, v, f, mat, st=None, bone=None, detail=None, crease=None, orient=True):
+        v = np.asarray(v, float)
+        m = self._m[-1]
+        p = v @ m[:3, :3].T + m[:3, 3]
+        f = [tuple(int(i) for i in q) for q in f]
+        if st is None:
+            lo, hi = v.min(0), v.max(0)
+            span = np.maximum(hi - lo, 1e-6)
+            st = [[((v[i, 0] - lo[0]) / span[0], (v[i, 1] - lo[1]) / span[1]) for i in q] for q in f]
+        flip = False
+        if orient:
+            c = p.mean(0)
+            vol = 0.0
+            for q in f:
+                a = p[q[0]] - c
+                for k in range(1, len(q) - 1):
+                    vol += np.dot(a, np.cross(p[q[k]] - c, p[q[k + 1]] - c))
+            flip = vol < 0
+        elif np.linalg.det(m[:3, :3]) < 0:
+            flip = True
+        if flip:
+            f = [q[::-1] for q in f]
+            st = [list(s)[::-1] for s in st]
+        base = len(self.v)
+        b = bone if bone is not None else self._bone
+        for i in range(len(p)):
+            self.v.append(p[i])
+            w = b(v[i]) if callable(b) else b
+            self.w.append([(w, 1.0)] if isinstance(w, str) else list(w or []))
+        for q, s in zip(f, st):
+            if len(set(q)) < 3:
+                continue
+            self.f.append(tuple(i + base for i in q))
+            self.fst.append([tuple(x) for x in s])
+            self.fmat.append(mat[len(self.f) % len(mat)] if isinstance(mat, list) else mat)
+            self.fdetail.append(self._detail if detail is None else detail)
+            self.fcrease.append(self._crease if crease is None else crease)
+            self.fpart.append(self.parts)
+        self.parts += 1
+        return base
+
+    # ------------------------------------------------------------ bodies of rings
+    def rings(self, rings, mat, cap0=True, cap1=True, closed=True, ts=None, **kw):
+        """A skin over rings of points (each n x 3). mat: one paint, or one per band."""
+        R = np.array(rings, float)
+        k, n = R.shape[:2]
+        v = R.reshape(-1, 3)
+        if ts is None:
+            mid = R.mean(1)
+            L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(R, axis=0), axis=2).mean(1))])
+            ts = L / max(L[-1], 1e-9)
+        groups = {}
+        for i in range(k - 1):
+            m = mat[i] if isinstance(mat, (list, tuple)) else mat
+            for j in range(n if closed else n - 1):
+                j1 = (j + 1) % n
+                q = (i * n + j, i * n + j1, (i + 1) * n + j1, (i + 1) * n + j)
+                s = ((j / n, ts[i]), ((j + 1) / n, ts[i]), ((j + 1) / n, ts[i + 1]), (j / n, ts[i + 1]))
+                groups.setdefault(m, []).append((q, s))
+        mats = mat if isinstance(mat, (list, tuple)) else [mat]
+        if cap0:
+            groups.setdefault(cap0 if isinstance(cap0, str) else mats[0], []).append((tuple(range(n))[::-1], [(j / n, 0.0) for j in range(n)][::-1]))
+        if cap1:
+            groups.setdefault(cap1 if isinstance(cap1, str) else mats[-1], []).append((tuple((k - 1) * n + j for j in range(n)), [(j / n, 1.0) for j in range(n)]))
+        faces, sts, fm = [], [], []
+        for m, items in groups.items():
+            for q, s in items:
+                # points that came together (a pole) leave a triangle
+                qq, ss = [], []
+                for a, b in zip(q, s):
+                    if not any(np.allclose(v[a], v[c], atol=1e-7) for c in qq):
+                        qq.append(a); ss.append(b)
+                if len(qq) >= 3:
+                    faces.append(tuple(qq)); sts.append(ss); fm.append(m)
+        # weld the poles
+        key, remap, keep = {}, {}, []
+        for i, p in enumerate(v):
+            t = tuple(np.round(p, 7))
+            if t not in key:
+                key[t] = len(keep); keep.append(p)
+            remap[i] = key[t]
+        faces = [tuple(remap[i] for i in q) for q in faces]
+        start = len(self.f)
+        self.mesh(np.array(keep), faces, fm[0], st=sts, **kw)
+        # (faces with fewer than three points were dropped by mesh; none are here)
+        for a, m in enumerate(fm):
+            self.fmat[start + a] = m
+
+    @staticmethod
+    def ring(c, rx, rz, n=8, power=2.0, phase=0.0, tilt=None, shape=None):
+        """A ring lying flat (its normal up): a circle (power 2) to a rounded box (power 4+)."""
+        out = []
+        for j in range(n):
+            a = (j + phase) / n * math.tau
+            x, z = math.sin(a), -math.cos(a)            # starts at the front (-Z), goes round by +X
+            if power != 2.0:
+                k = (abs(x) ** power + abs(z) ** power) ** (-1.0 / power)
+                x, z = x * k, z * k
+            p = np.array([x * rx, 0.0, z * rz])
+            if shape is not None:
+                p = np.array(shape(a, p), float)
+            out.append(p)
+        out = np.array(out)
+        if tilt is not None:
+            out = out @ (tilt if isinstance(tilt, np.ndarray) else euler(*tilt)).T
+        return out + np.array(c, float)
+
+    def loft(self, sections, mat, n=8, power=2.0, phase=0.0, **kw):
+        """sections: (y or (x, y, z), rx, rz[, dict(tilt=, power=, shape=)])."""
+        rs = []
+        for s in sections:
+            c = s[0] if np.ndim(s[0]) else (0, s[0], 0)
+            o = dict(power=power, phase=phase)
+            if len(s) > 3:
+                o.update(s[3])
+            rs.append(self.ring(c, max(s[1], 1e-4), max(s[2], 1e-4), n, **o))
+        self.rings(rs, mat, **kw)
+
+    def lathe(self, profile, mat, n=10, sx=1.0, sz=1.0, **kw):
+        """profile: (radius, height) up the outside."""
+        kw.setdefault('cap0', profile[0][0] > 1e-3)
+        kw.setdefault('cap1', profile[-1][0] > 1e-3)
+        self.rings([self.ring((0, y, 0), max(r, 1e-5) * sx, max(r, 1e-5) * sz, n, phase=kw.get('phase', 0.0)) if r > 1e-3 else np.repeat([[0.0, y, 0.0]], n, 0)
+                    for r, y in profile], mat, **{k: x for k, x in kw.items() if k != 'phase'})
+
+    def blob(self, c, r, mat, n=8, k=5, power=2.0, rot=(0, 0, 0), shape=None, **kw):
+        """A ball: radii r (a number or three), n round and k bands up."""
+        r = np.broadcast_to(np.array(r, float), 3)
+        rs = []
+        for i in range(k + 1):
+            a = -math.pi / 2 + math.pi * i / k
+            y, m = math.sin(a), math.cos(a)
+            if i in (0, k):
+                rs.append(np.repeat([[0, y * r[1], 0]], n, 0))
+            else:
+                rs.append(self.ring((0, y * r[1], 0), m * r[0], m * r[2], n, power=power))
+        rs = np.array(rs)
+        if shape is not None:
+            rs = np.array([[shape(p) for p in q] for q in rs])
+        with self.at(c, rot):
+            self.rings(rs, mat, cap0=False, cap1=False, **kw)
+
+    def tube(self, path, radii, mat, n=6, section=None, flat=(1.0, 1.0), up=(0, 1, 0.01), twist=0.0, power=2.0, phase=0.0, **kw):
+        """A tube along a path. radii: a number, a list, or (t, r) keys. flat: how wide and how thick against the radius."""
+        P = np.array(path, float)
+        k = len(P)
+        if np.ndim(radii) == 0:
+            R = [radii] * k
+        elif np.ndim(radii[0]):
+            R = [curve(radii, i / (k - 1)) for i in range(k)]
+        else:
+            R = list(radii)
+        T = np.gradient(P, axis=0)
+        T /= np.linalg.norm(T, axis=1)[:, None] + 1e-12
+        u = np.array(up, float)
+        if abs(np.dot(u / np.linalg.norm(u), T[0])) > 0.97:
+            u = np.array([0.02, 0.05, 1.0])
+        side = np.cross(u, T[0]); side /= np.linalg.norm(side)
+        rs = []
+        for i in range(k):
+            side = side - T[i] * np.dot(side, T[i]); side /= np.linalg.norm(side) + 1e-12
+            nor = np.cross(T[i], side)
+            tw = math.radians(twist) * i / max(1, k - 1)
+            ring = []
+            for j in range(n if section is None else len(section)):
+                if section is None:
+                    a = (j + phase) / n * math.tau
+                    x, y = math.cos(a), math.sin(a)
+                    if power != 2.0:
+                        q = (abs(x) ** power + abs(y) ** power) ** (-1.0 / power)
+                        x, y = x * q, y * q
+                else:
+                    x, y = section[j]
+                x, y = x * flat[0], y * flat[1]
+                x, y = x * math.cos(tw) - y * math.sin(tw), x * math.sin(tw) + y * math.cos(tw)
+                ring.append(P[i] + (side * x + nor * y) * max(R[i], 1e-5))
+            rs.append(ring)
+        if R[0] < 2e-3:
+            rs[0] = [P[0]] * len(rs[0]); kw.setdefault('cap0', False)
+        if R[-1] < 2e-3:
+            rs[-1] = [P[-1]] * len(rs[-1]); kw.setdefault('cap1', False)
+        self.rings(rs, mat, **kw)
+
+    def spike(self, base, tip, r, mat, n=5, curl=(0, 0, 0), steps=2, flat=(1.0, 1.0), **kw):
+        """A horn, claw or thorn from base to tip, bowed out by curl at its middle."""
+        a, b, c = np.array(base, float), np.array(tip, float), np.array(curl, float)
+        path = [a + (b - a) * t + c * (4 * t * (1 - t)) for t in np.linspace(0, 1, steps + 1)]
+        self.tube(path, [r * (1 - t) ** 0.8 for t in np.linspace(0, 1, steps + 1)], mat, n=n, flat=flat, **kw)
+
+    # ------------------------------------------------------------ boxes and cut sheets
+    def box(self, c, size, mat, rot=(0, 0, 0), bevel=0.0, taper=(1.0, 1.0), shear=(0.0, 0.0), sag=0.0, **kw):
+        """A box, its long edges and top chamfered by 'bevel' (metres), its top drawn in by taper and slid by shear."""
+        sx, sy, sz = [x / 2.0 for x in size]
+        b = min(bevel, 0.45 * 2 * min(sx, sy, sz))
+        rough = b if self.hewn and 0 < b <= self.hewn else 0.0        # (a small bevel on a prop: no chamfer, only a crooked cut)
+        if rough:
+            b = 0.0
+
+        def ring(y, ix, iz, f):
+            kx, kz = lerp(1, taper[0], f), lerp(1, taper[1], f)
+            ox, oz = shear[0] * f, shear[1] * f
+            x, z = (sx - ix) * kx, (sz - iz) * kz
+            if b <= 0:
+                q = [(-x, -z), (x, -z), (x, z), (-x, z)]
+            else:
+                q = [(-x + b, -z), (x - b, -z), (x, -z + b), (x, z - b), (x - b, z), (-x + b, z), (-x, z - b), (-x, -z + b)]
+            return [(p[0] + ox, y, p[1] + oz) for p in q]
+        if b <= 0:
+            rs = [ring(-sy, 0, 0, 0), ring(sy, 0, 0, 1)]
+        else:
+            f = b / (2 * sy)
+            rs = [ring(-sy, b * 0.7, b * 0.7, 0), ring(-sy + b, 0, 0, f), ring(sy - b, 0, 0, 1 - f), ring(sy, b * 0.7, b * 0.7, 1)]
+        if rough:
+            rs = [[tuple(np.array(p) + self.rng.uniform(-rough, rough, 3)) for p in r] for r in rs]
+        if sag:
+            rs = [[(p[0], p[1] + sag * (1 - (p[0] / sx) ** 2), p[2]) for p in r] for r in rs]
+        with self.at(c, rot):
+            self.rings(rs, mat, **kw)
+
+    def slab(self, outline, thick, mat, c=(0, 0, 0), rot=(0, 0, 0), edge=None, back=None, bulge=0.0, inset=0.0, warp=None, **kw):
+        """A sheet cut to an outline (x, y points going round), 'thick' deep in z. bulge: how far its middle swells out at the
+        front and back. warp(p) bends it afterwards. edge / back: other paints for the rim and the back."""
+        O = np.array(outline, float)
+        n = len(O)
+        mid = O.mean(0)
+        lo, span = O.min(0), np.maximum(np.ptp(O, axis=0), 1e-6)
+        st = lambda p: tuple((np.array(p[:2]) - lo) / span)
+        v, f, m = [], [], []
+        for z in (-thick / 2.0, thick / 2.0):
+            v += [(x, y, z) for x, y in O]
+        fr, bk = -thick / 2.0, thick / 2.0
+        if inset > 0:
+            I = mid + (O - mid) * (1 - inset)
+            v += [(x, y, fr - bulge) for x, y in I] + [(x, y, bk + bulge) for x, y in I]
+        else:
+            v += [(mid[0], mid[1], fr - bulge), (mid[0], mid[1], bk + bulge)]
+        for i in range(n):
+            j = (i + 1) % n
+            f.append((i, j, n + j, n + i)); m.append(edge or mat)
+            if inset > 0:
+                f.append((i, 2 * n + i, 2 * n + j, j)); m.append(mat)
+                f.append((n + i, n + j, 3 * n + j, 3 * n + i)); m.append(back or mat)
+            elif bulge > 0:
+                f.append((i, 2 * n, j)); m.append(mat)
+                f.append((n + i, n + j, 2 * n + 1)); m.append(back or mat)
+        if inset > 0:
+            f.append(tuple(2 * n + i for i in range(n))[::-1]); m.append(mat)
+            f.append(tuple(3 * n + i for i in range(n))); m.append(back or mat)
+        elif bulge <= 0:
+            f.append(tuple(range(n))[::-1]); m.append(mat)
+            f.append(tuple(n + i for i in range(n))); m.append(back or mat)
+        v = np.array(v, float)
+        sts = [[st(v[i]) for i in q] for q in f]
+        if warp is not None:
+            v = np.array([warp(p) for p in v], float)
+        start = len(self.f)
+        with self.at(c, rot):
+            self.mesh(v, f, mat, st=sts, **kw)
+        for a, x in enumerate(m):
+            if start + a < len(self.fmat):
+                self.fmat[start + a] = x
+
+    def sheet(self, fn, nu, nv, thick, mat, back=None, edge=None, **kw):
+        """Cloth: fn(u, v) -> point over 0..1 x 0..1 (v runs down), made two-sided with a rim. back: the lining's paint."""
+        G = np.array([[fn(i / nu, j / nv) for i in range(nu + 1)] for j in range(nv + 1)], float)
+        du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0)
+        n = np.cross(du, dv); n /= np.linalg.norm(n, axis=2)[..., None] + 1e-12
+        A, B = (G + n * thick / 2).reshape(-1, 3), (G - n * thick / 2).reshape(-1, 3)
+        w = nu + 1
+        off = len(A)
+        v = np.concatenate([A, B])
+        f, st, m = [], [], []
+        uv = lambda i, j: (i / nu, j / nv)
+        for j in range(nv):
+            for i in range(nu):
+                a, b, c, d = j * w + i, j * w + i + 1, (j + 1) * w + i + 1, (j + 1) * w + i
+                q = [uv(i, j), uv(i + 1, j), uv(i + 1, j + 1), uv(i, j + 1)]
+                f.append((a, b, c, d)); st.append(q); m.append(mat)
+                f.append((d + off, c + off, b + off, a + off)); st.append(q[::-1]); m.append(back or mat)
+        rim = [(i, 0) for i in range(nu)] + [(nu, j) for j in range(nv)] + [(i, nv) for i in range(nu, 0, -1)] + [(0, j) for j in range(nv, 0, -1)]
+        for k, (i, j) in enumerate(rim):
+            i1, j1 = rim[(k + 1) % len(rim)]
+            a, b = j * w + i, j1 * w + i1
+            f.append((b, a, a + off, b + off)); st.append([uv(i1, j1), uv(i, j), uv(i, j), uv(i1, j1)]); m.append(edge or mat)
+        start = len(self.f)
+        kw.setdefault('orient', False)
+        self.mesh(v, f, mat, st=st, **kw)
+        for a, x in enumerate(m):
+            self.fmat[start + a] = x
+
+    def belt(self, c, rx, rz, width, thick, mat, n=10, tilt=None, power=2.0, **kw):
+        """A band round something: outside, both rims and nothing inside."""
+        R = lambda y, o: self.ring((0, y, 0), rx + o, rz + o, n, power=power)
+        rs = [R(-width / 2, -thick), R(-width / 2, thick), R(width / 2, thick), R(width / 2, -thick)]
+        with self.at(c, tilt if tilt is not None else (0, 0, 0)):
+            self.rings(rs, mat, cap0=False, cap1=False, **kw)
+
+    def ringtube(self, c, R, r, mat, n=10, k=5, rot=(0, 0, 0), arc=360.0, sx=1.0, sy=1.0, **kw):
+        """A ring (torus) standing in the XY plane, or part of one."""
+        full = arc >= 359.9
+        rs = []
+        steps = n if full else n + 1
+        for i in range(steps):
+            a = math.radians(arc) * i / n
+            o = np.array([math.cos(a) * sx, math.sin(a) * sy, 0])
+            rs.append([o * (R + r * math.cos(b)) + np.array([0, 0, r * math.sin(b)]) for b in [math.tau * j / k for j in range(k)]])
+        with self.at(c, rot):
+            if full:
+                rs = np.array(rs)
+                v = rs.reshape(-1, 3)
+                f, st = [], []
+                for i in range(n):
+                    for j in range(k):
+                        i1, j1 = (i + 1) % n, (j + 1) % k
+                        f.append((i * k + j, i1 * k + j, i1 * k + j1, i * k + j1))
+                        st.append([(j / k, i / n), (j / k, (i + 1) / n), ((j + 1) / k, (i + 1) / n), ((j + 1) / k, i / n)])
+                self.mesh(v, f, mat, st=st, **kw)
+            else:
+                self.rings(rs, mat, **kw)
+
+    def gem(self, c, r, h, mat, n=6, rot=(0, 0, 0), low=0.45, **kw):
+        """A cut crystal: a girdle, a pointed top and a shorter pointed foot."""
+        with self.at(c, rot, crease=5.0):
+            self.lathe([(0, -h * low), (r, -h * 0.05), (r * 0.92, h * 0.12), (0, h * (1 - low))], mat, n=n, **kw)
+
+    # ------------------------------------------------------------ after modelling
+    def warp(self, fn, since=0):
+        """Moves every point (from part 'since' on) by fn(p) -> p."""
+        idx = sorted({i for q, p in zip(self.f, self.fpart) if p >= since for i in q})
+        for i in idx:
+            self.v[i] = np.array(fn(self.v[i]), float)
+
+    def arrays(self):
+        return np.array(self.v, float), self.f
+
+    def tris(self):
+        return sum(len(q) - 2 for q in self.f)
+
+
+def hash_name(s):
+    h = 2166136261
+    for ch in s.encode('utf-8'):
+        h = ((h ^ ch) * 16777619) & 0xffffffff
+    return h

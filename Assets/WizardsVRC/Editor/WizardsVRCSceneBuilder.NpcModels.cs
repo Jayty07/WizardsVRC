@@ -5,21 +5,24 @@ using UnityEngine;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// NPC bodies from model files (NpcLook.modelPath: a rigged FBX in Assets/WizardsVRC/Models, made PSX-style by
-    /// Tools/psx_model/psxify.py), in place of a built body. Everything else about the NPC stays as it is: the crate it
-    /// stands on, its name tag and click box, the story scenes' stand-ins, and the same Animator states and triggers as a
-    /// built body (idle, Attend, Talk and every emote), so QuestNpc, NpcInteractions and CutscenePlayer drive it unchanged.
+    /// Bodies for the world's people: every one a rigged model made in Blender (Tools/blender/people.py, from the looks in
+    /// NpcLooks.cs), in Assets/WizardsVRC/Models/People under its look's name, with one 256 px, 64-colour texture.
     ///
-    /// The model is turned to face -Z like a built body, scaled to NpcLook.modelHeight, given the PSX shader with its own
-    /// texture, and its arms brought down from the file's T-pose (to rest a little out from the body, clear of a robe).
-    /// The built bodies' clips are then carried over onto its skeleton: each joint of a built body (hips, spine, neck,
-    /// head, the two shoulders) has a bone it maps to, and a joint's turn, about the body's own axes, becomes the same turn
-    /// of that bone about the same axes (the bones' own axes differ from file to file, so this is worked out from where
-    /// the bones stand at rest). The hips' bob carries over too; the spine's breathing stretch and a tail's swish don't.
+    /// Those models' joints are named and placed as the game's clips expect (Hips, Spine, Neck, Head, ShoulderL/ArmL,
+    /// ShoulderR/ArmR, Tail, wings) and rest unturned, so every NPC shares the same few Animator controllers. Two more
+    /// joints only mark places: Eyes (where cameras look) and Crown (the top of the head or hat, for the name tag).
+    ///
+    /// A model from elsewhere (NpcLook.modelPath: the storm professor's, Tripo's and VRM's joint names) stands in a T-pose
+    /// with joints turned every which way: it is turned to face -Z, scaled to NpcLook.modelHeight, its arms brought down,
+    /// and each clip carried over onto its bones (a joint's turn, about the body's own axes, becomes the same turn of the
+    /// bone it maps to about the same axes; the hips' bob carries over too, the spine's stretch and a tail's swish don't).
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        /// <summary>Built body joint (clip path) -> the model's bone. Humanoid names as Tripo and VRM rigs use them.</summary>
+        private const string PeopleDir = ModelsDir + "/People";
+        private const float PersonHipHeight = 1.05f;   // where the clips hold the hips
+
+        /// <summary>The clips' joints -> an outside model's bones.</summary>
         private static readonly string[,] ModelBoneMap =
         {
             { "Hips", "Hips" },
@@ -30,46 +33,98 @@ namespace WizardsVRC.EditorTools
             { NpcArmR, "Right_UpperArm" },
         };
 
-        /// <summary>How far the arms come down from a T-pose to rest (degrees), and how much the elbows bend forward.</summary>
+        /// <summary>How far an outside model's arms come down from its T-pose (degrees), and how much the elbows bend forward.</summary>
         private const float ModelArmDrop = 40f, ModelElbowBend = 22f;
 
         private class ModelBone
         {
-            public string path;          // from the Animator's object (the body's Model pivot)
-            public Quaternion baseLocal; // its local turn at rest (arms down)
+            public string path;           // from the Animator's object (the body's Model pivot)
+            public Quaternion baseLocal;  // its local turn at rest (arms down)
             public Quaternion parentRest; // its parent's turn at rest, in the Model pivot's frame
-            public Vector3 basePos;      // (the hips) local position at rest
+            public Vector3 basePos;       // (the hips) local position at rest
             public Transform t;
         }
 
         /// <summary>
-        /// Builds the body from L.modelPath under 'model' (a built body's Model pivot). Returns false, building nothing,
-        /// if the file can't be had or isn't a rigged humanoid, so the built body is used instead. 'height' is how tall it
-        /// stands, 'face' how high its eyes are.
+        /// Puts a person's body under 'model' and gives it its Animator. 'tall': how high its head or hat reaches; 'face': how
+        /// high its eyes are (both in model's parent's space). False (and an error in the Console) if there's no model for it.
         /// </summary>
-        private static bool ImportedNpcBody(Transform model, NpcLook L, string name, out float height, out float face)
+        private static bool PersonBody(Transform model, NpcLook L, string key, out float tall, out float face)
         {
-            height = 0f;
-            face = 0f;
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(L.modelPath);
-            if (prefab == null)
+            tall = 2f; face = 1.6f;
+            if (!string.IsNullOrEmpty(L.modelPath)) return OutsideBody(model, L, key, out tall, out face);
+            string path = PeopleDir + "/" + key + ".fbx";
+            GameObject prefab = ModelAsset(path);
+            if (prefab == null) return false;
+            var inst = (GameObject)Object.Instantiate(prefab);
+            var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Transform hips = inst.transform.Find("Hips");
+            if (smr == null || hips == null || Quaternion.Angle(hips.localRotation, Quaternion.identity) > 1f || Mathf.Abs(hips.localPosition.y - PersonHipHeight) > 0.05f)
             {
-                Debug.LogWarning("[WizardsVRC] NPC model " + L.modelPath + " is missing: " + name + " gets a built body.");
+                Debug.LogError("[WizardsVRC] " + path + " isn't rigged as the game's people are (a skinned mesh, and a joint called Hips, unturned, " + PersonHipHeight +
+                               " m up). Build it with Tools/blender/build.py people " + key + ".");
+                Object.DestroyImmediate(inst);
                 return false;
             }
+            foreach (var a in inst.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(a);   // (the body's own, below, drives it)
+            while (inst.transform.childCount > 0) inst.transform.GetChild(0).SetParent(model, false);     // Model/Hips/Spine/..., as the clips say
+            Object.DestroyImmediate(inst);
+            DressModel(model, smr, "Person_" + key, PeopleDir + "/" + key + ".png");
+            Transform eyes = model.Find(NpcHead + "/Eyes"), crown = model.Find(NpcHead + "/Crown");
+            float k = model.localScale.y, up = model.localPosition.y;
+            if (crown != null) tall = model.InverseTransformPoint(crown.position).y * k + up;
+            if (eyes != null) face = model.InverseTransformPoint(eyes.position).y * k + up;
+            AnimatePerson(model, NpcController(NpcIdle(L, key)));
+            return true;
+        }
+
+        private static int NpcIdle(NpcLook L, string key)
+        {
+            return L.ghost ? 3 : (L.idle >= 0 ? L.idle : StableSeed("idle_" + key) % 3);
+        }
+
+        private static void AnimatePerson(Transform model, RuntimeAnimatorController controller)
+        {
+            var anim = model.gameObject.AddComponent<Animator>();
+            anim.runtimeAnimatorController = controller;
+            anim.applyRootMotion = false;
+            anim.cullingMode = AnimatorCullingMode.CullCompletely;
+        }
+
+        /// <summary>The PSX shader wearing the model's own texture, on a moving body: no shadows, nothing static.</summary>
+        private static void DressModel(Transform body, SkinnedMeshRenderer smr, string matName, string texPath)
+        {
+            Material mat = ModelMat(matName, texPath, Color.white);
+            var mats = smr.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+            smr.sharedMaterials = mats;
+            smr.updateWhenOffscreen = false;
+            smr.quality = SkinQuality.Bone2;
+            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            foreach (var t in body.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+        }
+
+        // ================================================================== a model from elsewhere
+
+        private static bool OutsideBody(Transform model, NpcLook L, string key, out float tall, out float face)
+        {
+            tall = L.modelHeight + model.localPosition.y;
+            face = tall * 0.8f;
+            GameObject prefab = ModelAsset(L.modelPath);
+            if (prefab == null) return false;
             var inst = (GameObject)Object.Instantiate(prefab);
             inst.name = "Rig";
-            var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>();
+            var smr = inst.GetComponentInChildren<SkinnedMeshRenderer>(true);
             var bones = new Dictionary<string, Transform>();
             foreach (var t in inst.GetComponentsInChildren<Transform>(true)) if (!bones.ContainsKey(t.name)) bones[t.name] = t;
             for (int i = 0; i < ModelBoneMap.GetLength(0); i++)
                 if (!bones.ContainsKey(ModelBoneMap[i, 1]) || smr == null)
                 {
-                    Debug.LogWarning("[WizardsVRC] NPC model " + L.modelPath + " has no skinned mesh or no '" + ModelBoneMap[i, 1] + "' bone: " + name + " gets a built body.");
+                    Debug.LogError("[WizardsVRC] " + L.modelPath + " has no skinned mesh, or no '" + ModelBoneMap[i, 1] + "' bone: " + key + " has no body.");
                     Object.DestroyImmediate(inst);
                     return false;
                 }
-            foreach (var a in inst.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(a);   // (the body's own Animator drives it)
+            foreach (var a in inst.GetComponentsInChildren<Animator>(true)) Object.DestroyImmediate(a);
 
             // Its height, from the mesh as it stands in the file.
             Bounds mb = smr.sharedMesh.bounds;
@@ -80,41 +135,13 @@ namespace WizardsVRC.EditorTools
                 float y = inst.transform.InverseTransformPoint(smr.transform.TransformPoint(corner)).y;
                 lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
             }
-            float fileHeight = Mathf.Max(0.05f, hi - lo);
-            float scale = L.modelHeight / fileHeight;
-
+            float scale = L.modelHeight / Mathf.Max(0.05f, hi - lo);
             model.localScale = Vector3.one;
             inst.transform.SetParent(model, false);
             inst.transform.localPosition = new Vector3(0f, -lo * scale, 0f);
             inst.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);     // the file faces +Z; a body faces -Z
             inst.transform.localScale = Vector3.one * scale;
-            height = L.modelHeight;
-
-            // The PSX shader, wearing the model's own texture (point filtered).
-            string texPath = L.modelPath.Substring(0, L.modelPath.Length - 4) + "_PSX.png";
-            var imp = AssetImporter.GetAtPath(texPath) as TextureImporter;
-            if (imp != null && (imp.filterMode != FilterMode.Point || imp.mipmapEnabled || imp.textureCompression != TextureImporterCompression.Uncompressed))
-            {
-                imp.filterMode = FilterMode.Point;
-                imp.mipmapEnabled = false;
-                imp.textureCompression = TextureImporterCompression.Uncompressed;
-                imp.SaveAndReimport();
-            }
-            Material mat = PMatBase("NpcModel_" + System.IO.Path.GetFileNameWithoutExtension(L.modelPath), Color.white, 1f, default(Color));
-            mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
-            mat.mainTextureScale = Vector2.one;
-            mat.SetFloat("_WorldUV", 0f);
-            if (mat.HasProperty("_VertexPaint")) mat.SetFloat("_VertexPaint", 0f);   // (the file's colours are all in its texture)
-            EditorUtility.SetDirty(mat);
-            foreach (var r in inst.GetComponentsInChildren<Renderer>(true))
-            {
-                var mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
-                r.sharedMaterials = mats;
-                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            }
-            smr.updateWhenOffscreen = false;
-            foreach (var t in inst.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+            DressModel(model, smr, "Person_" + key, L.modelPath.Substring(0, L.modelPath.Length - 4) + "_PSX.png");
 
             // Arms down from the T-pose (about the body's forward axis), elbows bent a little forward.
             foreach (string side in new[] { "Left", "Right" })
@@ -128,7 +155,7 @@ namespace WizardsVRC.EditorTools
 
             // The eyes: a little up the head from its joint (the story scenes' cameras aim here).
             float headY = model.InverseTransformPoint(bones["Head"].position).y;
-            face = Mathf.Clamp(headY + (height - headY) * 0.4f, height * 0.5f, height);
+            face = Mathf.Clamp(headY + (L.modelHeight - headY) * 0.4f, L.modelHeight * 0.5f, L.modelHeight) + model.localPosition.y;
 
             // Where each mapped bone stands at rest, for carrying the clips over.
             var map = new Dictionary<string, ModelBone>();
@@ -141,17 +168,14 @@ namespace WizardsVRC.EditorTools
                     parentRest = Quaternion.Inverse(model.rotation) * b.parent.rotation,
                 };
             }
-            int idle = L.idle >= 0 ? L.idle : Mathf.Abs(name.GetHashCode()) % 3;
-            if (idle == 3 || idle == 4) idle = 1;   // (the float and the slouch are built bodies' own)
+            int idle = NpcIdle(L, key);
+            if (idle == 3 || idle == 4) idle = 1;   // (the float and the slouch are the game's own bodies')
             float restY = NpcRestPose(idle, false).y;
             Transform hips = map["Hips"].t;
-            // The hips' bob is in the body's own units: a built body's hips stand at restY; this one's where they are.
+            // The hips' bob is in the clips' own units, their hips at restY; this one's are where they are.
             float hipsScale = Mathf.Max(0.2f, model.InverseTransformPoint(hips.position).y / restY);
             System.Func<AnimationClip, AnimationClip> retarget = src => RetargetClip(src, map, model, hips, restY, hipsScale);
-            var anim = model.gameObject.AddComponent<Animator>();
-            anim.runtimeAnimatorController = NpcController(idle, false, System.IO.Path.GetFileNameWithoutExtension(L.modelPath), retarget);
-            anim.applyRootMotion = false;
-            anim.cullingMode = AnimatorCullingMode.CullCompletely;
+            AnimatePerson(model, NpcController(idle, false, System.IO.Path.GetFileNameWithoutExtension(L.modelPath), retarget));
             return true;
         }
 
@@ -163,9 +187,9 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// A built body's clip carried over onto a model's bones (see the class comment): sampled 30 times a second, each
-        /// mapped joint's turn (Euler degrees about the body's axes) made into the bone's local turn, and the hips' bob
-        /// into their position. Curves for joints the model hasn't got (tail, wings) and the spine's stretch are dropped.
+        /// A clip carried over onto an outside model's bones (see the class comment): sampled 30 times a second, each mapped
+        /// joint's turn (Euler degrees about the body's axes) made into the bone's local turn, and the hips' bob into their
+        /// position. Curves for joints the model hasn't got (tail, wings) and the spine's stretch are dropped.
         /// </summary>
         private static AnimationClip RetargetClip(AnimationClip src, Dictionary<string, ModelBone> map, Transform model, Transform hips, float restY, float hipsScale)
         {

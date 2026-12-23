@@ -109,6 +109,7 @@ namespace WizardsVRC.EditorTools
             ConfigureProject();
             if (!EnsureProgramAssets()) return;
             ResetExtras();
+            ResetModels();
             BackUpMyChanges();
 
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

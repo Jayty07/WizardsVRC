@@ -26,6 +26,7 @@ Shader "WizardsVRC/PSX"
         _VertexPaint ("Hand-painted Vertex Colour (0-1)", Range(0,1)) = 0.3
         _Saturation ("Saturation", Range(0,2)) = 1.15
         _PointLights ("Point Light Strength", Range(0,3)) = 0.8
+        _GlowAlpha ("Texture's Alpha is Glow (models: 0 there = lit by itself)", Range(0,1)) = 0
 
         [Header(Layering)]
         _OffsetFactor ("Depth Offset Factor (negative = drawn in front of what it lies on)", Float) = 0
@@ -54,7 +55,7 @@ Shader "WizardsVRC/PSX"
             fixed4 _Color;
             fixed4 _EmissionColor;
             fixed4 _ShadowTint;
-            float _SnapRes, _Affine, _WorldUV, _ColorDepth, _VertexPaint, _Saturation, _PointLights, _Cutoff;
+            float _SnapRes, _Affine, _WorldUV, _ColorDepth, _VertexPaint, _Saturation, _PointLights, _Cutoff, _GlowAlpha;
 
             struct appdata
             {
@@ -127,6 +128,8 @@ Shader "WizardsVRC/PSX"
                 float2 uv = lerp(i.uv, i.affineUv.xy / i.affineUv.z, PsxAffine(_Affine));
                 fixed4 col = tex2D(_MainTex, uv) * _Color;
                 if (_Cutoff > 0) clip(col.a - _Cutoff);
+                // A model's painted lamps, gems and eyes shine on their own, whatever light falls on them.
+                i.light = lerp(i.light, fixed3(1.25, 1.25, 1.25), _GlowAlpha * (1 - col.a));
                 col.rgb = col.rgb * i.light + _EmissionColor.rgb;
                 float grey = dot(col.rgb, float3(0.299, 0.587, 0.114));
                 col.rgb = max(0, lerp(grey.xxx, col.rgb, _Saturation));

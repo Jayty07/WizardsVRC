@@ -16,7 +16,6 @@ namespace WizardsVRC.EditorTools
     public static partial class WizardsVRCSceneBuilder
     {
         /// <summary>Body material per monster (same order as CardDatabase.monsterIds), shared by every encounter.</summary>
-        private static Material[] _monsterMats;
         /// <summary>The catalog used for this build (for model prefabs).</summary>
         private static MonsterCatalog _monsterCatalog;
 
@@ -130,7 +129,6 @@ namespace WizardsVRC.EditorTools
         /// <summary>Copies the Monster Catalog into CardDatabase's monster tables and makes one body material per monster.</summary>
         private static void ApplyMonsterCatalog(CardDatabase db, MonsterCatalog cat)
         {
-            _monsterMats = null;
             _monsterCatalog = cat;
             if (cat == null) return;
             var spellReport = new WorldValidator.Report();
@@ -158,7 +156,6 @@ namespace WizardsVRC.EditorTools
             db.monsterIsElite = new int[n];
             db.monsterHpPerExtraPlayer = new int[n];
             db.monsterColors = new Color[n];
-            _monsterMats = new Material[n];
             for (int i = 0; i < n; i++)
             {
                 var m = list[i];
@@ -180,13 +177,12 @@ namespace WizardsVRC.EditorTools
                 db.monsterIsElite[i] = m.isElite && !m.isBoss ? 1 : 0;
                 db.monsterHpPerExtraPlayer[i] = m.healthPerExtraWizard;
                 db.monsterColors[i] = m.bodyColor;
-                _monsterMats[i] = PMat("Monster_" + m.id, m.bodyColor, 1f);
             }
         }
 
         /// <summary>
         /// The body of a monster (patrol or ring seat): its catalog model prefab if it has one (unpacked, colliders
-        /// removed, scaled by bodyScale), otherwise a capsule in its colour. Feet at the parent's origin.
+        /// removed, scaled by bodyScale), otherwise its own rigged model. Feet at the parent's origin.
         /// </summary>
         private static GameObject MonsterBody(Transform parent, CardDatabase db, int monsterId, string name, bool walking = false)
         {
@@ -204,28 +200,8 @@ namespace WizardsVRC.EditorTools
                 foreach (var col in model.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(col);
                 return model;
             }
-            // An animated rig (idle, walk, hit, cast, die and a voice; WizardsVRCSceneBuilder.Rigs.cs).
-            var rigged = RiggedMonster(parent, db, entry, monsterId, name, scale, walking);
-            if (rigged != null) return rigged;
-            // The Kraken and its tentacles have their own shapes (WizardsVRCSceneBuilder.Secret.cs).
-            var creature = CreatureBody(parent, db, entry, name, scale);
-            if (creature != null) return creature;
-            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            body.name = name;
-            body.transform.SetParent(parent, false);
-            body.transform.localPosition = new Vector3(0, scale, 0);
-            body.transform.localScale = Vector3.one * scale;
-            Material mat = MonsterMat(db, monsterId);
-            if (mat == null) mat = Mat("MinionBody", new Color(0.75f, 0.65f, 0.3f));
-            body.GetComponent<Renderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(body.GetComponent<Collider>());
-            return body;
-        }
-
-        private static Material MonsterMat(CardDatabase db, int monsterId)
-        {
-            int i = db.MonsterIndexOf(monsterId);
-            return _monsterMats != null && i >= 0 && i < _monsterMats.Length ? _monsterMats[i] : null;
+            // Its model from Blender, moving (idle, walk, hit, cast, die) and with a voice (WizardsVRCSceneBuilder.Rigs.cs).
+            return RiggedMonster(parent, entry, name, scale, walking);
         }
 
         // ================================================================== zones

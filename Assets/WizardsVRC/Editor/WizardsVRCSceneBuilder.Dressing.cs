@@ -261,34 +261,18 @@ namespace WizardsVRC.EditorTools
             }
             public Quaternion Yaw() { return Quaternion.Euler(0f, R(0f, 360f), 0f); }
             public Vector3 Side(Vector3 o) { return Vector3.Cross(Vector3.up, o) * flip; }
-            public Material Leaf() { return m.leaf[rng.Next(m.leaf.Length)]; }
-            public Material Petal() { return m.petal[rng.Next(m.petal.Length)]; }
-            public Material Pot() { return m.pots[rng.Next(m.pots.Length)]; }
-            public Material Paint() { return m.paint[rng.Next(m.paint.Length)]; }
+            public Color Leaf() { return m.leaf[rng.Next(m.leaf.Length)]; }
+            public Color Petal() { return m.petal[rng.Next(m.petal.Length)]; }
+            public Color Pot() { return m.pots[rng.Next(m.pots.Length)]; }
+            public Color Paint() { return m.paint[rng.Next(m.paint.Length)]; }
+            /// <summary>Turned so its front looks along o.</summary>
+            public Quaternion Facing(Vector3 o) { return Quaternion.LookRotation(o); }
 
-            public GameObject Add(string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
+            /// <summary>Stands a model there (WizardsVRCSceneBuilder.Models.cs); slots: a part's name, then its Tint, two by two.</summary>
+            public GameObject Put(string model, Vector3 pos, Quaternion rot, Vector3 scale, params object[] slots)
             {
                 pieces++;
-                return Shape(holder, name, mesh, pos, scale, mat, false, rot);
-            }
-
-            public GameObject Add(string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat)
-            {
-                return Add(name, mesh, pos, scale, mat, Quaternion.identity);
-            }
-
-            public GameObject Box(string name, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
-            {
-                pieces++;
-                return Deco(holder, PrimitiveType.Cube, name, pos, scale, mat, rot, false);
-            }
-
-            /// <summary>Small greenery: as Add, but it casts no shadow.</summary>
-            public GameObject Soft(string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
-            {
-                GameObject go = Add(name, mesh, pos, scale, mat, rot);
-                go.GetComponent<MeshRenderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                return go;
+                return Model(holder, model, pos, rot, scale, slots);
             }
 
             public bool NearRing(Vector3 p, float extra)
@@ -356,7 +340,7 @@ namespace WizardsVRC.EditorTools
                 holder = Child(layout, "Dressing", Vector3.zero),
                 fx = Child(layout, "DressingFx", Vector3.zero),
             };
-            d.m = MakeDressMats(z, z.zoneKey, glow, roof);
+            d.m = MakeDressMats(z, glow.color, roof.color);
             d.water = WaterSurfaces(g);
             float windYaw = d.R(0f, Mathf.PI * 2f);
             d.wind = new Vector3(Mathf.Cos(windYaw), 0f, Mathf.Sin(windYaw));
@@ -637,7 +621,7 @@ namespace WizardsVRC.EditorTools
                     DrTuft(d, centre + new Vector3(d.R(-reach, reach), 0f, d.R(-reach, reach)), d.R(0.4f, 0.75f), d.m.tuft);
                 int flowers = d.Count(kit.flowers * per);
                 for (int k = 0; k < flowers; k++)
-                    DrFlowers(d, centre + new Vector3(d.R(-reach, reach), 0f, d.R(-reach, reach)), 3 + d.Pick(3), 0.4f, 0.4f);
+                    DrFlowers(d, centre + new Vector3(d.R(-reach, reach), 0f, d.R(-reach, reach)), d.R(0.9f, 1.2f));
 
                 // Bigger things (bushes, rocks...), away from ring spots.
                 if (!tight && kit.lawn != null)
@@ -671,7 +655,7 @@ namespace WizardsVRC.EditorTools
                     int clumps = 3 + d.Pick(3);
                     float t0 = d.R(-0.3f, 0.1f) * cs;
                     for (int k = 0; k < clumps; k++)
-                        DrFlowers(d, centre + toPath * (cs * 0.5f - d.R(0.6f, 0.95f)) + along * (t0 + k * 0.8f), 3 + d.Pick(2), 0.3f, 0.45f);
+                        DrFlowers(d, centre + toPath * (cs * 0.5f - d.R(0.6f, 0.95f)) + along * (t0 + k * 0.8f), d.R(0.85f, 1.05f));
                     d.props++;
                 }
             }
@@ -729,18 +713,8 @@ namespace WizardsVRC.EditorTools
                     continue;
                 }
 
-                // A leafy tree (Zones.cs builds a trunk and one round crown): more lumps to the crown, roots, underplanting.
+                // A leafy tree (Zones.cs stands it): roots and underplanting.
                 float s = 0.8f + g.Hash(cell.x, cell.y, 4) * 0.5f;
-                int lumps = thin < 0.6f ? 2 : 2 + d.Pick(3);
-                float a0 = d.R(0f, 360f);
-                for (int k = 0; k < lumps; k++)
-                {
-                    Vector3 off = Quaternion.Euler(0f, a0 + k * 360f / lumps + d.R(-25f, 25f), 0f) * new Vector3(d.R(1.3f, 1.8f) * s, 0f, 0f);
-                    d.Add("CrownLump", BlobMesh(), p + off + new Vector3(0f, (4.2f + d.R(-0.9f, 0.7f)) * s, 0f),
-                        new Vector3(d.R(2f, 2.6f), d.R(1.6f, 2.2f), d.R(2f, 2.6f)) * s, d.Leaf(), d.Yaw());
-                }
-                if (d.Chance(0.6f))
-                    d.Add("CrownLump", BlobMesh(), p + new Vector3(d.R(-0.5f, 0.5f) * s, 5.5f * s, d.R(-0.5f, 0.5f) * s), new Vector3(2.4f, 1.9f, 2.4f) * s, d.Leaf(), d.Yaw());
                 if (d.Chance(0.7f)) DrRoots(d, p, s);
                 int under = d.Count(3.2f * d.density * thin);
                 for (int k = 0; k < under; k++)
@@ -748,7 +722,7 @@ namespace WizardsVRC.EditorTools
                     Vector3 at = p + d.Yaw() * new Vector3(d.R(1.1f, reach), 0f, 0f);
                     int pick = d.Pick(10);
                     if (pick < 4) DrTuft(d, at, d.R(0.45f, 0.8f), d.m.tuft);
-                    else if (pick < 6) DrFlowers(d, at, 3 + d.Pick(3), 0.35f, 0.4f);
+                    else if (pick < 6) DrFlowers(d, at, d.R(0.9f, 1.15f));
                     else if (pick < 8) DrBush(d, at, d.R(0.6f, 1f), st == ZoneTextureStyle.Garden || d.Chance(0.3f));
                     else if (pick == 8) DrMushrooms(d, at, 2 + d.Pick(3), 0.26f, st == ZoneTextureStyle.Keep ? d.m.glowCap : d.Chance(0.5f) ? d.m.capRed : d.m.capTan);
                     else DrBoulder(d, at, d.R(0.35f, 0.7f), true);
@@ -821,17 +795,13 @@ namespace WizardsVRC.EditorTools
                         if (bank > 0.6f && d.Chance(0.5f * thin))
                         {
                             Vector3 at = edge + o * 0.55f + along * d.R(-0.35f, 0.35f) * cs;
-                            float h = bank + 1.9f;
-                            d.Add("MooringPost", CylMesh(), at + new Vector3(0f, h * 0.5f - 1.1f, 0f), new Vector3(0.42f, h * 0.5f, 0.42f), d.m.bark, Quaternion.Euler(d.R(-4f, 4f), 0f, d.R(-4f, 4f)));
-                            d.Add("MooringCap", DressDome(), at + new Vector3(0f, h - 1.1f, 0f), new Vector3(0.5f, 0.3f, 0.5f), d.m.iron);
-                            if (d.Chance(0.6f)) d.Add("MooringRope", DressTorusFat(), at + new Vector3(0f, h - 1.45f, 0f), new Vector3(0.62f, 0.8f, 0.62f), d.m.rope);
+                            d.Put("Street/Mooring", at + new Vector3(0f, bank - 0.7f, 0f), Quaternion.Euler(d.R(-4f, 4f), d.R(0f, 360f), d.R(-4f, 4f)), Vector3.one);
                             d.props++;
                         }
                         if (bank > 0.9f && d.Chance(0.45f * thin))
                         {
                             Vector3 at = edge + o * 0.2f + along * d.R(-0.4f, 0.4f) * cs;
-                            d.Box("FenderRope", at + new Vector3(0f, bank * 0.6f, 0f), new Vector3(0.04f, bank * 0.8f, 0.04f), d.m.rope, Quaternion.identity);
-                            d.Add("Fender", BlobMesh(), at + new Vector3(0f, 0.25f, 0f), new Vector3(0.5f, 0.75f, 0.5f), d.Paint(), d.Yaw());
+                            d.Put("Street/Fender", at + new Vector3(0f, bank, 0f), d.Facing(o), new Vector3(1f, bank / 1.2f, 1f), "Paint", d.Paint());
                             d.props++;
                         }
                     }
@@ -841,8 +811,7 @@ namespace WizardsVRC.EditorTools
                         if (bank > 0.5f && d.Chance(0.3f * thin))
                         {
                             Vector3 at = edge + along * d.R(-0.35f, 0.35f) * cs + new Vector3(0f, Mathf.Min(bank * 0.55f, 0.9f), 0f);
-                            d.Add("Outfall", CylMesh(), at + o * 0.25f, new Vector3(0.6f, 0.4f, 0.6f), d.m.rust, Quaternion.FromToRotation(Vector3.up, o));
-                            d.Add("OutfallRim", DressTorusThin(), at + o * 0.62f, new Vector3(0.7f, 1.2f, 0.7f), d.m.brass, Quaternion.FromToRotation(Vector3.up, o));
+                            d.Put("Street/Outfall", at, d.Facing(o), Vector3.one, "Glow", d.m.glowCap);
                             if (d.PropFx()) SfxDrips(d, at + o * 0.7f - new Vector3(0f, 0.2f, 0f), new Vector3(0.15f, 0.05f, 0.15f), new Color(0.5f, 0.95f, 0.6f), 0.5f);
                             d.props++;
                         }
@@ -867,18 +836,18 @@ namespace WizardsVRC.EditorTools
                 if (docks)
                 {
                     if (d.Chance(0.14f * thin)) { DrBuoy(d, spot); d.props++; }
-                    else if (d.Chance(0.08f * thin)) { DrBarrelLying(d, spot - new Vector3(0f, 0.22f, 0f), d.Yaw() * Vector3.forward, 0.9f, d.m.wood, d.m.iron); d.props++; }
+                    else if (d.Chance(0.08f * thin)) { DrBarrelLying(d, spot - new Vector3(0f, 0.22f, 0f), d.Yaw() * Vector3.forward, 0.9f); d.props++; }
                 }
                 else if (under)
                 {
-                    if (d.Chance(0.16f * thin)) { DrDrum(d, spot - new Vector3(0f, 0.5f, 0f), 1f, d.Chance(0.4f) ? d.m.rust : d.Paint(), false); d.props++; }
+                    if (d.Chance(0.16f * thin)) { DrDrum(d, spot - new Vector3(0f, 0.5f, 0f), 1f, d.Chance(0.4f) ? d.m.rust : new Tint(d.Paint()), false); d.props++; }
                     if (d.Chance(0.3f * thin))
                         for (int k = 0; k < 3; k++)
-                            d.Soft("GlowScum", DressDisc(), spot + new Vector3(d.R(-1.4f, 1.4f), 0.01f, d.R(-1.4f, 1.4f)), new Vector3(d.R(0.5f, 1.3f), 1f, d.R(0.5f, 1.3f)), d.m.glowCap, d.Yaw());
+                            DrPuddle(d, spot + new Vector3(d.R(-1.4f, 1.4f), 0.01f, d.R(-1.4f, 1.4f)), d.R(0.5f, 1.3f), d.m.glowCap, false);
                 }
                 else if (!mine && !grim)
                 {
-                    if (d.Chance(0.5f * thin)) { DrLilyPads(d, spot, 3 + d.Pick(4)); d.props++; }
+                    if (d.Chance(0.5f * thin)) { DrLilyPads(d, spot); d.props++; }
                 }
             }
         }

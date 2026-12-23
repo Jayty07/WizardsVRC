@@ -1,0 +1,413 @@
+"""Turns a Sculpt into a finished model: Blender cleans it up and unwraps it, paint.py paints it, the colours are cut down to
+a PlayStation palette, and it goes out as an FBX (fbxout.py) with a .blend beside it to edit by hand.
+"""
+import math
+import os
+
+import numpy as np
+from PIL import Image
+
+import bpy
+import bmesh
+
+from . import fbxout, native, paint
+
+TO_BLENDER = np.array([[-1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])        # the game's axes -> Blender's (right-handed, Z up)
+
+
+def other_way(totals):
+    """Corner order of the mirrored faces: Blender's copy of a face goes round the other way (its corner k is our last - k)."""
+    out, at = [], 0
+    for n in totals:
+        out += list(range(at + n - 1, at - 1, -1)); at += n
+    return np.array(out)
+
+
+class Model:
+    """A finished model: points, faces, a normal and a uv for every corner, bones and weights, and its picture."""
+
+
+def fresh():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def _blender_mesh(name, v, f):
+    me = bpy.data.meshes.new(name)
+    # (mirrored into Blender's hand, so the faces go round the other way to stay outside out)
+    me.from_pydata((v @ TO_BLENDER.T).tolist(), [], [q[::-1] for q in f])
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _polys(sc):
+    """Faces of three or four corners (Blender cuts anything bigger), with their paints and st."""
+    v = np.array(sc.v, float)
+    polys, st, src = [], [], []
+    from mathutils.geometry import tessellate_polygon
+    from mathutils import Vector
+    for i, q in enumerate(sc.f):
+        if len(q) <= 4:
+            polys.append(q); st.append(sc.fst[i]); src.append(i)
+            continue
+        n = np.zeros(3)
+        c = v[list(q)].mean(0)
+        for k in range(len(q)):
+            n += np.cross(v[q[k]] - c, v[q[(k + 1) % len(q)]] - c)
+        for a, b, d in tessellate_polygon([[Vector(v[p]) for p in q]]):
+            t = (a, b, d)
+            if np.dot(np.cross(v[q[b]] - v[q[a]], v[q[d]] - v[q[a]]), n) < 0:
+                t = (a, d, b)
+            polys.append(tuple(q[x] for x in t)); st.append([sc.fst[i][x] for x in t]); src.append(i)
+    return v, polys, st, np.array(src)
+
+
+def face_normals(v, polys):
+    out = np.zeros((len(polys), 3))
+    for i, q in enumerate(polys):
+        p = v[list(q)]
+        n = np.cross(p[2] - p[0], p[(3 if len(q) == 4 else 0)] - p[1]) if len(q) == 4 else np.cross(p[1] - p[0], p[2] - p[0])
+        out[i] = n
+    return out
+
+
+def corner_normals(v, polys, crease, part):
+    fn = face_normals(v, polys)
+    ln = np.linalg.norm(fn, axis=1); un = fn / np.maximum(ln, 1e-12)[:, None]
+    at = {}
+    for i, q in enumerate(polys):
+        for p in q:
+            at.setdefault(p, []).append(i)
+    out = []
+    for i, q in enumerate(polys):
+        c = math.cos(math.radians(crease[i]))
+        for p in q:
+            n = np.zeros(3)
+            for j in at[p]:
+                if j == i or np.dot(un[i], un[j]) > c:
+                    n += fn[j]
+            m = np.linalg.norm(n)
+            out.append(n / m if m > 1e-12 else un[i])
+    return np.array(out), un
+
+
+def unwrap(ob, detail, size):
+    """Blender's own unwrapping (flat charts), each at the size its paint asked for; then laid out to the texel by native.pack,
+    so no chart ever samples its neighbour. Returns a uv for every corner."""
+    bpy.context.view_layer.objects.active = ob
+    for o in bpy.context.selected_objects:
+        o.select_set(False)
+    ob.select_set(True)
+    ob.data.uv_layers.new(name='UVMap')
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=0.0, area_weight=0.7, correct_aspect=True, scale_to_bounds=False)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    me = ob.data
+    nf = len(me.polygons)
+    uv = np.zeros(len(me.loops) * 2, np.float32); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2).astype(float)
+    start = np.zeros(nf, np.int32); total = np.zeros(nf, np.int32); area = np.zeros(nf, np.float32); vi = np.zeros(len(me.loops), np.int32)
+    me.polygons.foreach_get('loop_start', start); me.polygons.foreach_get('loop_total', total); me.polygons.foreach_get('area', area)
+    me.loops.foreach_get('vertex_index', vi)
+    # charts: faces joined through an edge whose two ends agree in uv
+    parent = list(range(nf))
+
+    def find(a):
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]; a = parent[a]
+        return a
+    q = np.round(uv, 5)
+    keys = [(int(vi[i]), float(q[i, 0]), float(q[i, 1])) for i in range(len(vi))]
+    seen = {}
+    for i in range(nf):
+        s, n = int(start[i]), int(total[i])
+        for k in range(n):
+            a, b = keys[s + k], keys[s + (k + 1) % n]
+            key = (a, b) if a < b else (b, a)
+            if key in seen:
+                parent[find(i)] = find(seen[key])
+            else:
+                seen[key] = i
+    root = np.array([find(i) for i in range(nf)])
+    _, chart = np.unique(root, return_inverse=True)
+    nc = chart.max() + 1
+    loop_face = np.repeat(np.arange(nf), total)
+    order = np.argsort(chart[loop_face], kind='stable')
+    cuts = np.split(order, np.cumsum(np.bincount(chart[loop_face]))[:-1])
+    x, y = uv[:, 0], uv[:, 1]
+    fa = np.zeros(nf)
+    for i in range(nf):
+        s = slice(start[i], start[i] + total[i])
+        fa[i] = 0.5 * abs(np.dot(x[s], np.roll(y[s], -1)) - np.dot(y[s], np.roll(x[s], -1)))
+    tris = [(start[i], start[i] + k, start[i] + k + 1) for i in range(nf) for k in range(1, total[i] - 1)]
+    tf = np.repeat(np.arange(nf), total - 2)
+    grow = float(np.sqrt(area.sum() / max(1e-12, fa.sum())))
+    for c in range(nc):
+        fs = chart == c
+        ls = cuts[c]
+        a3, a2 = area[fs].sum(), fa[fs].sum()
+        k = math.sqrt(a3 / a2) if a2 > 1e-12 else grow
+        k = min(k, grow * 4) * float((detail[fs] * area[fs]).sum() / max(a3, 1e-12))
+        p = (uv[ls] - uv[ls].mean(0)) * k
+        best = None
+        for deg in range(0, 90, 6):                 # turned to sit squarest
+            r = math.radians(deg); R = np.array([[math.cos(r), -math.sin(r)], [math.sin(r), math.cos(r)]])
+            w = np.ptp(p @ R, axis=0)
+            if best is None or w[0] * w[1] < best[0]:
+                best = (w[0] * w[1], R)
+        uv[ls] = p @ best[1]
+    lo = np.array([uv[cuts[c]].min(0) for c in range(nc)])
+    T = uv[np.array(tris)]
+    ink = float(np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]) if False else ((T[:, 1, 0] - T[:, 0, 0]) * (T[:, 2, 1] - T[:, 0, 1]) - (T[:, 1, 1] - T[:, 0, 1]) * (T[:, 2, 0] - T[:, 0, 0]))).sum() / 2)
+    scale, place = native.pack(T, chart[tf], nc, size, math.sqrt(0.92 * size * size / max(ink, 1e-12)))
+    if scale <= 0:
+        raise ValueError('%s: %d charts do not fit a %d texture' % (ob.name, nc, size))
+    out = np.zeros_like(uv)
+    for c in range(nc):
+        ls = cuts[c]
+        p = (uv[ls] - lo[c]) * scale
+        if place[c, 2]:
+            p = p[:, ::-1]
+        out[ls] = (p + place[c, :2]) / size
+    me.uv_layers.active.data.foreach_set('uv', out.astype(np.float32).reshape(-1))
+    return out
+
+
+def quantise(rgb, mask, colours):
+    """The commonest look of a PlayStation picture: few colours, each one of the machine's 32768."""
+    img = Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8))
+    if mask.sum() == 0:
+        return np.asarray(img)
+    px = np.asarray(img)[mask]
+    strip = Image.fromarray(px.reshape(-1, 1, 3))
+    pal = strip.quantize(colours, method=Image.Quantize.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
+    p = np.array(pal.getpalette()[:colours * 3], np.uint8).reshape(-1, 3)
+    p = (np.round(p / 255 * 31) / 31 * 255).astype(np.uint8)
+    out = np.asarray(img).copy()
+    out[mask] = p[np.asarray(pal).reshape(-1)]
+    return out
+
+
+def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blend=True):
+    """sc -> Model. size: texture size in texels (w and h). ground: 'foot' = it stands on its lowest point, None = it hangs."""
+    v, polys, st, src = _polys(sc)
+    names = list(sc.paints)
+    mat = np.array([names.index(sc.fmat[i]) for i in src])
+    det = np.array([sc.fdetail[i] for i in src], float)
+    ob = _blender_mesh(sc.name, v, polys)
+    turned = other_way([len(q) for q in polys])
+    uv = unwrap(ob, det, size)[turned]
+    M = Model()
+    M.name, M.v, M.polys, M.uv = sc.name, v, polys, uv.astype(float)
+    M.w = sc.w if sc.bones else None
+    M.bones = dict(sc.bones)
+    M.normals, un = corner_normals(v, polys, [sc.fcrease[i] for i in src], src)
+    # ---- triangles, for painting and drawing
+    starts = np.concatenate([[0], np.cumsum([len(q) for q in polys])])
+    tc, tf = [], []
+    for i, q in enumerate(polys):
+        for k in range(1, len(q) - 1):
+            tc.append((starts[i], starts[i] + k, starts[i] + k + 1)); tf.append(i)
+    tc, tf = np.array(tc), np.array(tf)
+    corner_v = np.concatenate([list(q) for q in polys]).astype(int)
+    P = v[corner_v][tc]
+    M.tri_corner, M.tri_face, M.corner_v = tc, tf, corner_v
+    # ---- worn edges and creases: how sharply each edge turns (a face's inner diagonal doesn't count)
+    edge = {}
+    for i, q in enumerate(polys):
+        for k in range(len(q)):
+            edge.setdefault(frozenset((q[k], q[(k + 1) % len(q)])), []).append(i)
+    cen = np.array([v[list(q)].mean(0) for q in polys])
+
+    def turn(i, a, b):
+        fs = edge.get(frozenset((a, b)))
+        if fs is None:
+            return 0.0
+        o = [j for j in fs if j != i]
+        if not o:
+            return 0.35
+        j = o[0]
+        s = 1 - float(np.dot(un[i], un[j]))
+        if s < 0.24:
+            return 0.0
+        side = float(np.dot(cen[j] - cen[i], un[i]))
+        return min(1.0, 0.2 + s * 0.8) * (1 if side < 0 else -0.8)
+    sharp = np.array([[turn(tf[t], corner_v[tc[t][(k + 1) % 3]], corner_v[tc[t][(k + 2) % 3]]) for k in range(3)] for t in range(len(tc))])
+    # ---- the texels
+    w = h = size
+    tid, bary = native.lay_out((uv[tc] * [w, h]), w, h, 0.95)
+    m = tid >= 0
+    t, b = tid[m], np.clip(bary[m], 0, 1); b /= b.sum(1)[:, None]
+    P_ = (P[t] * b[:, :, None]).sum(1)
+    N_ = (M.normals[tc][t] * b[:, :, None]).sum(1); N_ /= np.linalg.norm(N_, axis=1)[:, None] + 1e-12
+    sts = np.concatenate([np.array(s, float) for s in st])
+    st_ = (sts[tc][t] * b[:, :, None]).sum(1)
+    span = np.ptp(v, axis=0)
+    if reach is None:
+        reach = float(np.clip(np.max(span) * 0.3, 0.12, 2.5))
+    foot = v[:, 1].min() if ground == 'foot' else ground
+    ao = native.open_sky(P, P_ + 0.0, un[tf[t]] * 0.6 + N_ * 0.4, rays, reach, foot)
+    tri = P[t]
+    a2 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
+    e = np.zeros(len(t))
+    texel = math.sqrt(max(1e-12, float(np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1).sum() / 2)) / max(1, m.sum()))
+    wid = max(texel * 1.25, float(np.max(span)) * 0.007)
+    for k in range(3):
+        ln = np.linalg.norm(tri[:, (k + 2) % 3] - tri[:, (k + 1) % 3], axis=1)
+        d = np.clip(bary[m][:, k], 0, None) * a2 / np.maximum(ln, 1e-9)
+        f = np.clip(1.35 - d / wid, 0, 1) * sharp[t, k]
+        e = np.where(np.abs(f) > np.abs(e), f, e)
+    T = paint.Texels(P=P_, N=N_, st=st_, ao=ao, edge=e, face=un[tf[t]], fid=src[tf[t]].astype(float), mat=mat[tf[t]],
+                     rgb=np.zeros((len(t), 3)), glow=np.zeros(len(t)))
+    paint.paint(T, sc.paints, names)
+    for fn in sc.decals:
+        fn(T, names)
+    rgb = np.zeros((h, w, 3)); glow = np.zeros((h, w)); mask = m.reshape(h, w)
+    rgb.reshape(-1, 3)[m] = np.clip(T.rgb, 0, 1); glow.reshape(-1)[m] = np.clip(T.glow, 0, 1)
+    px = quantise(rgb, mask, colours)
+    g = (np.round(glow * 7) / 7 * 255).astype(np.uint8)
+    # run the painted edges out over the empty texels, so nothing dark shows at a seam
+    have = mask.copy(); px = px.copy()
+    for _ in range(4):
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            sh = np.roll(np.roll(have, dy, 0), dx, 1); take = sh & ~have
+            px[take] = np.roll(np.roll(px, dy, 0), dx, 1)[take]; g[take] = np.roll(np.roll(g, dy, 0), dx, 1)[take]
+            have |= take
+    px[~have] = px[mask].mean(0).astype(np.uint8) if mask.any() else 128
+    M.image = np.dstack([px, 255 - g])[::-1]            # (row 0 at the top, as pictures are kept)
+    M.fill = float(mask.mean())
+    # ---- material slots: the painted sheet, and one for each part the game colours itself
+    slot_of = [sc.slots.get(names[k], 'Painted') for k in mat]
+    turn_(M, sc, ob)
+    M.materials = sorted(set(slot_of), key=lambda s: (s != 'Painted', s))
+    M.mat = np.array([M.materials.index(s) for s in slot_of])
+    M.tris = len(tc)
+    if keep_blend:
+        M.object = ob
+    else:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    return M
+
+
+def turn_(M, sc, ob):
+    """Sizes and turns the finished model as the game wants it (sc.size, sc.about = half a turn), painting and all."""
+    k = getattr(sc, 'size', 1.0)
+    f = np.array([-1.0, 1.0, -1.0]) if getattr(sc, 'about', False) else np.ones(3)
+    if k == 1.0 and f[0] > 0:
+        return
+    M.v = M.v * f * k
+    M.normals = M.normals * f
+    M.bones = {b: (p, np.array(q) * f * k) for b, (p, q) in M.bones.items()}
+    ob.data.vertices.foreach_set('co', (M.v @ TO_BLENDER.T).astype(np.float32).reshape(-1))
+
+
+def save_png(path, image):
+    Image.fromarray(image, 'RGBA').save(path)
+
+
+def places(sizes, page, cell=16):
+    """Where squares of these sizes (texels, multiples of cell) go on a page: [(x, y)], or None if they don't fit."""
+    n = page // cell
+    taken = np.zeros((n, n), bool)
+    out = {}
+    for i in sorted(range(len(sizes)), key=lambda i: -sizes[i]):
+        k = sizes[i] // cell
+        spot = next(((x, y) for y in range(n - k + 1) for x in range(n - k + 1) if not taken[y:y + k, x:x + k].any()), None)
+        if spot is None:
+            return None
+        x, y = spot
+        taken[y:y + k, x:x + k] = True
+        out[i] = (x * cell, y * cell)
+    return [out[i] for i in range(len(sizes))]
+
+
+def pack_page(models, page):
+    """Puts several models' pictures on one sheet (page x page texels) and moves their uvs there. Returns the sheet."""
+    sheet = np.zeros((page, page, 4), np.uint8); sheet[..., 3] = 255
+    for m, (x, y) in zip(models, places([m.image.shape[0] for m in models], page)):
+        s = m.image.shape[0]
+        sheet[y:y + s, x:x + s] = m.image
+        m.uv = np.stack([(x + m.uv[:, 0] * s) / page, 1 - (y + (1 - m.uv[:, 1]) * s) / page], 1)
+    for m in models:
+        m.image = sheet
+    return sheet
+
+
+def page_size(models):
+    """The smallest page (a power of two) that holds them; None if 512 doesn't."""
+    p = 64
+    while p <= 512:
+        if places([m.image.shape[0] for m in models], p) is not None:
+            return p
+        p *= 2
+    return None
+
+
+def write_fbx(path, m, texture):
+    return fbxout.write(path, m.name, [dict(name=m.name + '_Mesh' if m.bones else m.name, v=m.v, polys=m.polys, normals=m.normals, uv=m.uv, mat=m.mat,
+                                            materials=m.materials, texture=texture, w=m.w if m.bones else None)], m.bones or None)
+
+
+def dress_blend(m, png, at=(0, 0, 0)):
+    """The model in the open .blend as you'd want to find it: textured, weighted, with its armature."""
+    ob = m.object
+    me = ob.data
+    me.uv_layers.active.data.foreach_set('uv', np.asarray(m.uv, np.float32)[other_way([len(q) for q in m.polys])].reshape(-1))
+    for i, s in enumerate(m.materials):
+        key = os.path.basename(png) + ':' + s
+        bm = bpy.data.materials.get(key)
+        if bm is None:
+            bm = bpy.data.materials.new(key)
+            if hasattr(bm, 'use_nodes') and bm.node_tree is None:
+                bm.use_nodes = True
+            nt = bm.node_tree
+            tex = nt.nodes.new('ShaderNodeTexImage')
+            tex.image = bpy.data.images.load(png, check_existing=True)
+            tex.interpolation = 'Closest'
+            bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None:
+                bsdf = nt.nodes.new('ShaderNodeBsdfPrincipled')
+                out = nt.nodes.new('ShaderNodeOutputMaterial')
+                nt.links.new(bsdf.outputs[0], out.inputs[0])
+            bsdf.inputs['Roughness'].default_value = 1.0
+            nt.links.new(tex.outputs[0], bsdf.inputs['Base Color'])
+        me.materials.append(bm)
+    me.polygons.foreach_set('material_index', m.mat.astype(np.int32))
+    if m.bones:
+        arm = bpy.data.armatures.new(m.name + '_Rig')
+        ao = bpy.data.objects.new(m.name + '_Rig', arm)
+        bpy.context.scene.collection.objects.link(ao)
+        bpy.context.view_layer.objects.active = ao
+        bpy.ops.object.mode_set(mode='EDIT')
+        eb = {}
+        for b, (parent, p) in m.bones.items():
+            e = arm.edit_bones.new(b)
+            e.head = TO_BLENDER @ np.array(p); e.tail = np.array(e.head) + [0, 0, 0.12]
+            if parent:
+                e.parent = eb[parent]
+            eb[b] = e
+        bpy.ops.object.mode_set(mode='OBJECT')
+        for b in m.bones:
+            vg = ob.vertex_groups.new(name=b)
+            by = {}
+            for i, ws in enumerate(m.w):
+                for bb, x in ws:
+                    if bb == b and x > 1e-4:
+                        by.setdefault(round(x, 3), []).append(i)
+            for x, ii in by.items():
+                vg.add(ii, x, 'REPLACE')
+        ob.parent = ao
+        md = ob.modifiers.new('Armature', 'ARMATURE'); md.object = ao
+        ao.location = at
+    else:
+        ob.location = at
+    return ob
+
+
+def save_blend(path):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    for im in bpy.data.images:
+        if im.filepath and not im.packed_file:
+            im.pack()
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=path, compress=True)

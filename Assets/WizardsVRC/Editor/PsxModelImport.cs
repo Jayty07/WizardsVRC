@@ -37,11 +37,15 @@ namespace WizardsVRC.EditorTools
             var m = (ModelImporter)assetImporter;
             m.importNormals = ModelImporterNormals.Import;
             m.importAnimation = false;
-            m.animationType = ModelImporterAnimationType.Generic;
-            m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            // People and monsters are rigged; everything else only stands there.
+            bool rigged = assetPath.Contains("/People/") || assetPath.Contains("/Monsters/") || assetPath.Contains("/StormProfessor/");
+            m.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
+            if (rigged) m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+            m.importTangents = ModelImporterTangents.None;
+            m.importBlendShapes = m.importCameras = m.importLights = false;
             m.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
             m.meshCompression = ModelImporterMeshCompression.Off;
-            m.isReadable = false;
+            m.isReadable = !rigged;   // (scenery is merged into bigger meshes at the end of a rebuild)
         }
     }
 }

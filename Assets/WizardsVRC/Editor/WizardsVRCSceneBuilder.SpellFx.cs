@@ -81,33 +81,14 @@ namespace WizardsVRC.EditorTools
                 L.mode = FxBolt; L.strike = 1f; L.seconds = 1.7f;
                 return L;
             }
-            var look = new RigLook { accent = Color.Lerp(col, Color.white, 0.4f), voice = "Spirit" };
+            var look = new RigLook { voice = "Spirit" };
             if (Has(n, "imp", "ghast", "thrall", "lancer", "golem", "colossus", "behemoth", "titan", "treant", "sentinel", "djinn", "warden"))
             {
                 look.kind = RigKind.Biped;
                 look.heavy = Has(n, "golem", "colossus", "behemoth", "titan", "sentinel", "warden", "treant");
-                look.horns = Has(n, "imp", "behemoth", "titan");
-                look.small = Has(n, "imp", "golemling");
-                look.bones = Has(n, "thrall", "ghast");
-                look.helmet = Has(n, "lancer", "sentinel");
-                look.crown = Has(n, "titan");
-                look.robe = Has(n, "djinn", "ghast");
             }
-            else if (Has(n, "hound", "hare", "stag", "basilisk", "sphinx", "chimera", "stampede", "hydra"))
-            {
-                look.kind = RigKind.Quadruped;
-                look.tail = true;
-                look.ears = Has(n, "hound", "hare", "sphinx", "chimera");
-                look.tusks = Has(n, "stag", "stampede");
-                look.pincers = false;
-            }
-            else if (Has(n, "hawk", "wyvern", "dragon", "wyrm", "serpent", "leviathan", "sprite", "mite", "wisp", "spark", "leech", "swarm", "eye", "maelstrom"))
-            {
-                look.kind = RigKind.Floater;
-                look.wings = Has(n, "hawk", "wyvern", "dragon", "wyrm", "sprite", "mite");
-                look.beak = Has(n, "hawk", "wyvern", "dragon", "wyrm");
-                look.tail = Has(n, "serpent", "leviathan", "wisp", "wyrm", "dragon", "leech");
-            }
+            else if (Has(n, "hound", "hare", "stag", "basilisk", "sphinx", "chimera", "stampede", "hydra")) look.kind = RigKind.Quadruped;
+            else if (Has(n, "hawk", "wyvern", "dragon", "wyrm", "serpent", "leviathan", "sprite", "mite", "wisp", "spark", "leech", "swarm", "eye", "maelstrom")) look.kind = RigKind.Floater;
             else
             {
                 // No creature: a bolt for single targets, rain or a burst over the far side for area spells.
@@ -157,7 +138,7 @@ namespace WizardsVRC.EditorTools
                     look.seconds = 2f;
                     look.strike = 0f;
                 }
-                else fx = BuildSpellFx(holder, db.ids[i], look, col);
+                else fx = BuildSpellFx(holder, db, db.ids[i], look, col);
                 fx.name = db.ids[i] + " " + db.names[i];
                 db.animModes[i] = look.mode;
                 db.animKinds[i] = look.mode == FxCreature && look.creature != null ? (int)look.creature.kind : -1;
@@ -185,7 +166,7 @@ namespace WizardsVRC.EditorTools
         /// One spell's animation, in the caster's frame (its root sits on the caster's seat facing the target; BattleClient
         /// moves 'Summon' and 'Projectile' and puts 'Area' on the target). Parts start switched off.
         /// </summary>
-        private static GameObject BuildSpellFx(Transform holder, int id, SpellLook look, Color col)
+        private static GameObject BuildSpellFx(Transform holder, CardDatabase db, int id, SpellLook look, Color col)
         {
             var root = Child(holder, "Spell" + id, Vector3.zero);
             var glow = PMat("SpellGlow_" + ColorUtility.ToHtmlStringRGB(col), col, 1f, col * 1.2f);
@@ -203,9 +184,7 @@ namespace WizardsVRC.EditorTools
                 }
                 else
                 {
-                    var body = PMat("SpellBody_" + ColorUtility.ToHtmlStringRGB(col), Color.Lerp(col, Color.white, 0.15f), 1f, col * 0.35f);
-                    Transform bob = Child(rigRoot, "Bob", Vector3.zero);
-                    BuildRigShapes(bob, look.creature, body, col);
+                    if (!RigBody(rigRoot, "Summons", SummonModel(db, id, look.creature))) Child(rigRoot, "Bob", Vector3.zero);
                     rigRoot.localScale = Vector3.one * look.creatureScale;
                     var anim = rigRoot.gameObject.AddComponent<Animator>();
                     anim.runtimeAnimatorController = SpellRigController(look.creature.kind, look.creature.heavy);
@@ -238,6 +217,27 @@ namespace WizardsVRC.EditorTools
             bm.gravityModifier = -0.15f;
             bm.maxParticles = 200;
             return root.gameObject;
+        }
+
+        /// <summary>
+        /// A summoned creature's model: the spell's own (Models/Summons/Spell_&lt;id&gt;, from Tools/blender/summons.py), or for a
+        /// spell added without one, that of a spell whose creature moves the same way (of its own school if there is one).
+        /// </summary>
+        private static string SummonModel(CardDatabase db, int id, RigLook creature)
+        {
+            int at = System.Array.IndexOf(db.ids, id);
+            if (at >= 0) _spellSpecs[id.ToString("000")] = at;
+            if (HasModel("Summons/Spell_" + id)) return "Spell_" + id;
+            string found = null;
+            for (int i = 0; i < db.ids.Length; i++)
+            {
+                if (!HasModel("Summons/Spell_" + db.ids[i])) continue;
+                SpellLook other = SpellLookFor(db, i);
+                if (other.creature == null || other.creature.kind != creature.kind) continue;
+                if (found == null || (at >= 0 && db.schools[i] == db.schools[at])) found = "Spell_" + db.ids[i];
+            }
+            if (found != null) Debug.LogWarning("[WizardsVRC] Spell " + id + " has no creature of its own in Models/Summons: it borrows " + found + "'s.");
+            return found ?? "Spell_" + id;
         }
 
         /// <summary>

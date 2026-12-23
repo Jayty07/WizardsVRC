@@ -135,14 +135,15 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>
         /// Bigdig's people: nearly everyone is a kobold (keeping their clothes, hats and tools), in rust, brass, slate and
-        /// moss scales with bright frills; the odd visitor is a lizardfolk trader or a human.
+        /// moss scales with bright frills; the odd visitor is a lizardfolk trader or an Isle animal.
         /// </summary>
         private static void WorldThreeKobold(NpcLook L, string key)
         {
             if (L.species != NpcSpecies.Human || L.ghost || L.outfit == NpcOutfit.Bark) return;
             int h = StableSeed("kobold_" + (key ?? ""));
-            if (h % 11 == 0) return;   // a human trader or two
-            if (h % 11 == 1) { WorldTwoReptile(L, key); return; }   // a visitor from Dustwind
+            bool named = NamedLook(key) != null;   // (those with a look of their own are all kobolds, as it says)
+            if (h % 11 == 0 && !named) return;   // a trader or two from the Isle (whatever AnimalFolk makes of them)
+            if (h % 11 == 1 && !named) { WorldTwoReptile(L, key); return; }   // a visitor from Dustwind
             Color[] scales =
             {
                 new Color(0.62f, 0.38f, 0.22f), new Color(0.4f, 0.5f, 0.32f), new Color(0.36f, 0.44f, 0.66f), new Color(0.7f, 0.5f, 0.3f),
@@ -172,7 +173,7 @@ namespace WizardsVRC.EditorTools
         {
             if (L.species != NpcSpecies.Human || L.ghost || L.outfit == NpcOutfit.Bark) return;
             int h = StableSeed("reptile_" + (key ?? ""));
-            if (h % 7 == 0) return;   // a few humans live out here too
+            if (h % 7 == 0) return;   // a few furred and feathered folk live out here too
             Color[] skins =
             {
                 new Color(0.78f, 0.62f, 0.4f), new Color(0.66f, 0.34f, 0.2f), new Color(0.45f, 0.5f, 0.28f), new Color(0.72f, 0.42f, 0.3f),
@@ -312,6 +313,63 @@ namespace WizardsVRC.EditorTools
                     L = Look(NpcBuild.Slim, false, SkinFair, HairGrey, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
                         new Color(0.78f, 0.74f, 0.62f), new Color(0.3f, 0.26f, 0.24f), new Color(0.85f, 0.8f, 0.7f), NpcHat.TopHat, new Color(0.22f, 0.2f, 0.2f), NpcItem.BalanceStaff);
                     L.spectacles = true; L.gloves = true; L.brows = 2f; L.idle = 2; return L;
+                // ---------------- Bigdig's own
+                case "RunnerPip":   // Runner Pip Quickfuse: a scrawny kid courier, goggles, a long orange scarf streaming, a satchel of messages
+                    L = Look(NpcBuild.Small, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Tunic,
+                        new Color(0.85f, 0.42f, 0.12f), new Color(0.35f, 0.3f, 0.28f), new Color(1f, 0.8f, 0.3f), NpcHat.None, new Color(0f, 0f, 0f), NpcItem.None, NpcItem.Scroll);
+                    L.goggles = true; L.scarf = true; L.satchel = true; L.brows = -3f; L.idle = 1; return L;
+                case "Krunk":   // Krunk, Brawl Pit Boss: a slab of a kobold in a torn red vest and wrapped fists
+                    L = Look(NpcBuild.Hulking, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Vest,
+                        new Color(0.72f, 0.16f, 0.12f), new Color(0.82f, 0.72f, 0.56f), new Color(0.9f, 0.7f, 0.3f), NpcHat.Kerchief, new Color(0.6f, 0.12f, 0.1f), NpcItem.None);
+                    L.gloves = true; L.brows = 12f; L.idle = 1; return L;
+                case "Mags":   // Mags, Manager of the Gilded Rivet: a stout hostess in burgundy and gold, a feathered hat, the ledger under her arm
+                    L = Look(NpcBuild.Stout, true, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Dress,
+                        new Color(0.48f, 0.12f, 0.22f), new Color(0.9f, 0.8f, 0.6f), new Color(0.95f, 0.76f, 0.3f), NpcHat.Ranger, new Color(0.4f, 0.1f, 0.2f), NpcItem.None, NpcItem.Ledger);
+                    L.spectacles = true; L.brows = 3f; L.idle = 0; return L;
+                case "Fenna":   // Fenna Sprocketsnap, Market Fixer: a green long coat full of pockets, a flat cap pulled low, keys to everything
+                    L = Look(NpcBuild.Slim, true, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.2f, 0.42f, 0.26f), new Color(0.75f, 0.6f, 0.35f), new Color(0.85f, 0.65f, 0.25f), NpcHat.FlatCap, new Color(0.24f, 0.34f, 0.2f), NpcItem.None, NpcItem.Keys);
+                    L.coatLength = 1.35f; L.highCollar = true; L.satchel = true; L.brows = 5f; L.idle = 1; return L;
+                case "Pobble":   // Pobble the Shoeshine: tiny, cheerful, a big apron over patched overalls
+                    L = Look(NpcBuild.Small, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Overalls,
+                        new Color(0.5f, 0.36f, 0.24f), new Color(0.85f, 0.78f, 0.62f), new Color(0.7f, 0.5f, 0.3f), NpcHat.FlatCap, new Color(0.45f, 0.3f, 0.2f), NpcItem.None);
+                    L.apron = true; L.brows = -10f; L.idle = 1; return L;
+                case "Vix":   // Smelter Vix: soot to the elbows, a leather apron, goggles up, long tongs
+                    L = Look(NpcBuild.Average, true, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Vest,
+                        new Color(0.38f, 0.22f, 0.14f), new Color(0.72f, 0.6f, 0.48f), new Color(0.95f, 0.5f, 0.15f), NpcHat.None, new Color(0f, 0f, 0f), NpcItem.Tongs);
+                    L.goggles = true; L.apron = true; L.extra = new Color(0.3f, 0.18f, 0.12f); L.gloves = true; L.brows = 7f; return L;
+                case "SludgeMarla":   // Sludge-Pilot Marla: a canal boat captain in an oilskin coat and high collar, cap askew, a signal lamp
+                    L = Look(NpcBuild.Stout, true, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.78f, 0.66f, 0.2f), new Color(0.3f, 0.36f, 0.34f), new Color(0.35f, 0.4f, 0.38f), NpcHat.Captain, new Color(0.28f, 0.34f, 0.32f), NpcItem.None, NpcItem.SignalLamp);
+                    L.coatLength = 1.3f; L.highCollar = true; L.gloves = true; L.brows = 4f; L.idle = 0; return L;
+                case "Flick":   // Doc Flick, Arcade Owner: a loud teal showman's coat, top hat, a wand for a pointer
+                    L = Look(NpcBuild.Slim, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.1f, 0.55f, 0.6f), new Color(0.95f, 0.35f, 0.7f), new Color(1f, 0.85f, 0.3f), NpcHat.TopHat, new Color(0.12f, 0.3f, 0.42f), NpcItem.Wand);
+                    L.coatLength = 1.4f; L.spectacles = true; L.gloves = true; L.brows = -4f; L.idle = 1; return L;
+                case "Mott":   // Old Digger Mott: bent double by the seams, a yellow lamp helmet, a pick he leans on
+                    L = Look(NpcBuild.Elder, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Overalls,
+                        new Color(0.4f, 0.34f, 0.3f), new Color(0.62f, 0.55f, 0.46f), new Color(0.6f, 0.45f, 0.25f), NpcHat.MinerLamp, new Color(0.85f, 0.68f, 0.2f), NpcItem.Pickaxe);
+                    L.gloves = true; L.scarf = true; L.brows = -3f; L.idle = 2; return L;
+                case "Kib":   // Surveyor Kib: neat, curious, a blue tunic hung with a satchel, always sighting along a telescope
+                    L = Look(NpcBuild.Average, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Tunic,
+                        new Color(0.25f, 0.35f, 0.62f), new Color(0.8f, 0.72f, 0.55f), new Color(0.85f, 0.7f, 0.35f), NpcHat.Ranger, new Color(0.3f, 0.28f, 0.24f), NpcItem.None, NpcItem.Telescope);
+                    L.satchel = true; L.spectacles = true; L.brows = -2f; L.idle = 2; return L;
+                case "Snick":   // Snick, casino doorman: a black tailcoat with gold frogging, epaulettes and a bowler, arms at his sides
+                    L = Look(NpcBuild.Tall, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.14f, 0.12f, 0.18f), new Color(0.95f, 0.8f, 0.35f), new Color(0.95f, 0.78f, 0.3f), NpcHat.Bowler, new Color(0.12f, 0.1f, 0.15f), NpcItem.None);
+                    L.epaulettes = true; L.gloves = true; L.brows = 9f; L.idle = 0; return L;
+                case "Lulu":   // Lulu the croupier: a crimson gown, a gold circlet, a fan of quills behind the table
+                    L = Look(NpcBuild.Slim, true, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Dress,
+                        new Color(0.72f, 0.1f, 0.2f), new Color(0.95f, 0.85f, 0.5f), new Color(1f, 0.82f, 0.35f), NpcHat.Circlet, new Color(1f, 0.82f, 0.35f), NpcItem.None);
+                    L.gem = new Color(1f, 0.4f, 0.5f); L.highCollar = true; L.gloves = true; L.brows = 2f; L.idle = 2; return L;
+                case "Lou":   // Lucky Lou: a gambler in a green check waistcoat, wide hat, a lucky mug
+                    L = Look(NpcBuild.Stout, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Vest,
+                        new Color(0.16f, 0.46f, 0.24f), new Color(0.94f, 0.9f, 0.8f), new Color(0.95f, 0.78f, 0.3f), NpcHat.Cowboy, new Color(0.32f, 0.22f, 0.14f), NpcItem.Mug);
+                    L.scarf = true; L.extra = new Color(0.8f, 0.15f, 0.15f); L.brows = -7f; L.idle = 1; return L;
+                case "Pockets":   // Old Pockets: a stooped card sharp in a patched long coat, sleeves too deep, a cane
+                    L = Look(NpcBuild.Elder, false, SkinFair, HairBrown, NpcHair.Bald, NpcBeard.None, NpcOutfit.Coat,
+                        new Color(0.42f, 0.3f, 0.2f), new Color(0.7f, 0.6f, 0.42f), new Color(0.6f, 0.42f, 0.22f), NpcHat.Crooked, new Color(0.34f, 0.24f, 0.18f), NpcItem.Cane);
+                    L.coatLength = 1.45f; L.satchel = true; L.scarf = true; L.extra = new Color(0.45f, 0.2f, 0.4f); L.brows = -4f; L.idle = 2; return L;
                 // ---------------- Tidewatch Docks
                 case "Quill":   // Harbormaster Odalys Quill: navy coat with gold buttons and epaulettes, captain's cap, spyglass
                     L = Look(NpcBuild.Average, true, SkinBrown, HairBlack, NpcHair.Ponytail, NpcBeard.None, NpcOutfit.Coat,
