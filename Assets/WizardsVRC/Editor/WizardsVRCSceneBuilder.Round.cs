@@ -284,15 +284,14 @@ namespace WizardsVRC.EditorTools
                     if (corners.Count > 1) length += Vector3.Distance(path[corners.Count - 1].localPosition, path[0].localPosition);
                 }
 
-                // The orb: a glowing low-poly ball with a bright gem inside and four motes circling it.
+                // A heart (health) or a moon-cradled drop (mana) turning in a cage of two hoops, four stars round it.
                 Transform vis = Child(t, "Visual", new Vector3(0, 1.35f, 0));
-                Deco(vis, PrimitiveType.Sphere, "Orb", Vector3.zero, Vector3.one * 0.62f, o.mana ? blueGlow : redGlow, Quaternion.identity, false);
-                Shape(vis, "OrbGem", GemMesh(), Vector3.zero, new Vector3(0.3f, 0.5f, 0.3f), o.mana ? blueCore : redCore, false, Quaternion.identity);
+                FxAt(vis, "Orb", o.mana ? "Drop" : "Heart", Vector3.zero, Vector3.one * 0.55f, o.mana ? blueGlow : redGlow, Quaternion.identity);
+                FxAt(vis, "Cage", "Cage", Vector3.zero, Vector3.one * 0.95f, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)), Quaternion.identity);
                 for (int k = 0; k < 4; k++)
                 {
                     Vector3 d = Quaternion.Euler(0, k * 90f, 0) * Vector3.forward;
-                    Deco(vis, PrimitiveType.Cube, "Mote", d * 0.55f + new Vector3(0, (k % 2 == 0 ? 0.12f : -0.12f), 0), Vector3.one * 0.09f,
-                        o.mana ? blueCore : redCore, Quaternion.Euler(45f, 45f, 0), false);
+                    FxAt(vis, "Mote", "Mote", d * 0.58f + new Vector3(0, (k % 2 == 0 ? 0.14f : -0.14f), 0), Vector3.one * 0.17f, o.mana ? blueCore : redCore, Quaternion.LookRotation(d));
                 }
                 // It drifts, bobs and spins, so it can't be static (batched).
                 foreach (var tr in t.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;

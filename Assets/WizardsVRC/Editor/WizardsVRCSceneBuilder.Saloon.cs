@@ -212,9 +212,8 @@ namespace WizardsVRC.EditorTools
             behaviours.Add(reset);
 
             // ---- the long mirror behind the bar (above the shelves), off until you switch it on
-            var mirror = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var mirror = PictureCard();
             mirror.name = "Mirror";
-            Object.DestroyImmediate(mirror.GetComponent<Collider>());
             mirror.transform.SetParent(t, false);
             mirror.transform.localPosition = new Vector3(-hw + 0.08f, 3.2f, barZ);
             mirror.transform.localRotation = Quaternion.Euler(0, -90f, 0);

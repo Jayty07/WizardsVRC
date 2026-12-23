@@ -314,9 +314,8 @@ namespace WizardsVRC.EditorTools
                     Shape(t, "Bottle", CylMesh(), new Vector3(shelfX, y + 0.3f, zz), new Vector3(0.18f, 0.25f, 0.18f), (b + shelf) % 2 == 0 ? bottleG : bottleB, false, Quaternion.identity);
                 }
             }
-            var mirror = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var mirror = PictureCard();
             mirror.name = "Mirror";
-            Object.DestroyImmediate(mirror.GetComponent<Collider>());
             mirror.transform.SetParent(t, false);
             mirror.transform.localPosition = new Vector3(hw - 0.08f, 3.5f, barZ);
             mirror.transform.localRotation = Quaternion.Euler(0, 90f, 0);

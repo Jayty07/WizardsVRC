@@ -99,7 +99,7 @@ namespace WizardsVRC.EditorTools
             Sprite knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
             for (int k = 0; k < max; k++)
             {
-                GameObject node = Shape(board, "Point" + k, BlobMesh(), new Vector3(0, 0, -12f), Vector3.one * 24f, idle, false, Quaternion.identity);
+                GameObject node = Shape(board, "Point" + k, Fx("Pip"), new Vector3(0, 0, -12f), Vector3.one * 28f, idle, false, Quaternion.identity);
                 node.isStatic = false;
                 node.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 pattern.nodes[k] = node.transform;
@@ -225,13 +225,13 @@ namespace WizardsVRC.EditorTools
             pattern.fxLine = PatternLine(root, "CastFxLine", Glow("CastPatternFx", new Color(1f, 0.55f, 0.35f), 2f), 0.006f);
             pattern.fxLine.gameObject.SetActive(false);
             // The lantern's wisp, and the desktop crosshair, on the board.
-            GameObject wispGo = Shape(board, "Wisp", GemMesh(), new Vector3(0, 0, -16f), Vector3.one * 32f, Glow("CastPatternWisp", new Color(0.6f, 1f, 0.9f), 2.6f), false, Quaternion.identity);
+            GameObject wispGo = Shape(board, "Wisp", Fx("Mote"), new Vector3(0, 0, -16f), Vector3.one * 44f, Glow("CastPatternWisp", new Color(0.6f, 1f, 0.9f), 2.6f), false, Quaternion.identity);
             wispGo.isStatic = false;
             wispGo.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             wispGo.layer = walk;
             wispGo.SetActive(false);
             pattern.wisp = wispGo.transform;
-            GameObject cross = Shape(board, "Crosshair", BlobMesh(), new Vector3(0, 0, -18f), Vector3.one * 12f, Glow("CastPatternCrosshair", new Color(1f, 1f, 1f), 1.6f), false, Quaternion.identity);
+            GameObject cross = Shape(board, "Crosshair", Fx("Mote"), new Vector3(0, 0, -18f), Vector3.one * 20f, Glow("CastPatternCrosshair", new Color(1f, 1f, 1f), 1.6f), false, Quaternion.identity);
             cross.isStatic = false;
             cross.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             cross.layer = walk;
@@ -288,9 +288,8 @@ namespace WizardsVRC.EditorTools
         /// <summary>A quad standing on the board (canvas units), facing you.</summary>
         private static Renderer BoardQuad(Transform board, string name, float z, float size, Material mat)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = PictureCard();
             q.name = name;
-            Object.DestroyImmediate(q.GetComponent<Collider>());
             q.transform.SetParent(board, false);
             q.transform.localPosition = new Vector3(0, 0, z);
             q.transform.localScale = new Vector3(size, size, 1f);
@@ -303,12 +302,19 @@ namespace WizardsVRC.EditorTools
 
         // ---- the casting tools (each faces +Z, held at the origin; "Tip" is the working end)
 
-        private static GameObject ToolPart(Transform parent, string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
+        /// <summary>A casting tool's painted model (Models/Tool, Tools/blender/props_fx.py), held at the origin, +Z away from the hand.</summary>
+        private static void HeldTool(Transform m, string tool) { Model(m, "Tool/" + tool, Vector3.zero).isStatic = false; }
+
+        /// <summary>The part of a tool that glows in the school's colour, on its own so its material can be swapped.</summary>
+        private static Renderer HeldGem(Transform m, string name, string part, Material core)
         {
-            var go = Shape(parent, name, mesh, pos, scale, mat, false, rot);
+            ModelShape s;
+            ShapeOfModel("Tool/" + part, out s);
+            var go = Shape(m, name, s.mesh, Vector3.zero, Vector3.one, core, false, Quaternion.identity);
             go.isStatic = false;
-            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            return go;
+            var r = go.GetComponent<Renderer>();
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return r;
         }
 
         /// <summary>The ordinary wand: a dark wood shaft with a gold band and a gem tip in the school's colour.</summary>
@@ -316,15 +322,8 @@ namespace WizardsVRC.EditorTools
         {
             var m = new GameObject("Model_Wand").transform;
             m.SetParent(parent, false);
-            Material wood = PMat("CastWandWood", new Color(0.28f, 0.18f, 0.12f), 1f);
-            Material grip = PMat("CastWandGrip", new Color(0.14f, 0.09f, 0.07f), 1f);
-            Material gold = PMat("CastWandGold", new Color(1f, 0.82f, 0.36f), 1f, new Color(0.5f, 0.38f, 0.1f));
-            Quaternion along = Quaternion.Euler(90f, 0, 0);
-            ToolPart(m, "Shaft", CylMesh(), new Vector3(0, 0, 0.11f), new Vector3(0.016f, 0.13f, 0.016f), wood, along);
-            ToolPart(m, "Handle", CylMesh(), new Vector3(0, 0, -0.035f), new Vector3(0.026f, 0.055f, 0.026f), grip, along);
-            ToolPart(m, "Band", CylMesh(), new Vector3(0, 0, 0.025f), new Vector3(0.03f, 0.008f, 0.03f), gold, along);
-            ToolPart(m, "Pommel", GemMesh(), new Vector3(0, 0, -0.095f), new Vector3(0.03f, 0.03f, 0.03f), gold, along);
-            gemR = ToolPart(m, "Gem", GemMesh(), new Vector3(0, 0, 0.255f), new Vector3(0.028f, 0.05f, 0.028f), core, along).GetComponent<Renderer>();
+            HeldTool(m, "Wand");
+            gemR = HeldGem(m, "Gem", "WandGem", core);
             tip = Child(m, "Tip", new Vector3(0, 0, 0.28f));
             return m.gameObject;
         }
@@ -334,19 +333,10 @@ namespace WizardsVRC.EditorTools
         {
             var m = new GameObject("Model_Sabre").transform;
             m.SetParent(parent, false);
-            Material steel = PMat("SabreSteel", new Color(0.78f, 0.82f, 0.88f), 1f, new Color(0.08f, 0.09f, 0.12f));
-            Material grip = PMat("SabreGrip", new Color(0.12f, 0.08f, 0.1f), 1f);
-            Material gold = PMat("CastWandGold", new Color(1f, 0.82f, 0.36f), 1f, new Color(0.5f, 0.38f, 0.1f));
-            Quaternion along = Quaternion.Euler(90f, 0, 0);
-            ToolPart(m, "Grip", CylMesh(), new Vector3(0, 0, -0.04f), new Vector3(0.028f, 0.06f, 0.028f), grip, along);
-            ToolPart(m, "Pommel", GemMesh(), new Vector3(0, 0, -0.11f), new Vector3(0.035f, 0.035f, 0.035f), gold, along);
-            ToolPart(m, "Guard", CylMesh(), new Vector3(0, 0, 0.03f), new Vector3(0.12f, 0.01f, 0.05f), gold, along);
-            ToolPart(m, "Knuckle", CylMesh(), new Vector3(0, -0.035f, -0.02f), new Vector3(0.01f, 0.05f, 0.01f), gold, along);
-            ToolPart(m, "Blade", BoxMesh(), new Vector3(0, 0, 0.43f), new Vector3(0.006f, 0.034f, 0.78f), steel, Quaternion.identity);
-            ToolPart(m, "Point", PyramidMesh(), new Vector3(0, 0, 0.845f), new Vector3(0.006f, 0.05f, 0.034f), steel, Quaternion.Euler(90f, 0, 0));
-            gems.Add(ToolPart(m, "RuneLine", BoxMesh(), new Vector3(0, 0.004f, 0.4f), new Vector3(0.008f, 0.006f, 0.66f), core, Quaternion.identity).GetComponent<Renderer>());
+            HeldTool(m, "Sabre");
+            gems.Add(HeldGem(m, "RuneLine", "SabreRunes", core));
             bladeBase = Child(m, "BladeBase", new Vector3(0, 0, 0.05f));
-            tip = Child(m, "Tip", new Vector3(0, 0, 0.86f));
+            tip = Child(m, "Tip", new Vector3(0, 0.054f, 0.87f));
             return m.gameObject;
         }
 
@@ -355,15 +345,8 @@ namespace WizardsVRC.EditorTools
         {
             var m = new GameObject("Model_Baton").transform;
             m.SetParent(parent, false);
-            Material cork = PMat("BatonCork", new Color(0.72f, 0.56f, 0.38f), 1f);
-            Material ebony = PMat("BatonEbony", new Color(0.07f, 0.06f, 0.07f), 1f);
-            Material silver = PMat("BatonSilver", new Color(0.86f, 0.88f, 0.92f), 1f, new Color(0.15f, 0.15f, 0.18f));
-            Quaternion along = Quaternion.Euler(90f, 0, 0);
-            ToolPart(m, "Handle", CylMesh(), new Vector3(0, 0, -0.03f), new Vector3(0.03f, 0.05f, 0.03f), cork, along);
-            ToolPart(m, "Ferrule", CylMesh(), new Vector3(0, 0, 0.025f), new Vector3(0.018f, 0.008f, 0.018f), silver, along);
-            ToolPart(m, "Stick", CylMesh(), new Vector3(0, 0, 0.19f), new Vector3(0.008f, 0.16f, 0.008f), ebony, along);
-            ToolPart(m, "SilverTip", GemMesh(), new Vector3(0, 0, 0.36f), new Vector3(0.012f, 0.03f, 0.012f), silver, along);
-            gems.Add(ToolPart(m, "Spark", GemMesh(), new Vector3(0, 0, 0.385f), new Vector3(0.016f, 0.016f, 0.016f), core, along).GetComponent<Renderer>());
+            HeldTool(m, "Baton");
+            gems.Add(HeldGem(m, "Spark", "BatonSpark", core));
             tip = Child(m, "Tip", new Vector3(0, 0, 0.39f));
             return m.gameObject;
         }
@@ -373,17 +356,8 @@ namespace WizardsVRC.EditorTools
         {
             var m = new GameObject("Model_Lantern").transform;
             m.SetParent(parent, false);
-            Material brass = PMat("LanternBrass", new Color(0.85f, 0.65f, 0.28f), 1f, new Color(0.18f, 0.12f, 0.02f));
-            Material grip = PMat("CastWandGrip", new Color(0.14f, 0.09f, 0.07f), 1f);
-            Material glass = PMat("LanternGlass", new Color(0.8f, 0.95f, 0.9f), 1f, new Color(0.2f, 0.3f, 0.28f));
-            Quaternion along = Quaternion.Euler(90f, 0, 0);
-            ToolPart(m, "Handle", CylMesh(), new Vector3(0, 0, -0.03f), new Vector3(0.026f, 0.05f, 0.026f), grip, along);
-            ToolPart(m, "Rod", CylMesh(), new Vector3(0, 0, 0.14f), new Vector3(0.01f, 0.13f, 0.01f), brass, along);
-            ToolPart(m, "Hook", CylMesh(), new Vector3(0, 0.02f, 0.28f), new Vector3(0.008f, 0.025f, 0.008f), brass, Quaternion.identity);
-            ToolPart(m, "Cap", ConeMesh(), new Vector3(0, 0, 0.405f), new Vector3(0.07f, 0.03f, 0.07f), brass, along);
-            ToolPart(m, "Glass", CylMesh(), new Vector3(0, 0, 0.37f), new Vector3(0.06f, 0.035f, 0.06f), glass, along);
-            ToolPart(m, "Base", CylMesh(), new Vector3(0, 0, 0.333f), new Vector3(0.07f, 0.006f, 0.07f), brass, along);
-            gems.Add(ToolPart(m, "Flame", GemMesh(), new Vector3(0, 0, 0.37f), new Vector3(0.03f, 0.04f, 0.03f), core, along).GetComponent<Renderer>());
+            HeldTool(m, "Lantern");
+            gems.Add(HeldGem(m, "Flame", "LanternWisp", core));
             tip = Child(m, "Tip", new Vector3(0, 0, 0.37f));
             return m.gameObject;
         }
@@ -394,18 +368,8 @@ namespace WizardsVRC.EditorTools
             var go = new GameObject("DominionSidearm");
             go.transform.SetParent(root, false);
             var m = go.transform;
-            Material metal = PMat("SidearmMetal", new Color(0.26f, 0.28f, 0.33f), 1f);
-            Material dark = PMat("SidearmDark", new Color(0.1f, 0.1f, 0.12f), 1f);
-            Material brass = PMat("LanternBrass", new Color(0.85f, 0.65f, 0.28f), 1f, new Color(0.18f, 0.12f, 0.02f));
-            Quaternion along = Quaternion.Euler(90f, 0, 0);
-            ToolPart(m, "Frame", BoxMesh(), new Vector3(0, 0.02f, 0.02f), new Vector3(0.034f, 0.05f, 0.16f), metal, Quaternion.identity);
-            ToolPart(m, "Barrel", CylMesh(), new Vector3(0, 0.028f, 0.15f), new Vector3(0.024f, 0.07f, 0.024f), dark, along);
-            foreach (float z in new[] { 0.11f, 0.19f })
-                ToolPart(m, "BarrelBand", CylMesh(), new Vector3(0, 0.028f, z), new Vector3(0.03f, 0.006f, 0.03f), brass, along);
-            ToolPart(m, "GripPart", BoxMesh(), new Vector3(0, -0.045f, -0.03f), new Vector3(0.03f, 0.1f, 0.04f), dark, Quaternion.Euler(-15f, 0, 0));
-            ToolPart(m, "TriggerGuard", BoxMesh(), new Vector3(0, -0.018f, 0.015f), new Vector3(0.008f, 0.03f, 0.04f), metal, Quaternion.identity);
-            ToolPart(m, "Sight", BoxMesh(), new Vector3(0, 0.05f, 0.08f), new Vector3(0.006f, 0.01f, 0.03f), brass, Quaternion.identity);
-            cell = ToolPart(m, "Cell", CylMesh(), new Vector3(0, 0.02f, -0.02f), new Vector3(0.026f, 0.02f, 0.026f), core, Quaternion.Euler(0, 0, 90f)).GetComponent<Renderer>();
+            HeldTool(m, "Sidearm");
+            cell = HeldGem(m, "Cell", "SidearmCell", core);
             Child(m, "Grip", new Vector3(0, -0.04f, -0.03f));
             muzzle = Child(m, "Muzzle", new Vector3(0, 0.028f, 0.225f));
             return go;
@@ -581,7 +545,7 @@ namespace WizardsVRC.EditorTools
             shock.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             cine.shockwave = shock;
             var core = Child(rig, "PowerCore", Vector3.zero);
-            var coreOrb = Shape(core, "Orb", BlobMesh(), Vector3.zero, Vector3.one, cores[0], false, Quaternion.identity);
+            var coreOrb = Shape(core, "Orb", Fx("Orb"), Vector3.zero, Vector3.one, cores[0], false, Quaternion.identity);
             coreOrb.isStatic = false;
             coreOrb.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             coreR.Add(coreOrb.GetComponent<Renderer>());
@@ -603,9 +567,9 @@ namespace WizardsVRC.EditorTools
             for (int i = 0; i < heads; i++)
             {
                 var h = Child(rig, "Bolt" + i, Vector3.zero);
-                var orb = Shape(h, "Orb", BlobMesh(), Vector3.zero, Vector3.one * 0.34f, cores[0], false, Quaternion.identity);
-                var shard = Shape(h, "Shard", GemMesh(), Vector3.zero, new Vector3(0.17f, 0.55f, 0.17f), cores[0], false, Quaternion.Euler(90f, 0, 0));
-                var disc = Shape(h, "Disc", CylMesh(), Vector3.zero, new Vector3(0.44f, 0.025f, 0.44f), cores[0], false, Quaternion.Euler(90f, 0, 0));
+                var orb = Shape(h, "Orb", Fx("Orb"), Vector3.zero, Vector3.one * 0.36f, cores[0], false, Quaternion.identity);
+                var shard = Shape(h, "Shard", Fx("Shard"), Vector3.zero, new Vector3(0.2f, 0.62f, 0.2f), cores[0], false, Quaternion.Euler(90f, 0, 0));
+                var disc = Shape(h, "Disc", Fx("Shock"), Vector3.zero, new Vector3(0.24f, 0.3f, 0.24f), cores[0], false, Quaternion.Euler(90f, 0, 0));
                 GameObject[] shapes = { orb, shard, disc };
                 for (int k = 0; k < shapes.Length; k++)
                 {
@@ -637,7 +601,7 @@ namespace WizardsVRC.EditorTools
             sr.lengthScale = 2.5f;
             sr.velocityScale = 0.04f;
             cine.shardBurst = shards;
-            var flash = Shape(rig, "ImpactFlash", BlobMesh(), Vector3.zero, Vector3.one, cores[0], false, Quaternion.identity);
+            var flash = Shape(rig, "ImpactFlash", Fx("Burst"), Vector3.zero, Vector3.one, cores[0], false, Quaternion.identity);
             flash.isStatic = false;
             flash.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             coreR.Add(flash.GetComponent<Renderer>());
@@ -649,7 +613,7 @@ namespace WizardsVRC.EditorTools
             for (int i = 0; i < 8; i++)
             {
                 var s = Child(rig, "Spike" + i, Vector3.zero);
-                var g = Shape(s, "Shape", GemMesh(), new Vector3(0, 0.5f, 0), Vector3.one, cores[0], false, Quaternion.identity);
+                var g = Shape(s, "Shape", Fx("Shard"), new Vector3(0, 0.5f, 0), Vector3.one, cores[0], false, Quaternion.identity);
                 g.isStatic = false;
                 g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 coreR.Add(g.GetComponent<Renderer>());
@@ -680,11 +644,7 @@ namespace WizardsVRC.EditorTools
             cine.glyphEdgeColors = (Color[])GlyphEdgeColors.Clone();
 
             // ---- the caster's fade: an inside-out sphere on their head
-            var fade = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            fade.name = "SpellFade";
-            fade.transform.SetParent(root, false);
-            fade.transform.localScale = Vector3.one * 0.34f;
-            Object.DestroyImmediate(fade.GetComponent<Collider>());
+            var fade = FxAt(root, "SpellFade", "Bubble", Vector3.zero, Vector3.one * 0.34f, null, Quaternion.identity);
             var fr = fade.GetComponent<Renderer>();
             fr.sharedMaterial = SpellFadeMat();
             fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -821,9 +781,8 @@ namespace WizardsVRC.EditorTools
         /// <summary>A flat quad (lying in its parent's XZ plane, facing up), 'size' across.</summary>
         private static Renderer FlatQuad(Transform parent, string name, float size, Material mat, List<Renderer> list)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = PictureCard();
             q.name = name;
-            Object.DestroyImmediate(q.GetComponent<Collider>());
             q.transform.SetParent(parent, false);
             q.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             q.transform.localScale = new Vector3(size, size, 1f);
@@ -863,7 +822,7 @@ namespace WizardsVRC.EditorTools
             pillars.Add(go.GetComponent<Renderer>());
             if (core != null)
             {
-                var c = Shape(pivot, "Core", CylMesh(), new Vector3(0, 0.5f, 0), new Vector3(0.22f, 0.5f, 0.22f), core, false, Quaternion.identity);
+                var c = Shape(pivot, "Core", Fx("Beam"), Vector3.zero, new Vector3(0.26f, 1f, 0.26f), core, false, Quaternion.identity);
                 c.isStatic = false;
                 c.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 if (cores != null) cores.Add(c.GetComponent<Renderer>());

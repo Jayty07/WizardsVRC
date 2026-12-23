@@ -80,9 +80,8 @@ namespace WizardsVRC.EditorTools
             // A flat gold arrow sprite (Textures/UI/QuestArrow.png) lying in front of you, tipped up a little towards your
             // eyes; the guide turns its holder to point the way.
             Transform arrow = Child(systems, "QuestArrow", Vector3.zero);
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var quad = PictureCard();
             quad.name = "ArrowSprite";
-            Object.DestroyImmediate(quad.GetComponent<Collider>());
             quad.transform.SetParent(arrow, false);
             quad.transform.localRotation = Quaternion.Euler(65f, 0f, 0f);
             quad.transform.localScale = new Vector3(0.16f, 0.16f, 1f);

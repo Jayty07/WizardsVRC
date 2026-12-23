@@ -283,9 +283,8 @@ namespace WizardsVRC.EditorTools
             {
                 int s = (int)n.x;
                 float a = (n.y + n.z) / 2f;
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var q = PictureCard();
                 q.name = "UpperBanner";
-                Object.DestroyImmediate(q.GetComponent<Collider>());
                 q.transform.SetParent(t, false);
                 q.transform.localPosition = TPolar(c, RoomIn - 0.2f, a, (y0 + y1) / 2f);
                 q.transform.localRotation = TFacing(a);   // its face (-Z) turned to the middle
@@ -433,9 +432,8 @@ namespace WizardsVRC.EditorTools
                 foreach (float sy in new[] { -1f, 1f }) Block(face, "ScreenTrim", new Vector3(0f, sy * 1.86f, 0.02f), new Vector3(6.5f, 0.1f, 0.08f), gold);
                 foreach (float sx in new[] { -1f, 1f }) Block(face, "ScreenTrim", new Vector3(sx * 3.2f, 0f, 0.02f), new Vector3(0.1f, 3.8f, 0.08f), gold);
                 Shape(face, "ScreenGem", GemMesh(), new Vector3(0f, 2.2f, 0f), new Vector3(0.45f, 0.6f, 0.2f), glow, false, Quaternion.identity);
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var q = PictureCard();
                 q.name = "TheatreScreen";
-                Object.DestroyImmediate(q.GetComponent<Collider>());
                 q.transform.SetParent(face, false);
                 q.transform.localScale = new Vector3(6f, 3.375f, 1f);   // a quad shows its -Z side: out toward the lounge
                 var qr = q.GetComponent<Renderer>();
@@ -717,9 +715,8 @@ namespace WizardsVRC.EditorTools
             frame.localRotation = Quaternion.Euler(0f, phi * Mathf.Rad2Deg, 0f);
             Block(frame, "ScreenFrame", new Vector3(0f, 0f, -0.02f), new Vector3(2.56f, 1.5f, 0.05f), darkWood);
             foreach (float yy in new[] { -0.76f, 0.76f }) Deco(frame, PrimitiveType.Cube, "ScreenTrim", new Vector3(0f, yy, 0.01f), new Vector3(2.62f, 0.05f, 0.04f), gold, Quaternion.identity, false);
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = PictureCard();
             q.name = "RoomScreenPicture";
-            Object.DestroyImmediate(q.GetComponent<Collider>());
             q.transform.SetParent(frame, false);
             q.transform.localPosition = new Vector3(0f, 0f, 0.02f);
             q.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);   // its face (-Z) turned into the room (+Z)
@@ -814,9 +811,8 @@ namespace WizardsVRC.EditorTools
 
         private static void NookBanner(Transform nook, string sn, Vector3 at, Material gold)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = PictureCard();
             q.name = "NookBanner";
-            Object.DestroyImmediate(q.GetComponent<Collider>());
             q.transform.SetParent(nook, false);
             q.transform.localPosition = at;
             q.transform.localScale = new Vector3(1.5f, 2.6f, 1f);
@@ -982,9 +978,8 @@ namespace WizardsVRC.EditorTools
             // ---- the mirror, as before (mirrors are heavy; each player chooses)
             float mw = Mathf.Min(3.4f, hw * 2f - 0.8f);
             Block(nook, "MirrorFrame", new Vector3(0f, 2.15f, zOut - 0.07f), new Vector3(mw + 0.4f, 3.4f, 0.12f), gold);
-            var mirror = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var mirror = PictureCard();
             mirror.name = "Mirror";
-            Object.DestroyImmediate(mirror.GetComponent<Collider>());
             mirror.transform.SetParent(nook, false);
             mirror.transform.localPosition = new Vector3(0f, 2.15f, zOut - 0.15f);
             mirror.transform.localRotation = Quaternion.identity;   // its face (-Z) to the room

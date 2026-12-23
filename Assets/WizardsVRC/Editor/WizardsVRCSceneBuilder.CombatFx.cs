@@ -80,14 +80,7 @@ namespace WizardsVRC.EditorTools
             client.circleFlashMat = flashMat;
 
             Transform pillar = Child(ring, "FlashPillar", Vector3.zero);
-            var col = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            col.name = "Column";
-            col.transform.SetParent(pillar, false);
-            col.transform.localPosition = new Vector3(0, 4f, 0);
-            col.transform.localScale = new Vector3(d, 4f, d);
-            col.GetComponent<Renderer>().sharedMaterial = Glow("DuelFlashColumn", Color.white, 2.5f);
-            col.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Object.DestroyImmediate(col.GetComponent<Collider>());
+            FxAt(pillar, "Column", "Curtain", Vector3.zero, new Vector3(d, 8f, d), Glow("DuelFlashColumn", Color.white, 2.5f), Quaternion.identity);
             pillar.gameObject.SetActive(false);
             client.flashPillar = pillar;
 
@@ -227,22 +220,19 @@ namespace WizardsVRC.EditorTools
             var stone = RingStoneMat();
             var gold = RingGoldMat();
             var crystal = PMat("DuelPylonCrystal", new Color(0.72f, 0.86f, 1f), 1f, new Color(0.42f, 0.58f, 0.95f));
-            float r = DuelCircleRadius + 0.42f, top = 0.5f, bottom = -RingLift - 0.3f;
+            float r = DuelCircleRadius + 0.42f;
             for (int k = 0; k < 2; k++)
             {
                 float side = k == 0 ? 1f : -1f;
                 var root = Child(ring, "Pylon" + k, new Vector3(side * r, 0f, 0f));
                 root.gameObject.isStatic = false;
-                Shape(root, "Plinth", CylMesh(), new Vector3(0, (top + bottom) / 2f, 0), new Vector3(0.5f, (top - bottom) / 2f, 0.5f), stone, false, Quaternion.identity);
-                Shape(root, "PlinthBand", CylMesh(), new Vector3(0, 0.08f, 0), new Vector3(0.56f, 0.03f, 0.56f), gold, false, Quaternion.identity);
-                Shape(root, "PlinthCap", CylMesh(), new Vector3(0, top + 0.04f, 0), new Vector3(0.62f, 0.04f, 0.62f), gold, false, Quaternion.identity);
-                Shape(root, "PlinthGem", GemMesh(), new Vector3(0, top + 0.12f, 0), new Vector3(0.14f, 0.1f, 0.14f), crystal, false, Quaternion.identity);
+                Model(root, "Castle/Pylon", new Vector3(0, -RingLift, 0), 0f, 1f, "Stone", stone, "Gold", gold, "Crystal", new Tint(new Color(0.72f, 0.86f, 1f), 0.4f));
                 var pivot = Child(root, "Float_DuelPylon", new Vector3(0, 1.38f, 0));
                 var body = Child(pivot, "Body", Vector3.zero);
-                Shape(body, "Crystal", GemMesh(), Vector3.zero, new Vector3(0.34f, 0.62f, 0.34f), crystal, false, Quaternion.identity);
+                Shape(body, "Crystal", Fx("Shard"), Vector3.zero, new Vector3(0.36f, 0.66f, 0.36f), crystal, false, Quaternion.identity);
                 // Two small shards orbiting with it, one above and one below.
-                Shape(body, "ShardUp", GemMesh(), new Vector3(0.32f, 0.42f, 0f), new Vector3(0.08f, 0.14f, 0.08f), crystal, false, Quaternion.Euler(0, 0, -20f));
-                Shape(body, "ShardDown", GemMesh(), new Vector3(-0.32f, -0.4f, 0f), new Vector3(0.08f, 0.14f, 0.08f), crystal, false, Quaternion.Euler(0, 0, 160f));
+                Shape(body, "ShardUp", Fx("Pip"), new Vector3(0.32f, 0.42f, 0f), new Vector3(0.09f, 0.16f, 0.09f), crystal, false, Quaternion.Euler(0, 0, -20f));
+                Shape(body, "ShardDown", Fx("Pip"), new Vector3(-0.32f, -0.4f, 0f), new Vector3(0.09f, 0.16f, 0.09f), crystal, false, Quaternion.Euler(0, 0, 160f));
                 foreach (var t in root.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
                 foreach (var col in root.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(col);
                 foreach (var rr in root.GetComponentsInChildren<Renderer>(true)) rr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -318,7 +308,7 @@ namespace WizardsVRC.EditorTools
                     float x = (k - (max - 1) * 0.5f) * 0.3f;
                     float z = 1.1f + (scale - 1f) * 0.6f - Mathf.Pow(k - (max - 1) * 0.5f, 2f) * 0.025f;
                     Vector3 p = seat.localPosition + seat.localRotation * new Vector3(x, 0.32f, z);
-                    GameObject gem = Shape(ring, "Pip" + s + "_" + k, GemMesh(), p, new Vector3(0.15f, 0.22f, 0.15f), white, false, Quaternion.identity);
+                    GameObject gem = Shape(ring, "Pip" + s + "_" + k, Fx("Pip"), p, new Vector3(0.15f, 0.22f, 0.15f), white, false, Quaternion.identity);
                     gem.isStatic = false;
                     var r = gem.GetComponent<Renderer>();
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -397,10 +387,9 @@ namespace WizardsVRC.EditorTools
             client.breakPopRenderers = new Renderer[pops];
             for (int i = 0; i < pops; i++)
             {
-                var c = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var c = PictureCard();
                 c.name = "BreakPop" + i;
                 c.transform.SetParent(ring, false);
-                Object.DestroyImmediate(c.GetComponent<Collider>());
                 var r = c.GetComponent<Renderer>();
                 r.sharedMaterial = client.pipMat;
                 r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;

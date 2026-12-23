@@ -181,9 +181,8 @@ namespace WizardsVRC.EditorTools
             {
                 int sc = (int)n.x;
                 float a = (n.y + n.z) / 2f;
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var q = PictureCard();
                 q.name = "OuterBanner";
-                Object.DestroyImmediate(q.GetComponent<Collider>());
                 q.transform.SetParent(t, false);
                 q.transform.localPosition = TPolar(c, R + 0.07f, a, 3.9f);
                 q.transform.localRotation = TFacing(a + 180f);   // its face (-Z) turned outwards

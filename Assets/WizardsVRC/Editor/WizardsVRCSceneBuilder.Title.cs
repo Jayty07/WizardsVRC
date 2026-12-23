@@ -179,9 +179,8 @@ namespace WizardsVRC.EditorTools
                 float a = Mathf.Lerp(-68f, 68f, k / (float)(n - 1)) * Mathf.Deg2Rad;
                 float lift = Mathf.Cos(a * 1.4f) * 0.9f;
                 var pos = new Vector3(Mathf.Sin(a) * 7.2f, 1.5f + lift, Mathf.Cos(a) * 7.2f + 1.2f);
-                var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var q = PictureCard();
                 q.name = "Glyph" + k;
-                Object.DestroyImmediate(q.GetComponent<Collider>());
                 q.transform.SetParent(arc, false);
                 q.transform.localPosition = pos;
                 q.transform.localRotation = Quaternion.LookRotation(new Vector3(pos.x, 0f, pos.z - 0.5f));

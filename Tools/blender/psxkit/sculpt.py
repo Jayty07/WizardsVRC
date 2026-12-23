@@ -277,9 +277,9 @@ class Sculpt:
                 x, y = x * math.cos(tw) - y * math.sin(tw), x * math.sin(tw) + y * math.cos(tw)
                 ring.append(P[i] + (side * x + nor * y) * max(R[i], 1e-5))
             rs.append(ring)
-        if R[0] < 2e-3:
+        if R[0] < 2e-3 * getattr(self, 'fine', 1):
             rs[0] = [P[0]] * len(rs[0]); kw.setdefault('cap0', False)
-        if R[-1] < 2e-3:
+        if R[-1] < 2e-3 * getattr(self, 'fine', 1):
             rs[-1] = [P[-1]] * len(rs[-1]); kw.setdefault('cap1', False)
         self.rings(rs, mat, **kw)
 

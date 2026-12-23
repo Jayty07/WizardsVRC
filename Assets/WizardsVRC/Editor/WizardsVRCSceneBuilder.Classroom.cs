@@ -138,14 +138,13 @@ namespace WizardsVRC.EditorTools
                     // walls; the banners used to hang 14 cm out in the room, or 6 cm inside the wall in the old hall.)
                     float x = side * (W / 2f - 0.04f);
                     // A quad shows its face to -Z: turn it so that faces into the room.
-                    var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    var q = PictureCard();
                     q.name = "Banner";
                     q.transform.SetParent(room, false);
                     q.transform.localPosition = new Vector3(x, 4.3f, z);
                     q.transform.localRotation = Quaternion.LookRotation(new Vector3(side, 0f, 0f));
                     q.transform.localScale = new Vector3(1.4f, 2.8f, 1f);
                     q.GetComponent<Renderer>().sharedMaterial = cloth;
-                    Object.DestroyImmediate(q.GetComponent<Collider>());
                     // Gold rod across the top with a knob at each end.
                     float rodX = side * (W / 2f - 0.07f);
                     Shape(room, "BannerRod", CylMesh(), new Vector3(rodX, 5.78f, z), new Vector3(0.07f, 0.85f, 0.07f), gold, false, Quaternion.Euler(90f, 0, 0));

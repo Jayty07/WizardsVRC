@@ -285,6 +285,7 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
             bpy.data.objects.remove(tmp, do_unlink=True)
         else:
             size = 0
+        corner = np.repeat(~tiled, [len(q) for q in polys]); uv[~corner] = np.concatenate([np.array(q, float) for q in st])[~corner]      # (a banner's picture; most tiles go by where they stand)
         ob = _blender_mesh(sc.name, v, polys); ob.data.uv_layers.new(name='UVMap')
     else:
         ob = _blender_mesh(sc.name, v, polys)
@@ -468,7 +469,8 @@ def dress_blend(m, png, at=(0, 0, 0)):
                 bm.use_nodes = True
             nt = bm.node_tree
             tex = nt.nodes.new('ShaderNodeTexImage')
-            tex.image = bpy.data.images.load(png, check_existing=True)
+            if os.path.exists(png):         # (a family that only wears the game's tiles has no picture)
+                tex.image = bpy.data.images.load(png, check_existing=True)
             tex.interpolation = 'Closest'
             bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
             if bsdf is None:

@@ -78,12 +78,6 @@ namespace WizardsVRC.EditorTools
         // marketplace (W), portal plaza (NE), training yard (E), two gardens (SW / SE).
         // ------------------------------------------------------------ hub-map pieces
 
-        private static void Block(Transform parent, string name, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
-        {
-            Block(parent, name, pos, scale, mat);
-            parent.GetChild(parent.childCount - 1).localRotation = rot;
-        }
-
         // Visual steps (no colliders) over an invisible ramp collider, so players glide up smoothly.
         private static void Stairs(Transform root, string name, Vector3 bottom, Vector3 top, float width, Material mat)
         {
@@ -270,16 +264,9 @@ namespace WizardsVRC.EditorTools
 
         private static void Ramp(Transform parent, string name, Vector3 bottom, Vector3 top, float width, Material mat)
         {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.isStatic = true;
-            go.transform.SetParent(parent, false);
             Vector3 dir = top - bottom;
             var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
-            go.transform.localRotation = rot;
-            go.transform.localPosition = (bottom + top) / 2f - rot * Vector3.up * 0.15f;
-            go.transform.localScale = new Vector3(width, 0.3f, dir.magnitude);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
+            Hewn(parent, name, (bottom + top) / 2f - rot * Vector3.up * 0.15f, new Vector3(width, 0.3f, dir.magnitude), mat, rot, true);
         }
 
         private static GameObject Shape(Transform parent, string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, bool collide, Quaternion rot)

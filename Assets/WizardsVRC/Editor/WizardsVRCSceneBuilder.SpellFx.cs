@@ -199,16 +199,17 @@ namespace WizardsVRC.EditorTools
             if (look.mode == FxBolt)
             {
                 var bolt = Child(root, "Projectile", Vector3.zero);
-                Shape(bolt, "BoltCore", GemMesh(), Vector3.zero, new Vector3(0.45f, 0.45f, 0.9f), core, false, Quaternion.Euler(90f, 0, 0));
-                Shape(bolt, "BoltGlow", BlobMesh(), Vector3.zero, new Vector3(0.8f, 0.8f, 1.2f), glow, false, Quaternion.identity);
+                int school = SchoolShape(db, id);
+                Shape(bolt, "BoltCore", Fx("Bolt" + school), Vector3.zero, Vector3.one * 0.95f, core, false, Quaternion.identity);
+                Shape(bolt, "BoltGlow", Fx("Flame1"), new Vector3(0f, 0f, 0.55f), new Vector3(1.05f, 1.7f, 1.05f), glow, false, Quaternion.Euler(-90f, 0, 0));
                 SpellParticles(bolt, "Trail", col, 60f, 0.5f, 0.25f, true);
                 SpinClip(bolt.gameObject, "Bolt" + id, 0.4f);
                 bolt.gameObject.SetActive(false);
             }
             var area = Child(root, "Area", Vector3.zero);
-            BuildArea(area, look, id, col, glow, core);
+            BuildArea(area, look, id, SchoolShape(db, id), col, glow, core);
             area.gameObject.SetActive(false);
-            SummonCircle(root, col, glow, core);
+            SummonCircle(root, SchoolShape(db, id), glow, core);
             // Sparkles BattleClient throws out at each beat (the creature rising, striking, breaking up).
             var burst = SpellParticles(root, "Burst", col, 0f, 0.9f, 0.22f, false);
             var bm = burst.main;
@@ -217,6 +218,13 @@ namespace WizardsVRC.EditorTools
             bm.gravityModifier = -0.15f;
             bm.maxParticles = 200;
             return root.gameObject;
+        }
+
+        /// <summary>Which school's shapes a spell throws (Bolt0-6, Rune0-6).</summary>
+        private static int SchoolShape(CardDatabase db, int id)
+        {
+            int at = System.Array.IndexOf(db.ids, id);
+            return at < 0 ? 0 : Mathf.Clamp(db.schools[at], 0, 6);
         }
 
         /// <summary>
@@ -244,23 +252,22 @@ namespace WizardsVRC.EditorTools
         /// The summoning circle a creature rises out of (and that marks where an area spell will land): a glowing disc with a
         /// brighter core, six standing rune stones, and a pillar of light ("Beam", a pivot on the ground BattleClient grows).
         /// </summary>
-        private static void SummonCircle(Transform root, Color col, Material glow, Material core)
+        private static void SummonCircle(Transform root, int school, Material glow, Material core)
         {
             var circle = Child(root, "Circle", Vector3.zero);
-            Shape(circle, "Disc", CylMesh(), new Vector3(0, 0.03f, 0), new Vector3(2.8f, 0.01f, 2.8f), glow, false, Quaternion.identity);
-            Shape(circle, "Core", CylMesh(), new Vector3(0, 0.05f, 0), new Vector3(1.9f, 0.01f, 1.9f), core, false, Quaternion.identity);
-            Shape(circle, "Hub", CylMesh(), new Vector3(0, 0.07f, 0), new Vector3(0.9f, 0.01f, 0.9f), glow, false, Quaternion.identity);
+            Shape(circle, "Disc", Fx("Sigil"), new Vector3(0, 0.03f, 0), new Vector3(1.6f, 1f, 1.6f), glow, false, Quaternion.identity);
+            Shape(circle, "Core", Fx("SigilStar"), new Vector3(0, 0.05f, 0), new Vector3(0.85f, 1f, 0.85f), core, false, Quaternion.identity);
             for (int k = 0; k < 6; k++)
-                Shape(circle, "Rune" + k, GemMesh(), TPolar(Vector3.zero, 1.55f, k * 60f, 0.35f), new Vector3(0.18f, 0.4f, 0.18f), core, false, Quaternion.Euler(0, k * 60f, 0));
+                Shape(circle, "Rune" + k, Fx("Rune" + school), TPolar(Vector3.zero, 1.55f, k * 60f, 0.4f), Vector3.one * 0.46f, core, false, TFacing(k * 60f));
             var beam = Child(circle, "Beam", Vector3.zero);
-            Shape(beam, "BeamShape", CylMesh(), new Vector3(0, 1f, 0), new Vector3(1.2f, 1f, 1.2f), core, false, Quaternion.identity);
+            Shape(beam, "BeamShape", Fx("Beam"), Vector3.zero, new Vector3(1.4f, 2f, 1.4f), core, false, Quaternion.identity);
             foreach (var t in circle.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
             foreach (var r in circle.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             circle.gameObject.SetActive(false);
         }
 
         /// <summary>The effect on the target: its shapes animate once (a clip on an Animator) each time it's switched on.</summary>
-        private static void BuildArea(Transform area, SpellLook look, int id, Color col, Material glow, Material core)
+        private static void BuildArea(Transform area, SpellLook look, int id, int school, Color col, Material glow, Material core)
         {
             var clip = NewClip("Area" + id, false);
             string kind = look.mode == FxArea ? look.area : (look.area == "Rain" ? "Rain" : "Burst");
@@ -275,7 +282,7 @@ namespace WizardsVRC.EditorTools
                     {
                         Vector3 at = new Vector3((float)rng.NextDouble() * 6f - 3f, 0, (float)rng.NextDouble() * 6f - 3f);
                         var drop = Child(area, "Drop" + k, at);
-                        Shape(drop, "DropShape", GemMesh(), Vector3.zero, new Vector3(0.35f, 1.1f, 0.35f), k % 2 == 0 ? core : glow, false, Quaternion.identity);
+                        Shape(drop, "DropShape", Fx("Bolt" + school), Vector3.zero, Vector3.one * 0.9f, k % 2 == 0 ? core : glow, false, Quaternion.Euler(90f, k * 77f, 0f));
                         float t0 = Mathf.Max(0f, s0 - 0.5f) + (float)rng.NextDouble() * 0.5f;
                         Keys(clip, "Drop" + k, "posy", 0, 14f, t0, 14f, t0 + 0.35f, 0.3f, t0 + 0.5f, -0.6f);
                         Keys(clip, "Drop" + k, "scaley", 0, 1, t0 + 0.35f, 1, t0 + 0.5f, 0.2f);
@@ -286,8 +293,8 @@ namespace WizardsVRC.EditorTools
                 case "Pillar":
                 {
                     var p = Child(area, "Pillar", Vector3.zero);
-                    Shape(p, "PillarShape", CylMesh(), new Vector3(0, 1f, 0), new Vector3(3.2f, 1f, 3.2f), glow, false, Quaternion.identity);
-                    Shape(p, "PillarCore", CylMesh(), new Vector3(0, 1f, 0), new Vector3(1.6f, 1f, 1.6f), core, false, Quaternion.identity);
+                    Shape(p, "PillarShape", Fx("Curtain"), Vector3.zero, new Vector3(3.2f, 2f, 3.2f), glow, false, Quaternion.identity);
+                    Shape(p, "PillarCore", Fx("Beam"), Vector3.zero, new Vector3(1.9f, 2f, 1.9f), core, false, Quaternion.identity);
                     Keys(clip, "Pillar", "scaley", 0, 0.01f, s0 - 0.2f, 0.01f, s0, 6f, s0 + 0.4f, 5f, s0 + 0.8f, 0.01f);
                     Keys(clip, "Pillar", "scalex", 0, 1, s0, 1, s0 + 0.8f, 0.2f);
                     Keys(clip, "Pillar", "scalez", 0, 1, s0, 1, s0 + 0.8f, 0.2f);
@@ -299,7 +306,7 @@ namespace WizardsVRC.EditorTools
                     // Petals open round the target and sparkles rise.
                     var bloom = Child(area, "Bloom", Vector3.zero);
                     for (int k = 0; k < 6; k++)
-                        Shape(bloom, "Petal", BlobMesh(), Quaternion.Euler(0, k * 60f, 0) * new Vector3(0, 0.1f, 0.7f), new Vector3(0.6f, 0.08f, 1.1f), k % 2 == 0 ? glow : core, false, Quaternion.Euler(0, k * 60f, 0) * Quaternion.Euler(-25f, 0, 0));
+                        Shape(bloom, "Petal", Fx("Petal"), new Vector3(0, k % 2 == 0 ? 0.04f : 0.12f, 0), Vector3.one * (k % 2 == 0 ? 1.1f : 0.9f), k % 2 == 0 ? glow : core, false, Quaternion.Euler(0, k * 60f, 0) * Quaternion.Euler(k % 2 == 0 ? -12f : -34f, 0, 0));
                     Keys(clip, "Bloom", "scalex", 0, 0.01f, s0 * 0.6f, 1.4f, s0 + 0.6f, 1.2f, look.seconds, 0.01f);
                     Keys(clip, "Bloom", "scaley", 0, 0.01f, s0 * 0.6f, 1.4f, s0 + 0.6f, 1.2f, look.seconds, 0.01f);
                     Keys(clip, "Bloom", "scalez", 0, 0.01f, s0 * 0.6f, 1.4f, s0 + 0.6f, 1.2f, look.seconds, 0.01f);
@@ -315,7 +322,7 @@ namespace WizardsVRC.EditorTools
                     for (int k = 0; k < 3; k++)
                     {
                         var arm = Child(area, "Arm" + k, Vector3.zero);
-                        Shape(arm, "Rune", GemMesh(), new Vector3(0, 0, 1.1f), new Vector3(0.35f, 0.5f, 0.35f), core, false, Quaternion.identity);
+                        Shape(arm, "Rune", Fx("Rune" + school), new Vector3(0, 0, 1.1f), Vector3.one * 0.62f, core, false, Quaternion.identity);
                         Keys(clip, "Arm" + k, "roty", 0, k * 120f, look.seconds, k * 120f + 540f);
                         Keys(clip, "Arm" + k, "posy", 0, 0.2f, s0, 1.6f, look.seconds, 2.4f);
                         Keys(clip, "Arm" + k, "scalex", 0, 1, s0, 1, look.seconds, 0.01f);
@@ -329,7 +336,7 @@ namespace WizardsVRC.EditorTools
                 {
                     Ring(area, clip, "PortalRing", glow, 0f, look.seconds, 1.2f, 2.8f);
                     var p = Child(area, "Swirl", new Vector3(0, 1.2f, 0));
-                    Shape(p, "SwirlCore", BlobMesh(), Vector3.zero, new Vector3(1.6f, 2.2f, 0.2f), core, false, Quaternion.identity);
+                    Shape(p, "SwirlCore", Fx("Swirl"), Vector3.zero, new Vector3(1.9f, 2.3f, 1.2f), core, false, Quaternion.identity);
                     Keys(clip, "Swirl", "scalex", 0, 0.01f, s0, 1, look.seconds, 0.01f);
                     Keys(clip, "Swirl", "scaley", 0, 0.01f, s0, 1, look.seconds, 0.01f);
                     Keys(clip, "Swirl", "rotz", 0, 0, look.seconds, 720);
@@ -338,7 +345,7 @@ namespace WizardsVRC.EditorTools
                 default:   // Burst: a flash and a shock ring where the creature or bolt hits
                 {
                     var flash = Child(area, "Flash", new Vector3(0, 1.1f, 0));
-                    Shape(flash, "FlashShape", BlobMesh(), Vector3.zero, Vector3.one * 1.2f, core, false, Quaternion.identity);
+                    Shape(flash, "FlashShape", Fx("Burst"), Vector3.zero, Vector3.one * 1.5f, core, false, Quaternion.identity);
                     Keys(clip, "Flash", "scalex", 0, 0.2f, 0.12f, 2.2f, 0.45f, 0.01f);
                     Keys(clip, "Flash", "scaley", 0, 0.2f, 0.12f, 2.2f, 0.45f, 0.01f);
                     Keys(clip, "Flash", "scalez", 0, 0.2f, 0.12f, 2.2f, 0.45f, 0.01f);
@@ -369,7 +376,7 @@ namespace WizardsVRC.EditorTools
         private static void Ring(Transform area, AnimationClip clip, string name, Material mat, float t0, float t1, float r0, float r1)
         {
             var ring = Child(area, name, new Vector3(0, 0.08f, 0));
-            Shape(ring, "RingShape", CylMesh(), Vector3.zero, new Vector3(2f, 0.02f, 2f), mat, false, Quaternion.identity);
+            Shape(ring, "RingShape", Fx("Shock"), Vector3.zero, Vector3.one, mat, false, Quaternion.identity);
             Keys(clip, name, "scalex", 0, 0.01f, Mathf.Max(0f, t0 - 0.01f), 0.01f, t0, r0, t1, r1, t1 + 0.05f, 0.01f);
             Keys(clip, name, "scalez", 0, 0.01f, Mathf.Max(0f, t0 - 0.01f), 0.01f, t0, r0, t1, r1, t1 + 0.05f, 0.01f);
             Keys(clip, name, "scaley", 0, 1, t1, 1, t1 + 0.05f, 0.01f);

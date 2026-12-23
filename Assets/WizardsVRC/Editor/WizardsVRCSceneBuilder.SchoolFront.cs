@@ -53,14 +53,13 @@ namespace WizardsVRC.EditorTools
             Mesh gable = PrismMesh("PSX_SchoolGable_" + Mathf.RoundToInt(span * 10f), poly, 0f, 1.25f);
             // The prism stands up (its polygon in the facade's plane) and runs back from the porch's front to the wall.
             Shape(root, "Gable", gable, face + front * 1.3f + up * 7.12f, Vector3.one, trim, false, rot * Quaternion.Euler(-90f, 0f, 0f));
-            var medallion = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var medallion = PictureCard();
             medallion.name = "SchoolSymbol";
             medallion.transform.SetParent(root, false);
             medallion.transform.localPosition = face + front * 1.42f + up * (7.12f + 0.85f);
             medallion.transform.localRotation = Quaternion.LookRotation(-front);   // a quad shows its face to -Z
             medallion.transform.localScale = new Vector3(1.4f, 1.4f, 1f);
             medallion.GetComponent<Renderer>().sharedMaterial = symbol;
-            Object.DestroyImmediate(medallion.GetComponent<Collider>());
             Shape(root, "GableFinial", GemMesh(), face + front * 0.7f + up * (7.12f + gableH + 0.35f), new Vector3(0.45f, 0.7f, 0.45f), bright, false, Quaternion.identity);
 
             // ---- carved bands: a plinth along the base (either side of the door) and a coloured band under the eaves
@@ -114,14 +113,13 @@ namespace WizardsVRC.EditorTools
         /// <summary>A school banner hanging flat on a wall that faces 'outward', on a gold rod with knobs.</summary>
         private static void OutsideBanner(Transform root, Vector3 center, Vector3 outward, Material banner, Material gold)
         {
-            var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var q = PictureCard();
             q.name = "SchoolBanner";
             q.transform.SetParent(root, false);
             q.transform.localPosition = center;
             q.transform.localRotation = Quaternion.LookRotation(-outward);          // a quad shows its face to -Z
             q.transform.localScale = new Vector3(1.6f, 3.2f, 1f);
             q.GetComponent<Renderer>().sharedMaterial = banner;
-            Object.DestroyImmediate(q.GetComponent<Collider>());
             Vector3 along = Vector3.Cross(Vector3.up, outward);
             Vector3 rodAt = center + Vector3.up * 1.68f + outward * 0.05f;
             Shape(root, "BannerRod", CylMesh(), rodAt, new Vector3(0.08f, 0.95f, 0.08f), gold, false, Quaternion.LookRotation(outward) * Quaternion.Euler(0, 0, 90f));

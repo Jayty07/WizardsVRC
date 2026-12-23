@@ -81,7 +81,7 @@ namespace WizardsVRC.EditorTools
                 var probe = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 Mesh cube = probe.GetComponent<MeshFilter>().sharedMesh;
                 Object.DestroyImmediate(probe);
-                probe = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                probe = PictureCard();
                 Mesh quad = probe.GetComponent<MeshFilter>().sharedMesh;
                 Object.DestroyImmediate(probe);
 

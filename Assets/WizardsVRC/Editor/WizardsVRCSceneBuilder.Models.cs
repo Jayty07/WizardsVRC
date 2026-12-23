@@ -93,6 +93,25 @@ namespace WizardsVRC.EditorTools
             return shape.mesh != null;
         }
 
+        /// <summary>
+        /// A magic shape's mesh (Models/Fx, Tools/blender/props_fx.py): one material, given by whoever uses it, since the
+        /// spells and duels swap it for a school's as they go. Most fit a box a metre across, round the origin.
+        /// </summary>
+        private static Mesh Fx(string name)
+        {
+            ModelShape s;
+            return ShapeOfModel("Fx/" + name, out s) ? s.mesh : null;
+        }
+
+        /// <summary>Puts a magic shape in place: no collider, no shadow, free to move.</summary>
+        private static GameObject FxAt(Transform parent, string name, string shape, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
+        {
+            var go = Shape(parent, name, Fx(shape), pos, scale, mat, false, rot);
+            go.isStatic = false;
+            go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return go;
+        }
+
         /// <summary>Whether there's a model by this name (say, one of several variants).</summary>
         private static bool HasModel(string model)
         {

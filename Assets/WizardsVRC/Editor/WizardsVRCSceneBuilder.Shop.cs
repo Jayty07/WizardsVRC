@@ -296,10 +296,9 @@ namespace WizardsVRC.EditorTools
             titleRoot.gameObject.SetActive(false);
 
             // ---- your casting symbol (WizardsVRC/GlyphDraw), drawn in a spell skin's colour
-            var glyph = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var glyph = PictureCard();
             glyph.name = "Glyph";
             glyph.transform.SetParent(stage, false);
-            Object.DestroyImmediate(glyph.GetComponent<Collider>());
             var glyphR = glyph.GetComponent<Renderer>();
             glyphR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Material drawMat = GlyphDrawMat();

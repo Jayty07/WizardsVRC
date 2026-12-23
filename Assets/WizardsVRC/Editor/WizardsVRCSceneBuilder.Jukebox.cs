@@ -58,7 +58,7 @@ namespace WizardsVRC.EditorTools
                 Block(rig, "ScreenTrim", new Vector3(0f, sy * 1.3f, 0.02f), new Vector3(4.42f, 0.07f, 0.06f), PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)));
             foreach (float sx in new[] { -1f, 1f })
                 Block(rig, "ScreenTrim", new Vector3(sx * 2.18f, 0f, 0.02f), new Vector3(0.07f, 2.62f, 0.06f), PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)));
-            var screen = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var screen = PictureCard();
             screen.name = "JukeboxScreen";
             screen.transform.SetParent(rig, false);
             screen.transform.localPosition = Vector3.zero;

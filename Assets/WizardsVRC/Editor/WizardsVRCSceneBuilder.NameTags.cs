@@ -61,9 +61,8 @@ namespace WizardsVRC.EditorTools
             if (mat == null) return null;
             Texture tex = mat.mainTexture;
 
-            var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var go = PictureCard();
             go.name = name;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             go.transform.localRotation = Quaternion.identity;

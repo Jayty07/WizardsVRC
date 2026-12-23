@@ -1314,129 +1314,6 @@ namespace WizardsVRC.EditorTools
         /// <summary>Scale of the 3D shield, blade and trap models (each about a metre across at scale 1).</summary>
         private static readonly float[] Fx3DSizes = { 0.62f, 0.75f, 0.6f };
 
-        // ------------------------------------------------------------------ 3D shields, blades and traps
-
-        /// <summary>Saves a mesh from triangles that are already wound outward (no re-winding), flat-shaded.</summary>
-        private static Mesh SaveFxMesh(string name, List<Vector3> tris)
-        {
-            Directory.CreateDirectory(MeshesDir);
-            string path = MeshesDir + "/" + name + ".asset";
-            var existing = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            if (existing != null) return existing;
-            var verts = new List<Vector3>();
-            var idx = new List<int>();
-            for (int i = 0; i + 2 < tris.Count; i += 3)
-                for (int j = 0; j < 3; j++) { idx.Add(verts.Count); verts.Add(tris[i + j]); }
-            var mesh = new Mesh { name = name };
-            mesh.SetVertices(verts);
-            mesh.SetTriangles(idx, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            AssetDatabase.CreateAsset(mesh, path);
-            return mesh;
-        }
-
-        /// <summary>A triangle wound to face away from 'inside'.</summary>
-        private static void FxTri(List<Vector3> t, Vector3 a, Vector3 b, Vector3 c, Vector3 inside)
-        {
-            if (Vector3.Dot(Vector3.Cross(b - a, c - a), (a + b + c) / 3f - inside) < 0f) { var x = b; b = c; c = x; }
-            t.Add(a); t.Add(b); t.Add(c);
-        }
-
-        /// <summary>A box (centre, half sizes), each face wound outward.</summary>
-        private static void FxBox(List<Vector3> t, Vector3 c, Vector3 h)
-        {
-            Vector3 P(float x, float y, float z) => c + new Vector3(x * h.x, y * h.y, z * h.z);
-            int[,] faces = { { 0, 1, 3, 2 }, { 4, 6, 7, 5 }, { 0, 4, 5, 1 }, { 2, 3, 7, 6 }, { 0, 2, 6, 4 }, { 1, 5, 7, 3 } };
-            var v = new Vector3[8];
-            for (int i = 0; i < 8; i++) v[i] = P((i & 4) != 0 ? 1 : -1, (i & 2) != 0 ? 1 : -1, (i & 1) != 0 ? 1 : -1);
-            for (int f = 0; f < 6; f++)
-            {
-                FxTri(t, v[faces[f, 0]], v[faces[f, 1]], v[faces[f, 2]], c);
-                FxTri(t, v[faces[f, 0]], v[faces[f, 2]], v[faces[f, 3]], c);
-            }
-        }
-
-        /// <summary>A flat polygon (XY, convex about 'mid') extruded from z0 to z1, faces wound outward.</summary>
-        private static void FxSlab(List<Vector3> t, Vector2[] poly, Vector2 mid, float z0, float z1)
-        {
-            Vector3 inside = new Vector3(mid.x, mid.y, (z0 + z1) / 2f);
-            for (int i = 0; i < poly.Length; i++)
-            {
-                Vector2 a = poly[i], b = poly[(i + 1) % poly.Length];
-                FxTri(t, new Vector3(mid.x, mid.y, z1), new Vector3(a.x, a.y, z1), new Vector3(b.x, b.y, z1), inside);
-                FxTri(t, new Vector3(mid.x, mid.y, z0), new Vector3(a.x, a.y, z0), new Vector3(b.x, b.y, z0), inside);
-                Vector3 a0 = new Vector3(a.x, a.y, z0), a1 = new Vector3(a.x, a.y, z1), b0 = new Vector3(b.x, b.y, z0), b1 = new Vector3(b.x, b.y, z1);
-                FxTri(t, a0, b0, b1, inside);
-                FxTri(t, a0, b1, a1, inside);
-            }
-        }
-
-        /// <summary>A heater shield facing +Z (pointed at the bottom, flat top) with a raised boss.</summary>
-        private static Mesh FxShieldMesh()
-        {
-            var t = new List<Vector3>();
-            var poly = new[] { new Vector2(-0.42f, 0.46f), new Vector2(0.42f, 0.46f), new Vector2(0.42f, 0.06f), new Vector2(0.26f, -0.3f),
-                               new Vector2(0f, -0.52f), new Vector2(-0.26f, -0.3f), new Vector2(-0.42f, 0.06f) };
-            FxSlab(t, poly, new Vector2(0f, 0.05f), -0.05f, 0.05f);
-            // Boss: a low four-sided pyramid on the front.
-            Vector3 apex = new Vector3(0f, 0.08f, 0.17f), centre = new Vector3(0f, 0.08f, 0.05f);
-            var b = new[] { new Vector3(-0.13f, -0.05f, 0.05f), new Vector3(0.13f, -0.05f, 0.05f), new Vector3(0.13f, 0.21f, 0.05f), new Vector3(-0.13f, 0.21f, 0.05f) };
-            for (int i = 0; i < 4; i++) FxTri(t, b[i], b[(i + 1) % 4], apex, centre);
-            // Rim along the top edge.
-            FxBox(t, new Vector3(0f, 0.46f, 0.02f), new Vector3(0.44f, 0.035f, 0.07f));
-            return SaveFxMesh("PSX_FxShield", t);
-        }
-
-        /// <summary>A sword pointing up: a diamond-section blade with a point, crossguard, grip and pommel.</summary>
-        private static Mesh FxBladeMesh()
-        {
-            var t = new List<Vector3>();
-            // Blade: diamond cross-section from the guard up, tapering to a point.
-            float y0 = -0.05f, y1 = 0.5f, tip = 0.66f;
-            var d0 = new[] { new Vector3(-0.07f, y0, 0f), new Vector3(0f, y0, 0.018f), new Vector3(0.07f, y0, 0f), new Vector3(0f, y0, -0.018f) };
-            var d1 = new[] { new Vector3(-0.065f, y1, 0f), new Vector3(0f, y1, 0.016f), new Vector3(0.065f, y1, 0f), new Vector3(0f, y1, -0.016f) };
-            Vector3 inside = new Vector3(0f, (y0 + tip) / 2f, 0f);
-            Vector3 point = new Vector3(0f, tip, 0f);
-            for (int i = 0; i < 4; i++)
-            {
-                int j = (i + 1) % 4;
-                FxTri(t, d0[i], d0[j], d1[j], inside);
-                FxTri(t, d0[i], d1[j], d1[i], inside);
-                FxTri(t, d1[i], d1[j], point, inside);
-            }
-            FxBox(t, new Vector3(0f, -0.08f, 0f), new Vector3(0.19f, 0.03f, 0.04f));     // crossguard
-            FxBox(t, new Vector3(0f, -0.22f, 0f), new Vector3(0.03f, 0.11f, 0.03f));     // grip
-            FxBox(t, new Vector3(0f, -0.36f, 0f), new Vector3(0.055f, 0.035f, 0.055f));  // pommel
-            return SaveFxMesh("PSX_FxBlade", t);
-        }
-
-        /// <summary>A spiked trap lying flat: an octagonal iron band with eight teeth pointing up.</summary>
-        private static Mesh FxTrapMesh()
-        {
-            var t = new List<Vector3>();
-            const int n = 8;
-            float ro = 0.44f, ri = 0.33f, h = 0.07f;
-            for (int i = 0; i < n; i++)
-            {
-                float a0 = i * Mathf.PI * 2f / n, a1 = (i + 1) * Mathf.PI * 2f / n, am = (a0 + a1) / 2f;
-                Vector3 o0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)), o1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1));
-                Vector3 mid = new Vector3(Mathf.Cos(am), 0f, Mathf.Sin(am)) * ((ro + ri) / 2f) + Vector3.up * (h / 2f);
-                Vector3 up = Vector3.up * h;
-                // Band segment (outer, inner, top and bottom faces).
-                FxTri(t, o0 * ro, o1 * ro, o1 * ro + up, mid); FxTri(t, o0 * ro, o1 * ro + up, o0 * ro + up, mid);
-                FxTri(t, o0 * ri, o1 * ri + up, o1 * ri, mid); FxTri(t, o0 * ri, o0 * ri + up, o1 * ri + up, mid);
-                FxTri(t, o0 * ri + up, o1 * ro + up, o1 * ri + up, mid); FxTri(t, o0 * ri + up, o0 * ro + up, o1 * ro + up, mid);
-                FxTri(t, o0 * ri, o1 * ri, o1 * ro, mid); FxTri(t, o0 * ri, o1 * ro, o0 * ro, mid);
-                // A tooth: a three-sided spike standing on the band.
-                Vector3 c = mid + Vector3.up * (h / 2f);
-                Vector3 side = new Vector3(-Mathf.Sin(am), 0f, Mathf.Cos(am)) * 0.06f, radial = new Vector3(Mathf.Cos(am), 0f, Mathf.Sin(am)) * 0.04f;
-                Vector3 p0 = c - side - radial, p1 = c + side - radial, p2 = c + radial, top = c + Vector3.up * 0.2f;
-                Vector3 inside = (p0 + p1 + p2) / 3f + Vector3.up * 0.04f;
-                FxTri(t, p0, p1, top, inside); FxTri(t, p1, p2, top, inside); FxTri(t, p2, p0, top, inside);
-            }
-            return SaveFxMesh("PSX_FxTrap", t);
-        }
         private const string FxIconDir = TexturesDir + "/FxIcons";
         // Seats fill in index order (BattleManager takes the first free one), so index 0 is each side's right-most seat
         // as seen by whoever sits on that side (facing the centre), then leftwards. Wizards sit on the south half
@@ -1559,7 +1436,7 @@ namespace WizardsVRC.EditorTools
         /// <summary>A flat textured quad lying on the ground (texture top = +Z).</summary>
         private static GameObject FlatDecal(Transform parent, string name, Vector3 localPos, float size, Material mat)
         {
-            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var quad = PictureCard();
             quad.name = name;
             quad.transform.SetParent(parent, false);
             quad.transform.localPosition = localPos;
@@ -1568,7 +1445,6 @@ namespace WizardsVRC.EditorTools
             var r = quad.GetComponent<Renderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Object.DestroyImmediate(quad.GetComponent<Collider>());
             return quad;
         }
 
@@ -1803,7 +1679,7 @@ namespace WizardsVRC.EditorTools
                         var icon = new GameObject(FxKindNames[kind] + k);
                         icon.transform.SetParent(orbit, false);
                         icon.transform.localScale = Vector3.one * Fx3DSizes[kind];
-                        icon.AddComponent<MeshFilter>().sharedMesh = kind == 0 ? FxShieldMesh() : kind == 1 ? FxBladeMesh() : FxTrapMesh();
+                        icon.AddComponent<MeshFilter>().sharedMesh = Fx(FxKindNames[kind]);
                         var ir = icon.AddComponent<MeshRenderer>();
                         ir.sharedMaterial = client.fxMats[SchoolLabels.Length];
                         ir.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -1828,7 +1704,7 @@ namespace WizardsVRC.EditorTools
             float divIn = 2.15f, divOut = DuelCircleRadius * 234f / 256f - 0.1f;
             for (int k = 0; k < 2; k++)
             {
-                var divider = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                var divider = PictureCard();
                 divider.name = "SideDivider";
                 divider.transform.SetParent(ring.transform, false);
                 divider.transform.localPosition = new Vector3((k == 0 ? 1f : -1f) * (divIn + divOut) / 2f, 0.035f, 0);
@@ -1836,18 +1712,13 @@ namespace WizardsVRC.EditorTools
                 divider.transform.localScale = new Vector3(divOut - divIn, 0.36f, 1f);
                 divider.GetComponent<Renderer>().sharedMaterial = dividerMat;
                 divider.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                Object.DestroyImmediate(divider.GetComponent<Collider>());
             }
 
-            var orb = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            orb.name = "SpellOrb";
-            orb.transform.SetParent(root, false);
-            orb.transform.localScale = Vector3.one * 0.35f;
+            var orb = FxAt(root, "SpellOrb", "Orb", Vector3.zero, Vector3.one * 0.35f, null, Quaternion.identity);
             Material orbMat = Mat("SpellOrb", new Color(1f, 0.9f, 0.5f));
             orbMat.EnableKeyword("_EMISSION");
             orbMat.SetColor("_EmissionColor", new Color(1f, 0.8f, 0.3f) * 2f);
             orb.GetComponent<Renderer>().sharedMaterial = orbMat;
-            Object.DestroyImmediate(orb.GetComponent<Collider>());
             orb.SetActive(false);
             client.orb = orb.transform;
             client.orbRenderer = orb.GetComponent<Renderer>();
@@ -1858,10 +1729,9 @@ namespace WizardsVRC.EditorTools
             castRing.SetActive(false);
             client.castRing = castRing.transform;
             client.castRingRenderer = castRing.GetComponent<Renderer>();
-            var glyph = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            var glyph = PictureCard();
             glyph.name = "CastGlyph";
             glyph.transform.SetParent(ring.transform, false);
-            Object.DestroyImmediate(glyph.GetComponent<Collider>());
             var glyphR = glyph.GetComponent<Renderer>();
             glyphR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             glyph.SetActive(false);
@@ -1884,11 +1754,7 @@ namespace WizardsVRC.EditorTools
             client.glyphPenV = (float[])GlyphPenData.V.Clone();
             client.glyphPenJump = (int[])GlyphPenData.Jump.Clone();
             client.glyphPenSamples = GlyphPenData.Samples;
-            var burst = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            burst.name = "ImpactBurst";
-            burst.transform.SetParent(ring.transform, false);
-            Object.DestroyImmediate(burst.GetComponent<Collider>());
-            burst.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var burst = FxAt(ring.transform, "ImpactBurst", "Burst", Vector3.zero, Vector3.one, null, Quaternion.identity);
             burst.SetActive(false);
             client.impactBurst = burst.transform;
             client.impactRenderer = burst.GetComponent<Renderer>();
@@ -1982,12 +1848,7 @@ namespace WizardsVRC.EditorTools
             }
 
             // The pen tip drawing the symbol, and each school's sparks trailing off it.
-            var tip = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            tip.name = "GlyphPenTip";
-            tip.transform.SetParent(ring.transform, false);
-            tip.transform.localScale = Vector3.one * 0.11f;
-            Object.DestroyImmediate(tip.GetComponent<Collider>());
-            tip.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var tip = FxAt(ring.transform, "GlyphPenTip", "Mote", Vector3.zero, Vector3.one * 0.18f, null, Quaternion.identity);
             tip.SetActive(false);
             client.penTip = tip.transform;
             client.penTipRenderer = tip.GetComponent<Renderer>();
@@ -2010,31 +1871,16 @@ namespace WizardsVRC.EditorTools
             for (int s = 0; s < slots; s++)
             {
                 var mb = Child(ring.transform, "SummonedMinion" + s, client.seats[s].localPosition);
-                var torso = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                torso.name = "Body";
-                torso.transform.SetParent(mb, false);
-                torso.transform.localPosition = new Vector3(0, 0.75f, 0);
-                torso.transform.localScale = new Vector3(0.8f, 0.75f, 0.8f);
-                var head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                head.name = "Head";
-                head.transform.SetParent(mb, false);
-                head.transform.localPosition = new Vector3(0, 1.75f, 0.05f);
-                head.transform.localScale = Vector3.one * 0.6f;
-                foreach (var part in new[] { torso, head })
-                {
-                    Object.DestroyImmediate(part.GetComponent<Collider>());
-                    part.GetComponent<Renderer>().sharedMaterial = client.fxMats[SchoolLabels.Length];
-                }
+                // A conjured helper: a long-eared little spirit, all in its school's colour (Models/Fx/FoldBody, FoldHead).
+                Material skin = client.fxMats[SchoolLabels.Length];
+                var torso = FxAt(mb, "Body", "FoldBody", Vector3.zero, Vector3.one, skin, Quaternion.identity);
+                var head = FxAt(mb, "Head", "FoldHead", Vector3.zero, Vector3.one, skin, Quaternion.identity);
                 client.minionSkins[s * 2] = torso.GetComponent<Renderer>();
                 client.minionSkins[s * 2 + 1] = head.GetComponent<Renderer>();
                 mb.gameObject.SetActive(false);
                 client.minionBodies[s] = mb;
             }
-            var flash = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            flash.name = "SummonFlash";
-            flash.transform.SetParent(ring.transform, false);
-            Object.DestroyImmediate(flash.GetComponent<Collider>());
-            flash.GetComponent<Renderer>().sharedMaterial = orbMat;
+            var flash = FxAt(ring.transform, "SummonFlash", "Burst", Vector3.zero, Vector3.one, orbMat, Quaternion.identity);
             flash.SetActive(false);
             client.summonFlash = flash.transform;
 
@@ -2077,10 +1923,9 @@ namespace WizardsVRC.EditorTools
             go.transform.SetParent(arenaRoot, false);
             var gold = PMat("HudGripGold", new Color(1f, 0.82f, 0.36f), 1f, new Color(0.6f, 0.45f, 0.12f));
             var glow = PMat("HudGripGlow", new Color(0.6f, 0.85f, 1f), 1f, new Color(0.45f, 0.7f, 1f));
-            var bar = Shape(go.transform, "Bar", CylMesh(), Vector3.zero, new Vector3(0.025f, 0.09f, 0.025f), gold, false, Quaternion.Euler(0, 0, 90f));
-            var endL = Shape(go.transform, "EndL", GemMesh(), new Vector3(-0.1f, 0, 0), new Vector3(0.035f, 0.035f, 0.035f), glow, false, Quaternion.identity);
-            var endR = Shape(go.transform, "EndR", GemMesh(), new Vector3(0.1f, 0, 0), new Vector3(0.035f, 0.035f, 0.035f), glow, false, Quaternion.identity);
-            bar.isStatic = endL.isStatic = endR.isStatic = false;
+            FxAt(go.transform, "Bar", "GripBar", Vector3.zero, new Vector3(0.19f, 0.13f, 0.13f), gold, Quaternion.identity);
+            foreach (float end in new[] { -0.105f, 0.105f })
+                FxAt(go.transform, "End", "Pip", new Vector3(end, 0, 0), Vector3.one * 0.034f, glow, Quaternion.Euler(0, 0, 90f));
             var col = go.AddComponent<BoxCollider>();
             col.size = new Vector3(0.26f, 0.07f, 0.07f);
             var rb = go.AddComponent<Rigidbody>();
@@ -2383,17 +2228,6 @@ namespace WizardsVRC.EditorTools
             return t;
         }
 
-        private static void Prim(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-        }
-
         // ================================================================== builders
 
         private static Canvas MakeWorldCanvas(GameObject go, Vector2 size, Vector3 localPos, float scale)
@@ -2468,17 +2302,6 @@ namespace WizardsVRC.EditorTools
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
             return go.transform;
-        }
-
-        private static void Block(Transform parent, string name, Vector3 localPos, Vector3 scale, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.isStatic = true;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localScale = scale;
-            go.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
         // Drawn symbols: energy colour and pen-tip colour per school (then General), as GlyphPenData.Labels.

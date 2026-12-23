@@ -629,6 +629,7 @@ namespace WizardsVRC.EditorTools
 
         private static GameObject Deco(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Material mat, Quaternion rot, bool collider)
         {
+            if (type == PrimitiveType.Cube) return Hewn(parent, name, localPos, scale, mat, rot, collider);
             var go = GameObject.CreatePrimitive(type);
             go.name = name;
             go.isStatic = true;

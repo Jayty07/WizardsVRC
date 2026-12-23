@@ -97,3 +97,13 @@ def Bench(s):
         s.box((0, .46, -.16 + .17 * k), (1.8, .07, .155), 'wood', rot=(0, 0, .8 * (-1) ** k), bevel=.02)
     for k in range(2):
         s.box((0, .66 + .20 * k, -.29 - .035 * k), (1.7 - .1 * k, .13, .05), 'wood', rot=(-12, 0, .7 * (-1) ** k), bevel=.02)
+
+
+# ------------------------------------------------------------------ duels
+@prop(K, 64)
+def Pylon(s):
+    """The stone at each end of a duel ring's line: a squat pillar carved like a gripping paw, gold about its wrist, a gem in the palm. .62 m."""
+    mats(s); s.rings([s.ring((0, y, 0), r, r, 8, phase=.5) for y, r in ((-.25, .36), (.02, .34), (.10, .25), (.30, .20), (.42, .23))], 'tstone', cap0=False, crease=30); s.rings([s.ring((0, y, 0), r, r, 8, phase=.5) for y, r in ((.27, .225), (.33, .245), (.38, .225))], 'tgold', cap0=False, cap1=False, crease=30)
+    for k in range(4):
+        a = k * math.tau / 4 + .785; d = vec(math.cos(a), 0, math.sin(a)); s.tube([d * .12 + [0, .38, 0], d * .29 + [0, .48, 0], d * .27 + [0, .60, 0], d * .17 + [0, .66, 0]], [.09, .085, .06, .01], 'tstone', n=5)
+    s.gem((0, .54, 0), .13, .22, 'crystal', n=6)
