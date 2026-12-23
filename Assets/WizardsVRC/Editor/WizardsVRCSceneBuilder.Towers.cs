@@ -440,61 +440,19 @@ namespace WizardsVRC.EditorTools
             var t = Child(root, "BossTower", p);
             t.localRotation = Quaternion.LookRotation(-face);   // its door (local +Z) faces the sigil and the street
             if (desert) stone = PsxTexMat("TowerSandstone", new Color(0.78f, 0.5f, 0.36f), TileTexture(TerrainTexDir + "/RedRock.png"), 2.6f);
-            var roofMat = PMat("TowerRoof_" + ColorUtility.ToHtmlStringRGB(col), Color.Lerp(col, new Color(0.2f, 0.18f, 0.25f), 0.45f), 1f);
-            var glow = PMat("TowerSlitGlow", new Color(1f, 0.7f, 0.35f), 1f, new Color(1f, 0.55f, 0.2f));
-            const float h = 28f;   // well over the street's roofs: the street's landmark, seen from the way in
-            // The tower is eight-sided. It is turned so a flat side (not a corner) faces the sigil, and everything set on
-            // its wall follows the wall (TowerWallAt): a flat's middle is 0.924 of the way out to a corner, so the door,
-            // the banner and the slits, placed by the corner radius, used to stand off the wall with air behind them
-            // (the door and banner right across a corner).
-            Quaternion turned = Quaternion.Euler(0, 22.5f, 0);
-            Shape(t, "TowerBase", CylMesh(), new Vector3(0, 1f, 0), new Vector3(r * 2f + 1.2f, 1f, r * 2f + 1.2f), stone, true, turned);
-            Shape(t, "TowerBody", CylMesh(), new Vector3(0, h / 2f, 0), new Vector3(r * 2f, h / 2f, r * 2f), stone, true, turned);
-            foreach (float y in new[] { 7.5f, 14.5f, 21.5f })
-                Shape(t, "TowerBand", CylMesh(), new Vector3(0, y, 0), new Vector3(r * 2f + 0.4f, 0.25f, r * 2f + 0.4f), gold, false, turned);
-            // Window slits round it, lit from inside: each flat on its wall, 3 cm proud of it.
-            for (int k = 0; k < 4; k++)
-                for (int i = 0; i < 6; i++)
-                {
-                    float a = i * 60f + k * 30f + 30f;
-                    if (AngleGap(a, 90f) < 25f && k == 0) continue;   // over the door
-                    Block(t, "TowerSlit", TPolar(Vector3.zero, TowerWallAt(r, a) - 0.03f, a, 4.5f + k * 7f), new Vector3(0.45f, 1.6f, 0.12f), glow, TFacing(TowerFlat(a)));
-                }
-            // The door, on the flat that faces the sigil. The tower's base stands 55 cm out from its wall and 2 m high,
-            // so a door set in the wall had its lower half behind the base: it is set in a stone doorway built out
-            // through the base instead, with the arch on the doorway's face. The banner hangs on the wall above,
-            // between the first two bands.
-            Vector3 d = TPolar(Vector3.zero, TowerWallAt(r, 90f), 90f, 0f);
-            float porch = TowerWallAt(r + 0.6f, 90f) - TowerWallAt(r, 90f) + 0.25f;      // how far the doorway's face stands out from the wall
-            // (It runs 1.2 m back into the tower: on a slim tower it is wider than the flat it stands on, and the walls
-            // either side fall away behind it.)
-            Block(t, "TowerDoorway", d + new Vector3(0, 2.3f, (porch - 1.2f) / 2f), new Vector3(3.4f, 4.6f, porch + 1.2f), stone, TFacing(90f));
-            Block(t, "TowerDoor", d + new Vector3(0, 1.9f, porch - 0.03f), new Vector3(2.2f, 3.8f, 0.2f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f), TFacing(90f));
-            Block(t, "TowerDoorArch", d + new Vector3(0, 4.05f, porch + 0.12f), new Vector3(3f, 0.5f, 0.4f), gold, TFacing(90f));
-            Block(t, "TowerBanner", d + new Vector3(0, 11f, 0.06f), new Vector3(1.8f, 4f, 0.08f), banner, TFacing(90f));
-            // The top: battlements, then a pointed roof (or a flat lookout in the desert) and the school's crystal.
-            Shape(t, "TowerCrown", CylMesh(), new Vector3(0, h + 0.3f, 0), new Vector3(r * 2f + 1.2f, 0.3f, r * 2f + 1.2f), stone, false, turned);
-            // (One merlon on the middle of each of the crown's eight sides. Six of them every 60 degrees fell off-centre on
-            // four of the sides and, on a slim tower, hung over the corners.)
-            for (int i = 0; i < 8; i++)
-            {
-                float a = i * 45f;
-                Block(t, "TowerMerlon", TPolar(Vector3.zero, TowerWallAt(r + 0.6f, a) - 0.35f, a, h + 1.2f), new Vector3(1.3f, 1.4f, 0.6f), stone, TFacing(a));
-            }
-            if (desert) Shape(t, "TowerLookout", CylMesh(), new Vector3(0, h + 2.4f, 0), new Vector3(r * 1.4f, 1.8f, r * 1.4f), stone, false, turned);
-            else Shape(t, "TowerRoof", ConeMesh(), new Vector3(0, h + 4.5f, 0), new Vector3(r * 2.3f, 8f, r * 2.3f), roofMat, false, turned);
-            Shape(t, "TowerCrystal", GemMesh(), new Vector3(0, h + (desert ? 6.5f : 10.5f), 0), new Vector3(1.2f, 2f, 1.2f), PMat("Crystal_" + ColorUtility.ToHtmlStringRGB(col), col, 1f, col * 0.6f), false, Quaternion.identity);
+            var roofMat = PsxTexMat("TowerTiles_" + ColorUtility.ToHtmlStringRGB(col), Color.Lerp(col, new Color(0.2f, 0.18f, 0.25f), 0.45f), TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
+            // One model 40 m tall, made 5 m in radius and drawn in or out to this street's (Tools/blender/props_castle.py, boss):
+            // ribbed corners, three gold bands, lit slits, a gallery, horns or a hat, and a door like a jaw.
+            Model(t, desert ? "Castle/BossTowerDesert" : "Castle/BossTower", Vector3.zero, Quaternion.identity, new Vector3(r / 5f, 1f, r / 5f), "Wall", stone,
+                "Stone", PsxTexMat("TowerRib", Color.Lerp(ColorOf(stone), new Color(0.3f, 0.26f, 0.32f), 0.45f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.8f), "Gold", gold, "Roof", roofMat,
+                "Glow", new Tint(new Color(1f, 0.7f, 0.35f), 0.4f), "Paint", ColorOf(banner), "Crystal", new Tint(col, 0.6f));
+            var body = Child(t, "TowerBody", Vector3.zero).gameObject.AddComponent<CapsuleCollider>();
+            body.radius = r * 1.12f;
+            body.height = 34f + r * 2f;
+            body.center = new Vector3(0, 17f, 0);
+            SolidBox(t, "TowerDoorway", new Vector3(0, 2.3f, r * 1.05f), new Vector3(4.2f, 4.6f, 1.6f), Quaternion.identity);
             PointLight(t, TPolar(Vector3.zero, r + 2f, 90f, 4f), new Color(1f, 0.7f, 0.4f), 10f, 1.2f);
             // No name sign on the tower itself: the sigil's sign in front of it names the tower (and says when it's taken).
-        }
-
-        /// <summary>The middle of the flat side of an eight-sided tower that an angle falls on (flats face every 45 degrees).</summary>
-        private static float TowerFlat(float deg) { return Mathf.Round(deg / 45f) * 45f; }
-
-        /// <summary>How far out an eight-sided tower's wall is at an angle: 0.924 of its corner radius at a flat's middle, the full radius at a corner.</summary>
-        private static float TowerWallAt(float r, float deg)
-        {
-            return r * 0.9239f / Mathf.Cos(Mathf.DeltaAngle(TowerFlat(deg), deg) * Mathf.Deg2Rad);
         }
 
         private static string MonsterLabel(int id)
@@ -541,47 +499,41 @@ namespace WizardsVRC.EditorTools
             TavernMesh(room, "ChamberCeiling", mb, ceiling, false);
             for (int k = 0; k < 4; k++)
                 Block(room, "CeilingBeam", new Vector3(0, h - 0.45f, 0), new Vector3(0.5f, 0.5f, r * 2f), ceiling, Quaternion.Euler(0, k * 45f, 0));
-            var ironMat = PMat("TowerIron", new Color(0.12f, 0.11f, 0.12f), 1f);
             for (int i = 0; i < 8; i++)
             {
                 float a = 22.5f + i * 45f;
-                Shape(room, "Pillar", CylMesh(), TPolar(Vector3.zero, r - 0.7f, a, h / 2f), new Vector3(1.1f, h / 2f, 1.1f), stone, true, Quaternion.identity);
-                Block(room, "PillarCap", TPolar(Vector3.zero, r - 0.7f, a, TowerWallH - 0.3f), new Vector3(1.5f, 0.5f, 1.5f), gold, TFacing(a));
+                Model(room, "Castle/ChamberPillar", TPolar(Vector3.zero, r - 0.7f, a, 0f), Quaternion.identity, new Vector3(1f, h / 10f, 1f), "Stone", stone, "Gold", gold);
+                TrunkCollider(room, TPolar(Vector3.zero, r - 0.7f, a, 0f), 0.75f, h);
                 // A torch on every pillar (every other one throws light: plenty of pools of warm light in the dark).
-                Block(room, "Sconce", TPolar(Vector3.zero, r - 1.35f, a, 3.4f), new Vector3(0.3f, 0.5f, 0.4f), gold, TFacing(a));
-                Shape(room, "TorchFlame", ConeMesh(), TPolar(Vector3.zero, r - 1.5f, a, 3.95f), new Vector3(0.35f, 0.6f, 0.35f), flame, false, Quaternion.identity);
+                Quaternion inward = Quaternion.LookRotation(-TDir(a));
+                Model(room, "Castle/Torch", TPolar(Vector3.zero, r - 1.28f, a, 3.4f), inward, Vector3.one);
+                Flames(room, TPolar(Vector3.zero, r - 1.83f, a, 3.98f), 0.5f);
                 if (i % 2 == 0) PointLight(room, TPolar(Vector3.zero, r - 2.4f, a, 4.2f), new Color(1f, 0.55f, 0.25f), 11f, 1.6f);
                 // Between the pillars: a window slit onto the night, and a banner under every other one.
                 float b = i * 45f;
-                Block(room, "WindowSlit", TPolar(Vector3.zero, r - 0.02f, b, 8f), new Vector3(0.6f, 2.6f, 0.06f), slit, TFacing(b));
-                if (i % 2 == 0)
-                {
-                    Block(room, "Banner", TPolar(Vector3.zero, r - 0.08f, b, 3.8f), new Vector3(1.5f, 3.4f, 0.06f), banner, TFacing(b));
-                    Block(room, "BannerRod", TPolar(Vector3.zero, r - 0.15f, b, 5.6f), new Vector3(1.9f, 0.1f, 0.1f), gold, TFacing(b));
-                }
+                Quaternion into = Quaternion.LookRotation(-TDir(b));
+                Model(room, "Castle/TowerSlit", TPolar(Vector3.zero, r, b, 8f), into, new Vector3(1.2f, 1.7f, 1f), "Stone", stone, "Glow", new Tint(new Color(0.55f, 0.6f, 1f), 0.3f));
+                if (i % 2 == 0) Model(room, "Castle/BannerStar", TPolar(Vector3.zero, r - 0.03f, b, 5.6f), into, Vector3.one, "Paint", ColorOf(banner));
             }
             // Four braziers round the ring, glowing up into the dark.
             for (int k = 0; k < 4; k++)
             {
                 float a = 45f + k * 90f;
                 Vector3 p = TPolar(Vector3.zero, DuelCircleRadius + 1.6f, a, 0f);
-                Shape(room, "Brazier", CylMesh(), p + new Vector3(0, 0.5f, 0), new Vector3(1f, 0.5f, 1f), ironMat, true, Quaternion.identity);
-                Shape(room, "BrazierCoals", CylMesh(), p + new Vector3(0, 1.02f, 0), new Vector3(0.85f, 0.04f, 0.85f), flame, false, Quaternion.identity);
-                Shape(room, "BrazierFlame", ConeMesh(), p + new Vector3(0, 1.6f, 0), new Vector3(0.7f, 1.1f, 0.7f), flame, false, Quaternion.identity);
+                Brazier(room, p, 1f);
                 if (k % 2 == 0) PointLight(room, p + new Vector3(0, 2.2f, 0), new Color(1f, 0.5f, 0.2f), 10f, 1.5f);
             }
             // The arch up (north): where the party goes on to once the floor is won.
             Vector3 n = TPolar(Vector3.zero, r - 0.3f, 90f, 0f);
-            foreach (float s in new[] { -1f, 1f })
-                Block(room, "ArchPost", n + new Vector3(s * 1.9f, 2.3f, 0), new Vector3(0.6f, 4.6f, 0.8f), stone);
-            Block(room, "ArchLintel", n + new Vector3(0, 4.9f, 0), new Vector3(4.6f, 0.7f, 0.9f), gold);
-            Block(room, "ArchDark", n + new Vector3(0, 2.3f, 0.2f), new Vector3(3.2f, 4.6f, 0.1f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f));
+            Model(room, "Castle/PortalArch", n - new Vector3(0, 0, 0.3f), Quaternion.Euler(0f, 180f, 0f), Vector3.one, "Stone", stone, "Gold", gold);
+            FxAt(room, "ArchDark", "Veil", n + new Vector3(0, 2.2f, 0), new Vector3(3f, 4.6f, 0.2f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f), Quaternion.identity);
             // A dim cool fill from above, so the far side of the room isn't pitch black.
             PointLight(room, new Vector3(0, h - 2f, 0), new Color(0.55f, 0.5f, 0.75f), r * 1.5f, isTop ? 0.7f : 0.45f);
             Motes(room, "TowerDust", new Vector3(0, 3f, 0), new Vector3(r * 1.6f, 4f, r * 1.6f), new Color(1f, 0.75f, 0.45f), 6f, 6f, 10f,
                 new Vector2(0.04f, 0.1f), new Vector3(0, 0.08f, 0), new Vector3(0.12f, 0.06f, 0.12f), 0f);
             if (isTop)
-                Shape(room, "Throne", CylMesh(), TPolar(Vector3.zero, r - 2.6f, 90f, 1.2f), new Vector3(2.2f, 1.2f, 1.6f), gold, true, Quaternion.identity);
+                Solid(Model(room, "Castle/Throne", TPolar(Vector3.zero, r - 2.6f, 90f, 0f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 1.15f, "Stone", stone, "Gold", gold, "Paint", ColorOf(banner),
+                    "Crystal", new Tint(new Color(0.8f, 0.6f, 1f), 0.4f)));
         }
 
         /// <summary>The leader's greeting: a carved plate with their portrait (school icon in a red, hostile rim), name and line.</summary>
@@ -605,16 +557,23 @@ namespace WizardsVRC.EditorTools
             go.SetActive(false);
         }
 
+        /// <summary>Two leaning stones and a capstone round a curtain of light, 2.2 by 3.2 m; returns the curtain, with a box to click.</summary>
+        private static GameObject ExitVeil(Transform door, Material stone, Material gold, Material veilMat)
+        {
+            Model(door, "Castle/ExitArch", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(door, "Post", new Vector3(s * 1.35f, 1.6f, 0), new Vector3(0.5f, 3.2f, 0.6f), Quaternion.identity);
+            GameObject veil = FxAt(door, "ExitVeil", "Veil", new Vector3(0, 1.6f, 0), new Vector3(2.4f, 3.3f, 1f), veilMat, Quaternion.identity);
+            veil.AddComponent<BoxCollider>().size = new Vector3(0.92f, 0.97f, 0.12f);
+            return veil;
+        }
+
         /// <summary>A glowing veil in a stone frame: click it to leave the tower (back out by the sigil).</summary>
         private static void TowerExit(Transform parent, Vector3 pos, Quaternion rot, DungeonSigil sigil, Material veilMat, Material stone, Material gold,
             string towerName, WorldBuild wb)
         {
             Transform door = Child(parent, "TowerExit", pos);
             door.localRotation = rot;
-            Deco(door, PrimitiveType.Cube, "PostL", new Vector3(-1.3f, 1.6f, 0), new Vector3(0.4f, 3.2f, 0.4f), stone, Quaternion.identity, true);
-            Deco(door, PrimitiveType.Cube, "PostR", new Vector3(1.3f, 1.6f, 0), new Vector3(0.4f, 3.2f, 0.4f), stone, Quaternion.identity, true);
-            Deco(door, PrimitiveType.Cube, "Lintel", new Vector3(0, 3.4f, 0), new Vector3(3f, 0.4f, 0.5f), gold, Quaternion.identity, false);
-            var veil = Deco(door, PrimitiveType.Cube, "ExitVeil", new Vector3(0, 1.6f, 0), new Vector3(2.2f, 3.2f, 0.1f), veilMat, Quaternion.identity, true);
+            GameObject veil = ExitVeil(door, stone, gold, veilMat);
             var relay = UdonSharpUndo.AddComponent<EventRelay>(veil);
             relay.target = sigil;
             relay.eventName = nameof(DungeonSigil.LeaveDungeon);
@@ -648,9 +607,9 @@ namespace WizardsVRC.EditorTools
                 padRenderers[i] = FlatDecal(pads[i], "PadRing", new Vector3(0, 0.03f, 0), 1.8f, idle).GetComponent<Renderer>();
             }
             // A little tower of rune stone in the middle, with a gem of the boss's school turning over it.
-            Block(sigilRoot, "Obelisk", new Vector3(0, 1.4f, 0), new Vector3(0.9f, 2.8f, 0.9f), stone);
-            Block(sigilRoot, "ObeliskCap", new Vector3(0, 2.9f, 0), new Vector3(1.2f, 0.3f, 1.2f), gold);
-            Shape(sigilRoot, "Crystal", GemMesh(), new Vector3(0, 3.8f, 0), new Vector3(0.7f, 1.2f, 0.7f), PMat("Crystal_" + ColorUtility.ToHtmlStringRGB(col), col, 1f, col * 0.6f), false, Quaternion.identity);
+            GameObject obeliskGo = Solid(Model(sigilRoot, "Castle/Obelisk", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold));
+            obeliskGo.name = "Obelisk";
+            Model(sigilRoot, "Castle/Crystal1", new Vector3(0, 3.75f, 0), 0f, 0.62f, "Crystal", new Tint(col, 0.5f)).name = "Crystal";
             Text status = WorldText(root, "TowerStatus", sc + new Vector3(0, 5.6f, 0) - face * 0.2f, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, towerName, 44);
             DressSign(status, 1350f, 240f);
             Transform outside = Child(root, "TowerOutside", sc - face * 4.5f + new Vector3(0, 0.1f, 0));

@@ -200,7 +200,7 @@ namespace WizardsVRC.EditorTools
             {
                 float a = i * 60f * Mathf.Deg2Rad;
                 Vector3 p = new Vector3(Mathf.Cos(a) * radius, (i % 2 == 0 ? 0.4f : -0.4f) * f, Mathf.Sin(a) * radius);
-                Shape(halo, "HaloShard", GemMesh(), p, new Vector3(0.45f, 0.9f, 0.45f) * f, mat, false, Quaternion.Euler(0, i * 60f, i % 2 == 0 ? 12f : -12f));
+                Shape(halo, "HaloShard", Fx("Shard"), p, new Vector3(0.48f, 1f, 0.48f) * f, mat, false, Quaternion.Euler(0, i * 60f, i % 2 == 0 ? 12f : -12f));
             }
         }
 

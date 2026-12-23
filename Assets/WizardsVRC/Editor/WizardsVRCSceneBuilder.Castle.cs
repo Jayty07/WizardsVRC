@@ -99,38 +99,27 @@ namespace WizardsVRC.EditorTools
             Object.DestroyImmediate(col.GetComponent<MeshRenderer>());
         }
 
+        /// <summary>A forked pennant on a gold pole whose tip is at 'top'.</summary>
         private static void Pennant(Transform root, Vector3 top, Material pole, Material cloth)
         {
-            Block(root, "FlagPole", top + new Vector3(0, -0.8f, 0), new Vector3(0.12f, 1.6f, 0.12f), pole);
-            Block(root, "Flag", top + new Vector3(0.45f, -0.4f, 0), new Vector3(0.8f, 0.5f, 0.05f), cloth);
+            Model(root, "Castle/Pennant", top, R(-25f, 25f), 1f, "Paint", ColorOf(cloth));
         }
 
+        /// <summary>A material's plain colour (for a model's slot).</summary>
+        private static Color ColorOf(Material m) { Color c = m.color; return new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b)); }
+
+        /// <summary>The castle's banner on a wall, 'center' its middle, facing the way of 'yaw' backwards (as signs do).</summary>
         private static void StarBanner(Transform root, Vector3 center, float yaw, Material cloth, Material gold)
         {
-            var t = new GameObject("StarBanner").transform;
-            t.SetParent(root, false);
-            t.localPosition = center;
-            t.localRotation = Quaternion.Euler(0, yaw, 0);
-            Block(t, "Cloth", Vector3.zero, new Vector3(1.6f, 3.4f, 0.08f), cloth);
-            Block(t, "Rod", new Vector3(0, 1.75f, 0), new Vector3(2f, 0.12f, 0.12f), gold);
-            Shape(t, "Star", GemMesh(), new Vector3(0, 0.4f, -0.08f), new Vector3(0.9f, 0.9f, 0.1f), gold, false, Quaternion.Euler(0, 0, 30));
-            StripColliders(t, "Cloth");
+            Model(root, "Castle/BannerStar", center + new Vector3(0, 1.75f, 0), yaw + 180f, 1f, "Paint", ColorOf(cloth));
         }
 
-        private static void Stall(Transform root, Vector3 p, float yaw, Material wood, Material awning)
+        private static void Stall(Transform root, Vector3 p, float yaw, int kind, Color awning)
         {
-            var t = new GameObject("MarketStall").transform;
-            t.SetParent(root, false);
-            t.localPosition = p;
+            Transform t = Child(root, "MarketStall", p);
             t.localRotation = Quaternion.Euler(0, yaw, 0);
-            Block(t, "Counter", new Vector3(0, 0.5f, 0.6f), new Vector3(3, 1, 0.8f), wood);
-            foreach (var c in new[] { new Vector3(-1.4f, 1.3f, 0.9f), new Vector3(1.4f, 1.3f, 0.9f), new Vector3(-1.4f, 1.3f, -0.9f), new Vector3(1.4f, 1.3f, -0.9f) })
-                Block(t, "Post", c, new Vector3(0.15f, 2.6f, 0.15f), wood);
-            var white = PMat("AwningWhite", new Color(0.95f, 0.92f, 0.85f), 1f);
-            for (int i = 0; i < 6; i++)
-                Block(t, "Awning", new Vector3(-1.5f + 0.25f + i * 0.5f, 2.75f, 0.1f), new Vector3(0.5f, 0.08f, 2.4f), i % 2 == 0 ? awning : white, Quaternion.Euler(-15, 0, 0));
-            for (int i = 0; i < 3; i++)
-                Shape(t, "Goods", BlobMesh(), new Vector3(-0.9f + i * 0.9f, 1.15f, 0.6f), Vector3.one * 0.35f, PMat("Petal" + i, PetalColors[i], 1f), false, Quaternion.identity);
+            Model(t, "Castle/Stall" + kind % 3, Vector3.zero, 0f, 1f, "Paint", awning);
+            SolidBox(t, "Counter", new Vector3(0, 0.5f, 0.6f), new Vector3(3.1f, 1f, 0.9f), Quaternion.identity);
         }
 
         private static void Dummy(Transform root, Vector3 p, Material wood)
@@ -142,16 +131,11 @@ namespace WizardsVRC.EditorTools
 
         private static void Gazebo(Transform root, Vector3 p, Material wood, Material roof, Material gold)
         {
-            Shape(root, "GazeboFloor", CylMesh(), p + new Vector3(0, 0.15f, 0), new Vector3(6, 0.15f, 6), PMat("Stone", new Color(0.66f, 0.62f, 0.7f), 4f), true, Quaternion.Euler(0, 22.5f, 0));
-            for (int i = 0; i < 8; i++)
-            {
-                if (i == 6) continue;
-                var c = Ring(i, 8, 2.7f, 0);
-                Block(root, "GazeboPost", p + c + new Vector3(0, 1.65f, 0), new Vector3(0.2f, 3f, 0.2f), wood);
-            }
-            Shape(root, "GazeboRoof", ConeMesh(), p + new Vector3(0, 4.2f, 0), new Vector3(7, 2.4f, 7), roof, false, Quaternion.Euler(0, 22.5f, 0));
-            Shape(root, "GazeboFinial", BlobMesh(), p + new Vector3(0, 5.5f, 0), Vector3.one * 0.4f, gold, false, Quaternion.identity);
-            Bench(root, p + new Vector3(0, 0.3f, 1.6f), 180);
+            Transform t = Child(root, "Gazebo", p);
+            Model(t, "Castle/Gazebo", Vector3.zero, 0f, 1f, "Stone", PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f), "Roof", roof, "Trim", TimberMat(), "Glow", new Tint(new Color(1f, 0.85f, 0.5f), 0.3f));
+            SolidBox(t, "Floor", new Vector3(0, 0.15f, 0), new Vector3(5.2f, 0.3f, 5.2f), Quaternion.identity);
+            for (int i = 1; i < 8; i++) TrunkCollider(t, Quaternion.Euler(0f, 180f - i * 45f, 0f) * new Vector3(0, 0, 2.7f), 0.14f, 3.4f);
+            Bench(t, new Vector3(0, 0.3f, 1.6f), 180);
         }
 
         private static void Bench(Transform root, Vector3 p, float yaw)
@@ -197,11 +181,36 @@ namespace WizardsVRC.EditorTools
 
         // ------------------------------------------------------------ pieces
 
+        /// <summary>
+        /// A round tower: a battered foot, a waisted shaft with lit slits, a gallery on beaks of stone, and one of three roofs
+        /// (Tools/blender/props_castle.py: pieces of radius 1, each stretched to this tower). 'height' is the gallery's floor.
+        /// </summary>
         private static void Tower(Transform root, Vector3 c, float radius, float height, float roofH, Material roof, Material wall, Material gold)
         {
-            Shape(root, "Tower", CylMesh(), c + new Vector3(0, height / 2f, 0), new Vector3(radius * 2, height / 2f, radius * 2), wall, true, Quaternion.Euler(0, 22.5f, 0));
-            Shape(root, "TowerRoof", ConeMesh(), c + new Vector3(0, height + roofH / 2f, 0), new Vector3(radius * 2.4f, roofH, radius * 2.4f), roof, true, Quaternion.Euler(0, 22.5f, 0));
-            Shape(root, "TowerFinial", BlobMesh(), c + new Vector3(0, height + roofH + 0.2f, 0), Vector3.one * 0.6f, gold, false, Quaternion.identity);
+            Transform t = Child(root, "Tower", c);
+            t.gameObject.isStatic = true;
+            Material trim = PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f);
+            object[] slots = { "Wall", wall, "Stone", trim, "Roof", roof, "Trim", TimberMat(), "Gold", gold, "Glow", new Tint(new Color(1f, 0.82f, 0.45f), 0.3f) };
+            int pick = Mathf.Abs(Mathf.RoundToInt(c.x * 1.3f + c.z * 0.7f));
+            Quaternion turn = Quaternion.Euler(0f, pick * 30f, 0f);
+            Vector3 r = Vector3.one * radius;
+            float foot = radius * 0.9f, crown = height - radius * 0.55f;
+            Model(t, "Castle/TowerFoot", Vector3.zero, turn, r, slots);
+            Model(t, "Castle/TowerShaft", new Vector3(0, foot, 0), turn, new Vector3(radius, crown - foot, radius), slots);
+            Model(t, "Castle/TowerCrown", new Vector3(0, crown, 0), turn, r, slots);
+            Model(t, "Castle/TowerRoof" + pick % 3, new Vector3(0, height + radius * 0.12f, 0), turn, new Vector3(radius * 0.84f, roofH, radius * 0.84f), slots);
+            int storeys = Mathf.Clamp(Mathf.FloorToInt((crown - foot) / 4.5f), 1, 5);
+            for (int k = 0; k < storeys; k++)
+                for (int i = 0; i < 3; i++)
+                {
+                    float a = pick * 30f + (i * 4 + k % 2 * 2) * 30f;     // (the middle of a side: the shaft has twelve)
+                    Vector3 d = Quaternion.Euler(0f, a, 0f) * Vector3.forward;
+                    Model(t, "Castle/TowerSlit", d * (radius * 0.925f) + new Vector3(0, Mathf.Lerp(foot, crown, (k + 0.6f) / storeys), 0), Quaternion.LookRotation(d), Vector3.one, slots);
+                }
+            var col = Child(t, "TowerCollider", Vector3.zero).gameObject.AddComponent<CapsuleCollider>();
+            col.radius = radius * 1.15f;
+            col.height = height + roofH + radius * 2f;
+            col.center = new Vector3(0f, (height + roofH) * 0.5f, 0f);
         }
 
         private static void Isle(Transform root, Vector3 top, float size, Material grass, Material dirt)

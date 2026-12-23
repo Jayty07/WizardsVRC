@@ -54,9 +54,10 @@ namespace WizardsVRC.EditorTools
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             Deco(parent, PrimitiveType.Cube, "SignSlab", c + rot * new Vector3(0, 0, 0.07f), new Vector3(w + 0.12f, h + 0.12f, 0.1f), slabMat, rot, false).isStatic = true;
             if (!finials) return;
+            // A curl of gold at each end, and a crowned star on top.
             foreach (float sx in new[] { -1f, 1f })
-                Shape(parent, "SignFinial", GemMesh(), c + rot * new Vector3(sx * (w / 2f + 0.16f), 0, 0.07f), new Vector3(0.22f, 0.34f, 0.22f), gold, false, rot);
-            Shape(parent, "SignCrest", GemMesh(), c + rot * new Vector3(0, h / 2f + 0.16f, 0.07f), new Vector3(0.26f, 0.3f, 0.12f), gold, false, rot);
+                Shape(parent, "SignFinial", Fx("Scroll"), c + rot * new Vector3(sx * (w / 2f + 0.05f), 0, 0.07f), Vector3.one * Mathf.Clamp(h * 1.1f, 0.5f, 1.3f), gold, false, rot * Quaternion.Euler(0f, sx > 0f ? 0f : 180f, 0f));
+            Shape(parent, "SignCrest", Fx("Crest"), c + rot * new Vector3(0, h / 2f + 0.05f, 0.07f), Vector3.one * Mathf.Clamp(h * 1.1f, 0.5f, 1.3f), gold, false, rot);
         }
 
         /// <summary>
@@ -69,26 +70,11 @@ namespace WizardsVRC.EditorTools
             if (inward.sqrMagnitude < 0.01f) return;
             inward.Normalize();
             Quaternion face = Quaternion.LookRotation(inward);
-            Vector3 side = Vector3.Cross(Vector3.up, inward);
-            var post = PsxTexMat("ArchPost", new Color(0.4f, 0.26f, 0.15f), TileTexture(StreetTexDir + "/Bark.png"), 1f);
-            var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            var glow = PMat("TavernLantern", new Color(1f, 0.78f, 0.4f), 1f, new Color(1f, 0.65f, 0.25f));
-            const float half = 3.3f, top = 6.2f;
+            const float top = 6.2f;
             var arch = Child(root, "StreetArch", at);
             // Nothing here is solid: the arch never blocks the way, even where the street is narrow.
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Vector3 p = side * (s * half);
-                Deco(arch, PrimitiveType.Cube, "ArchPost", p + new Vector3(0, top / 2f, 0), new Vector3(0.45f, top, 0.45f), post, face, false);
-                Deco(arch, PrimitiveType.Cube, "ArchPostCap", p + new Vector3(0, top + 0.12f, 0), new Vector3(0.62f, 0.24f, 0.62f), gold, face, false);
-                Shape(arch, "ArchFinial", GemMesh(), p + new Vector3(0, top + 0.6f, 0), new Vector3(0.35f, 0.6f, 0.35f), gold, false, Quaternion.identity);
-                Shape(arch, "ArchLantern", GemMesh(), p + new Vector3(0, top - 1.2f, 0) - inward * 0.45f, new Vector3(0.4f, 0.6f, 0.4f), glow, false, Quaternion.identity);
-                Deco(arch, PrimitiveType.Cube, "ArchBrace", p - side * (s * 0.55f) + new Vector3(0, top - 0.75f, 0), new Vector3(1.4f, 0.18f, 0.2f), post,
-                    face * Quaternion.Euler(0, 0, s * 40f), false);
-            }
-            Deco(arch, PrimitiveType.Cube, "ArchBeam", new Vector3(0, top - 0.15f, 0), new Vector3(half * 2f + 1.2f, 0.4f, 0.4f), post, face, false);
-            foreach (float s in new[] { -1f, 1f })
-                Deco(arch, PrimitiveType.Cube, "ArchChain", side * (s * 1.6f) + new Vector3(0, top - 0.75f, 0), new Vector3(0.06f, 0.8f, 0.06f), gold, face, false);
+            Model(arch, "Castle/StreetArch", Vector3.zero, face, Vector3.one, "Bark", PsxTexMat("ArchPost", new Color(0.4f, 0.26f, 0.15f), TileTexture(StreetTexDir + "/Bark.png"), 1f),
+                "Stone", PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f), "Gold", PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)), "Glow", new Tint(new Color(1f, 0.82f, 0.45f), 0.3f));
             string text = string.IsNullOrEmpty(levels) ? name : name + "\n" + levels;
             var label = WorldText(arch, "ArchSign", new Vector3(0, top - 1.75f, 0), face, new Vector2(1000, 260), 0.004f, text, 70);
             DressSign(label, 0f, 250f, false);

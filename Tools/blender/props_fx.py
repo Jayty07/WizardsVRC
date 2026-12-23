@@ -396,3 +396,26 @@ def Card(s):
 def Bubble(s):
     """A smooth ball a metre across, to look out of from inside."""
     fx(s); s.blob((0, 0, 0), .5, 'fx', n=14, k=9, crease=80)
+
+
+@prop(X, 16, ground=None)
+def Veil(s):
+    """A curtain of light to step through, 1 x 1 m, centred, pleated and drawn to a point at the top corners; seen from both sides."""
+    fx(s)
+    for z, o in ((.02, 1), (-.02, -1)):
+        V = [((u - .5) * (1 - .22 * max(0, v - .72) / .28), v - .5, z + .05 * math.sin(u * 25 + v * 3)) for v in (0, .35, .72, 1) for u in np.linspace(0, 1, 9)]; f = [(j * 9 + i, j * 9 + i + 1, j * 9 + i + 10, j * 9 + i + 9) for j in range(3) for i in range(8)]
+        s.mesh(np.array(V), f if o > 0 else [q[::-1] for q in f], 'fx', orient=False, crease=10)
+
+
+@prop(X, 16, ground=None)
+def Scroll(s):
+    """A sign's end: a curl of gold growing out along +X, .4 long and .5 tall."""
+    fx(s); s.tube([(.02 + (.05 + .16 * u) + .10 * math.cos(3.6 * u * 2) * u, .22 * math.sin(3.6 * u * 1.9) * (1 - .35 * u), 0) for u in np.linspace(0, 1, 10)], [.055, .055, .05, .05, .045, .04, .035, .03, .025, .01], 'fx', n=5); s.tube([(0, -.22, 0), (.05, 0, 0), (0, .22, 0)], [.02, .05, .02], 'fx', n=5)
+
+
+@prop(X, 16, ground=None)
+def Crest(s):
+    """A sign's crown: a star between two wings, .5 wide, its foot at y 0, facing +-Z."""
+    fx(s); s.slab([((.15 if k % 2 == 0 else .065) * math.sin(k * math.pi / 5), .17 + (.15 if k % 2 == 0 else .065) * math.cos(k * math.pi / 5)) for k in range(10)], .06, 'fx')
+    for q in (-1, 1):
+        s.slab([(q * .05, .02), (q * .30, .05), (q * .36, .22), (q * .24, .13), (q * .21, .22), (q * .14, .10)], .045, 'fx')

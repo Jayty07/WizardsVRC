@@ -75,6 +75,9 @@ Shader "WizardsVRC/PSX"
                 float4 screen : TEXCOORD2;
                 fixed3 light : COLOR0;
                 UNITY_FOG_COORDS(3)
+                float3 world : TEXCOORD4;           // where it stands, and that times w (for the affine wobble), and which way it
+                float3 affineWorld : TEXCOORD5;     // faces: a tiled surface picks its axis at the pixel, so round towers
+                float3 facing : TEXCOORD6;          // have no facet with corners that disagree
                 UNITY_VERTEX_OUTPUT_STEREO
             };
 
@@ -92,14 +95,9 @@ Shader "WizardsVRC/PSX"
 
                 float3 n = UnityObjectToWorldNormal(v.normal);
                 float2 uv = TRANSFORM_TEX(v.uv, _MainTex);
-                if (_WorldUV > 0)
-                {
-                    // Texture tiles at a fixed size in the world whatever the object's scale: top faces use XZ,
-                    // walls use the axis they face along (good for paving, lawns and retaining walls).
-                    float3 an = abs(n);
-                    float2 w2 = an.y > 0.6 ? wp.xz : (an.x > an.z ? wp.zy : wp.xy);
-                    uv = w2 / _WorldUV + _MainTex_ST.zw;
-                }
+                o.world = wp;
+                o.affineWorld = wp * w;
+                o.facing = n;
                 o.uv = uv;
                 o.affineUv = float3(uv * w, w);
 
@@ -131,7 +129,19 @@ Shader "WizardsVRC/PSX"
             fixed4 frag (v2f i) : SV_Target
             {
                 float2 uv = lerp(i.uv, i.affineUv.xy / i.affineUv.z, PsxAffine(_Affine));
-                fixed4 col = tex2D(_MainTex, uv) * _Color;
+                float2 dx = ddx(uv), dy = ddy(uv);
+                if (_WorldUV > 0)
+                {
+                    // Texture tiles at a fixed size in the world whatever the object's scale: top faces use XZ,
+                    // walls use the axis they face along (good for paving, lawns and retaining walls).
+                    float3 p = lerp(i.world, i.affineWorld / i.affineUv.z, PsxAffine(_Affine)) / _WorldUV;
+                    float3 px = ddx(p), py = ddy(p), an = abs(normalize(i.facing));
+                    bool lying = an.y > 0.6, east = an.x > an.z;
+                    uv = (lying ? p.xz : (east ? p.zy : p.xy)) + _MainTex_ST.zw;
+                    dx = lying ? px.xz : (east ? px.zy : px.xy);
+                    dy = lying ? py.xz : (east ? py.zy : py.xy);
+                }
+                fixed4 col = tex2Dgrad(_MainTex, uv, dx, dy) * _Color;
                 if (_Cutoff > 0) clip(col.a - _Cutoff);
                 // A model's painted lamps, gems and eyes shine on their own, whatever light falls on them.
                 i.light = lerp(i.light, fixed3(1.25, 1.25, 1.25), _GlowAlpha * (1 - col.a));

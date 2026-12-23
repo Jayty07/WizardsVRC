@@ -102,9 +102,10 @@ def grid(v, polys, st, src, which, step):
         if len(q) == 4:
             a, b = max(1, math.ceil(max(e[0], e[2]) / step - 1e-6)), max(1, math.ceil(max(e[1], e[3]) / step - 1e-6))
             P = [[(p[0] * (1 - x / a) + p[1] * x / a) * (1 - y / b) + (p[3] * (1 - x / a) + p[2] * x / a) * y / b for x in range(a + 1)] for y in range(b + 1)]
+            c = np.array([list(k)[:2] for k in s], float); S = [[tuple((c[0] * (1 - x / a) + c[1] * x / a) * (1 - y / b) + (c[3] * (1 - x / a) + c[2] * x / a) * y / b) for x in range(a + 1)] for y in range(b + 1)]
             for y in range(b):
                 for x in range(a):
-                    out.append(tuple(point(P[yy][xx]) for yy, xx in ((y, x), (y, x + 1), (y + 1, x + 1), (y + 1, x)))); ost.append(s); osrc.append(i); owhich.append(w)
+                    out.append(tuple(point(P[yy][xx]) for yy, xx in ((y, x), (y, x + 1), (y + 1, x + 1), (y + 1, x)))); ost.append([S[yy][xx] for yy, xx in ((y, x), (y, x + 1), (y + 1, x + 1), (y + 1, x))]); osrc.append(i); owhich.append(w)
         else:
             todo = [p]
             while todo:
@@ -292,6 +293,7 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
         uv = unwrap(ob, det, size)[other_way([len(q) for q in polys])]
     M = Model()
     M.name, M.v, M.polys, M.uv = sc.name, v, polys, uv.astype(float)
+    M.corners = np.repeat(~tiled, [len(q) for q in polys])
     M.w = sc.w if sc.bones else None
     M.bones = dict(sc.bones)
     M.normals, un = corner_normals(v, polys, [sc.fcrease[i] for i in src], src)
@@ -434,7 +436,9 @@ def pack_page(models, page):
     for m, (x, y) in zip(models, places([m.image.shape[0] for m in models], page)):
         s = m.image.shape[0]
         sheet[y:y + s, x:x + s] = m.image
-        m.uv = np.stack([(x + m.uv[:, 0] * s) / page, 1 - (y + (1 - m.uv[:, 1]) * s) / page], 1)
+        there = np.stack([(x + m.uv[:, 0] * s) / page, 1 - (y + (1 - m.uv[:, 1]) * s) / page], 1)
+        own = getattr(m, 'corners', None)       # (corners that wear one of the game's own pictures keep their place on it)
+        m.uv = there if own is None else np.where(own[:, None], there, m.uv)
     for m in models:
         m.image = sheet
     return sheet

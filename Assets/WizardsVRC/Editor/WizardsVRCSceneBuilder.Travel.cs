@@ -141,10 +141,9 @@ namespace WizardsVRC.EditorTools
         {
             Transform t = e.root;
             float hw = TunW / 2f + TunT;
-            foreach (float s in new[] { -1f, 1f })
-                TBox(t, "MouthPillar", s < 0 ? -hw - 0.9f : hw, s < 0 ? -hw : hw + 0.9f, -0.3f, TunH + 1.4f, -0.7f, 0.2f, stone);
-            TBox(t, "MouthLintel", -hw - 1.1f, hw + 1.1f, TunH, TunH + 1.9f, -0.8f, 0.2f, stone);
-            TBox(t, "MouthKeystone", -0.45f, 0.45f, TunH + 0.4f, TunH + 1.6f, -0.95f, -0.75f, gold);
+            // Tower-footed jambs and a crown of long arch stones (Models/Castle/TunnelMouth), and boxes for the jambs.
+            Model(t, "Castle/TunnelMouth", Vector3.zero, Quaternion.identity, new Vector3(hw / 2.5f, (TunH + 0.3f) / 4.6f, 1f), "Stone", stone, "Gold", gold);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(t, "MouthPillar", new Vector3(s * (hw + 0.75f), 2.4f, -0.45f), new Vector3(1.4f, 5.4f, 1.1f), Quaternion.identity);
             // Read from outside, looking in (+Z): the canvas faces the way the reader looks.
             var label = WorldText(t, "TunnelSign", new Vector3(0f, TunH + 3f, -1.2f), Quaternion.identity, new Vector2(1500, 300), 0.005f, text, 56);
             label.color = color;
@@ -158,10 +157,7 @@ namespace WizardsVRC.EditorTools
         {
             var go = Child(e.root, "Portcullis", new Vector3(0f, TunH / 2f, 0.4f)).gameObject;
             go.AddComponent<BoxCollider>().size = new Vector3(TunW, TunH, 0.3f);
-            for (float x = -TunW / 2f + 0.3f; x < TunW / 2f; x += 0.55f)
-                Deco(go.transform, PrimitiveType.Cube, "Bar", new Vector3(x, 0f, 0f), new Vector3(0.1f, TunH, 0.1f), iron, Quaternion.identity, false);
-            for (float y = -TunH / 2f + 0.5f; y < TunH / 2f; y += 0.9f)
-                Deco(go.transform, PrimitiveType.Cube, "Rail", new Vector3(0f, y, 0f), new Vector3(TunW, 0.1f, 0.12f), iron, Quaternion.identity, false);
+            Model(go.transform, "Castle/Grille", Vector3.zero, Quaternion.identity, new Vector3(TunW / 5f, TunH / 5.1f, 1f), "Metal", iron);
             return go;
         }
 

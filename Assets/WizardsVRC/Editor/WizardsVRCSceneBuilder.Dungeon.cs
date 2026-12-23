@@ -353,10 +353,7 @@ namespace WizardsVRC.EditorTools
                 Vector3 p = g.Local(c);
                 Transform door = Child(root, "DungeonExit", p);
                 door.localRotation = Quaternion.LookRotation(-away.normalized);
-                Deco(door, PrimitiveType.Cube, "PostL", new Vector3(-1.3f, 1.6f, 0), new Vector3(0.4f, 3.2f, 0.4f), stone, Quaternion.identity, true);
-                Deco(door, PrimitiveType.Cube, "PostR", new Vector3(1.3f, 1.6f, 0), new Vector3(0.4f, 3.2f, 0.4f), stone, Quaternion.identity, true);
-                Deco(door, PrimitiveType.Cube, "Lintel", new Vector3(0, 3.4f, 0), new Vector3(3f, 0.4f, 0.5f), gold, Quaternion.identity, false);
-                var veil = Deco(door, PrimitiveType.Cube, "ExitVeil", new Vector3(0, 1.6f, 0), new Vector3(2.2f, 3.2f, 0.1f), glow, Quaternion.identity, true);
+                GameObject veil = ExitVeil(door, stone, gold, glow);
                 var relay = UdonSharpUndo.AddComponent<EventRelay>(veil);
                 relay.target = sigil;
                 relay.eventName = nameof(DungeonSigil.LeaveDungeon);

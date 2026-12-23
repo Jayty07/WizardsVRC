@@ -94,7 +94,7 @@ def window(s, x, y, w=1.15, h=1.45, style='box', shutters=True, nx=2, ny=3, top=
             beam(s, (x + k * (w / 2 + b / 2), y), (x + k * (w / 2 + b / 2), y + h - w / 2), b, .13, trim, z)
     elif top == 'point':
         for k in (-1, 1):
-            beam(s, (x + k * (w / 2 + b / 2), y), (x + k * (w / 2 + b / 2), y + h * .62), b, .13, trim, z); beam(s, (x + k * (w / 2 + b / 2), y + h * .60), (x, y + h + b * .6), b, .13, trim, z)
+            beam(s, (x + k * (w / 2 + b / 2), y), (x + k * (w / 2 + b / 2), y + h * .62), b, .13, trim, z); beam(s, (x + k * (w / 2 + b / 2), y + h * .60), (x + k * (w * .30 + b / 2), y + h * .87), b, .13, trim, z); beam(s, (x + k * (w * .30 + b / 2), y + h * .85), (x, y + h + b * .6), b, .13, trim, z)
     else:
         for k in (-1, 1):
             beam(s, (x + k * (w / 2 + b / 2), y), (x + k * (w / 2 + b / 2), y + h), b, .13, trim, z)

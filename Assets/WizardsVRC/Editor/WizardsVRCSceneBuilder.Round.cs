@@ -34,6 +34,7 @@ namespace WizardsVRC.EditorTools
             const int segs = 72;
             float chord = 2f * R * Mathf.Sin(Mathf.PI / segs) + 0.4f;
             const float gapHalf = 5.6f;
+            Material trim = PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f);
             for (int i = 0; i < segs; i++)
             {
                 float a = (i + 0.5f) / segs * 360f;
@@ -43,14 +44,9 @@ namespace WizardsVRC.EditorTools
                 Vector3 dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
                 Quaternion rot = Quaternion.LookRotation(dir);
                 Vector3 p = dir * R;
-                Block(t, "Wall", new Vector3(p.x, baseY - 0.5f + h / 2f, p.z), new Vector3(chord, h, thick), stone, rot);
-                // Merlons along both edges of the wall walk.
-                foreach (float edge in new[] { -1f, 1f })
-                    foreach (float along in new[] { -0.25f, 0.25f })
-                    {
-                        Vector3 m = p + dir * (edge * (thick / 2f - 0.35f)) + Vector3.Cross(Vector3.up, dir) * (along * chord);
-                        Deco(t, PrimitiveType.Cube, "Merlon", new Vector3(m.x, top + 0.6f, m.z), new Vector3(chord * 0.28f, 1.2f, 0.7f), stone, rot, false);
-                    }
+                // A bay of the wall, buttressed every third one, merlons and all (Models/Castle/Curtain), and its box.
+                Model(t, "Castle/Curtain" + (i % 3 == 0 ? 1 : 0), new Vector3(p.x, baseY - 0.5f, p.z), rot, new Vector3(chord / 8f, h / 10f, thick / 4f), "Wall", stone, "Stone", trim);
+                SolidBox(t, "Wall", new Vector3(p.x, baseY - 0.5f + h / 2f, p.z), new Vector3(chord, h, thick), rot);
             }
             float segHalf = 180f / segs;
             foreach (var gv in gates)
@@ -82,7 +78,7 @@ namespace WizardsVRC.EditorTools
                 }
                 TBox(gh, "GateArch", -open - 0.1f, open + 0.1f, archBottom, gTop, R - thick / 2f, R + thick / 2f, stone);
                 for (float x = -open + 0.4f; x < open; x += 1.2f)
-                    Deco(gh, PrimitiveType.Cube, "Merlon", new Vector3(x, gTop + 0.6f, R - thick / 2f + 0.35f), new Vector3(0.7f, 1.2f, 0.7f), stone, Quaternion.identity, false);
+                    Model(gh, "Castle/Merlon", new Vector3(x, gTop, R - thick / 2f + 0.35f), Quaternion.identity, new Vector3(0.7f, 1f, 1f), "Wall", stone);
             }
             for (int i = 0; i < 16; i++)
             {
@@ -96,6 +92,25 @@ namespace WizardsVRC.EditorTools
         }
 
         // ================================================================== duelling circle (PvP)
+
+        /// <summary>A burning brazier on three paws (s = 1: 1.05 m to its coals), with something to bump into.</summary>
+        private static void Brazier(Transform parent, Vector3 p, float s, Color? fire = null)
+        {
+            Model(parent, "Castle/FireBowl", p, p.x * 40f, s);
+            Flames(parent, p + new Vector3(0, 0.95f * s, 0), 0.95f * s, fire);
+            TrunkCollider(parent, p, 0.6f * s, 1.4f * s);
+        }
+
+        /// <summary>A fire standing at p, 's' metres tall: an outer flame, a middle and a white-hot heart.</summary>
+        private static void Flames(Transform parent, Vector3 p, float s, Color? fire = null)
+        {
+            Color c = fire ?? new Color(1f, 0.42f, 0.06f);
+            string k = ColorUtility.ToHtmlStringRGB(c);
+            Quaternion turn = Quaternion.Euler(0f, p.x * 77f + p.z * 31f, 0f);
+            Shape(parent, "Flame", Fx("Flame0"), p, new Vector3(1.05f, 1.15f, 1.05f) * s, PMat("FlameOuter_" + k, c, 1f, c * 0.9f), false, turn);
+            Color mid = Color.Lerp(c, new Color(1f, 0.85f, 0.35f), 0.65f);
+            Shape(parent, "Flame", Fx("Flame1"), p + new Vector3(0, 0.02f, 0), new Vector3(1.2f, 0.72f, 1.2f) * s, PMat("FlameMiddle_" + k, mid, 1f, mid), false, turn * Quaternion.Euler(0, 70f, 0));
+        }
 
         /// <summary>
         /// The duelling circle's stage: a round mosaic floor, a low kerb with gaps, Blue and Red team banners on the two
@@ -116,51 +131,21 @@ namespace WizardsVRC.EditorTools
             t.localRotation = rot;
 
             var floor = PsxTexMat("DuelFloor", new Color(0.62f, 0.58f, 0.66f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.4f);
-            var blue = PMat("TeamBlue", new Color(0.2f, 0.4f, 0.95f), 1f, new Color(0.05f, 0.12f, 0.35f));
-            var red = PMat("TeamRed", new Color(0.95f, 0.22f, 0.18f), 1f, new Color(0.35f, 0.05f, 0.04f));
-            var flame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
-            var iron = PMat("Iron", new Color(0.25f, 0.22f, 0.22f), 1f);
 
-            // Floor: a stone disc with a gold rim, a tinted half for each team under the circle.
-            // (5 cm over the paving and 7 cm under the duel circle's painted layers, so none of them flicker; the gold rim
-            // is a band of segments round the edge rather than a second disc under the floor.)
-            Shape(t, "DuelFloor", CylMesh(), new Vector3(0, 0.035f, 0), new Vector3(rr * 2f - 0.6f, 0.035f, rr * 2f - 0.6f), floor, false, Quaternion.identity);
-            const int rimSegs = 32;
-            float rimChord = 2f * (rr - 0.05f) * Mathf.Sin(Mathf.PI / rimSegs) + 0.04f;
-            for (int i = 0; i < rimSegs; i++)
-            {
-                Vector3 dir = Quaternion.Euler(0, (i + 0.5f) / rimSegs * 360f, 0) * Vector3.forward;
-                Deco(t, PrimitiveType.Cube, "DuelRim", dir * (rr - 0.15f) + new Vector3(0, 0.045f, 0), new Vector3(rimChord, 0.09f, 0.22f), gold, Quaternion.LookRotation(dir), false);
-            }
-            // Low kerb round the edge with four gaps (no colliders: step over it anywhere).
-            const int segs = 32;
-            float chord = 2f * (rr - 0.5f) * Mathf.Sin(Mathf.PI / segs) + 0.05f;
-            for (int i = 0; i < segs; i++)
-            {
-                float a = (i + 0.5f) / segs * 360f;
-                if (Mathf.Abs(Mathf.DeltaAngle(a, 0f)) < 12f || Mathf.Abs(Mathf.DeltaAngle(a, 90f)) < 12f ||
-                    Mathf.Abs(Mathf.DeltaAngle(a, 180f)) < 12f || Mathf.Abs(Mathf.DeltaAngle(a, 270f)) < 12f) continue;
-                Vector3 dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                Deco(t, PrimitiveType.Cube, "Kerb", dir * (rr - 0.5f) + new Vector3(0, 0.2f, 0), new Vector3(chord, 0.4f, 0.5f), stone, Quaternion.LookRotation(dir), false);
-            }
+            // The floor: a dish of flags with a gold inlay and a broken kerb with four ways in (no colliders: step over it
+            // anywhere). It lies 5 cm over the paving and 7 cm under the duel circle's painted layers, so none of them flicker.
+            Model(t, "Castle/DuelFloor", new Vector3(0, -0.02f, 0), Quaternion.identity, new Vector3(rr / 9.8f, 1f, rr / 9.8f), "Stone", floor, "Gold", gold);
             // Team banners: Blue behind the near half (seats 0-3), Red behind the far half (seats 4-7).
             foreach (float a in new[] { 125f, 155f, 205f, 235f, -55f, -25f, 25f, 55f })
             {
                 bool redSide = Mathf.Abs(Mathf.DeltaAngle(a, 0f)) < 90f;
                 Vector3 dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
                 Vector3 p = dir * (rr + 0.6f);
-                Block(t, "BannerPole", p + new Vector3(0, 2.4f, 0), new Vector3(0.18f, 4.8f, 0.18f), wood);
-                Block(t, "Banner", p + new Vector3(0, 3.4f, 0) - dir * 0.15f, new Vector3(1.3f, 2.2f, 0.08f), redSide ? red : blue, Quaternion.LookRotation(dir));
-                Shape(t, "BannerTop", GemMesh(), p + new Vector3(0, 5f, 0), new Vector3(0.35f, 0.5f, 0.35f), gold, false, Quaternion.identity);
+                Model(t, "Castle/BannerPole", p, Quaternion.LookRotation(-dir), Vector3.one, "Stone", stone, "Paint", redSide ? new Color(0.92f, 0.24f, 0.2f) : new Color(0.24f, 0.42f, 0.92f));
+                TrunkCollider(t, p, 0.15f, 4.8f);
             }
-            // Braziers at the gaps.
-            foreach (float a in new[] { 90f, 270f })
-            {
-                Vector3 dir = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                Vector3 p = dir * (rr + 0.9f);
-                Shape(t, "Brazier", CylMesh(), p + new Vector3(0, 0.55f, 0), new Vector3(0.8f, 0.55f, 0.8f), iron, true, Quaternion.identity);
-                Shape(t, "BrazierFlame", ConeMesh(), p + new Vector3(0, 1.55f, 0), new Vector3(0.7f, 0.9f, 0.7f), flame, false, Quaternion.identity);
-            }
+            // Fires at the gaps.
+            foreach (float a in new[] { 90f, 270f }) Brazier(t, Quaternion.Euler(0, a, 0) * Vector3.forward * (rr + 0.9f), 1f);
             // Sign over the gap facing the hub's centre (where the path comes in); BattleClient writes the countdown on it.
             // It turns to face whoever looks at it, upright (BattleClient.padPivot), so it's dressed on its own pivot.
             var signPivot = Child(t, "DuelSignPivot", new Vector3(0, 4.6f, rr + 0.8f));

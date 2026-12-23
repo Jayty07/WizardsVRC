@@ -821,7 +821,7 @@ namespace WizardsVRC.EditorTools
                 return;
             }
             string wallTex = st == ZoneTextureStyle.Docks ? StreetTexDir + "/Boards.png" : st == ZoneTextureStyle.Forge ? TerrainTexDir + "/Brick.png"
-                : st == ZoneTextureStyle.Keep || st == ZoneTextureStyle.Forest ? TerrainTexDir + "/StoneWall.png" : StreetTexDir + "/Plaster.png";
+                : st == ZoneTextureStyle.Keep || st == ZoneTextureStyle.Forest || z.castleStyle ? TerrainTexDir + "/StoneWall.png" : StreetTexDir + "/Plaster.png";
             float wallTile = st == ZoneTextureStyle.Forge ? 2.2f : st == ZoneTextureStyle.Docks ? 3f : st == ZoneTextureStyle.Keep ? 3.6f : 4f;
             building = PsxTexMat(k + "_Building", z.buildingColor, TileTexture(wallTex), wallTile);
             roof = PsxTexMat(k + "_Roof", z.roofColor, TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);

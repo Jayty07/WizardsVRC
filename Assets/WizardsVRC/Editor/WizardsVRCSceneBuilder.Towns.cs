@@ -68,21 +68,9 @@ namespace WizardsVRC.EditorTools
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             Transform arch = Child(root, "PortalArchHome", at);
             arch.localRotation = face;
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Block(arch, "ArchPillar", new Vector3(s * 2.6f, 2.8f, 0), new Vector3(1.4f, 5.6f, 1.6f), rock, Quaternion.identity);
-                Block(arch, "ArchPillarBase", new Vector3(s * 2.6f, 0.35f, 0), new Vector3(1.9f, 0.7f, 2f), rock, Quaternion.identity);
-            }
-            Block(arch, "ArchLintel", new Vector3(0, 6.1f, 0), new Vector3(7.4f, 1.3f, 1.8f), rock, Quaternion.identity);
-            Block(arch, "ArchCap", new Vector3(0.4f, 7f, 0.1f), new Vector3(4.6f, 0.6f, 1.5f), rock, Quaternion.Euler(0, 0, 3f));
-            Shape(arch, "ArchKeystone", GemMesh(), new Vector3(0, 6.1f, 0.95f), new Vector3(0.45f, 0.7f, 0.25f), gold, false, Quaternion.identity);
-            var lit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            lit.name = "ArchVeil";
-            lit.transform.SetParent(arch, false);
-            lit.transform.localPosition = new Vector3(0, 2.7f, 0);
-            lit.transform.localScale = new Vector3(3.8f, 5.4f, 0.1f);
-            lit.GetComponent<Renderer>().sharedMaterial = veil;
-            Object.DestroyImmediate(lit.GetComponent<Collider>());
+            Model(arch, "Castle/TownArch", Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Gold", gold);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(arch, "ArchPillar", new Vector3(s * 2.75f, 2.8f, 0), new Vector3(1.7f, 5.6f, 1.7f), Quaternion.identity);
+            FxAt(arch, "ArchVeil", "Veil", new Vector3(0, 2.8f, 0), new Vector3(4.2f, 5.7f, 1f), veil, Quaternion.identity);
             PointLight(arch, new Vector3(0, 3f, 1.2f), new Color(1f, 0.7f, 0.45f), 10f, 1.2f);
             // Read from inside the town, looking at the arch (the canvas faces the way the reader looks: -inward).
             var label = WorldText(arch, "ArchSign", new Vector3(0, 8f, 0.2f), Quaternion.Euler(0, 180f, 0), new Vector2(1100, 200), 0.005f,

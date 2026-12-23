@@ -31,9 +31,14 @@ namespace WizardsVRC.EditorTools
             const float h = 8f;
 
             // ---- the round chamber
-            Shape(hall, "Floor", CylMesh(), new Vector3(0, -0.25f, 0), new Vector3(PortalRoomRadius * 2.2f, 0.25f, PortalRoomRadius * 2.2f), floor, true, Quaternion.identity);
-            Shape(hall, "Ceiling", CylMesh(), new Vector3(0, h + 0.25f, 0), new Vector3(PortalRoomRadius * 2.2f, 0.25f, PortalRoomRadius * 2.2f), stone, true, Quaternion.identity);
-            Shape(hall, "Inlay", CylMesh(), new Vector3(0, 0.02f, 0), new Vector3(6f, 0.02f, 6f), gold, false, Quaternion.identity);
+            var mb = new MeshBuilder();
+            DiscSlab(mb, PortalRoomRadius * 1.1f, -0.5f, 0f, 40);
+            TavernMesh(hall, "Floor", mb, floor, true);
+            mb = new MeshBuilder();
+            DiscSlab(mb, PortalRoomRadius * 1.1f, h, h + 0.5f, 40);
+            TavernMesh(hall, "Ceiling", mb, stone, true);
+            Shape(hall, "Inlay", Fx("Sigil"), new Vector3(0, 0.02f, 0), new Vector3(3.6f, 1f, 3.6f), gold, false, Quaternion.identity);
+            Shape(hall, "InlayStar", Fx("SigilStar"), new Vector3(0, 0.03f, 0), new Vector3(1.5f, 1f, 1.5f), gold, false, Quaternion.identity);
             const int segs = 20;
             for (int i = 0; i < segs; i++)
             {
@@ -43,7 +48,7 @@ namespace WizardsVRC.EditorTools
                 Block(hall, "Wall", dir * PortalRoomRadius + new Vector3(0, h / 2f, 0), new Vector3(chord, h, 0.6f), stone, Quaternion.LookRotation(dir));
             }
             PointLight(hall, new Vector3(0, h - 1.5f, 0), new Color(0.85f, 0.8f, 1f), 18f, 1.3f);
-            Shape(hall, "Star", GemMesh(), new Vector3(0, h - 1.2f, 0), new Vector3(1f, 1.4f, 1f), gold, false, Quaternion.identity);
+            Shape(hall, "Star", Fx("Mote"), new Vector3(0, h - 1.2f, 0), new Vector3(1.6f, 1.9f, 1.6f), gold, false, Quaternion.identity);
 
             // ---- five arches round the north half, facing the middle
             string[] names = { "Starfall Isle", "World 2", "World 3", "World 4", "World 5" };
@@ -56,24 +61,10 @@ namespace WizardsVRC.EditorTools
                 Vector3 c = dir * (PortalRoomRadius - 1.2f);
                 Transform arch = Child(hall, "Arch_" + i, c);
                 arch.localRotation = face;
-                Block(arch, "PillarL", new Vector3(-1.5f, 2.2f, 0), new Vector3(0.6f, 4.4f, 0.8f), stone, Quaternion.identity);
-                Block(arch, "PillarR", new Vector3(1.5f, 2.2f, 0), new Vector3(0.6f, 4.4f, 0.8f), stone, Quaternion.identity);
-                Block(arch, "Lintel", new Vector3(0, 4.7f, 0), new Vector3(3.8f, 0.7f, 0.9f), stone, Quaternion.identity);
-                Shape(arch, "Keystone", GemMesh(), new Vector3(0, 5.3f, 0.45f), new Vector3(0.35f, 0.5f, 0.2f), gold, false, Quaternion.identity);
-                var shut = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                shut.name = "DarkVeil";
-                shut.transform.SetParent(arch, false);
-                shut.transform.localPosition = new Vector3(0, 2.2f, 0.05f);
-                shut.transform.localScale = new Vector3(2.4f, 4.4f, 0.1f);
-                shut.GetComponent<Renderer>().sharedMaterial = dark;
-                Object.DestroyImmediate(shut.GetComponent<Collider>());
-                var lit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                lit.name = "GlowingVeil";
-                lit.transform.SetParent(arch, false);
-                lit.transform.localPosition = new Vector3(0, 2.2f, 0.05f);
-                lit.transform.localScale = new Vector3(2.4f, 4.4f, 0.1f);
-                lit.GetComponent<Renderer>().sharedMaterial = veil;
-                Object.DestroyImmediate(lit.GetComponent<Collider>());
+                Model(arch, "Castle/PortalArch", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold);
+                foreach (float s in new[] { -1f, 1f }) SolidBox(arch, "Pillar", new Vector3(s * 1.62f, 2.2f, 0), new Vector3(0.8f, 4.4f, 0.9f), Quaternion.identity);
+                GameObject shut = FxAt(arch, "DarkVeil", "Veil", new Vector3(0, 2.3f, 0.05f), new Vector3(3f, 4.7f, 1f), dark, Quaternion.identity);
+                GameObject lit = FxAt(arch, "GlowingVeil", "Veil", new Vector3(0, 2.3f, 0.05f), new Vector3(3f, 4.7f, 1f), veil, Quaternion.identity);
                 // Canvas +Z = the way the viewer looks: towards the arch (outwards).
                 Text label = WorldText(arch, "Label", new Vector3(0, 6.3f, 0.3f), Quaternion.Euler(0, 180f, 0), new Vector2(900, 200), 0.004f, "", 52);
                 label.color = new Color(1f, 0.86f, 0.5f);
