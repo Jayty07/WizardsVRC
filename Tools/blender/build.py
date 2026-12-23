@@ -85,7 +85,9 @@ def family_summons(names, sheet, part):
 LOOKS_LIKE = dict(Leaf=(.34, .56, .26), Petal=(1, .55, .75), Tuft=(.46, .66, .28), Rock=(.55, .55, .58), Cap=(.92, .28, .24), Crystal=(.45, .75, 1), Pot=(.80, .46, .30), Pool=(.2, .4, .5), Paint=(.80, .24, .18), Roof=(.55, .30, .25),
                   Globe=(1, .85, .5), Flame=(1, .6, .2), Trim=(.75, .55, .25), Wall=(.80, .74, .64), Cloth=(.3, .35, .65), School=(.6, .4, .9), Glow=(1, .8, .45), Neon=(1, .3, .8), Glass=(1, .82, .45), Stone=(.62, .6, .58), Wood=(.55, .38, .24), Body=(.6, .6, .62))
 _TILES = os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Textures')
-LOOKS_LIKE.update({'@Wall': (_TILES + '/Street/Adobe.png', (.86, .78, .66), 4.0), '@Roof': (_TILES + '/Street/RoofTiles.png', (.95, .55, .45), 2.6), '@Trim': (_TILES + '/Street/Timber.png', (.80, .60, .45), 1.4), '@Stone': (_TILES + '/Terrain/StoneWall.png', (.75, .73, .72), 2.2)})
+LOOKS_LIKE.update({'@Wall': (_TILES + '/Street/Adobe.png', (.86, .78, .66), 4.0), '@Roof': (_TILES + '/Street/RoofTiles.png', (.95, .55, .45), 2.6), '@Trim': (_TILES + '/Street/Timber.png', (.80, .60, .45), 1.4), '@Stone': (_TILES + '/Terrain/StoneWall.png', (.75, .73, .72), 2.2), '@Leaf': (_TILES + '/Street/Leaves.png', (.40, .75, .30), 2.2),
+                   '@Bark': (_TILES + '/Street/Bark.png', (.72, .48, .32), 1.4), '@Needle': (_TILES + '/Street/Leaves.png', (.20, .58, .36), 1.8), '@Skin': (_TILES + '/Street/Cactus.png', (.45, .70, .38), 1.4),
+                   '@Rock': (_TILES + '/Terrain/MountainRock.png', (.78, .70, .66), 4.0), '@Top': (_TILES + '/Terrain/Grass.png', (.55, .80, .35), 3.0), '@Metal': (_TILES + '/Street/Metal.png', (.62, .56, .55), 2.4)})
 
 
 def family_props(names, sheet, part):
@@ -109,8 +111,8 @@ def family_props(names, sheet, part):
             s.hewn = .026
             make(s)
             s.bones = {}
-            if any(s.floose) and fam in ('Town', 'Arch'):
-                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam == 'Arch' else [((-9, -9, -9), (9, 14, -.02))]))
+            if any(s.floose) and fam in ('Town', 'Arch', 'Land', 'Far'):
+                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
             done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach')))
         if not done:
             continue

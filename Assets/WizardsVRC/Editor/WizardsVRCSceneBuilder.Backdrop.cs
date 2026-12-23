@@ -118,6 +118,7 @@ namespace WizardsVRC.EditorTools
             }
 
             var holder = Child(root, "Backdrop", Vector3.zero);
+            HouseMats mats = HouseMatsFor(z);
             // Rocks along the foot of the cliffs.
             for (int i = 0; i < poly.Length; i++)
             {
@@ -132,7 +133,7 @@ namespace WizardsVRC.EditorTools
                 for (float t = 0.05f; t < 1f; t += 18f / Mathf.Max(18f, len))
                 {
                     Vector2 p = Vector2.Lerp(a, b, t) * 1.02f;
-                    Shape(holder, "FootRock", BlobMesh(), new Vector3(p.x, seaY + 0.5f, p.y), new Vector3(Rr(5f, 10f), Rr(3f, 6f), Rr(5f, 10f)), rock, false, Quaternion.Euler(0, Rr(0, 360), 0));
+                    RockAt(holder, new Vector3(p.x, seaY - 0.6f, p.y), new Vector3(Rr(5f, 10f), Rr(3f, 6f), Rr(5f, 10f)), rock, Rr(0, 360));
                 }
             }
 
@@ -167,12 +168,11 @@ namespace WizardsVRC.EditorTools
                         var piece = Child(holder, "Piece", Vector3.zero);
                         if (under)
                         {
-                            if (row == 2) UndercitySkylineProp(piece, p, rng, bld, roof, glow);
-                            else UndercityBackdropProp(piece, p, face, row > 0, rng, bld, roof, glow, rock);
+                            if (row == 2) UndercitySkylineProp(piece, mats, p, rng, glow);
+                            else UndercityBackdropProp(piece, mats, p, face, row > 0, rng, rock);
                         }
-                        else if (row == 2) SkylineProp(piece, st, garden, desert, p, rng, bld, roof, leaves, trunk, glow, rock, tm[6], z.accentColor);
-                        else if (desert) DesertBackdropProp(piece, st, p, face, row > 0, rng, bld, roof, leaves, trunk, glow, rock, tm[6]);
-                        else BackdropProp(piece, st, garden, p, face, row > 0, rng, bld, roof, leaves, trunk, glow, rock, z.accentColor);
+                        else if (row == 2) SkylineProp(piece, z, mats, p, rng, leaves, trunk, glow, rock);
+                        else BackdropProp(piece, z, mats, p, face, row > 0, rng, leaves, trunk, glow, rock);
                         float target = (roofline * rowRise[row] + rowPlus[row]) * Rr(0.9f, 1.12f);
                         RaiseOnTerrace(holder, piece, root, p, target, outward, edge, margin, along, ns ? hw + mE : hh + mN, ns ? -hw - mW : -hh - mS,
                             rock, isleTop, rng);
@@ -204,7 +204,7 @@ namespace WizardsVRC.EditorTools
             // Far islets (buttes, out on the desert) all round, inside the draw distance.
             // (Tall enough that their tops clear the street's roofline too, from the desert floor far below.)
             if (open) { }
-            else if (under) CavernShell(root, poly, seaY, top, roofline * 2.8f + 55f, rng, rock, bld, roof, glow, key);
+            else if (under) CavernShell(root, poly, seaY, top, roofline * 2.8f + 55f, rng, rock, mats, glow, key);
             else if (desert) DesertButtes(holder, Mathf.Max(hw, hh) + BackdropMargin + 60f, Mathf.Max(hw, hh) + BackdropMargin + 170f, seaY, 9, rng, rock, tm[6],
                 top - seaY + roofline * 2.1f + 10f);
             // (Past a side that is on the sea they stand in the map's own sea, which runs out there at its own level: set
@@ -300,268 +300,7 @@ namespace WizardsVRC.EditorTools
             float wOut = oMax - oMin, wAlong = aMax - aMin;
             Vector3 size = new Vector3(Mathf.Abs(along.x) * wAlong + Mathf.Abs(outward.x) * wOut, 0f, Mathf.Abs(along.z) * wAlong + Mathf.Abs(outward.z) * wOut);
             float bottom = p.y - 1.5f, plinthTop = p.y + lift - 0.3f;
-            BackBlock(holder, "Terrace", new Vector3(centre.x, (bottom + plinthTop) / 2f, centre.z), new Vector3(size.x, plinthTop - bottom, size.z), rock, Quaternion.identity);
-            BackBlock(holder, "TerraceTop", new Vector3(centre.x, p.y + lift - 0.18f, centre.z), new Vector3(size.x + 0.5f, 0.45f, size.z + 0.5f), cap, Quaternion.identity);
-            // Boulders round its foot, on the far side and the ends (not toward the street, where they'd poke over the map).
-            for (int k = 0; k < 3; k++)
-            {
-                float t = Rr(-0.5f, 0.5f);
-                Vector3 foot = centre + outward * (wOut * 0.5f) + along * (t * wAlong);
-                float bs = Mathf.Min(lift * 0.5f, 9f);
-                Shape(holder, "TerraceRock", BlobMesh(), new Vector3(foot.x, p.y + bs * 0.25f, foot.z), new Vector3(Rr(0.7f, 1.2f) * bs * 1.4f, bs, Rr(0.7f, 1.2f) * bs), rock, false,
-                    Quaternion.Euler(0, Rr(0f, 360f), 0));
-            }
-        }
-
-        /// <summary>
-        /// The far row: the tall shapes that make the street's skyline over its rooftops (lantern towers and spires round a
-        /// town, smokestacks round the forges, giant trees round a garden, great pines round a grove, crags and broken
-        /// towers round a keep, sandstone spires round Dustwind).
-        /// </summary>
-        private static void SkylineProp(Transform holder, ZoneTextureStyle st, bool garden, bool desert, Vector3 p, System.Random rng,
-            Material bld, Material roof, Material leaves, Material trunk, Material glow, Material rock, Material sandTop, Color accent)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            if (desert)
-            {
-                Butte(holder, p, Rr(8f, 14f), Rr(14f, 24f), rock, sandTop, Rr(0f, 360f));
-                return;
-            }
-            if (garden)
-            {
-                if (rng.NextDouble() < 0.65) RoundTree(holder, p, Rr(2.2f, 3f), leaves, trunk);
-                else GiantFlower(holder, p, Rr(12f, 18f), accent, rng);
-                return;
-            }
-            switch (st)
-            {
-                case ZoneTextureStyle.Forest:
-                    Conifer(holder, p, Rr(2.4f, 3.2f), leaves, trunk);
-                    Conifer(holder, p + new Vector3(Rr(-6f, 6f), 0, Rr(-6f, 6f)), Rr(1.6f, 2.2f), leaves, trunk);
-                    return;
-                case ZoneTextureStyle.Keep:
-                    if (rng.NextDouble() < 0.55) Crag(holder, p, Rr(18f, 28f), rock, rng);
-                    else RuinedTower(holder, p, Rr(14f, 22f), bld, rock);
-                    return;
-                case ZoneTextureStyle.Forge:
-                {
-                    var brick = PMat("Brick", new Color(0.45f, 0.25f, 0.2f), 2f);
-                    BackBlock(holder, "Foundry", p + new Vector3(0, 4f, 0), new Vector3(Rr(10f, 14f), 8f, Rr(8f, 11f)), bld, Quaternion.Euler(0, Rr(0f, 90f), 0));
-                    int stacks = rng.Next(2, 4);
-                    for (int k = 0; k < stacks; k++)
-                    {
-                        float h = Rr(14f, 22f);
-                        Shape(holder, "Smokestack", CylMesh(), p + new Vector3(-3f + k * 3f, h / 2f, Rr(-1.5f, 1.5f)), new Vector3(1.8f, h / 2f, 1.8f), brick, false, Quaternion.identity);
-                        Shape(holder, "StackLip", CylMesh(), p + new Vector3(-3f + k * 3f, h + 0.3f, 0), new Vector3(2.3f, 0.3f, 2.3f), bld, false, Quaternion.identity);
-                    }
-                    return;
-                }
-                default:
-                {
-                    if (rng.NextDouble() < 0.5)
-                    {
-                        // A lantern tower.
-                        float h = Rr(18f, 26f);
-                        Shape(holder, "LanternTower", CylMesh(), p + new Vector3(0, h / 2f, 0), new Vector3(3.2f, h / 2f, 3.2f), bld, false, Quaternion.identity);
-                        Shape(holder, "LanternTowerLight", GemMesh(), p + new Vector3(0, h + 1.6f, 0), new Vector3(2.2f, 2.6f, 2.2f), glow, false, Quaternion.identity);
-                        Shape(holder, "LanternTowerTop", ConeMesh(), p + new Vector3(0, h + 4.6f, 0), new Vector3(4.4f, 4.4f, 4.4f), roof, false, Quaternion.identity);
-                    }
-                    else
-                    {
-                        // A tall townhouse with a steep spire.
-                        float w = Rr(7f, 9f), h = Rr(16f, 24f);
-                        BackBlock(holder, "Spire", p + new Vector3(0, h / 2f, 0), new Vector3(w, h, w), bld, Quaternion.Euler(0, Rr(0f, 90f), 0));
-                        Shape(holder, "SpireRoof", ConeMesh(), p + new Vector3(0, h + w * 0.9f, 0), new Vector3(w * 1.2f, w * 0.95f, w * 1.2f), roof, false, Quaternion.Euler(0, 22.5f, 0));
-                        for (int r = 0; r < 3; r++)
-                            BackBlock(holder, "SpireWindow", p + new Vector3(0, h * (0.45f + r * 0.18f), -w / 2f - 0.04f), new Vector3(1f, 1.5f, 0.06f), glow, Quaternion.identity);
-                    }
-                    return;
-                }
-            }
-        }
-
-        /// <summary>A plain box with no collider (scenery nobody can reach).</summary>
-        private static void BackBlock(Transform holder, string name, Vector3 pos, Vector3 scale, Material mat, Quaternion rot)
-        {
-            Deco(holder, PrimitiveType.Cube, name, pos, scale, mat, rot, false);
-        }
-
-        /// <summary>One piece of the neighbourhood for the street's style (back row: a little bigger and plainer).</summary>
-        private static void BackdropProp(Transform holder, ZoneTextureStyle st, bool garden, Vector3 p, Quaternion face, bool back, System.Random rng,
-            Material bld, Material roof, Material leaves, Material trunk, Material glow, Material rock, Color accent)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            if (garden)
-            {
-                if (rng.NextDouble() < 0.45) Hill(holder, p, Rr(14f, 26f), Rr(5f, 11f), PMat("BackdropHill_" + ColorUtility.ToHtmlStringRGB(leaves.color), leaves.color * 0.9f, 4f));
-                if (rng.NextDouble() < 0.6) RoundTree(holder, p + new Vector3(Rr(-4f, 4f), 0, Rr(-4f, 4f)), Rr(0.9f, 1.6f), leaves, trunk);
-                else GiantFlower(holder, p, Rr(4f, 9f), accent, rng);
-                return;
-            }
-            switch (st)
-            {
-                case ZoneTextureStyle.Forest:
-                    if (rng.NextDouble() < 0.35) Hill(holder, p, Rr(16f, 28f), Rr(6f, 12f), PMat("BackdropHill_" + ColorUtility.ToHtmlStringRGB(leaves.color), leaves.color * 0.8f, 4f));
-                    for (int k = 0; k < 3; k++) Conifer(holder, p + new Vector3(Rr(-5f, 5f), 0, Rr(-5f, 5f)), Rr(1f, 1.8f), leaves, trunk);
-                    return;
-                case ZoneTextureStyle.Keep:
-                    if (rng.NextDouble() < 0.5) Crag(holder, p, Rr(8f, 22f), rock, rng);
-                    else RuinedTower(holder, p, Rr(8f, 16f), bld, rock);
-                    return;
-                default:
-                {
-                    // Town, docks and forges: houses (warehouses at the docks), with chimneys or smokestacks.
-                    float w = back ? Rr(9f, 14f) : Rr(7f, 11f), d = Rr(7f, 10f), h = back ? Rr(10f, 18f) : Rr(7f, 13f);
-                    if (st == ZoneTextureStyle.Docks) { w *= 1.4f; h *= 0.8f; }
-                    House(holder, p, face, w, d, h, bld, roof, glow, rng, st == ZoneTextureStyle.Forge);
-                    if (st == ZoneTextureStyle.Forge && rng.NextDouble() < 0.3)
-                        Crag(holder, p + face * new Vector3(Rr(-6f, 6f), 0, -8f), Rr(4f, 7f), PMat("Slag", new Color(0.2f, 0.17f, 0.16f), 3f), rng);
-                    if (back && rng.NextDouble() < 0.08)
-                    {
-                        // A tall lantern tower, like the skylines show over every town.
-                        Shape(holder, "LanternTower", CylMesh(), p + new Vector3(0, 14f, 0), new Vector3(3f, 14f, 3f), bld, false, Quaternion.identity);
-                        Shape(holder, "LanternTowerTop", ConeMesh(), p + new Vector3(0, 30.5f, 0), new Vector3(4f, 4f, 4f), roof, false, Quaternion.identity);
-                        Shape(holder, "LanternTowerLight", GemMesh(), p + new Vector3(0, 28f, 0), new Vector3(2f, 2.4f, 2f), glow, false, Quaternion.identity);
-                    }
-                    return;
-                }
-            }
-        }
-
-        private static void House(Transform holder, Vector3 p, Quaternion face, float w, float d, float h, Material bld, Material roof, Material glow,
-            System.Random rng, bool forge)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            BackBlock(holder, "BackHouse", p + new Vector3(0, h / 2f, 0), new Vector3(w, h, d), bld, face);
-            // A pyramid roof (an eight-sided cone squared off by turning it 22.5 degrees).
-            Shape(holder, "BackRoof", ConeMesh(), p + new Vector3(0, h + w * 0.22f, 0), new Vector3(w * 1.3f, w * 0.45f, d * 1.3f), roof, false, face * Quaternion.Euler(0, 22.5f, 0));
-            if (forge && rng.NextDouble() < 0.6)
-                Shape(holder, "Smokestack", CylMesh(), p + face * new Vector3(w * 0.25f, h + 5f, 0), new Vector3(1.6f, 6f, 1.6f), PMat("Brick", new Color(0.45f, 0.25f, 0.2f), 2f), false, Quaternion.identity);
-            else if (rng.NextDouble() < 0.6)
-                BackBlock(holder, "Chimney", p + face * new Vector3(w * 0.3f, h + w * 0.25f, d * 0.1f), new Vector3(0.9f, 2.6f, 0.9f), bld, face);
-            // Lamplit windows on the side facing the street.
-            int rows = Mathf.Max(1, Mathf.FloorToInt((h - 2f) / 3.5f));
-            int cols = Mathf.Max(1, Mathf.FloorToInt(w / 3f));
-            for (int r = 0; r < rows; r++)
-                for (int k = 0; k < cols; k++)
-                {
-                    if (rng.NextDouble() < 0.45) continue;
-                    float x = (k + 0.5f) / cols * w - w / 2f;
-                    BackBlock(holder, "BackWindow", p + face * new Vector3(x, 2.4f + r * 3.5f, d / 2f + 0.03f), new Vector3(0.9f, 1.3f, 0.06f), glow, face);
-                }
-        }
-
-        private static void Hill(Transform holder, Vector3 p, float w, float h, Material mat)
-        {
-            Shape(holder, "Hill", BlobMesh(), p + new Vector3(0, h * 0.25f, 0), new Vector3(w, h, w * 0.85f), mat, false, Quaternion.Euler(0, w * 7f, 0));
-        }
-
-        private static void RoundTree(Transform holder, Vector3 p, float s, Material leaves, Material trunk)
-        {
-            Shape(holder, "Trunk", CylMesh(), p + new Vector3(0, 2.2f * s, 0), new Vector3(0.7f * s, 2.2f * s, 0.7f * s), trunk, false, Quaternion.identity);
-            Shape(holder, "Crown", BlobMesh(), p + new Vector3(0, 5.6f * s, 0), new Vector3(5f * s, 4.4f * s, 5f * s), leaves, false, Quaternion.Euler(0, s * 50f, 0));
-            Shape(holder, "Crown", BlobMesh(), p + new Vector3(1.2f * s, 7.2f * s, 0.4f * s), new Vector3(3.2f * s, 3f * s, 3.2f * s), leaves, false, Quaternion.identity);
-        }
-
-        private static void Conifer(Transform holder, Vector3 p, float s, Material leaves, Material trunk)
-        {
-            Shape(holder, "Trunk", CylMesh(), p + new Vector3(0, 1.4f * s, 0), new Vector3(0.6f * s, 1.4f * s, 0.6f * s), trunk, false, Quaternion.identity);
-            for (int k = 0; k < 3; k++)
-                Shape(holder, "Needles", ConeMesh(), p + new Vector3(0, (3.4f + k * 2.6f) * s, 0), new Vector3((5f - k * 1.3f) * s, 3.6f * s, (5f - k * 1.3f) * s), leaves, false, Quaternion.Euler(0, k * 20f, 0));
-        }
-
-        private static void GiantFlower(Transform holder, Vector3 p, float h, Color accent, System.Random rng)
-        {
-            var stem = PMat("FlowerStem", new Color(0.3f, 0.55f, 0.25f), 2f);
-            var petal = PMat("GiantPetal_" + ColorUtility.ToHtmlStringRGB(accent), accent, 1f, accent * 0.2f);
-            var heart = PMat("FlowerHeart", new Color(1f, 0.85f, 0.3f), 1f, new Color(0.4f, 0.3f, 0.05f));
-            Shape(holder, "Stem", CylMesh(), p + new Vector3(0, h / 2f, 0), new Vector3(0.5f, h / 2f, 0.5f), stem, false, Quaternion.identity);
-            for (int k = 0; k < 6; k++)
-                Shape(holder, "Petal", BlobMesh(), p + new Vector3(0, h, 0) + Quaternion.Euler(0, k * 60f, 0) * new Vector3(0, 0, 1.3f), new Vector3(1.4f, 0.4f, 2.2f), petal, false,
-                    Quaternion.Euler(-15f, k * 60f, 0));
-            Shape(holder, "Heart", BlobMesh(), p + new Vector3(0, h + 0.2f, 0), Vector3.one * 1.2f, heart, false, Quaternion.identity);
-        }
-
-        private static void Crag(Transform holder, Vector3 p, float h, Material rock, System.Random rng)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            // Three spires side by side, each with its foot in the ground (the second and third used to be set higher up
-            // and, a few metres to one side of the first, hung in the air).
-            for (int k = 0; k < 3; k++)
-            {
-                float hk = h * (1f - k * 0.22f);
-                Shape(holder, "Crag", BlobMesh(), p + new Vector3(Rr(-3f, 3f), hk * 0.42f, Rr(-3f, 3f)), new Vector3(Rr(5f, 9f), hk, Rr(5f, 9f)), rock, false,
-                    Quaternion.Euler(Rr(-10f, 10f), Rr(0, 360f), Rr(-10f, 10f)));
-            }
-        }
-
-        private static void RuinedTower(Transform holder, Vector3 p, float h, Material bld, Material rock)
-        {
-            Shape(holder, "Ruin", CylMesh(), p + new Vector3(0, h / 2f, 0), new Vector3(6f, h / 2f, 6f), bld, false, Quaternion.identity);
-            for (int k = 0; k < 6; k++)
-            {
-                if (k % 3 == 1) continue;   // broken battlements
-                Vector3 o = Quaternion.Euler(0, k * 60f, 0) * new Vector3(0, 0, 2.6f);
-                BackBlock(holder, "RuinMerlon", p + o + new Vector3(0, h + 0.8f + (k % 2) * 0.6f, 0), new Vector3(1.4f, 1.6f + (k % 2) * 1.2f, 1f), bld, Quaternion.Euler(0, k * 60f, 0));
-            }
-            Shape(holder, "Rubble", BlobMesh(), p + new Vector3(4f, 0.6f, 2f), new Vector3(4f, 1.6f, 3f), rock, false, Quaternion.identity);
-        }
-
-        private static void Boat(Transform holder, Vector3 p, Quaternion rot, System.Random rng, Color accent)
-        {
-            var hull = PMat("Wood", new Color(0.55f, 0.34f, 0.18f), 2f);
-            var sail = PMat("Canvas", new Color(0.92f, 0.88f, 0.8f), 1f);
-            Shape(holder, "Hull", BlobMesh(), p + new Vector3(0, 0.3f, 0), new Vector3(2.6f, 1.6f, 7f), hull, false, rot);
-            BackBlock(holder, "Deck", p + new Vector3(0, 0.95f, 0), new Vector3(2f, 0.15f, 5.6f), hull, rot);
-            Shape(holder, "Mast", CylMesh(), p + new Vector3(0, 4.2f, 0), new Vector3(0.22f, 3.4f, 0.22f), hull, false, rot);
-            BackBlock(holder, "Sail", p + rot * new Vector3(0, 4.6f, 0.9f), new Vector3(0.08f, 4.2f, 2.8f), sail, rot);
-            BackBlock(holder, "Pennant", p + new Vector3(0, 7.8f, 0) + rot * new Vector3(0, 0, -0.4f), new Vector3(0.05f, 0.4f, 0.9f), PMat("Pennant_" + ColorUtility.ToHtmlStringRGB(accent), accent, 1f), rot);
-        }
-
-        private static void Buoy(Transform holder, Vector3 p, bool red)
-        {
-            var mat = red ? PMat("BuoyRed", new Color(0.85f, 0.2f, 0.15f), 1f) : PMat("BuoyWhite", new Color(0.92f, 0.92f, 0.88f), 1f);
-            Shape(holder, "Buoy", CylMesh(), p + new Vector3(0, 0.6f, 0), new Vector3(1.1f, 0.7f, 1.1f), mat, false, Quaternion.identity);
-            Shape(holder, "BuoyTop", ConeMesh(), p + new Vector3(0, 1.6f, 0), new Vector3(0.7f, 0.9f, 0.7f), mat, false, Quaternion.identity);
-            Shape(holder, "BuoyLamp", GemMesh(), p + new Vector3(0, 2.2f, 0), new Vector3(0.3f, 0.4f, 0.3f), PMat("BuoyLamp", new Color(1f, 0.9f, 0.5f), 1f, new Color(0.9f, 0.7f, 0.3f)), false, Quaternion.identity);
-        }
-
-        private static void Lighthouse(Transform holder, Vector3 p, Material rock)
-        {
-            var white = PMat("LighthouseWhite", new Color(0.92f, 0.9f, 0.86f), 1f);
-            var red = PMat("LighthouseRed", new Color(0.75f, 0.18f, 0.15f), 1f);
-            Shape(holder, "LighthouseRock", BlobMesh(), p + new Vector3(0, 1f, 0), new Vector3(16f, 8f, 14f), rock, false, Quaternion.identity);
-            for (int k = 0; k < 5; k++)
-                Shape(holder, "LighthouseBand", CylMesh(), p + new Vector3(0, 5f + k * 3f + 1.5f, 0), new Vector3(4.4f - k * 0.3f, 1.5f, 4.4f - k * 0.3f), k % 2 == 0 ? white : red, false, Quaternion.identity);
-            Shape(holder, "LighthouseLamp", GemMesh(), p + new Vector3(0, 22.6f, 0), new Vector3(3f, 3.2f, 3f), PMat("LighthouseLamp", new Color(1f, 0.92f, 0.6f), 1f, new Color(1f, 0.85f, 0.45f)), false, Quaternion.identity);
-            Shape(holder, "LighthouseCap", ConeMesh(), p + new Vector3(0, 25.6f, 0), new Vector3(3.8f, 2.6f, 3.8f), red, false, Quaternion.identity);
-        }
-
-        /// <summary>Low islets scattered between two radii round 'centre': a rock with a grassy top and a tree or two.</summary>
-        private static void Islets(Transform holder, Vector3 centre, float r0, float r1, float seaY, int count, System.Random rng, Material rock, Material leaves, Material trunk,
-            System.Func<Vector3, float> seaAt = null)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            var grass = PMat("IsletGrass", new Color(0.35f, 0.55f, 0.3f), 4f);
-            for (int k = 0; k < count; k++)
-            {
-                float a = (k + Rr(0.1f, 0.9f)) / count * 360f;
-                float r = Rr(r0, r1);
-                Vector3 p = centre + Quaternion.Euler(0, a, 0) * new Vector3(0, 0, r);
-                p.y = seaAt != null ? seaAt(p) : seaY;      // (the sea's level where it stands, if that varies)
-                // The grassy cap is cut to the rock: the same turn, a low mound over the rock's top whose rim meets the
-                // rock (0.42 of its width, where the rock is still within half a metre of its top). (It used to be a
-                // fixed 4.2 m up, 0.8 of the rock's width and turned its own way: on a low rock it hung over the peak
-                // like a lid, on a tall one it was buried.) Trees stand on it.
-                float w = Rr(18f, 40f), ih = Rr(6f, 12f), d = w * Rr(0.6f, 1f), turn = Rr(0, 360f);
-                float peak = 1f + ih * 0.5f;
-                Quaternion rot = Quaternion.Euler(0, turn, 0);
-                Shape(holder, "Islet", BlobMesh(), p + new Vector3(0, 1f, 0), new Vector3(w, ih, d), rock, false, rot);
-                Shape(holder, "IsletTop", BlobMesh(), p + new Vector3(0, peak - 0.35f, 0), new Vector3(w * 0.42f, 1.5f, d * 0.42f), grass, false, rot);
-                int trees = rng.Next(0, 3);
-                for (int t = 0; t < trees; t++)
-                    RoundTree(holder, p + rot * new Vector3(Rr(-w * 0.12f, w * 0.12f), 0f, Rr(-d * 0.12f, d * 0.12f)) + new Vector3(0, peak - 0.6f, 0), Rr(0.8f, 1.3f), leaves, trunk);
-            }
+            RockTerrace(holder, centre, size, bottom, p.y + lift, outward, along, wOut, wAlong, rock, cap, rng);
         }
 
         /// <summary>Round the castle's island: islets, a lighthouse on a rock, boats under sail and buoys off the shore.</summary>

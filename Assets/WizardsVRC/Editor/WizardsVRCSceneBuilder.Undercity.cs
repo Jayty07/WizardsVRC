@@ -23,8 +23,6 @@ namespace WizardsVRC.EditorTools
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        private static bool IsUndercity(ZoneDefinition z) { return z != null && z.textureStyle == ZoneTextureStyle.Undercity; }
-
         /// <summary>Bigdig's neon: pink, teal, gold, green, red, violet.</summary>
         private static readonly Color[] UnderNeon =
         {
@@ -51,194 +49,21 @@ namespace WizardsVRC.EditorTools
             return PMat("UnderAwning" + k, cols[k], 1f);
         }
 
-        /// <summary>Axis-aligned size of a box 'along' metres wide across the front and 'deep' metres deep, for a front facing 'front'.</summary>
-        private static Vector3 FrontBox(Vector3 front, float along, float height, float deep)
-        {
-            return Mathf.Abs(front.x) > 0.5f ? new Vector3(deep, height, along) : new Vector3(along, height, deep);
-        }
-
         // ------------------------------------------------------------------ buildings
 
-        /// <summary>Where a Bigdig map has a tree: a stalagmite (sometimes with glowing mushrooms) or a stack of brass pipes.</summary>
-        private static void UndercityTree(Transform parent, ZoneGrid g, Vector2Int cell, Material rock, Material brass)
-        {
-            Vector3 p = g.Local(cell);
-            float s = 0.8f + g.Hash(cell.x, cell.y, 4) * 0.6f;
-            float pick = g.Hash(cell.x, cell.y, 5);
-            if (pick < 0.62f)
-            {
-                float h = 5f * s + pick * 4f;
-                Shape(parent, "Stalagmite", ConeMesh(), p + new Vector3(0, h / 2f, 0), new Vector3(2.6f * s, h, 2.6f * s), rock, false, Quaternion.Euler(0, pick * 300f, 0));
-                Shape(parent, "Stalagmite", ConeMesh(), p + new Vector3(1.2f * s, h * 0.22f, 0.6f * s), new Vector3(1.3f * s, h * 0.45f, 1.3f * s), rock, false, Quaternion.identity);
-                Deco(parent, PrimitiveType.Cylinder, "StalagmiteFoot", p + new Vector3(0, 1f, 0), new Vector3(1.6f * s, 1f, 1.6f * s), rock, Quaternion.identity, true);
-                if (pick < 0.3f)
-                {
-                    Material shroom = NeonMat(1);
-                    for (int k = 0; k < 3; k++)
-                    {
-                        Vector3 at = p + Quaternion.Euler(0, k * 125f + pick * 200f, 0) * new Vector3(1.5f * s, 0, 0);
-                        float mh = 0.5f + k * 0.25f;
-                        Deco(parent, PrimitiveType.Cylinder, "ShroomStem", at + new Vector3(0, mh / 2f, 0), new Vector3(0.14f, mh / 2f, 0.14f), PMat("ShroomStem", new Color(0.8f, 0.78f, 0.7f), 1f),
-                            Quaternion.identity, false);
-                        Deco(parent, PrimitiveType.Sphere, "ShroomCap", at + new Vector3(0, mh, 0), new Vector3(0.6f, 0.25f, 0.6f), shroom, Quaternion.identity, false);
-                    }
-                }
-            }
-            else
-            {
-                for (int k = 0; k < 3; k++)
-                {
-                    float ph = (2.5f + k * 1.4f) * s;
-                    Vector3 at = p + Quaternion.Euler(0, k * 120f, 0) * new Vector3(0.55f, 0, 0);
-                    Shape(parent, "PipeStack", CylMesh(), at + new Vector3(0, ph / 2f, 0), new Vector3(0.6f, ph / 2f, 0.6f), brass, false, Quaternion.identity);
-                    Shape(parent, "PipeCap", CylMesh(), at + new Vector3(0, ph + 0.1f, 0), new Vector3(0.8f, 0.12f, 0.8f), UnderIron(), false, Quaternion.identity);
-                }
-                Shape(parent, "PipeValve", CylMesh(), p + new Vector3(0, 1.3f, -0.5f), new Vector3(0.8f, 0.05f, 0.8f), PMat("ValveRed", new Color(0.7f, 0.15f, 0.12f), 1f), false,
-                    Quaternion.Euler(90f, 0f, 0f));
-                var foot = Child(parent, "PipeStackFoot", p + new Vector3(0, 1f, 0)).gameObject.AddComponent<CapsuleCollider>();
-                foot.radius = 0.9f;
-                foot.height = 2f;
-            }
-        }
-
         // ------------------------------------------------------------------ past the map
-
-        /// <summary>A shanty tower for the neighbourhood: 2-4 crooked boxes, lit windows, a neon sign, a tank or stack on top.</summary>
-        private static void ShantyStack(Transform holder, Vector3 p, Quaternion face, float w, float d, float h, Material bld, Material roof, Material glow,
-            System.Random rng, int neon)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            int floors = Mathf.Clamp(Mathf.RoundToInt(h / 5f), 2, 4);
-            float y = 0f, fw = w, fd = d;
-            Vector3 drift = Vector3.zero;
-            for (int f = 0; f < floors; f++)
-            {
-                float fh = h / floors * Rr(0.85f, 1.15f);
-                Quaternion tilt = face * Quaternion.Euler(0f, Rr(-6f, 6f), Rr(-3f, 3f));
-                BackBlock(holder, "Shanty", p + drift + new Vector3(0, y + fh / 2f, 0), new Vector3(fw, fh, fd), bld, tilt);
-                BackBlock(holder, "ShantyLip", p + drift + new Vector3(0, y + fh, 0), new Vector3(fw + 0.8f, 0.4f, fd + 0.8f), roof, tilt);
-                int cols = Mathf.Max(1, Mathf.FloorToInt(fw / 3f));
-                for (int k = 0; k < cols; k++)
-                {
-                    if (rng.NextDouble() < 0.4) continue;
-                    float x = (k + 0.5f) / cols * fw - fw / 2f;
-                    BackBlock(holder, "ShantyWindow", p + drift + tilt * new Vector3(x, 0, fd / 2f + 0.04f) + new Vector3(0, y + fh * 0.55f, 0), new Vector3(1f, 1.1f, 0.06f), glow, tilt);
-                }
-                y += fh;
-                fw *= Rr(0.7f, 0.95f);
-                fd *= Rr(0.75f, 0.95f);
-                drift += face * new Vector3(Rr(-1.5f, 1.5f), 0, Rr(-1f, 1f));
-            }
-            Vector3 topAt = p + drift + new Vector3(0, y, 0);
-            if (rng.NextDouble() < 0.5)
-            {
-                float sh = Rr(4f, 9f);
-                Shape(holder, "ShantyStack", CylMesh(), topAt + new Vector3(fw * 0.25f, sh / 2f, 0), new Vector3(1.4f, sh / 2f, 1.4f), UnderIron(), false, Quaternion.identity);
-            }
-            else Shape(holder, "ShantyTank", CylMesh(), topAt + new Vector3(0, 1.6f, 0), new Vector3(3f, 1.6f, 3f), roof, false, Quaternion.identity);
-            if (rng.NextDouble() < 0.7)
-            {
-                // A neon sign on its face, big enough to read across the cavern.
-                float sy = Rr(0.35f, 0.7f) * y;
-                Vector3 at = p + face * new Vector3(Rr(-w * 0.2f, w * 0.2f), 0, d / 2f + 0.3f) + new Vector3(0, sy, 0);
-                BackBlock(holder, "BillboardBack", at, new Vector3(Mathf.Min(w * 0.8f, 7f), 2.2f, 0.2f), UnderIron(), face);
-                BackBlock(holder, "BillboardNeon", at + face * new Vector3(0, 0, 0.14f), new Vector3(Mathf.Min(w * 0.7f, 6.2f), 1.5f, 0.08f), NeonMat(neon), face);
-            }
-        }
-
-        /// <summary>One piece of Bigdig's neighbourhood (rows 0 and 1 round the map).</summary>
-        private static void UndercityBackdropProp(Transform holder, Vector3 p, Quaternion face, bool back, System.Random rng,
-            Material bld, Material roof, Material glow, Material rock)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            float w = back ? Rr(9f, 14f) : Rr(7f, 11f), d = Rr(7f, 10f), h = back ? Rr(14f, 24f) : Rr(9f, 16f);
-            ShantyStack(holder, p, face, w, d, h, bld, roof, glow, rng, rng.Next(0, 6));
-            if (rng.NextDouble() < 0.25)
-                Shape(holder, "Stalagmite", ConeMesh(), p + face * new Vector3(Rr(-6f, 6f), 0, -7f) + new Vector3(0, 5f, 0), new Vector3(Rr(3f, 5f), Rr(8f, 14f), Rr(3f, 5f)), rock, false,
-                    Quaternion.identity);
-        }
-
-        /// <summary>The far row: Bigdig's skyline of smokestacks, cranes, gear towers and neon billboards.</summary>
-        private static void UndercitySkylineProp(Transform holder, Vector3 p, System.Random rng, Material bld, Material roof, Material glow)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            Material iron = UnderIron(), brass = UnderBrass();
-            double roll = rng.NextDouble();
-            if (roll < 0.3)
-            {
-                // A foundry with a cluster of smokestacks, glowing at the top.
-                BackBlock(holder, "Foundry", p + new Vector3(0, 5f, 0), new Vector3(Rr(11f, 15f), 10f, Rr(9f, 12f)), bld, Quaternion.Euler(0, Rr(0f, 90f), 0));
-                int stacks = rng.Next(2, 5);
-                for (int k = 0; k < stacks; k++)
-                {
-                    float h = Rr(18f, 30f);
-                    Vector3 at = p + new Vector3(-4f + k * 2.8f, 0, Rr(-2f, 2f));
-                    Shape(holder, "Smokestack", CylMesh(), at + new Vector3(0, h / 2f, 0), new Vector3(2f, h / 2f, 2f), iron, false, Quaternion.identity);
-                    Shape(holder, "StackBand", CylMesh(), at + new Vector3(0, h * 0.75f, 0), new Vector3(2.3f, 0.3f, 2.3f), brass, false, Quaternion.identity);
-                    Shape(holder, "StackGlow", CylMesh(), at + new Vector3(0, h + 0.1f, 0), new Vector3(1.6f, 0.1f, 1.6f), PMat("FireboxGlow", new Color(1f, 0.5f, 0.2f), 1f, new Color(1f, 0.4f, 0.1f)),
-                        false, Quaternion.identity);
-                }
-            }
-            else if (roll < 0.5)
-            {
-                // A crane: a lattice mast, a long jib and a hook on a chain.
-                float h = Rr(24f, 34f);
-                float yaw = Rr(0f, 360f);
-                Quaternion rot = Quaternion.Euler(0, yaw, 0);
-                BackBlock(holder, "CraneMast", p + new Vector3(0, h / 2f, 0), new Vector3(1.6f, h, 1.6f), iron, rot);
-                for (float y = 3f; y < h; y += 4f)
-                    BackBlock(holder, "CraneBrace", p + new Vector3(0, y, 0), new Vector3(1.9f, 0.25f, 1.9f), brass, rot);
-                float jib = Rr(14f, 22f);
-                BackBlock(holder, "CraneJib", p + rot * new Vector3(0, 0, jib * 0.35f) + new Vector3(0, h + 0.6f, 0), new Vector3(1.1f, 1.1f, jib), iron, rot);
-                BackBlock(holder, "CraneCab", p + new Vector3(0, h - 1.2f, 0), new Vector3(2.6f, 2.2f, 2.6f), roof, rot);
-                float hang = Rr(6f, 12f);
-                Vector3 tip = p + rot * new Vector3(0, 0, jib * 0.8f) + new Vector3(0, h, 0);
-                BackBlock(holder, "CraneChain", tip - new Vector3(0, hang / 2f, 0), new Vector3(0.2f, hang, 0.2f), iron, rot);
-                BackBlock(holder, "CraneLoad", tip - new Vector3(0, hang + 1.2f, 0), new Vector3(3f, 2.4f, 2.2f), brass, rot);
-            }
-            else if (roll < 0.7)
-            {
-                // A tower with a great gear wheel turned edge-on to the street.
-                float h = Rr(16f, 24f), r = Rr(5f, 8f);
-                Quaternion rot = Quaternion.Euler(0, Rr(0f, 360f), 0);
-                BackBlock(holder, "GearTower", p + new Vector3(0, h / 2f, 0), new Vector3(5f, h, 5f), bld, rot);
-                Vector3 hub = p + new Vector3(0, h + r * 0.6f, 0);
-                Shape(holder, "Gear", CylMesh(), hub, new Vector3(r * 2f, 0.5f, r * 2f), brass, false, rot * Quaternion.Euler(90f, 0f, 0f));
-                Shape(holder, "GearHub", CylMesh(), hub, new Vector3(r * 0.6f, 0.8f, r * 0.6f), iron, false, rot * Quaternion.Euler(90f, 0f, 0f));
-                const int teeth = 12;
-                for (int k = 0; k < teeth; k++)
-                {
-                    Quaternion spin = rot * Quaternion.Euler(0f, 0f, k * 360f / teeth);
-                    BackBlock(holder, "GearTooth", hub + spin * new Vector3(0, r + 0.5f, 0), new Vector3(1.2f, 1.4f, 0.9f), brass, spin);
-                }
-            }
-            else
-            {
-                // A tall shanty tower carrying a huge neon billboard on its roof.
-                float h = Rr(18f, 28f), w = Rr(8f, 11f);
-                Quaternion rot = Quaternion.Euler(0, Rr(0f, 360f), 0);
-                ShantyStack(holder, p, rot, w, Rr(7f, 9f), h, bld, roof, glow, rng, rng.Next(0, 6));
-                Material neon = NeonMat(rng.Next(0, 6));
-                Vector3 board = p + new Vector3(0, h + 5f, 0);
-                foreach (float s in new[] { -1f, 1f })
-                    BackBlock(holder, "BillboardLeg", p + rot * new Vector3(s * w * 0.3f, 0, 0) + new Vector3(0, h + 1.5f, 0), new Vector3(0.4f, 3f, 0.4f), iron, rot);
-                BackBlock(holder, "Billboard", board, new Vector3(w * 1.3f, 5f, 0.3f), iron, rot);
-                BackBlock(holder, "BillboardNeon", board, new Vector3(w * 1.2f, 4.2f, 0.42f), neon, rot);
-                BackBlock(holder, "BillboardFrame", board + new Vector3(0, 2.6f, 0), new Vector3(w * 1.35f, 0.3f, 0.5f), brass, rot);
-            }
-        }
 
         /// <summary>
         /// The cavern round a Bigdig street: rock pillars from the chasm to the roof with shanties on them, then the walls
         /// and roof (lumpy rock, inward-facing, no shadows) a long way out past the neighbourhood, hung with stalactites,
         /// chains and lanterns, with brass mains along the walls. 'poly' is the shelf the street stands on.
         /// </summary>
-        private static void CavernShell(Transform root, Vector2[] poly, float floorY, float shelfTop, float rise, System.Random rng, Material rock, Material bld,
-            Material roof, Material glow, string key)
+        private static void CavernShell(Transform root, Vector2[] poly, float floorY, float shelfTop, float rise, System.Random rng, Material rock, HouseMats mats,
+            Material glow, string key)
         {
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
             var holder = Child(root, "Cavern", Vector3.zero);
-            Material iron = UnderIron(), brass = UnderBrass();
+            Material iron = mats.roof, brass = PsxTexMat("MainBrass", new Color(0.85f, 0.62f, 0.26f), TileTexture(StreetTexDir + "/Metal.png"), 2.4f);
             // The perimeter: the shelf's outline pushed far out, finely divided.
             var perim = new List<Vector2>();
             for (int i = 0; i < poly.Length; i++)
@@ -295,31 +120,14 @@ namespace WizardsVRC.EditorTools
                 float shrink = Rr(0.12f, 0.92f);
                 Vector2 xz = outer[i] * shrink;
                 float ry = RoofAt(shrink) - 4f;
+                Vector3 root0 = new Vector3(xz.x, ry, xz.y);
                 if (k < 30)
                 {
-                    float len = Rr(8f, 26f), wd = Rr(3f, 7f);
-                    Shape(holder, "Stalactite", ConeMesh(), new Vector3(xz.x, ry - len / 2f, xz.y), new Vector3(wd, len, wd), rock, false, Quaternion.Euler(180f, Rr(0f, 360f), 0f));
+                    float wd = Rr(0.8f, 1.8f);
+                    Model(holder, "Far/Stalactite" + k % 3, root0 + Vector3.up * 1.5f, Quaternion.Euler(0f, Rr(0f, 360f), 0f), new Vector3(wd, Rr(0.8f, 2.6f), wd), "Rock", rock);
                 }
-                else if (k < 42)
-                {
-                    float drop = Rr(25f, 55f);
-                    Shape(holder, "Chain", CylMesh(), new Vector3(xz.x, ry - drop / 2f, xz.y), new Vector3(0.35f, drop / 2f, 0.35f), iron, false, Quaternion.identity);
-                    Shape(holder, "Lantern", GemMesh(), new Vector3(xz.x, ry - drop - 1.4f, xz.y), new Vector3(2.4f, 3f, 2.4f), glow, false, Quaternion.identity);
-                    Shape(holder, "LanternCap", ConeMesh(), new Vector3(xz.x, ry - drop + 0.4f, xz.y), new Vector3(3f, 1.4f, 3f), brass, false, Quaternion.identity);
-                }
-                else
-                {
-                    float drop = Rr(30f, 45f);
-                    Quaternion yaw = Quaternion.Euler(0f, Rr(0f, 360f), 0f);
-                    foreach (float s in new[] { -3f, 3f })
-                    {
-                        Vector3 top = new Vector3(xz.x, ry, xz.y) + yaw * new Vector3(s, 0, 0);
-                        Shape(holder, "BoardChain", CylMesh(), top - new Vector3(0, drop / 2f, 0), new Vector3(0.25f, drop / 2f, 0.25f), iron, false, Quaternion.identity);
-                    }
-                    Vector3 boardAt = new Vector3(xz.x, ry - drop - 2.5f, xz.y);
-                    BackBlock(holder, "HangingBoard", boardAt, new Vector3(9f, 5f, 0.3f), iron, yaw);
-                    BackBlock(holder, "HangingNeon", boardAt, new Vector3(8f, 4f, 0.45f), NeonMat(k), yaw);
-                }
+                else if (k < 42) Model(holder, "Far/ChainLantern", root0, Rr(0f, 360f), Rr(0.8f, 1.5f), "Glow", FarGlow(glow));
+                else Model(holder, "Far/HangingSign", root0, Rr(0f, 360f), Rr(0.95f, 1.3f), "Metal", mats.roof, "Neon", new Tint(UnderNeon[k % 6], 0.5f), "Glow", FarGlow(glow));
             }
             // Brass mains running round the walls at two heights.
             foreach (float hFrac in new[] { 0.32f, 0.55f })
@@ -329,11 +137,8 @@ namespace WizardsVRC.EditorTools
                     a.y = b.y = Mathf.Lerp(floorY, wallTop, hFrac);
                     Vector3 inA = new Vector3(-a.x, 0, -a.z).normalized * 14f, inB = new Vector3(-b.x, 0, -b.z).normalized * 14f;
                     a += inA; b += inB;
-                    Vector3 mid = (a + b) * 0.5f;
-                    float len = (b - a).magnitude;
-                    if (len < 0.5f) continue;
-                    Shape(holder, "Main", CylMesh(), mid, new Vector3(2.4f, len / 2f + 0.6f, 2.4f), brass, false, Quaternion.FromToRotation(Vector3.up, (b - a).normalized));
-                    if (i % 3 == 0) Shape(holder, "MainFlange", CylMesh(), a, new Vector3(3.2f, 0.4f, 3.2f), iron, false, Quaternion.FromToRotation(Vector3.up, (b - a).normalized));
+                    if ((b - a).magnitude < 0.5f) continue;
+                    BrassMain(holder, a, b, brass, iron, i % 3 == 0);
                 }
             // Rock pillars from the chasm floor to the roof, out past the neighbourhood, with shanties clinging to them.
             for (int k = 0; k < 7; k++)
@@ -345,19 +150,16 @@ namespace WizardsVRC.EditorTools
                 float roofY = RoofAt(Mathf.Clamp01(shrink));
                 float r = Rr(7f, 11f);
                 float h = roofY - floorY + 6f;
-                Shape(holder, "Pillar", CylMesh(), new Vector3(xz.x, floorY + h / 2f - 3f, xz.y), new Vector3(r * 2f, h / 2f, r * 2f), rock, false, Quaternion.Euler(0, Rr(0f, 360f), 0));
-                for (int b2 = 0; b2 < 3; b2++)
-                    Shape(holder, "PillarBulge", BlobMesh(), new Vector3(xz.x, Mathf.Lerp(floorY, roofY, Rr(0.15f, 0.85f)), xz.y), new Vector3(r * 2.6f, Rr(8f, 16f), r * 2.6f), rock, false,
-                        Quaternion.Euler(0, Rr(0f, 360f), 0));
+                Model(holder, "Far/Pillar" + k % 2, new Vector3(xz.x, floorY - 3f, xz.y), Quaternion.Euler(0, Rr(0f, 360f), 0), new Vector3(r / 2f, h / 10f, r / 2f), "Rock", rock);
                 float ringY = Mathf.Lerp(shelfTop, roofY, Rr(0.15f, 0.35f));
-                Shape(holder, "PillarWalk", CylMesh(), new Vector3(xz.x, ringY, xz.y), new Vector3(r * 2f + 6f, 0.4f, r * 2f + 6f), iron, false, Quaternion.identity);
+                Model(holder, "Far/Deck", new Vector3(xz.x, ringY - 0.5f, xz.y), Quaternion.Euler(0, Rr(0f, 360f), 0), new Vector3((r * 2f + 6f) / 10f, 1f, (r * 2f + 6f) / 10f), "Metal", mats.roof, "Trim", mats.trim);
                 int huts = rng.Next(3, 6);
                 for (int hk = 0; hk < huts; hk++)
                 {
                     float ang = hk * 360f / huts + Rr(-15f, 15f);
                     Quaternion face = Quaternion.Euler(0f, ang, 0f);
                     Vector3 at = new Vector3(xz.x, ringY + 0.3f, xz.y) + face * new Vector3(0, 0, r + 1.8f);
-                    ShantyStack(holder, at, face, Rr(4f, 6f), Rr(3.5f, 5f), Rr(7f, 12f), bld, roof, glow, rng, hk + k);
+                    ShantyStack(holder, mats, at, face, Rr(4.5f, 6f), Rr(4f, 5f), Rr(7f, 12f), rng);
                 }
             }
             foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
@@ -378,7 +180,7 @@ namespace WizardsVRC.EditorTools
             {
                 float ang = Rr(0f, Mathf.PI * 2f), dist = Rr(Mathf.Max(W, H) * 0.5f + 30f, reach);
                 Vector3 at = new Vector3(Mathf.Cos(ang) * dist, floorY + 0.08f, Mathf.Sin(ang) * dist);
-                Shape(holder, "SludgePool", CylMesh(), at, new Vector3(Rr(8f, 26f), 0.05f, Rr(8f, 26f)), slime, false, Quaternion.Euler(0, Rr(0f, 360f), 0));
+                Model(holder, "Far/Pool" + k % 2, at, Quaternion.Euler(0, Rr(0f, 360f), 0), new Vector3(Rr(0.8f, 2.6f), 1f, Rr(0.8f, 2.6f)), "Top", slime);
             }
             foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
             MergeRenderers(holder, "ChasmPoolMesh");

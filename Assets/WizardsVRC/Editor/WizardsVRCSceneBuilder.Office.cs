@@ -236,7 +236,7 @@ namespace WizardsVRC.EditorTools
                 Orrery(office, ot + new Vector3(0, 0.86f, 0), brass, animated);
                 StarChart(office, new Vector3(3.2f, 3.3f, 5.93f), gold);
             }
-            Planter(office, new Vector3(-5.6f, 0, 5.2f), PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f));
+            Planter(office, new Vector3(-5.6f, 0, 5.2f));
 
             // ---------------------------------------------------------------- east corners (the select canvas is between)
             GrandfatherClock(office, new Vector3(6.5f, 0, -5.3f), darkWood, gold, brass, porcelain, animated);

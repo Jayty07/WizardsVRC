@@ -231,9 +231,13 @@ namespace WizardsVRC.EditorTools
             {
                 var mf = mr.GetComponent<MeshFilter>();
                 if (mf == null || mf.sharedMesh == null || mr.sharedMaterial == null) continue;
-                List<CombineInstance> list;
-                if (!groups.TryGetValue(mr.sharedMaterial, out list)) groups[mr.sharedMaterial] = list = new List<CombineInstance>();
-                list.Add(new CombineInstance { mesh = mf.sharedMesh, transform = toLocal * mr.transform.localToWorldMatrix });
+                Material[] mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length && i < mf.sharedMesh.subMeshCount; i++)
+                {
+                    List<CombineInstance> list;
+                    if (!groups.TryGetValue(mats[i], out list)) groups[mats[i]] = list = new List<CombineInstance>();
+                    list.Add(new CombineInstance { mesh = OneMaterialOf(mf.sharedMesh, i), subMeshIndex = 0, transform = toLocal * mr.transform.localToWorldMatrix });
+                }
                 done.Add(mr);
             }
             int k = 0;

@@ -183,7 +183,7 @@ namespace WizardsVRC.EditorTools
                     for (float t = 0.1f; t < 1f; t += round ? 0.45f : 0.2f)
                     {
                         Vector2 p = Vector2.Lerp(a, b, t) * 1.03f;
-                        Shape(root, "ShoreRock", BlobMesh(), new Vector3(p.x, -6f, p.y), new Vector3(R(5, 9), R(3, 6), R(5, 9)), cliff, false, Quaternion.Euler(0, R(0, 360), 0));
+                        RockAt(root, new Vector3(p.x, -7f, p.y), new Vector3(R(5, 9), R(3, 6), R(5, 9)), cliff, R(0, 360));
                     }
                 }
                 // Out at sea: islets, a lighthouse, boats and buoys (WizardsVRCSceneBuilder.Backdrop.cs).
@@ -216,11 +216,7 @@ namespace WizardsVRC.EditorTools
                 Houses(layout, g, z, blocks);
                 if (z.castleStyle) WallTowers(layout, g, stone, roof, gold, banner);
             }
-            foreach (var r in Rects(g, ch => ch == '=', 6, 6))
-            {
-                Vector3 c = RectCenter(g, r);
-                Block(layout, "Hedge", c + new Vector3(0, 0.8f, 0), new Vector3(r.width * cs, 1.6f, r.height * cs), low);
-            }
+            RaisedBeds(layout, g, z, z.castleStyle ? "Hedge" : null);   // WizardsVRCSceneBuilder.Land.cs
             foreach (var t in g.Find('^'))
             {
                 if (z.castleStyle)
@@ -231,7 +227,7 @@ namespace WizardsVRC.EditorTools
                 }
                 else Tree(layout, g, t, trunk, leaves);
             }
-            HubLamps(layout, g, z, wood, window, stairCells);
+            HubLamps(layout, g, z, stairCells);
 
             // ---- landmarks
             BuildLandmarks(root, g, z, hub, interior, data, stone, roof, gold, banner, door, window, wood, hub.behaviours);
@@ -371,12 +367,6 @@ namespace WizardsVRC.EditorTools
                 }
         }
 
-        private static bool SolidLandmark(ZoneDefinition z, char c)
-        {
-            var l = z.FindLandmark(c);
-            return l != null && l.Solid;
-        }
-
         /// <summary>Unit direction a one-cell fixture faces: its open side nearest the map centre.</summary>
         private static Vector3 OpenFront(ZoneGrid g, Vector2Int cell)
         {
@@ -428,9 +418,10 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Lamp posts along the paths, at the edge of the paving next to a lawn or wall.</summary>
-        private static void HubLamps(Transform parent, ZoneGrid g, ZoneDefinition z, Material post, Material glow, HashSet<Vector2Int> stairCells)
+        private static void HubLamps(Transform parent, ZoneGrid g, ZoneDefinition z, HashSet<Vector2Int> stairCells)
         {
             if (z.lampDensity <= 0f) return;
+            HouseMats mats = HouseMatsFor(z);
             var rings = new List<Vector2Int>();
             foreach (char d in "123456789") rings.AddRange(g.Find(d));
             int count = 0;
@@ -447,7 +438,8 @@ namespace WizardsVRC.EditorTools
                     {
                         char n = g.At(x + d.x, y + d.y);
                         if ((n != ',' && n != '^' && n != '=') || g.Level(x + d.x, y + d.y) != g.Level(x, y)) continue;
-                        Lamp(parent, g.Local(x, y) + ZoneGrid.ToLocalDir(d) * (g.cell * 0.42f), post, glow);
+                        Vector3 dir = ZoneGrid.ToLocalDir(d);
+                        LampAt(parent, z, mats, g.Local(x, y) + dir * (g.cell * 0.42f), -dir, z.accentColor, true);
                         count++;
                         break;
                     }
@@ -701,7 +693,7 @@ namespace WizardsVRC.EditorTools
                         Shape(root, "RodSpark", GemMesh(), p + new Vector3(0, 3.1f, 0), new Vector3(0.6f, 0.8f, 0.6f), PMat("Spark", new Color(1f, 0.95f, 0.4f), 1f, new Color(0.9f, 0.85f, 0.3f)), false, Quaternion.identity);
                         break;
                     case 3:
-                        FlowerBed(root, p, new Vector2(1.8f, 1.8f), PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f));
+                        FlowerBed(root, p, new Vector2(1.8f, 1.8f));
                         Mushroom(root, p + side * (t > 0 ? 1.4f : -1.4f), 0.35f);
                         break;
                     case 4:
@@ -750,8 +742,8 @@ namespace WizardsVRC.EditorTools
             float outYaw = Mathf.Atan2(-front.x, -front.z) * Mathf.Rad2Deg;
             foreach (float t in new[] { -4.5f, 4.5f }) StarBanner(root, face + front * 0.15f + side * t + new Vector3(0, 7f, 0), outYaw, banner, gold);
             FrontWindows(root, face, front, across, 12.5f, window);
-            Planter(root, face + front * 2f + side * 4.2f, PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f));
-            Planter(root, face + front * 2f - side * 4.2f, PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f));
+            Planter(root, face + front * 2f + side * 4.2f);
+            Planter(root, face + front * 2f - side * 4.2f);
             hub.keepOut = front;
             hub.keepDoorPos = face + front * 0.2f + new Vector3(0, 2.5f, 0);
             hub.keepFrontPos = face + front * 4f + new Vector3(0, 0.1f, 0);

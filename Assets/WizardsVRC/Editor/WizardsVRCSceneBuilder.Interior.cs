@@ -118,7 +118,7 @@ namespace WizardsVRC.EditorTools
                 foreach (float x in new[] { -5.3f, 5.3f })
                 {
                     Shape(root, "HallPillar", CylMesh(), new Vector3(x, hallH / 2f, z), new Vector3(1f, hallH / 2f, 1f), trim, true, Quaternion.identity);
-                    Lamp(root, new Vector3(x * 0.8f, 0, z + 4), gold, window);
+                    Model(root, "Street/GlobeLamp", new Vector3(x * 0.8f, 0, z + 4), 0f, 1.6f, "Globe", new Tint(new Color(1f, 0.85f, 0.5f), 0.4f));
                 }
             }
             for (int i = 0; i < 3; i++) PointLight(root, new Vector3(0, hallH - 1.5f, 8 + i * 17), new Color(1f, 0.88f, 0.7f), 20f, 1.4f);
@@ -292,11 +292,11 @@ namespace WizardsVRC.EditorTools
                     var soil = PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f);
                     Tree(room, corners[0], 0.6f);
                     Tree(room, corners[1], 0.6f);
-                    FlowerBed(room, corners[2], new Vector2(2f, 2f), soil);
-                    FlowerBed(room, corners[3], new Vector2(2f, 2f), soil);
+                    FlowerBed(room, corners[2], new Vector2(2f, 2f));
+                    FlowerBed(room, corners[3], new Vector2(2f, 2f));
                     Mushroom(room, new Vector3(-cx, 0, 0.5f), 0.4f);
                     Mushroom(room, new Vector3(cx, 0, 0.5f), 0.4f);
-                    for (int i = 0; i < 6; i++) Vine(room, new Vector3(-W / 2f + 1f + i * (W - 2f) / 5f, h, back - 0.4f), R(1.5f, 3f), 0);
+                    for (int i = 0; i < 6; i++) Vine(room, new Vector3(-W / 2f + 1f + i * (W - 2f) / 5f, h, back - 0.4f), R(1.5f, 3f));
                     break;
                 case 4: // Death: gravestones, candles, ghostly glow
                     var grave = PMat("Gravestone", new Color(0.45f, 0.45f, 0.5f), 2f);

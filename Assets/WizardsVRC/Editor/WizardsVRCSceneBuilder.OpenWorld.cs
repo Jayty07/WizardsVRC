@@ -160,6 +160,7 @@ namespace WizardsVRC.EditorTools
                 Material rock = tm[5];
                 Material bld, roof, low, leaves, trunk;
                 StreetMats(z, z.zoneKey + "_Open", out bld, out roof, out low, out leaves, out trunk);
+                HouseMats mats = HouseMatsFor(z);
                 Material glow = PMat(z.zoneKey + "_Glow", z.accentColor, 1f, z.accentColor);
                 float shelf = plan.shelfY - plan.floorY;   // the town's ground, above the chasm floor
 
@@ -171,7 +172,7 @@ namespace WizardsVRC.EditorTools
                     new Vector2(-hw + c, -hh), new Vector2(hw - c, -hh), new Vector2(hw, -hh + c), new Vector2(hw, hh - c),
                     new Vector2(hw - c, hh), new Vector2(-hw + c, hh), new Vector2(-hw, hh - c), new Vector2(-hw, -hh + c),
                 };
-                CavernShell(root, poly, 0f, shelf, 190f, rng, rock, bld, roof, glow, z.zoneKey + "_Open");
+                CavernShell(root, poly, 0f, shelf, 190f, rng, rock, mats, glow, z.zoneKey + "_Open");
 
                 // ---- a rock bridge over each pair of linked tunnels, from one district's rock head to the other's
                 var spines = new List<Vector2[]>();
@@ -207,14 +208,11 @@ namespace WizardsVRC.EditorTools
                         float hut = Rr(9f, 18f);
                         float stilt = Mathf.Max(4f, top - hut);
                         Vector3 at = new Vector3(p.x, 0f, p.y);
-                        Shape(city, "Stilt", CylMesh(), at + new Vector3(0, stilt / 2f, 0), new Vector3(Rr(3f, 5f), stilt / 2f, Rr(3f, 5f)), rock, false, Quaternion.identity);
-                        if (rng.NextDouble() < 0.5)
-                            foreach (float s in new[] { -1f, 1f })
-                                Shape(city, "Strut", CylMesh(), at + new Vector3(s * 3f, stilt * 0.4f, 0), new Vector3(0.5f, stilt * 0.42f, 0.5f), UnderIron(), false,
-                                    Quaternion.Euler(0, 0, s * 12f));
+                        float wide = Rr(3f, 5f) / 4f;
                         Quaternion face = Quaternion.Euler(0, Rr(0f, 360f), 0);
-                        BackBlock(city, "Deck", at + new Vector3(0, stilt, 0), new Vector3(Rr(9f, 13f), 0.6f, Rr(9f, 13f)), roof, face);
-                        ShantyStack(city, at + new Vector3(0, stilt + 0.3f, 0), face, Rr(6f, 10f), Rr(5f, 8f), hut, bld, roof, glow, rng, rng.Next(0, 6));
+                        Model(city, "Far/Stilt", at, face, new Vector3(wide, stilt / 10f, wide), "Rock", rock, "Trim", mats.trim);
+                        Model(city, "Far/Deck", at + new Vector3(0, stilt - 0.2f, 0), face, new Vector3(Rr(0.95f, 1.3f), 1f, Rr(0.95f, 1.3f)), "Metal", mats.roof, "Trim", mats.trim);
+                        ShantyStack(city, mats, at + new Vector3(0, stilt + 0.3f, 0), face, Rr(6.5f, 10f), Rr(5.5f, 8f), hut, rng);
                     }
                 foreach (var t in city.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
                 MergeRenderers(city, "LowerCityMesh");
@@ -253,16 +251,13 @@ namespace WizardsVRC.EditorTools
                 Vector3 mid = Vector3.Lerp(a, b, tm);
                 float top = mid.y + 11f + Mathf.Sin(tm * Mathf.PI) * 6f;
                 float w = 20f + Mathf.Sin(tm * Mathf.PI) * 6f;
-                BackBlock(holder, "Ridge", new Vector3(mid.x, top / 2f, mid.z), new Vector3(w, top, len / segs + 2f), rock, rot);
+                Model(holder, "Far/Terrace" + i % 2, new Vector3(mid.x, 0f, mid.z), rot, new Vector3(w / 10f, top / 10f, (len / segs + 2f) / 10f), "Rock", rock, "Top", rock);
                 for (int k = 0; k < 3; k++)
                 {
                     Vector3 crag = mid + rot * new Vector3(Rr(-w * 0.4f, w * 0.4f), 0, Rr(-len / segs * 0.5f, len / segs * 0.5f));
-                    Shape(holder, "Crag", BlobMesh(), new Vector3(crag.x, top + Rr(-1f, 2f), crag.z), new Vector3(Rr(7f, 13f), Rr(5f, 10f), Rr(7f, 13f)), rock, false,
-                        Quaternion.Euler(0, Rr(0f, 360f), 0));
+                    RockAt(holder, new Vector3(crag.x, top - 1.5f, crag.z), new Vector3(Rr(7f, 13f), Rr(5f, 10f), Rr(7f, 13f)), rock, Rr(0f, 360f));
                 }
-                if (rng.NextDouble() < 0.5)
-                    Shape(holder, "Spur", ConeMesh(), new Vector3(mid.x, top + 5f, mid.z) + rot * new Vector3(Rr(-6f, 6f), 0, 0), new Vector3(Rr(4f, 7f), Rr(9f, 16f), Rr(4f, 7f)), rock, false,
-                        Quaternion.identity);
+                if (rng.NextDouble() < 0.5) Crag(holder, new Vector3(mid.x, top - 1f, mid.z) + rot * new Vector3(Rr(-6f, 6f), 0, 0), Rr(9f, 16f), rock, rng);
             }
         }
     }

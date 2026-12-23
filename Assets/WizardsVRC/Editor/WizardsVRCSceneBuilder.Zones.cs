@@ -320,21 +320,16 @@ namespace WizardsVRC.EditorTools
             // (WizardsVRCSceneBuilder.DungeonArt.cs; the look is built further down, once the duel rings are placed).
             DungeonArtPlan dungeonArt = PlanDungeonArt(g, z, start, openDir, noHouse);
             Houses(layout, g, z, RectsAt(g, (x, y) => g.At(x, y) == '#' && !noHouse.Contains(new Vector2Int(x, y)), 3, 3));   // WizardsVRCSceneBuilder.Houses.cs
-            foreach (var r in Rects(g, ch => ch == '=', 6, 6))
-            {
-                Vector3 c = RectCenter(g, r);
-                Block(layout, "LowWall", c + new Vector3(0, 0.7f, 0), new Vector3(r.width * cs, 1.4f, r.height * cs), low);
-                Block(layout, "LowWallCap", c + new Vector3(0, 1.45f, 0), new Vector3(r.width * cs + 0.3f, 0.12f, r.height * cs + 0.3f), roof);
-            }
+            RaisedBeds(layout, g, z);   // WizardsVRCSceneBuilder.Land.cs
             // A forest street grows a whole wood instead (WizardsVRCSceneBuilder.Forest.cs).
             if (z.textureStyle == ZoneTextureStyle.Forest) ForestGrowth(layout, g, z, trunk, stairCells);
             else foreach (var t in g.Find('^'))
             {
-                if (z.textureStyle == ZoneTextureStyle.Undercity) UndercityTree(layout, g, t, leaves, trunk);
+                if (z.textureStyle == ZoneTextureStyle.Undercity) UndercityTree(layout, g, t, leaves);
                 else if (IsDesert(z) || z.textureStyle == ZoneTextureStyle.Mine) Saguaro(layout, g.Local(t), 0.8f + g.Hash(t.x, t.y, 4) * 0.6f, g.Hash(t.x, t.y, 5), leaves, true);
                 else Tree(layout, g, t, trunk, leaves);
             }
-            StreetLamps(layout, g, z, wood, glow, stairCells, dungeonArt != null ? dungeonArt.cells : null);
+            StreetLamps(layout, g, z, stairCells, dungeonArt != null ? dungeonArt.cells : null);
             _dungeonSystems = systems;
             _dungeonStart = null;
             _dungeonSigil = null;
@@ -632,19 +627,6 @@ namespace WizardsVRC.EditorTools
             return (g.Local(r.xMin, r.yMin) + g.Local(r.xMax - 1, r.yMax - 1)) * 0.5f;
         }
 
-        /// <summary>A thin floor tile without a collider (the ground under it is solid).</summary>
-        private static void Slab(Transform parent, string name, ZoneGrid g, RectInt r, float y, Material mat)
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.isStatic = true;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = RectCenter(g, r) + new Vector3(0, y, 0);
-            go.transform.localScale = new Vector3(r.width * g.cell, 0.06f, r.height * g.cell);
-            go.GetComponent<Renderer>().sharedMaterial = mat;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
-        }
-
         private static GameObject Deco(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Material mat, Quaternion rot, bool collider)
         {
             var go = GameObject.CreatePrimitive(type);
@@ -767,43 +749,6 @@ namespace WizardsVRC.EditorTools
                 Shape(parent, "OuterSea", GridMesh(24, 24, false), new Vector3(c.x, y, c.z), size, water, false, Quaternion.identity);
                 Block(parent, "OuterSeaBed", new Vector3(c.x, y - 3f, c.z), new Vector3(size.x, 0.5f, size.z), bed);
             }
-        }
-
-        private static void Tree(Transform parent, ZoneGrid g, Vector2Int cell, Material trunk, Material leaves)
-        {
-            Vector3 p = g.Local(cell);
-            float s = 0.8f + g.Hash(cell.x, cell.y, 4) * 0.5f;
-            Deco(parent, PrimitiveType.Cylinder, "Trunk", p + new Vector3(0, 1.6f * s, 0), new Vector3(0.7f, 1.6f * s, 0.7f), trunk, Quaternion.identity, true);
-            Deco(parent, PrimitiveType.Sphere, "Canopy", p + new Vector3(0, 4.2f * s, 0), new Vector3(4.5f, 3.6f, 4.5f) * s, leaves, Quaternion.identity, false);
-        }
-
-        /// <summary>Decorative lamp posts along road cells that border buildings, away from ring plazas.</summary>
-        private static void StreetLamps(Transform parent, ZoneGrid g, ZoneDefinition z, Material post, Material glow, HashSet<Vector2Int> stairCells,
-            HashSet<Vector2Int> skip = null)
-        {
-            if (z.lampDensity <= 0f) return;
-            var rings = new List<Vector2Int>();
-            foreach (char d in "123456789") rings.AddRange(g.Find(d));
-            int count = 0;
-            for (int y = 0; y < g.height && count < 150; y++)
-                for (int x = 0; x < g.width && count < 150; x++)
-                {
-                    if (g.At(x, y) != '.' || g.Hash(x, y, 7) > z.lampDensity * 0.4f || stairCells.Contains(new Vector2Int(x, y))) continue;
-                    if (skip != null && skip.Contains(new Vector2Int(x, y))) continue;   // a dungeon with its own look lights itself
-                    bool nearRing = false;
-                    foreach (var r in rings) if (Mathf.Abs(r.x - x) <= 2 && Mathf.Abs(r.y - y) <= 2) nearRing = true;
-                    if (nearRing) continue;
-                    foreach (var d in ZoneGrid.Dirs)
-                    {
-                        if (g.At(x + d.x, y + d.y) != '#') continue;
-                        Vector3 p = g.Local(x, y) + ZoneGrid.ToLocalDir(d) * (g.cell * 0.4f);
-                        Deco(parent, PrimitiveType.Cylinder, "LampPost", p + new Vector3(0, 1.7f, 0), new Vector3(0.18f, 1.7f, 0.18f), post, Quaternion.identity, false);
-                        Deco(parent, PrimitiveType.Cube, "LampGlow", p + new Vector3(0, 3.6f, 0), new Vector3(0.55f, 0.6f, 0.55f), glow, Quaternion.identity, false);
-                        _lampTops.Add(p + new Vector3(0, 3.6f, 0));
-                        count++;
-                        break;
-                    }
-                }
         }
 
         /// <summary>A clickable door with a label readable from labelRot's side (canvas +Z = the way the viewer looks).</summary>

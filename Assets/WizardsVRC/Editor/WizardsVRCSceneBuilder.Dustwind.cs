@@ -147,8 +147,8 @@ namespace WizardsVRC.EditorTools
                     labelY = 12f;
                     return null;
                 case ZonePointLook.Windmill:
-                    Windmill(holder, Vector3.zero, Quaternion.LookRotation(OpenFront(g, cell)), timber, PMat("WindmillMetal", new Color(0.55f, 0.55f, 0.58f), 2f));
-                    Deco(holder, PrimitiveType.Cube, "WindmillFoot", new Vector3(0, 0.5f, 0), new Vector3(2.2f, 1f, 2.2f), timber, Quaternion.identity, true);
+                    Windmill(holder, Vector3.zero, Quaternion.LookRotation(OpenFront(g, cell)));
+                    TrunkCollider(holder, Vector3.zero, 1.3f, 5f);
                     labelY = 12f;
                     return null;
                 case ZonePointLook.Rails:

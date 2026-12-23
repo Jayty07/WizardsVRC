@@ -714,19 +714,14 @@ namespace WizardsVRC.EditorTools
         // ================================================================== hub
 
         /// <summary>
-        /// The castle hub: built from the hub zone's map when there is one (see WizardsVRCSceneBuilder.Hub.cs), otherwise
-        /// the classic hand-placed castle. Fills in where the chest, pedestal, notice board, arena pad and keep door go.
+        /// The castle hub, built from the hub zone's map (see WizardsVRCSceneBuilder.Hub.cs). Fills in where the chest, pedestal, notice board, arena pad and keep door go.
         /// </summary>
         private static Transform BuildHub(out Canvas hubCanvas, HubLayout hub, Interior interior, WorldDataStore.Data data)
         {
             var root = new GameObject("Hub").transform;
 
             if (hub.zone != null) BuildHubZone(root, hub, interior, data);
-            else
-            {
-                BuildCastle(root);
-                AddDistanceCulling(root.Find("Castle"), DefaultDetailDistance);
-            }
+            else Debug.LogError("[WizardsVRC] No world has a hub map (a zone marked as the hub): the castle can't be built. Restore the default world data.");
 
             // (The old blue spawn disc is gone: you arrive on the square's own paving.)
             Transform spawn = Child(root, "HubSpawn", hub.spawnPos);
