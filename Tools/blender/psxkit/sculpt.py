@@ -62,6 +62,7 @@ class Sculpt:
         self._m = [np.eye(4)]
         self._bone, self._detail, self._crease = None, 1.0, 50.0
         self.hewn = 0.0                         # boxes with a bevel up to this are cut crooked instead of chamfered
+        self.thrift = 0.0                       # over 0: small round things get as few sides as their size deserves (a knob needn't be a ball)
         self.rng = np.random.default_rng(abs(hash_name(name)) % (2 ** 32))
 
     # ------------------------------------------------------------ settings that hold for a while
@@ -97,6 +98,34 @@ class Sculpt:
     def decal(self, fn):
         """fn(texels) repaints over what's there: texels has P, N, st, mat, rgb, glow."""
         self.decals.append(fn)
+
+    # ------------------------------------------------------------ as many sides as it's big enough to need
+    def _big(self, r):
+        return float(r) * float(np.cbrt(abs(np.linalg.det(self._m[-1][:3, :3])))) / max(self.thrift, 1e-6)
+
+    def _sides(self, n, r):
+        if not self.thrift:
+            return n
+        r = self._big(r); return min(n, next((k for lim, k in ((.016, 3), (.050, 4), (.095, 5), (.17, 6), (.27, 7), (.40, 8), (.62, 10), (1.1, 12)) if r < lim), n))
+
+    def _bands(self, k, r):
+        if not self.thrift:
+            return k
+        r = self._big(r); return min(k, next((j for lim, j in ((.040, 2), (.13, 3), (.30, 4), (.75, 5)) if r < lim), k))
+
+    def _straighten(self, P, R, r):
+        """Leaves out the points of a path that hardly bend it, or swell it."""
+        if not self.thrift or len(P) < 3:
+            return P, R
+        tol = .16 * r + .003 / max(1e-6, self._big(1) * self.thrift); Q = np.concatenate([P, np.array(R, float)[:, None] * 1.4], 1); keep = {0, len(P) - 1}; todo = [(0, len(P) - 1)]
+        while todo:
+            a, b = todo.pop()
+            if b - a < 2:
+                continue
+            d = Q[b] - Q[a]; l = d @ d; t = np.clip((Q[a + 1:b] - Q[a]) @ d / l, 0, 1) if l > 1e-12 else np.zeros(b - a - 1); e = np.linalg.norm(Q[a + 1:b] - Q[a] - t[:, None] * d, axis=1); k = int(e.argmax())
+            if e[k] > tol:
+                keep.add(a + 1 + k); todo += [(a, a + 1 + k), (a + 1 + k, b)]
+        i = sorted(keep); return P[i], [R[j] for j in i]
 
     # ------------------------------------------------------------ the one way in
     def mesh(self, v, f, mat, st=None, bone=None, detail=None, crease=None, orient=True):
@@ -220,6 +249,7 @@ class Sculpt:
 
     def lathe(self, profile, mat, n=10, sx=1.0, sz=1.0, **kw):
         """profile: (radius, height) up the outside."""
+        n = self._sides(n, max(r for r, _ in profile) * max(sx, sz))
         kw.setdefault('cap0', profile[0][0] > 1e-3)
         kw.setdefault('cap1', profile[-1][0] > 1e-3)
         self.rings([self.ring((0, y, 0), max(r, 1e-5) * sx, max(r, 1e-5) * sz, n, phase=kw.get('phase', 0.0)) if r > 1e-3 else np.repeat([[0.0, y, 0.0]], n, 0)
@@ -228,6 +258,7 @@ class Sculpt:
     def blob(self, c, r, mat, n=8, k=5, power=2.0, rot=(0, 0, 0), shape=None, **kw):
         """A ball: radii r (a number or three), n round and k bands up."""
         r = np.broadcast_to(np.array(r, float), 3)
+        n, k = self._sides(n, max(r[0], r[2])), self._bands(k, max(r))
         rs = []
         for i in range(k + 1):
             a = -math.pi / 2 + math.pi * i / k
@@ -252,6 +283,8 @@ class Sculpt:
             R = [curve(radii, i / (k - 1)) for i in range(k)]
         else:
             R = list(radii)
+        if self.thrift and section is None and not twist and np.ndim(kw.get('mat')) == 0 and not isinstance(mat, (list, tuple)):
+            P, R = self._straighten(P, R, max(R)); k = len(P); n = self._sides(n, max(R) * max(flat))
         T = np.gradient(P, axis=0)
         T /= np.linalg.norm(T, axis=1)[:, None] + 1e-12
         u = np.array(up, float)
@@ -295,7 +328,7 @@ class Sculpt:
         sx, sy, sz = [x / 2.0 for x in size]
         b = min(bevel, 0.45 * 2 * min(sx, sy, sz))
         rough = b if self.hewn and 0 < b <= self.hewn else 0.0        # (a small bevel on a prop: no chamfer, only a crooked cut)
-        if rough:
+        if rough or self.thrift and b > 0 and self._big(max(size)) < .55:       # (nor does anything small)
             b = 0.0
 
         def ring(y, ix, iz, f):
@@ -392,6 +425,7 @@ class Sculpt:
 
     def belt(self, c, rx, rz, width, thick, mat, n=10, tilt=None, power=2.0, **kw):
         """A band round something: outside, both rims and nothing inside."""
+        n = self._sides(n, max(rx, rz) * 1.3)
         R = lambda y, o: self.ring((0, y, 0), rx + o, rz + o, n, power=power)
         rs = [R(-width / 2, -thick), R(-width / 2, thick), R(width / 2, thick), R(width / 2, -thick)]
         with self.at(c, tilt if tilt is not None else (0, 0, 0)):
@@ -400,6 +434,8 @@ class Sculpt:
     def ringtube(self, c, R, r, mat, n=10, k=5, rot=(0, 0, 0), arc=360.0, sx=1.0, sy=1.0, **kw):
         """A ring (torus) standing in the XY plane, or part of one."""
         full = arc >= 359.9
+        if self.thrift:
+            n, k = max(3, self._sides(n, R * max(sx, sy) * 1.5)) if full else n, 3 if self._big(r) < .03 else min(k, 4 if self._big(r) < .09 else 5)
         rs = []
         steps = n if full else n + 1
         for i in range(steps):

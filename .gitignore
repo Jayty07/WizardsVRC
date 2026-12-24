@@ -37,3 +37,7 @@ __pycache__/
 # The book's maps, drawn from the world data on every build (WizardsVRCSceneBuilder.Maps.cs)
 /Assets/WizardsVRC/Textures/Maps/Generated/
 /Assets/WizardsVRC/Textures/Maps/Generated.meta
+
+# The hubs' merged meshes, made from their paper and models on every machine (WizardsVRCSceneBuilder.HubMerge.cs)
+/Assets/WizardsVRC/Generated/Hubs/
+/Assets/WizardsVRC/Generated/Hubs.meta

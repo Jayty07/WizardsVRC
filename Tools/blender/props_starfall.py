@@ -603,17 +603,16 @@ def Arcade(s, i):
 @prop(F, 64, ground=None)
 def Rail(s):
     """A third of a bay's balustrade (7.2 wide, 1.1 high): turned balusters, a flower box on its hub side."""
-    mats(s, 99); W = 7.2; s.box((0, 1.04, 0), (W, .16, .30), 'ttrim', bevel=.03); s.box((0, .08, 0), (W, .16, .26), 'ttrim', bevel=.02)
+    mats(s, 99); W = 7.2; s.box((0, 1.04, 0), (W, .16, .30), 'ttrim'); s.box((0, .08, 0), (W, .16, .26), 'ttrim')
     for k in range(9):
-        x = -W / 2 + W * (k + .5) / 9
-        with s.at((x, .16, 0)):
-            s.lathe([(.07, 0), (.13, .22), (.06, .50), (.09, .70), (.06, .82)], 'trim2', n=6, cap0=False, cap1=False)
-    [s.box((q * W / 2, .62, 0), (.42, 1.25, .42), 'tstone', bevel=.03) for q in (-1, 1)]; [s.blob((q * W / 2, 1.38, 0), (.20, .20, .20), 'gold', n=7, k=4) for q in (-1, 1)]
-    s.box((0, .74, -.32), (3.8, .34, .36), 'darky', bevel=.02)
-    for k in range(9):
-        x = -1.7 + 3.4 * k / 8; flower(s, (x, .86, -.32), .26 + .10 * (k % 3), .13, k % 3); clump(s, (x + .15, .84, -.40), .24, n=5, b=3) if k % 2 == 0 else None
-    for k in range(5):
-        x = -1.6 + .8 * k; s.tube(bend([(x, .82, -.46), (x + .06, .5, -.56), (x - .04, .04 - .2 * (k % 2), -.52)], 3), [.03, .025, .02, .006], 'moss', n=3); [s.blob((x + .05 * (-1) ** j, .62 - .2 * j, -.56), (.09, .07, .05), 'leaf', n=5, k=3) for j in range(3)]
+        with s.at((-W / 2 + W * (k + .5) / 9, .16, 0)):
+            s.lathe([(.07, 0), (.14, .24), (.06, .55), (.08, .82)], 'trim2', n=4, cap0=False, cap1=False)
+    [s.box((q * W / 2, .62, 0), (.42, 1.25, .42), 'tstone') for q in (-1, 1)]; [s.gem((q * W / 2, 1.36, 0), .19, .42, 'gold', n=5) for q in (-1, 1)]
+    s.box((0, .74, -.32), (3.8, .34, .36), 'darky')
+    for k in range(6):
+        x = -1.6 + 3.2 * k / 5; flower(s, (x, .86, -.32), .26 + .10 * (k % 3), .15, k % 3); clump(s, (x + .22, .84, -.38), .28, n=4, b=2) if k % 2 == 0 else None
+    for k in range(4):
+        x = -1.5 + k; s.tube([(x, .82, -.46), (x + .06, .5, -.56), (x - .04, .04 - .2 * (k % 2), -.52)], [.03, .025, .006], 'moss', n=3); [s.gem((x + .05 * (-1) ** j, .58 - .26 * j, -.56), .085, .14, 'leaf', n=4) for j in range(2)]
 
 
 def doorway_school(s, z, w=4.4, h=5.5):

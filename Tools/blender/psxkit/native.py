@@ -41,6 +41,13 @@ def open_sky(tris, pts, nrm, rays=28, reach=0.5, ground=None):
     return out
 
 
+def escapes(tris, pts, nrm, rays=220, ground=None):
+    t, tp = _f(tris.reshape(-1, 9)); p, pp = _f(pts); n, np_ = _f(nrm)
+    out = np.zeros(len(p), np.float32)
+    lib().escapes(tp, len(t), pp, np_, len(p), rays, ctypes.c_float(-1e9 if ground is None else ground), out.ctypes.data_as(ctypes.POINTER(ctypes.c_float)))
+    return out
+
+
 def lay_out(uv, w, h, fat=0.8):
     u, up = _f(uv.reshape(-1, 6))
     tid = np.zeros(w * h, np.int32); bary = np.zeros((w * h, 3), np.float32)

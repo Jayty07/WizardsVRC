@@ -109,6 +109,30 @@ void open_sky(const float *tris, int nt, const float *pts, const float *nrm, int
     free(T.idx); free(T.nodes);
 }
 
+/* How many of 'rays' looks from each point (over the side its normal is on) get away to the open; those that meet the ground don't. */
+void escapes(const float *tris, int nt, const float *pts, const float *nrm, int np, int rays, float ground, float *out) {
+    Tree T = { tris, nt, malloc(sizeof(int) * (nt + 1)), malloc(sizeof(Node) * (2 * nt + 2)), 0 };
+    for (int i = 0; i < nt; i++) T.idx[i] = i;
+    if (nt > 0) grow(&T, 0, nt);
+    for (int i = 0; i < np; i++) {
+        const float *n = nrm + 3 * i;
+        float t[3], b[3];
+        if (fabsf(n[1]) < 0.9f) { t[0] = n[2]; t[1] = 0; t[2] = -n[0]; } else { t[0] = 0; t[1] = -n[2]; t[2] = n[1]; }
+        float m = sqrtf(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]) + 1e-9f;
+        for (int k = 0; k < 3; k++) t[k] /= m;
+        b[0] = n[1] * t[2] - n[2] * t[1]; b[1] = n[2] * t[0] - n[0] * t[2]; b[2] = n[0] * t[1] - n[1] * t[0];
+        int away = 0;
+        for (int r = 0; r < rays; r++) {
+            float c = 0.02f + 0.98f * (r + 0.5f) / rays, a = r * 2.39996323f + i, s = sqrtf(1 - c * c), d[3];     /* (as many near the horizon as overhead) */
+            for (int k = 0; k < 3; k++) d[k] = t[k] * s * cosf(a) + b[k] * s * sinf(a) + n[k] * c;
+            if (ground > -1e8f && d[1] < 0) { float g = (ground - pts[3 * i + 1]) / d[1]; if (g < 6.0f) continue; }
+            if (nt == 0 || hit(&T, pts + 3 * i, d, 60.0f) >= 59.9f) away++;
+        }
+        out[i] = away;
+    }
+    free(T.idx); free(T.nodes);
+}
+
 /* Which triangle covers each texel of a w x h sheet, and where in it. uv in texels; -1 = none. 'fat' (texels) also takes
    texels whose centre is just outside, so thin slivers and edges are painted by their own triangle. */
 void lay_out(const float *uv, int nt, int w, int h, float fat, int *id, float *bary) {

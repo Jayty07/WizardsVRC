@@ -85,6 +85,27 @@ def face_out(sc, behind=()):
             sc.f[i] = sc.f[i][::-1]; sc.fst[i] = list(sc.fst[i])[::-1]
 
 
+def drop_hidden(sc, ground='foot', rays=220, most=9.0):
+    """Leaves out what nobody can ever see: faces shut in by the rest of the model, and the undersides of what stands on the ground. (Nothing that is bigger than 'most': you can be inside that.)"""
+    v = np.array(sc.v, float); used = v[sorted({i for q in sc.f for i in q})]
+    if not len(used) or np.ptp(used, axis=0).max() > most:
+        return 0
+    foot = used[:, 1].min() if ground == 'foot' else None; tris, P, N, own = [], [], [], []
+    for i, q in enumerate(sc.f):
+        for k in range(1, len(q) - 1):
+            t = v[[q[0], q[k], q[k + 1]]]; n = np.cross(t[1] - t[0], t[2] - t[0]); l = np.linalg.norm(n); tris.append(t)
+            if l < 1e-12:
+                continue
+            n = n / l
+            for w in ((1 / 3, 1 / 3, 1 / 3), (.86, .07, .07), (.07, .86, .07), (.07, .07, .86)):
+                P.append(np.array(w) @ t + n * .0015); N.append(n); own.append(i)
+    sky = native.escapes(np.array(tris), np.array(P), np.array(N), rays, foot if foot is None else foot - .002); seen = np.zeros(len(sc.f)); np.maximum.at(seen, np.array(own), np.asarray(sky)); keep = [i for i in range(len(sc.f)) if seen[i] > 0]; gone = len(sc.f) - len(keep)
+    if gone and keep:
+        for k in ('f', 'fst', 'fmat', 'fdetail', 'fpart', 'fcrease', 'floose'):
+            a = getattr(sc, k); setattr(sc, k, [a[i] for i in keep])
+    return gone
+
+
 def grid(v, polys, st, src, which, step):
     """Cuts the big faces of 'which' into pieces no longer than step, so light can be laid on them corner by corner."""
     V = [tuple(p) for p in v]; at = {}

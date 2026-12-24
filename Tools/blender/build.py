@@ -5,6 +5,7 @@
     python3 Tools/blender/build.py people                     every character
     python3 Tools/blender/build.py people Tilda Pip           just these
     python3 Tools/blender/build.py monsters | props | ...     the other families (see FAMILIES)
+    python3 Tools/blender/build.py hubs Starfall              a hub laid out (add --part quick to leave out its .blend)
     python3 Tools/blender/build.py all --jobs 2
     ... --sheet out.jpg                                       also draw them on one picture, lit as the game lights them
 
@@ -109,10 +110,13 @@ def family_props(names, sheet, part):
                 continue
             s = Sculpt(name)
             s.hewn = .026
+            s.thrift = 1.0 if fam in LEAN else 0.0
             make(s)
             s.bones = {}
             if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works'):
                 finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
+            if fam in LEAN:
+                finish.drop_hidden(s, o.get('ground', 'foot'))
             while True:                 # (a picture as big as asked for, or twice that if its pieces won't fit)
                 try:
                     done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach'))); break
@@ -158,7 +162,79 @@ def family_props(names, sheet, part):
             finish.save_blend(os.path.join(ART, fam + '.blend'))
 
 
-FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters}
+def family_hubs(names, sheet, part):
+    """The hubs laid out: the text the game reads, the one picture its painted pieces share, its map, and (without --quick) the whole place put together in Blender."""
+    import importlib
+    import numpy as np
+    from PIL import Image
+    import hublay
+    for name in names or ['Starfall']:
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); used = sorted({q['model'] for q in L.items if q['k'] == 'm'} | set(getattr(mod, 'ALSO', lambda: [])()))
+        # ---- every page those models wear, side by side on one picture (cells of 512), and where each went
+        pages = {}
+        for fam in sorted({m.split('/')[0] for m in used}):
+            d = os.path.join(MODELS, fam)
+            pages.update({f[:-4]: os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.png')})
+        n = len(pages); cols = 8 if n > 16 else 4; rows = -(-n // cols); H = 512
+        while H < rows * 512:
+            H *= 2
+        A = np.zeros((H, cols * 512, 4), np.uint8); at = []
+        for k, (page, f) in enumerate(pages.items()):
+            a = np.asarray(Image.open(f).convert('RGBA')); h, w = a.shape[:2]; x, y = k % cols * 512, k // cols * 512; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (page, x, H - y - h, w, h))          # (Unity counts a picture's rows from the bottom)
+        # Pictures that don't repeat (a school's banner, its carpet) go on it too, eight to a cell. (Its alpha means glow, so theirs is only kept where it cuts the cloth's edge.)
+        cut = {t: int(np.asarray(Image.open(os.path.join(_TILES, q[0] + '.png')).convert('RGBA'))[..., 3].min() < 128) for t, q in L.tiles.items()}
+        once = {q[0]: cut[t] for t, q in sorted(L.tiles.items()) if Image.open(os.path.join(_TILES, q[0] + '.png')).size != (64, 64)}
+        if len(once) > (cols * rows - n) * 8 or cols * rows * 512 > cols * H:
+            while (H // 512 * cols - n) * 8 < len(once):
+                B = np.zeros((H, cols * 512, 4), np.uint8); at = ['|'.join(x.split('|')[:3] + [str(int(x.split('|')[3]) + H)] + x.split('|')[4:]) for x in at]; A = np.concatenate([A, B]); H *= 2
+        for k, (pic, c) in enumerate(once.items()):
+            a = np.asarray(Image.open(os.path.join(_TILES, pic + '.png')).convert('RGBA')).copy(); h, w = a.shape[:2]; cell, i = n + k // 8, k % 8; x, y = cell % cols * 512 + i % 4 * 128, cell // cols * 512 + i // 4 * 256
+            a[..., 3] = np.where(a[..., 3] < 128, 0, 255) if c else 255; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (pic, x, H - y - h, w, h))
+        out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, name + 'Atlas.png'))
+        lines = L.lines(); lines = lines[:1] + ['i|%d|%d' % (cols * 512, H)] + at + [x + '|%d' % cut[x.split('|')[1]] if x[0] == 't' else x for x in lines[1:]]
+        os.makedirs(hublay.OUT, exist_ok=True)
+        with open(os.path.join(hublay.OUT, name + '.txt'), 'w', newline='\n') as f:
+            f.write('\n'.join(lines) + '\n')
+        say = '%s: %d pieces of %d kinds, %d pages on %d x %d, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len(used), n, cols * 512, H, sum(q['k'] == 'k' for q in L.items))
+        try:
+            m = importlib.import_module('lay_%s_map' % name.lower())
+        except ModuleNotFoundError:
+            m = None
+        if m:
+            lost, missing = m.write(L, os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Editor', 'WorldData', 'WorldDefaults.HubMap.cs')); say += '; the map: out of reach %s, missing %s' % (lost or 'nothing', missing or 'nothing')
+        print(say, flush=True)
+        if not sheet and part != 'quick':
+            hub_blend(name, L)
+
+
+def hub_blend(name, L):
+    """The whole hub in one .blend: every piece where it stands (copies share their mesh), a collection for each of its parts."""
+    import bpy
+    import numpy as np
+    from hublay import rot
+    from psxkit import finish
+    fams = sorted({q['model'].split('/')[0] for q in L.items if q['k'] == 'm'}); finish.fresh(); mesh = {}
+    for fam in fams:
+        with bpy.data.libraries.load(os.path.join(ART, fam + '.blend'), link=False) as (src, dst):
+            want = {q['model'].split('/')[1] for q in L.items if q['k'] == 'm' and q['model'].startswith(fam + '/')}; dst.objects = [o for o in src.objects if o in want]
+        for o in dst.objects:
+            if o is not None and o.type == 'MESH':
+                mesh[fam + '/' + o.name.split('.')[0]] = o.data
+    for o in list(bpy.data.objects):
+        bpy.data.objects.remove(o, do_unlink=True)
+    coll = {}; T = finish.TO_BLENDER
+    for q in L.items:
+        if q['k'] != 'm' or q['model'] not in mesh or 'x' in q['flags']:
+            continue
+        c = coll.get(q['group'])
+        if c is None:
+            c = coll[q['group']] = bpy.data.collections.new(q['group']); bpy.context.scene.collection.children.link(c)
+        o = bpy.data.objects.new(q['model'].split('/')[1], mesh[q['model']]); M = np.eye(4); M[:3, :3] = T @ rot(q['turn']) @ np.diag(q['scale']) @ T.T; M[:3, 3] = T @ q['pos']; import mathutils; o.matrix_world = mathutils.Matrix(M.tolist()); c.objects.link(o)
+    finish.save_blend(os.path.join(ART, 'Hub_%s.blend' % name)); print('Hub_%s.blend: %d objects' % (name, len(bpy.data.objects)), flush=True)
+
+
+LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land')          # built by the hundred: no more faces than their size needs, and none nobody can see
+FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs}
 
 
 def main(argv):

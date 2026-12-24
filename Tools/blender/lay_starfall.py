@@ -466,3 +466,9 @@ def layout():
     import lay_starfall_out as O; O.outdoors(L)
     import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}
     return L
+
+
+def ALSO():
+    """Models the game puts here itself, which want a place on the hub's picture too: a dorm room's insides."""
+    import props
+    return ['Dorm/' + e[0] for e in props.load()['Dorm']]
