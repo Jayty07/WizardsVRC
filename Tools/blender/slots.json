@@ -483,6 +483,12 @@
 "Archrock/OldCamera": [
 "Fabric"
 ],
+"Archrock/OldCatfish": [
+"Crystal",
+"Fabric",
+"Glow",
+"Paint"
+],
 "Archrock/OreShelf": [
 "Crystal",
 "Glass",
@@ -575,6 +581,9 @@
 ],
 "Archrock/RopeRail": [
 "@Wood"
+],
+"Archrock/RowStep": [
+"Glow"
 ],
 "Archrock/Sacks": [
 "Glow"
@@ -899,6 +908,14 @@
 "Leaf",
 "Petal",
 "Tuft"
+],
+"Green/LilyPads0": [
+"Leaf",
+"Petal"
+],
+"Green/LilyPads1": [
+"Leaf",
+"Petal"
 ],
 "Green/PotAgave": [
 "Pot"

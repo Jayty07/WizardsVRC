@@ -261,3 +261,68 @@ def Whirl(s, i):
         r = np.random.default_rng(12)
         for k in range(34):
             a, q = r.uniform(0, TAU), .4 + 2.2 * r.random() ** .7; s.gem((r.uniform(-.05, .05), q * math.sin(a), q * math.cos(a)), .035 + .03 * r.random(), .14 + .12 * r.random(), 'spirit', n=4, rot=(-math.degrees(a), 0, 0))
+
+
+# ------------------------------------------------------------------ for the picture house, and the oldest thing in the river
+@prop(F, 64, ground=None)
+def Proscenium(s):
+    """What stands round the picture house's screen (its middle's foot at the origin, the screen's own middle 6.1 up; it faces -z): two pillars the falls left, a bowl of
+    cold fire on each, curtains drawn right back, and the sun going down behind it all. Nothing within 8.8 of the middle below 11.6. Rock's three, Cloth, Copper, Glow, Fabric, Paint."""
+    mats(s, 5); s.paint('tveil', 'tile', C(1, 1, 1), slot='@Cloth')
+    for q in (-1, 1):
+        n = 11; R = []
+        for j, y in enumerate((-.3, .8, 2.0, 3.4, 4.6, 6.0, 7.2, 8.6, 9.8, 11.0, 12.0)):
+            r = (2.15, 1.75, 1.45, 1.62, 1.22, 1.38, 1.05, 1.20, .92, 1.15, 1.55)[j]; R.append([(q * 12.1 + r * (1 + .10 * math.sin(a * 3 + j)) * math.cos(a), y, 1.0 + r * (1 + .10 * math.cos(a * 2 + j)) * math.sin(a)) for a in np.linspace(0, TAU, n + 1)[:-1]])
+        for j in range(10):
+            s.rings(R[j:j + 2], ('trock3', 'trock', 'trock2', 'trock', 'trock3', 'trock', 'trock2', 'trock', 'trock', 'trock3')[j], cap0=False, cap1=j == 9)
+        with s.at((q * 12.1, 12.0, 1.0)):
+            s.lathe([(.35, 0), (1.05, .28), (1.55, .80), (1.45, .84), (.95, .42), (.10, .30)], 'tcopper', n=12); [s.spike((.7 * math.cos(a), .5, .7 * math.sin(a)), (.42 * math.cos(a + .4), 1.9 + .7 * (k % 3), .42 * math.sin(a + .4)), .34, 'spirit', n=5, steps=3, curl=(.22 * math.cos(a * 3), 0, .22 * math.sin(a * 3))) for k, a in enumerate(np.arange(7) * TAU / 7)]; s.spike((0, .5, 0), (.1, 3.2, 0), .5, 'spirit', n=6, steps=3, curl=(.25, 0, .1))
+        for k in range(3):          # lanterns down its front
+            s.tube([(q * 12.1 - q * .5, 9.9 - 2.8 * k, -.1), (q * 12.1 - q * .7, 10.0 - 2.8 * k, -.75)], .05, 'iron', n=4); lantern(s, (q * 12.1 - q * .7, 9.05 - 2.8 * k, -.75), .85)
+        # a curtain, gathered at the middle
+        def cur(u, v, q=q):
+            y = 11.4 - 11.2 * v; g = 1 - .52 * math.exp(-((v - .62) / .16) ** 2); x0 = 9.0 + .55 * (1 - g); w = 2.0 * g; return vec(q * (x0 + w * u), y, .55 + .17 * math.sin(u * TAU * 3.0) * g - .35 * math.exp(-((v - .62) / .16) ** 2))
+        V = [cur(i / 12, j / 9) for j in range(10) for i in range(13)]; two(s, V, [(j * 13 + i, j * 13 + i + 1, (j + 1) * 13 + i + 1, (j + 1) * 13 + i) if q > 0 else (j * 13 + i + 1, j * 13 + i, (j + 1) * 13 + i, (j + 1) * 13 + i + 1) for j in range(9) for i in range(12)], 'tveil', .05)
+        s.tube(bend([(q * 9.3, 4.6, .2), (q * 10.0, 4.3, -.15), (q * 10.9, 4.7, .3)], 6), .09, 'rope', n=5); [s.blob((q * 10.0, 4.0 - .2 * k, -.15), (.13 - .03 * k, .16, .13 - .03 * k), 'gold', n=6, k=4) for k in range(3)]
+    s.tube([(-13.2, 11.75, .8), (-5, 12.05, .75), (5, 12.05, .75), (13.2, 11.75, .8)], [.26, .34, .34, .26], 'pole', n=7)
+    # the sun behind it
+    s.rings([[(r * math.cos(a), 12.0 + r * math.sin(a), z) for a in np.linspace(0, math.pi, 17)] for r, z in ((2.9, .9), (2.8, .55), (2.2, .35), (.02, .25))], 'gold', closed=False, cap0=False, cap1=False)
+    for k in range(15):
+        a = math.pi * (k + .5) / 15; d = vec(math.cos(a), math.sin(a), 0); long = (6.6, 5.0, 5.8)[k % 3]; p0, p1 = vec(0, 12.0, .85) + d * 3.0, vec(0, 12.0, .85) + d * long; o = vec(-d[1], d[0], 0); s.rings([[p0 - o * .30 + [0, 0, .12], p0 + o * .30 + [0, 0, .12], p0 + o * .30 - [0, 0, .12], p0 - o * .30 - [0, 0, .12]], [p1 - o * .10 + [0, 0, .05], p1 + o * .10 + [0, 0, .05], p1 + o * .10 - [0, 0, .05], p1 - o * .10 - [0, 0, .05]]], 'tcopper' if k % 2 else 'gold', crease=10); s.blob(p1 + d * .15, .20, 'glow', n=7, k=4)
+    s.slab(crescent(1.15, .40, 13), .16, 'spirit', c=(-.35, 13.1, .28), rot=(0, 0, 20)); [s.slab(star(r), .10, 'spirit', c=(x, y, .30)) for x, y, r in ((1.05, 13.5, .34), (.62, 12.7, .20), (1.55, 12.6, .16))]
+    for k in range(25):          # bulbs along the beam
+        x = -12.0 + k; s.blob((x, 11.62 - .012 * abs(x) ** 1.2, .42), .11, 'glow', n=6, k=4)
+
+
+@prop(F, 64)
+def RowStep(s):
+    """Two wooden steps, .45 up and 1.5 wide, against whatever's behind them (+z)."""
+    mats(s, 99); [s.box((0, .11 + .22 * k, -.62 + .42 * k), (1.5, .06, .46), 'plank', bevel=.015) for k in (0, 1)]; [s.box((q * .66, .10 + .12 * k, -.60 + .42 * k), (.08, .20 + .22 * k, .40), 'wood') for q in (-1, 1) for k in (0, 1)]; [lantern(s, (.60, .36, -.30), .30)]
+
+
+@prop(F, 64, ground=None)
+def OldCatfish(s):
+    """The oldest thing in the river, which has never let the river's going stop it: 9 m of it, whiskers, a lantern or two it's picked up. It swims to +z. Glow, Fabric (its fins), Crystal (its freckles)."""
+    mats(s, 99); s.paint('fin', 'plain', C(1, 1, 1), slot='Fabric', brush=.2); s.paint('body', 'plain', C(1, 1, 1), slot='Paint', brush=.25)
+    P = [((0, .05, 4.4), .55, .22), ((0, .10, 4.0), 1.25, .55), ((0, .12, 3.2), 1.55, .85), ((0, .15, 2.0), 1.45, 1.05), ((0, .15, .6), 1.15, 1.10), ((0, .12, -1.0), .82, .90), ((0, .10, -2.4), .52, .66), ((0, .12, -3.5), .28, .46), ((0, .14, -4.1), .14, .40)]
+    rs = [[(p[0] + rx * math.cos(a), p[1] + (ry if math.sin(a) > 0 else ry * .78) * math.sin(a), p[2]) for a in np.linspace(0, TAU, 13)[:-1]] for p, rx, ry in P]; s.rings(rs, 'body')
+    s.tube(bend([(-1.18, -.12, 4.12), (0, -.05, 4.62), (1.18, -.12, 4.12)], 8), .10, 'fin', n=5); s.tube(bend([(-1.05, -.34, 4.0), (0, -.32, 4.45), (1.05, -.34, 4.0)], 8), .09, 'fin', n=5)
+    for q in (-1, 1):
+        s.blob((q * 1.02, .62, 3.55), (.20, .18, .22), 'spirit', n=8, k=5); s.blob((q * 1.12, .64, 3.62), (.10, .10, .11), 'night', n=6, k=4)
+        for a, b, c in (((q * 1.15, .18, 4.1), (q * 2.3, .9, 4.6), (q * 3.4, .1, 3.2)), ((q * .55, -.38, 4.25), (q * .9, -1.3, 4.4), (q * 1.3, -1.9, 3.5)), ((q * .95, -.30, 4.0), (q * 1.6, -1.0, 4.2), (q * 2.3, -1.5, 3.1))):          # whiskers
+            s.tube(bend([a, b, c], 7), [.09, .08, .065, .05, .04, .03, .02, .008], 'fin', n=4)
+        two(s, [(q * 1.2, -.25, 2.5), (q * 1.25, -.30, 1.4), (q * 2.6, -.75, .3), (q * 3.1, -.70, .9), (q * 2.4, -.45, 2.0)], [(0, 1, 2, 3, 4) if q > 0 else (4, 3, 2, 1, 0)], 'fin', .05); two(s, [(q * .8, -.45, -.4), (q * .72, -.45, -1.2), (q * 1.5, -.9, -1.9), (q * 1.7, -.85, -1.3)], [(0, 1, 2, 3) if q > 0 else (3, 2, 1, 0)], 'fin', .05)
+        [s.blob((q * (1.32 - .12 * k) * math.cos(.5 + .2 * (k % 2)), .15 + (1.0 - .06 * k) * math.sin(.5 + .2 * (k % 2)), 2.6 - .72 * k), (.11, .11, .11), 'crystal', n=6, k=3) for k in range(6)]
+    two(s, [(0, 1.15, 1.6), (0, 2.3, .8), (0, 2.5, .2), (0, 1.75, .1), (0, 1.12, .2)], [(0, 1, 2, 3, 4)], 'fin', .05); two(s, [(0, .75, -1.9), (0, 1.15, -2.7), (0, .95, -3.2), (0, .55, -3.2)], [(0, 1, 2, 3)], 'fin', .05)
+    two(s, [(0, .5, -4.0), (0, 1.75, -5.2), (0, 1.5, -5.6), (0, .45, -4.9), (0, -.15, -4.85), (0, -.95, -5.5), (0, -1.25, -5.1), (0, -.22, -4.0)], [(0, 1, 2, 3), (0, 3, 4, 7), (7, 4, 5, 6)], 'fin', .06)
+    s.tube(bend([(.2, 1.2, .9), (.9, 1.6, .5), (1.5, .6, .2)], 5), .03, 'rope', n=3); lantern(s, (1.5, -.05, .2), .62); s.tube([(0, -.72, 2.2), (.05, -1.35, 2.1)], .03, 'rope', n=3); lantern(s, (.05, -1.95, 2.1), .55)
+
+
+@prop(F, 64, n=2, ground=None)
+def Buttress(s, i):
+    """Rock left standing where a row of houses stops and the cliff takes over: 2.6 along the front (x), 3.2 deep (z in from 0.6 before the fronts), 7.4 high. 0 for the two lower storeys, 1 the cliff rooms' (7.9 high). Rock's three."""
+    mats(s, 5); r = np.random.default_rng(3 + i); H = 7.42 if i == 0 else 7.95; Y = [-.35, .25, 1.1, 1.5, 2.9, 3.4, 4.6, 5.0, 6.2, H]; n = 12; R = []
+    for j, y in enumerate(Y):
+        k = (1.10, 1.04, .94, 1.04, .92, 1.05, .95, 1.02, .93, 1.06)[j]; R.append([(1.32 * k * math.copysign(abs(math.cos(a)) ** .55, math.cos(a)) * (1 + .07 * r.uniform(-1, 1)), y + (.10 * r.uniform(-1, 1) if 0 < j < len(Y) - 1 else 0), 1.0 + 1.62 * k * math.copysign(abs(math.sin(a)) ** .55, math.sin(a)) * (1 + .05 * r.uniform(-1, 1))) for a in np.linspace(0, TAU, n + 1)[:-1]])
+    for j, m in enumerate(('trock3', 'trock3', 'trock2', 'trock', 'trock', 'trock2', 'trock3', 'trock', 'trock2')):
+        s.rings(R[j:j + 2], m, crease=18, cap0=False, cap1=j == len(Y) - 2)

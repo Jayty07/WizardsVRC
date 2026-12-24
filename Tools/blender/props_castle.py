@@ -191,7 +191,7 @@ def hang(s, w, h, mat, wave=.06, tail=.30, y=0.0, nu=4, nv=5, z=.10):
         for i in range(nu + 1):
             u, v = i / nu, j / nv; drop = tail * (abs(2 * u - 1)) * v ** 3
             V.append((w * (.5 - u) * (1 - .05 * math.sin(v * 3)), y - (h - tail) * v - drop, z + wave * math.sin(u * 7 + v * 4) * (.3 + v))); st.append((u, 1 - (((h - tail) * v + drop) / h)))
-    q = [(a, a + nu + 1, a + nu + 2, a + 1) for j in range(nv) for a in range(j * (nu + 1), j * (nu + 1) + nu)]
+    q = [(a, a + 1, a + nu + 2, a + nu + 1) for j in range(nv) for a in range(j * (nu + 1), j * (nu + 1) + nu)]
     s.mesh(np.array(V), q, mat, st=[[st[i] for i in p] for p in q], orient=False, crease=60); s.mesh(np.array(V) - [0, 0, .02], [p[::-1] for p in q], mat, st=[[st[i] for i in p[::-1]] for p in q], orient=False, crease=60)
 
 

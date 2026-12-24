@@ -86,7 +86,8 @@ def face_out(sc, behind=()):
 
 
 def drop_hidden(sc, ground='foot', rays=220, most=9.0):
-    """Leaves out what nobody can ever see: faces shut in by the rest of the model, and the undersides of what stands on the ground. (Nothing that is bigger than 'most': you can be inside that.)"""
+    """Leaves out what nobody can ever see: faces shut in by the rest of the model, and the undersides of what stands on the ground. (Nothing that is bigger than 'most': you can be inside that.)
+    A loose face (Sculpt.mesh with orient=False) that only shows from behind was made the wrong way round: that one's turned, not dropped."""
     v = np.array(sc.v, float); used = v[sorted({i for q in sc.f for i in q})]
     if not len(used) or np.ptp(used, axis=0).max() > most:
         return 0
@@ -98,8 +99,15 @@ def drop_hidden(sc, ground='foot', rays=220, most=9.0):
                 continue
             n = n / l
             for w in ((1 / 3, 1 / 3, 1 / 3), (.86, .07, .07), (.07, .86, .07), (.07, .07, .86)):
-                P.append(np.array(w) @ t + n * .0015); N.append(n); own.append(i)
-    sky = native.escapes(np.array(tris), np.array(P), np.array(N), rays, foot if foot is None else foot - .002); seen = np.zeros(len(sc.f)); np.maximum.at(seen, np.array(own), np.asarray(sky)); keep = [i for i in range(len(sc.f)) if seen[i] > 0]; gone = len(sc.f) - len(keep)
+                P.append(np.array(w) @ t); N.append(n); own.append(i)
+    T, P, N, own = np.array(tris), np.array(P), np.array(N), np.array(own); floor = foot if foot is None else foot - .002
+    seen = np.zeros(len(sc.f)); np.maximum.at(seen, own, np.asarray(native.escapes(T, P + N * .0015, N, rays, floor)))
+    lost = np.array([on and not seen[i] for i, on in enumerate(sc.floose)]); at = np.nonzero(lost[own])[0] if len(own) else []
+    if len(at):
+        back = np.zeros(len(sc.f)); np.maximum.at(back, own[at], np.asarray(native.escapes(T, P[at] - N[at] * .0015, -N[at], rays, floor)))
+        for i in np.nonzero(back > rays * .03)[0]:
+            sc.f[i] = sc.f[i][::-1]; sc.fst[i] = list(sc.fst[i])[::-1]; seen[i] = 1
+    keep = [i for i in range(len(sc.f)) if seen[i] > 0]; gone = len(sc.f) - len(keep)
     if gone and keep:
         for k in ('f', 'fst', 'fmat', 'fdetail', 'fpart', 'fcrease', 'floose'):
             a = getattr(sc, k); setattr(sc, k, [a[i] for i in keep])

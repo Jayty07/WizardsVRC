@@ -265,8 +265,11 @@ namespace WizardsVRC.EditorTools
         private static void HubSwitch(Transform root, HubMark m, string group, List<UdonSharpBehaviour> behaviours)
         {
             var lit = new List<Renderer>();
-            Transform room = root.Find("HubMeshes/" + group);
-            if (room != null) lit.AddRange(room.GetComponentsInChildren<MeshRenderer>(true));
+            // (A big place is merged in squares: "Falls.0.1", "Falls.1.1"...)
+            Transform meshes = root.Find("HubMeshes");
+            if (meshes != null)
+                foreach (Transform room in meshes)
+                    if (room.name == group || room.name.StartsWith(group + ".")) lit.AddRange(room.GetComponentsInChildren<MeshRenderer>(true));
             if (lit.Count == 0) { Debug.LogWarning("[WizardsVRC] The light switch for " + group + " has nothing to dim."); return; }
             Transform t = Child(root, "Switch_" + group, m.pos);
             t.localRotation = m.Rot;

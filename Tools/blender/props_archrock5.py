@@ -244,11 +244,13 @@ def FallsGate(s):
 
 @prop(F, 64, ground=None)
 def GhostFall(s):
-    """The falls' ghost: a sheet of light coming down 12 m, 5 wide, its foot in mist. Glow."""
-    mats(s, 99); r = np.random.default_rng(4)
+    """The falls' ghost: a sheet of light coming down 12 m, 5 wide, its foot in mist. Fabric (deep), Glow, Crystal (the bright threads)."""
+    mats(s, 99); s.paint('deep', 'plain', C(1, 1, 1), slot='Fabric', brush=.2); r = np.random.default_rng(4); fall = lambda u, v, z, w=.0: vec((u - .5) * 5.0 * (1 + .06 * math.sin(v * 5)), 12 * (1 - v), z - .8 * v ** 2 + .16 * math.sin(u * 15 + w) + .07 * math.sin(v * 17 + u * 9))
+    V = [fall(i / 10, j / 8, .06) for j in range(9) for i in range(11)]; two(s, V, [(j * 11 + i, j * 11 + i + 1, (j + 1) * 11 + i + 1, (j + 1) * 11 + i) for j in range(8) for i in range(10)], 'deep', .04)
     for k in range(9):
-        x = -2.3 + .56 * k; w = .22 + .16 * r.random(); z = .15 * math.sin(k * 2.2); s.sheet(lambda u, v, x=x, w=w, z=z, k=k: vec(x + (u - .5) * w * (1 + .5 * v) + .10 * math.sin(v * 9 + k), 12 * (1 - v), z - .8 * v ** 2 + .06 * math.sin(v * 17 + k * 2)), 1, 9, .02, 'spirit')
-    [s.blob((r.uniform(-2.6, 2.6), .2 + .3 * r.random(), -1.0 + r.uniform(-.7, .5)), (.5, .28, .4), 'spirit', n=7, k=4) for _ in range(9)]
+        x = .06 + .11 * k; w = (.055 + .03 * r.random()) * (1.0 if k % 3 else 1.5); top = 0 if k % 2 else .08 * r.random(); m = 'spirit' if k % 3 != 1 else 'crystal'; A = [fall(x - w / 2 * (1 + .5 * v), v, -.12) for v in np.linspace(top, 1, 8)]; B = [fall(x + w / 2 * (1 + .5 * v), v, -.12) for v in np.linspace(top, 1, 8)]
+        two(s, A + B, [(a, 8 + a, 9 + a, a + 1) for a in range(7)], m, .02)
+    [s.blob((r.uniform(-2.6, 2.6), .15 + .35 * r.random(), -1.0 + r.uniform(-.7, .5)), (.55, .30, .42), 'crystal' if k % 2 else 'spirit', n=7, k=4) for k in range(12)]; [s.blob((-2.2 + .55 * k, 11.95, .05 + .1 * (k % 2)), (.40, .20, .28), 'spirit', n=6, k=3) for k in range(9)]
 
 
 # ------------------------------------------------------------------ the train

@@ -101,13 +101,23 @@ def StarPaper():
     m, rr, _ = star(32, 4, 6, 1); mo = (rr < 6) & (np.hypot((X + .5 - 34.5), (Y + .5 - 3 + 32) % 64 - 32) > 5); mix(im, (.90, .88, .98), mo); grain(im, .03); return im
 
 
+def damask(paper, line, bloom, seed=11):
+    """A paper of long ovals, a flower in each: quiet enough to live with."""
+    im = blank(paper); f = 16 + 13 * np.cos(Y * math.tau / 64); x = np.abs((X + .5 + 32) % 64 - 32); shade(im, np.where(np.abs(x - f) < 3.4, .95, 1)); mix(im, line, (np.abs(x - f) < 1.0) * .9); mix(im, line, (np.abs(x - f) < 3.2) & (np.abs(np.sin(Y * math.tau / 12.8)) < .22))
+    for cx, cy in ((0, 0), (32, 32)):
+        dx, dy = (X + .5 - cx + 32) % 64 - 32, (Y + .5 - cy + 32) % 64 - 32; r = np.hypot(dx, dy * .82); a = np.arctan2(dx, -dy); m = (r < 9.5 * np.abs(np.cos(a * 2.5)) ** .7) & (dy < 3.5) & (r > 1.6); mix(im, bloom, m * .85); mix(im, line, (r < 1.6)); stem = (np.abs(dx) < .8) & (dy > 3) & (dy < 17); mix(im, line, stem * .9)
+        for q in (-1, 1):
+            u, v = dx * q - 4.4, dy - 9.5; mix(im, bloom, ((u * .8 + v * .6) ** 2 / 20 + (v * .8 - u * .6) ** 2 / 4.2 < 1) * .7)
+    shade(im, .95 + .10 * noise(8, seed)); shade(im, np.where(X % 2 < 1, .985, 1)); grain(im, .02); return im
+
+
 def Damask():
-    im = blank((.52, .22, .36)); u = np.abs(X % 32 - 16) / 16; v = ((Y + (X // 32) * 32) % 64) / 64; w = .62 * np.sin(v * math.pi) ** .8; m = (np.abs(u - w * (.55 + .45 * np.cos(v * math.tau * 3))) < .12) | ((u < .16) & (np.abs(v - .5) < .30)) | ((u - .0) ** 2 + ((v - .5) * 3) ** 2 < .05); mix(im, (.80, .46, .44), m * .85); shade(im, np.where(X % 32 < 1, .86, 1)); shade(im, .92 + .16 * noise(8, 11)); grain(im, .03); return im
+    return damask((.52, .24, .37), (.70, .42, .44), (.64, .34, .42))
 
 
 def PaleDamask():
     """Damask in greys, for tinting: walls and carpets of any colour."""
-    im = blank((.70, .68, .67)); u = np.abs(X % 32 - 16) / 16; v = ((Y + (X // 32) * 32) % 64) / 64; w = .62 * np.sin(v * math.pi) ** .8; m = (np.abs(u - w * (.55 + .45 * np.cos(v * math.tau * 3))) < .12) | ((u < .16) & (np.abs(v - .5) < .30)) | ((u - .0) ** 2 + ((v - .5) * 3) ** 2 < .05); mix(im, (1.0, .97, .90), m * .80); shade(im, np.where(X % 32 < 1, .88, 1)); shade(im, .93 + .14 * noise(8, 11)); grain(im, .03); return im
+    return damask((.80, .78, .77), (1.0, .97, .90), (.93, .90, .85))
 
 
 def CastleStone():

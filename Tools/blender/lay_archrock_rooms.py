@@ -336,9 +336,9 @@ def welcome(L):
     R = place(L, 'Welcome', Paint='#c84a3a', Fabric='#ffd070'); w = R.w
     R.wall('Room/Hearth', 'w', 6.0, solid=.95); R.mark('hearth', -w + .8, 6.0, 90); R.put('HideSofa0', -2.6, 6.0, 270, Paint='#c84a3a'); R.put('HideSofa1', -4.4, 4.7, 20, Paint='#3a9a92'); R.put('HideSofa1', -4.4, 7.3, 160, Paint='#e0a030'); R.put('WagonTable', -4.3, 6.0, 0, scale=.66)
     # the boards: who's here, what this is, how to behave, what time it is
-    for what, x, d in (('guide', -1.6, 2.3), ('rules', 2.6, 2.1), ('players', -5.6, 2.1)):
-        R.put('Starfall/BoardBig', x, 11.86, 180, up=.24, scale=.95 if what == 'guide' else .84, solid=.6); R.mark('board', x, 11.60, 180, up=.24 + d, what=what)
-    R.put('Starfall/BoardBig', w - .16, 4.6, 270, up=.24, scale=.8, solid=.6); R.mark('board', w - .42, 4.6, 270, up=2.26, what='credits'); R.mark('board', w - .10, 9.6, 270, up=2.6, what='clock'); R.mark('settings', 1.6, .42, 0, dy=1.55)
+    for what, x, z, a, d, k in (('guide', -1.4, 11.86, 180, 2.35, 1.09), ('rules', 2.95, 11.86, 180, 2.15, .97), ('players', -5.75, 11.86, 180, 2.15, .97), ('credits', w - .14, 4.6, 270, 2.15, .97), ('clock', -w + .14, 9.5, 90, 2.15, .97)):
+        R.put('Starfall/BoardBig', x, z, a, up=.24 + d, scale=k, solid=.6); R.mark('board', x, z, a, up=.24 + d, what=what)
+    R.mark('settings', 1.6, .42, 0, dy=1.55)
     R.put('Counter2', 5.4, 9.6, 180, Paint='#c84a3a'); R.wall('GoodsShelf3', 'n', 6.4 + .4, up=.24, scale=.95); R.put('StationBench', 2.0, 5.4, 90); R.put('Luggage0', 6.6, 2.0, 200); R.put('Luggage1', 5.0, 1.4, 30); R.put('Starfall/HatStand', -7.6, 1.2, 0); pots(R, ((-6.6, 1.0), (-2.6, 1.0), (7.6, 1.0)))
     R.lounge(5.6, 3.4, 0, up=3.5, rug=0, sides=(1, 1), Paint='#3a9a92'); R.put('Starfall/BookTower0', 4.2, 6.2, 0, up=3.5, scale=.4); R.wall('HatWall0', 'e', 5.4, .8, up=3.5)
     R.air('Starfall/PourPot', -4.3, 1.9, 6.0, 0, 'Pour', Paint='#c84a3a'); R.air('AirHat0', 0, 2.8, 4.4, 0, 'Drift'); R.air('Roller', .6, .45, 2.4, 90, 'Drift', .8); R.air('Starfall/QuillAir', 5.0, 1.8, 9.6, 200, 'Write'); moths(R, 6, (-6, 2), (6, 10), seed=18)

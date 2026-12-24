@@ -6,7 +6,7 @@ import numpy as np
 
 import fill
 from land import fine, rough
-from lay_archrock import BANK, BASE, BED, CELL, CLIFF, CROWN, GATES, GHOST, HUB, LAMP, LEDGE, OPEN, NOON, RAIL_X, RING, RIVER_E, RIVER_W, ROOMS, ROOST, ROWS, SCREEN_Z, SLOT, SOUTH, WARM, WELLS, Place, cliff, land, row, size
+from lay_archrock import BANK, BASE, BED, CELL, CLIFF, CROWN, GATES, GHOST, HUB, LAMP, LEDGE, OPEN, NOON, RAIL_X, RING, RIVER_E, RIVER_W, ROOMS, ROOST, ROWS, SCREEN_Z, SLOT, SOUTH, WARM, WELLS, FALLS_Z, NEXT, Place, cliff, land, row, size, top_line
 from lay_archrock_rooms import BLOOM, LEAF, bits, moths
 from props_starfall4 import DOOR
 
@@ -259,6 +259,19 @@ def roost(L):
     ne = [(27.7, 44.9), (27.7, 56)] + [(28.3, 62), (28.3, 67.2)]; rail(L, 'RoostE3', ne, ROOST); R = zone(L, 'RoostE3', ROOST); R.put('StarHut', 34.4, 61.8, 0, solid=True, Adobe='AdobeWhite', Paper='StarPaper', Floor='Parquet', Stone='CutStone', Trim='Timber', Wood='Timber', Paint='#5a48b0', Glow='#ffe080*1'); S = Place(L, 'RoomStars', ((34.4, ROOST, 61.8), 0), lambda x, z: .012, Paint='#5a48b0', Glow='#ffe080*1')
     S.put('Starfall/BigScope', 0, .5, 0, scale=.72, solid=.4); S.put('CushionPile0', -2.0, 1.4, 120, Paint='#8a5cf0'); S.put('Room/BookShelf1', 2.6, 1.4, 240, scale=.85, solid=.9); S.put('Starfall/GlobeBig', 2.2, -1.2, 0, scale=.6, solid=.7); S.put('Room/WritingDesk', -2.3, -.9, 70, scale=.85, solid=.9); S.air('Starfall/QuillAir', -2.1, 1.5, -.9, 60, 'Write'); S.lamp(0, 2.6, 0, '#c8a8ff', 7, 1.3); [S.air('Starfall/Firefly', 1.2 * math.sin(a), 3.4, 1.2 * math.cos(a), 0, 'Flutter', 1.0, Glow='#c8a8ff*1') for a in (0, 2, 4)]
     [R.put('Starfall/ScopeSmall', x, z, a, solid=.7) for x, z, a in ((29.4, 57.4, 270), (29.6, 51.2, 270))]; R.put('StationBench', 31.0, 53.4, 90, Paint='#5a48b0'); scatter(R, terrace(R), (28.4, 44.8), (45.2, 67), ok=lambda x, z: math.hypot(x - 34.4, z - 61.8) > 4.8, ways=[([(40.6, 43), (40.6, 58), (46, 58)], 1.8), ([(40.6, 54), (34.4, 54), (34.4, 58)], 1.3), ([(33, 40.8), (40, 44)], 1.3)], gap=1.35, most=26, seed=184); moths(R, 5, (30, 46), (44, 66), (ROOST + 2, ROOST + 4.4), glow='#c8a8ff*1', seed=185)
+    # what people have nailed to the backs of the fronts below, for whoever walks along up here
+    n = 0
+    for name, (q, st, z0, z1, d) in ROOMS.items():
+        top = top_line(name) if st < 3 else None
+        if not top:
+            continue
+        up = NEXT[st]; w = size(name)[0]; X, Y_ = [p[0] for p in top], [p[1] for p in top]; g = (('HighW', 'HighE'), ('RoostW', 'RoostE'))[st - 1][q > 0] + str((0 if z1 <= -44 else 1 if z1 <= -7 else 2 if z1 <= 21 else 3) if st == 1 else (0 if z1 <= -36 else 1 if z1 <= 0 else 2)); L.group = g
+        with L.at(*row(name)):
+            for k, x in enumerate(np.arange(-w / 2 + 1.5, w / 2 - 1.2, 2.45)):
+                t = min(np.interp(np.linspace(x - 1.05, x + 1.05, 9), X, Y_)) - up; pick = [c for c in ((13, 5, 0, 11, 7, 2, 10, 4, 15, 6, 3, 14, 1, 9)[(n * 5 + i) % 14] for i in range(14)) if fill.size('Archrock/WallThing%d' % c)[1][1] - fill.size('Archrock/WallThing%d' % c)[0][1] < t - .30]
+                if t < .95 or not pick:
+                    continue
+                a, b = fill.size('Archrock/WallThing%d' % pick[0]); hh = b[1] - a[1]; n += 1; L.put('Archrock/WallThing%d' % pick[0], (float(x), up + max(.16 + hh / 2, min(1.55, t - .14 - hh / 2)) - (a[1] + b[1]) / 2, .315), 0, solid=0, Paint=HUES[n % 6], Fabric=HUES[(n + 2) % 6], Glow='#ffc860*0.8', Leaf='#7aa858', Cloth='Blanket')
     # round the arch's foot
     for q in (-1, 1):
         R = zone(L, 'Hang%s' % 'WE'[q > 0], ROOST); [R.put('Banquette' if k % 2 else 'PlankBench', q * 35.6, z, -90 * q, scale=.9) for k, z in enumerate((-4.4, 12.0 + 4.6))]; [R.put('Planter%d' % (k % 3), q * 32.1, z, 90, scale=.9) for k, z in enumerate((-7.6, 1.0, 9.4, 17.6))]; R.air('AirHat1', q * 34, ROOST + 2.3, 4, 0, 'Drift')
@@ -270,11 +283,11 @@ def bed(L):
     R = zone(L, 'Bed0', h); R.mark('highnoon', 0, NOON, up=0); R.mark('noonpost', -9.2, NOON + 9.4, 0); R.put('Culvert', 0, -82.45, 0, solid=True, Stone='Rubble', Glow='#1c94c0*0.6'); L.put('Archrock/GhostRiver', (0, .34, 0)); R.mark('steam', 0, -80.4, 0, up=.2, r=3.4)
     [R.put('StationBench', q * 11.6, z, -90 * q, Paint=HUES[k]) for q in (-1, 1) for k, z in enumerate((-67, -59))]; [R.put('LampCrook', q * 11.0, z, 90 - 90 * q) for q in (-1, 1) for z in (-72, NOON, -54)]; R.put('BaitShed', -12.6, -74.6, 60, solid=True, Wall='SideTeal', Roof='Tin', Deck='Boardwalk', Paper='Boards', Trim='WhiteWood', Wood='Timber', Paint='#c84a3a'); R.put('Hoodoo1', 13.4, -76.4, 30); R.put('SandRaft', 13.0, -50.2, 60, Fabric='#3a9a92')
     ways0 = [([(0, NOON)], 10.4), ([(0, -72), (0, -80)], 1.4), ([(0, -52), (0, -44)], 1.8), ([(-9, -56), (-15.6, -55)], 1.4), ([(9, -52), (15.4, -33)], 1.3)]
-    scatter(R, riverbed(R), (-17, -80.6), (17, -46.4), ok=lambda x, z: abs(x) < abs(np.interp(z, [p[1] for p in RIVER_W], [p[0] for p in RIVER_W])) - 1.4, ways=ways0, gap=1.5, most=46, seed=200)
+    scatter(R, riverbed(R), (-17, -80.6), (17, -46.4), ok=lambda x, z: abs(x) < abs(np.interp(z, [p[1] for p in RIVER_W], [p[0] for p in RIVER_W])) - 1.4, ways=ways0, gap=1.3, most=64, seed=200)
     for c, (z0, z1) in enumerate(((-46, -12), (-12, 20))):
         R = zone(L, 'Bed%d' % (c + 1), h)
         for q in (-1, 1):
-            scatter(R, riverbed(R), (min(q * 9.4, q * 16.4), z0), (max(q * 9.4, q * 16.4), z1), ok=lambda x, z: not hull(x, z) and abs(x) < 15.2, ways=[([(q * 12.4, z0 - 1), (q * 12.4, z1 + 1)], 1.0), ([(q * 10, -4.4), (q * 13, -4.4)], 1.2), ([(q * 10, 13.4), (q * 13, 13.4)], 1.2)] + ([([(q * 10, -2.8 if q < 0 else 14.8)], 1.9)] if c == 1 else []) + [([(q * 14.2, -6 + 18 * k) for k in (0, 1)][:1], 1.6), ([(q * 14.2, 12)], 1.6)], gap=1.35, most=24, seed=210 + 3 * c + (q > 0))
+            scatter(R, riverbed(R), (min(q * 9.4, q * 16.4), z0), (max(q * 9.4, q * 16.4), z1), ok=lambda x, z: not hull(x, z) and abs(x) < 15.2, ways=[([(q * 12.4, z0 - 1), (q * 12.4, z1 + 1)], 1.0), ([(q * 10, -4.4), (q * 13, -4.4)], 1.2), ([(q * 10, 13.4), (q * 13, 13.4)], 1.2)] + ([([(q * 10, -2.8 if q < 0 else 14.8)], 1.9)] if c == 1 else []) + [([(q * 14.2, -6 + 18 * k) for k in (0, 1)][:1], 1.6), ([(q * 14.2, 12)], 1.6)], gap=1.12, most=46, seed=210 + 3 * c + (q > 0))
     # the practice ring
     R = zone(L, 'Bed3', h); R.mark('ring', 0, RING, up=0); n = 18; r = 9.5
     for k in range(n):
@@ -283,7 +296,7 @@ def bed(L):
             continue
         R.put('Fence', r * math.sin(a), RING + r * math.cos(a), math.degrees(a), scale=(1.10, 1, 1), solid=.95)
     R.put('CorralGate', 0, RING - r, 180, solid=0, Paint='#c84a3a', Glow='#ffd070*1'); R.put('CorralGate', 0, RING + r, 0, solid=0, Paint='#c84a3a', Glow='#ffd070*1'); R.mark('npc', -4.6, 34.6 + .4, 200, key='D'); R.put('SaddleRack', -7.4, 35.6, 40, Paint='#e0a030'); R.put('Sight/Trough', 6.6, 35.2, 20, solid=.9); R.mark('bronco', 8.8, 34.0 + .2, 160, paint='#3a9a92'); [R.put('Street/Hay', q * 6.4, z, a, scale=.9, solid=.9) for q in (-1, 1) for z, a in ((57.0, 30 * q),)]; [R.put('PlankBench', q * 11.4, z, -90 * q) for q in (-1, 1) for z in (47.4, 50.6)]
-    scatter(R, riverbed(R), (-18.6, 30), (18.6, 60.2), ok=lambda x, z: not hull(x, z) and math.hypot(x, z - RING) > r + 1.2 and abs(x) < abs(np.interp(z, [p[1] for p in RIVER_W], [p[0] for p in RIVER_W])) - 1.6 and not (9 < abs(x) < 17.2 and 38.6 < z < 43), ways=[([(0, 35.4), (0, 33.6), (-8, 30.6)], 1.4), ([(0, 54.6), (0, 61)], 1.7), ([(0, 33.6), (8, 30.6)], 1.4), ([(-16, 25), (-13, 33), (-8, 34)], 1.2), ([(16, 40), (13, 34), (8, 32)], 1.2), ([(12.8, 34), (12.8, 57), (4, 59)], .9), ([(-12.8, 34), (-12.8, 57), (-4, 59)], .9)], gap=1.4, most=40, seed=220)
+    scatter(R, riverbed(R), (-18.6, 30), (18.6, 60.2), ok=lambda x, z: not hull(x, z) and math.hypot(x, z - RING) > r + 1.2 and abs(x) < abs(np.interp(z, [p[1] for p in RIVER_W], [p[0] for p in RIVER_W])) - 1.6 and not (9 < abs(x) < 17.2 and 38.6 < z < 43), ways=[([(0, 35.4), (0, 33.6), (-8, 30.6)], 1.4), ([(0, 54.6), (0, 61)], 1.7), ([(0, 33.6), (8, 30.6)], 1.4), ([(-16, 25), (-13, 33), (-8, 34)], 1.2), ([(16, 40), (13, 34), (8, 32)], 1.2), ([(12.8, 34), (12.8, 57), (4, 59)], .9), ([(-12.8, 34), (-12.8, 57), (-4, 59)], .9)], gap=1.2, most=60, seed=220)
     # what the river remembers
     r_ = np.random.default_rng(9); R = zone(L, 'Spirits', 0)
     for k in range(34):
@@ -291,7 +304,8 @@ def bed(L):
         if math.hypot(x, z - NOON) < 7 and k % 2:
             continue
         R.air('GhostFish%d' % (k % 3), x, r_.uniform(.7, 3.4), z, r_.uniform(-25, 25) + (180 if k % 5 == 0 else 0), 'School', r_.uniform(.9, 1.6), Glow=('#1c94c0*0.6', '#20a888*0.6', '#4a78d0*0.6')[k % 3])
-    [R.air('GhostFish%d' % (k % 3), 0, 3.0 + .5 * (k * 7 % 5) - .8 * (k % 2), -10 + .37 * k, 0, 'Lap', (3.0 if k in (3, 12) else 1.4 + .25 * (k % 3)), Glow=('#1c94c0*0.6', '#20a888*0.6', '#4a78d0*0.6')[k % 3]) for k in range(20)];          # a shoal that goes up the river and down again, round the steamer [R.air('GhostFox0', x, h(x, z), z, 0, 'Lope', Glow='#2094bc*0.6') for x, z in ((-8.6, -76.0), (11.4, 58.0 - 5))]; [R.air('DustDevil', x, h(x, z), z, 0, 'Swirl', Glow='#ffd890*1') for x, z in ((8.4, -72.6), (-11.6, 38.4 - 3.4))]; [R.air('Roller', x, h(x, z) + .45, z, a, 'Tumble') for x, z, a in ((3.0, -76.0, 90), (-12.4, -28, 0), (12.4, 4, 0), (12.6, 52, 0))]
+    [R.air('GhostFish%d' % (k % 3), 0, 3.0 + .5 * (k * 7 % 5) - .8 * (k % 2), -10 + .37 * k, 0, 'Lap', (3.0 if k in (3, 12) else 1.4 + .25 * (k % 3)), Glow=('#1c94c0*0.6', '#20a888*0.6', '#4a78d0*0.6')[k % 3]) for k in range(20)]          # a shoal that goes up the river and down again, round the steamer
+    [R.air('GhostFox0', x, h(x, z), z, 0, 'Lope', Glow='#2094bc*0.6') for x, z in ((-8.6, -76.0), (11.4, 58.0 - 5))]; [R.air('DustDevil', x, h(x, z), z, 0, 'Swirl', Glow='#ffd890*1') for x, z in ((8.4, -72.6), (-11.6, 38.4 - 3.4))]; [R.air('Roller', x, h(x, z) + .45, z, a, 'Tumble') for x, z, a in ((3.0, -76.0, 90), (-12.4, -28, 0), (12.4, 4, 0), (12.6, 52, 0))]
     [L.lamp((q * 12.4, 1.2, z), GHOST, 10, .9) for q in (-1, 1) for z in (-74, -36, -22, -8, 6, 18, 34, 56)]
 
 
@@ -318,7 +332,7 @@ def falls(L):
     for i in range(3):
         L.put('Archrock/Falls%d' % i, solid=True)
     L.put('Archrock/FallsGate', (0, 0, 61.2), 0, solid=True, Stone='Rubble', Trim='CutStone', Paint='#c84a3a', Glow='#ffd070*1'); L.mark('sign', (0, 7.2, 61.0), 0, text='The Falls', size=.9); L.put('Archrock/FallsScreen', (0, 5.7, SCREEN_Z), 0, solid=.9, Glow='#1c94c0*0.6'); L.mark('video', (0, 5.7, SCREEN_Z - .12), 180, name='Falls', w=16, h=9); L.mark('videopanel', (2.02, 2.7, 63.4), 270); L.mark('lampswitch', (-2.02, 2.7, 63.4), 90, group='Falls')
-    [L.put('Archrock/GhostFall', (q * 12.6, -.4, 105.6), 0, loose=True, name='Shimmer', Glow='#2094bc*0.6') for q in (-1, 1)]; R = zone(L, 'Falls', 0); n = 0
+    R = zone(L, 'Falls', 0); n = 0; grotto(L)
     for k, (r, y) in enumerate(ROWS):
         rr = r + .75; step = math.degrees(2.62 / rr); b = -50.0
         while b < 50:
@@ -334,6 +348,57 @@ def falls(L):
     return n
 
 
+def roof_at(x, z):
+    """How high the alcove's roof is there."""
+    from props_archrock import FALLS_N, FALLS_R
+    q = 1 - (abs(x) / FALLS_R[0]) ** FALLS_N - (max(0, z - FALLS_Z) / FALLS_R[2]) ** FALLS_N; return BANK + FALLS_R[1] * max(0, q) ** (1 / FALLS_N)
+
+
+def grotto(L):
+    """What the falls left in there: the pool, falls that are only light now, crystals in the roof, and somewhere better to sit."""
+    S = SCREEN_Z; L.group = 'Falls'; L.put('Archrock/Proscenium', (0, -.4, S), 0, solid=0, Cloth='Velvet', Copper='Copper', Glow='#ffd070*0.9', Paint='#c84a3a', Fabric='#e0b040'); [L.box((q * 12.1, 5, S + 1), (2.6, 12, 2.6)) for q in (-1, 1)]
+    P = zone(L, 'Falls', -.4); L.group = 'Falls'; P.put('PoolDisc', 0, S - 6.6, 0, dy=.09, scale=(9.4, 1, 5.2), solid=0, Water='Water'); P.mark('steam', 0, S - 6.4, 0, dy=.2, r=6)
+    for k in range(30):                         # stones round it, reeds, lights set down and forgotten
+        a = math.tau * k / 30; x, z = 9.6 * math.cos(a), S - 6.6 + 5.4 * math.sin(a)
+        if math.sin(a) > .78:
+            continue
+        P.put('Green/Boulder1', x, z, k * 47, scale=.36 + .12 * (k % 3), Rock=('#c8886a', '#b07458', '#d8a488')[k % 3], solid=0)
+        if k % 3 == 0:
+            P.put('GhostReed%d' % (k % 2), x * 1.06, S - 6.6 + (z - S + 6.6) * 1.1, k * 40, scale=.9, Glow='#1c94c0*0.6')
+        elif k % 3 == 1:
+            P.put('PaperLights', x * 1.13, S - 6.6 + (z - S + 6.6) * 1.2, k * 30, scale=.8)
+    [P.put('Green/LilyPads%d' % (k % 2), x, z, k * 70, dy=.10, scale=1.0, solid=0, Leaf='#4a9a70', Petal='#a0d8ff') for k, (x, z) in enumerate(((-5.4, S - 4.6), (4.6, S - 8.4), (6.2, S - 5.0), (-2.6, S - 9.6), (-7.0, S - 7.6)))]; [P.air('SkyLamp', x, .35 + .1 * (k % 2), z, k * 50, 'Drift', .55, Glow='#ffb060*0.9') for k, (x, z) in enumerate(((-3.6, S - 5.6), (2.2, S - 6.4), (5.4, S - 7.4), (-6.2, S - 9.0), (.4, S - 9.6)))]
+    # light coming down the walls, on to the ledges and over them
+    for q in (-1, 1):
+        for x, z, a, k, y0 in ((17.4, S - 1.4, 22, 1.0, BANK), (23.6, S - 6.4, 46, 1.1, BANK), (29.2, S - 14.6, 64, 1.0, BANK)):
+            h = roof_at(x, z) - y0; L.put('Archrock/GhostFall', (q * x, y0 - .1, z), q * a, scale=(k, (h + .6) / 12, k), loose=True, name='Shimmer', Glow='#2094bc*0.55', Fabric='#125a78*0.45', Crystal='#86dcf0*0.7'); L.lamp((q * x * .96, y0 + 2.2, z - 2.0), GHOST, 11, 1.0); L.mark('steam', (q * x, y0 + .1, z - 1.0), 0, r=2.2)
+    # crystals grown down out of the roof, and lanterns that went up and stayed
+    r = np.random.default_rng(31)
+    for k in range(34):
+        w = .06 + .80 * ((k * .618) % 1); x = r.uniform(-.80, .80) * 35 * (1 - w ** 2.6) ** .385; z = FALLS_Z + 44 * w; y = roof_at(x, z)
+        if y < BANK + 9.5:
+            continue
+        L.put('Green/Crystals%d' % (k % 2), (x, y + .15, z), 0, scale=r.uniform(1.3, 2.7), turn=(180 + r.uniform(-14, 14), r.uniform(0, 360), r.uniform(-14, 14)), solid=0, Crystal=('#58a8e8*0.55', '#a888f0*0.55', '#58d0b0*0.5', '#f0a870*0.5')[k % 4], Rock='#a86a52')
+        if k % 4 == 0:
+            L.lamp((x, y - 2.0, z), ('#70c0ff', '#b8a0ff', '#70e0c0', '#ffb888')[(k // 4) % 4], 13, .9)
+    A = zone(L, 'Falls', 0); [A.air('SkyLamp', x, y, z, k * 40, 'Drift', r.uniform(.9, 1.4), Glow=('#ffb060*0.9', '#ffd080*0.9')[k % 2]) for k, (x, y, z) in enumerate([(r.uniform(-24, 24), r.uniform(12.5, 19), r.uniform(72, 96)) for _ in range(22)]) if y < roof_at(x, z) - 1.6]
+    A.air('OldCatfish', 0, 16.4, 86, 90, 'Loop', .82, Paint='#1c6ca0*0.45', Fabric='#50b8c8*0.5', Glow='#ffd890*0.9', Crystal='#a0f0ff*0.9')
+    [A.air('Starfall/Constel%d' % k, x, roof_at(x, z) - 1.5, z, a, 'Twinkle', 2.6, Glow='#ffe890*1') for k, (x, z, a) in enumerate(((-15, 82, 160), (13, 88, 200), (-3, 95, 180), (22, 78, 220)))]
+    # boxes on the ledges: a sofa under a shade, turned to the picture
+    B = zone(L, 'Falls', BANK)
+    for q in (-1, 1):
+        for k, (x, z) in enumerate(((28.6, 82.6), (25.6, 88.6), (21.4, 94.0))):
+            a = math.degrees(math.atan2(0 - q * x, S - 3 - z)); f = (math.sin(math.radians(a)), math.cos(math.radians(a))); c = HUES[(k + (q > 0) * 3) % 6]; X, Z = q * x, z
+            B.put('Ramada1', X, Z, a); B.put('HideSofa0', X - f[0] * .55, Z - f[1] * .55, a, Paint=c, Fabric=HUES[(k + 2) % 6]); B.put('WovenRug%d' % (k % 3), X + f[0] * .5, Z + f[1] * .5, a, dy=.012, scale=.8, solid=0); B.put('Room/TeaTable', X + f[0] * 1.0 + f[1] * .6, Z + f[1] * 1.0 - f[0] * .6, a, scale=.8); B.put('PaperLights', X + f[0] * 1.5 - f[1] * 1.0, Z + f[1] * 1.5 + f[0] * 1.0, a, scale=.8); B.put('CushionPile%d' % (k % 2), X + f[0] * 1.3 + f[1] * .2, Z + f[1] * 1.3 - f[0] * .2, a + 180, scale=.7, Paint=HUES[(k + 4) % 6], Fabric=c); L.lamp((X, BANK + 2.3, Z), LAMP, 6, .9)
+        # up from the end of the rows
+        rr = ROWS[-1][0] + .9; b = math.radians(180 - q * 50.4); x, z = rr * math.sin(b), S + rr * math.cos(b); T = Place(L, 'Falls', HUB, lambda *_: ROWS[-1][1] - .4); T.put('RowStep', x, z, q * 38, solid=0, Glow='#ffd070*0.9'); L.box((x, ROWS[-1][1] - .4 + .11, z), (1.5, .24, .9), yaw=q * 38)
+    ledge = {1.9: [('Hoodoo0', 1.4, .9, {}), ('Hoodoo2', 1.6, 1.1, {}), ('Green/Crystals0', 1.3, 1.8, dict(Crystal='#58a8e8*0.55', Rock='#a86a52'))], 1.3: [('Green/Crystals1', 1.1, 1.4, dict(Crystal='#a888f0*0.55', Rock='#a86a52')), ('Scrub0', 1.25, 1.0, dict(Leaf='#7aa858')), ('GhostReed0', .9, 1.5, dict(Glow='#1c94c0*0.6')), ('TubDrums', 1.2, 1.0, {}), ('GreatCactus3', 1.2, .8, dict(Leaf='#7aa858', Petal='#ff7a9a')), ('Scrub3', 1.25, 1.0, dict(Leaf='#7aa858', Petal='#ffd060'))],
+             .8: [('Green/Boulder1', .7, .6, dict(Rock='#c8886a')), ('Green/Agave', .7, 1.1, dict(Leaf='#7aa858')), ('GhostReed1', .7, 1.1, dict(Glow='#20a888*0.6')), ('Green/PricklyPear0', .7, 1.0, dict(Leaf='#7aa858', Petal='#ff7a9a'))], .5: [('PaperLights', .45, .8, {}), ('Green/Sage', .4, 1, dict(Leaf='#a8b880')), ('Green/BarrelCactus', .4, 1.0, dict(Leaf='#7aa858', Petal='#ffd060'))]}
+    for q in (-1, 1):
+        off = lambda x, z: math.degrees(math.atan2(abs(x), S - z)) > 55.5 and roof_at(x, z) > BANK + 2.6 and (abs(x) / 35) ** 2.6 + (max(0, z - 68) / 44) ** 2.6 < .80 and abs(x) > 13.8
+        scatter(B, ledge, (min(q * 13, q * 34), 78), (max(q * 13, q * 34), S + 3), ok=off, ways=[([(q * 33, 80), (q * 29.4, 85.6), (q * 24.6, 92), (q * 19.6, 96.4)], .9)], gap=1.05, most=60, seed=300 + (q > 0)); moths(B, 6, (min(q * 15, q * 30), 80), (max(q * 15, q * 30), S - 2), (BANK + 1.8, BANK + 5), seed=310 + (q > 0))
+
+
 # ------------------------------------------------------------------ the air over it all
 def orbs(L):
     """Where the health and the mana start their rounds."""
@@ -344,6 +409,7 @@ def orbs(L):
 
 def sky(L):
     R = zone(L, 'Sky', 0); R.air('Thunderbird', 58, 47, -10, 0, 'Round', 2.0, Paint='#5a48b0', Fabric='#3a9a92', Glow='#ffe080*1'); R.air('Thunderbird', -40, 40, 40, 200, 'Round', 1.3, Paint='#c84a3a', Fabric='#e0a030', Glow='#ffe080*1'); r = np.random.default_rng(12)
+    L.put('Archrock/OldCatfish', (52, 78, 0), 0, 2.3, loose=True, name='Round', Paint='#1c6ca0*0.45', Fabric='#50b8c8*0.5', Glow='#ffd890*0.9', Crystal='#a0f0ff*0.9')
     for k in range(46):                         # lanterns let go
         a, d = r.uniform(0, math.tau), r.uniform(6, 34); R.air('SkyLamp', d * math.sin(a), r.uniform(24, 70), -20 + 1.9 * d * math.cos(a), r.uniform(0, 360), 'Drift', r.uniform(1.0, 1.7), Glow=('#ffb060*1', '#ffd080*1', '#ff9a70*1')[k % 3])
     [R.air('Starfall/BookFlock', x, y, z, a, 'Loop', 1.4) for x, y, z, a in ((16, 28, -40, 90), (-15, 31, 34, 300))]; [R.air('CardFlock', x, y, z, a, 'Loop', 1.5) for x, y, z, a in ((-13, 21, -66, 90), (14, 25, 26, 200))]; [R.air('Starfall/CarpetFly', x, y, z, a, 'Loop', 1.3, Cloth='#c84a3a') for x, y, z, a in ((17, 29, -8, 0), (-15, 26, -26, 180))]

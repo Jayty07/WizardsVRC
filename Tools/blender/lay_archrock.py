@@ -34,7 +34,7 @@ def look(L):
     # indoors
     t('Hull', 'Hub/Hull', '#fff6e8', 3.2); t('WhiteWood', 'Hub/PaintPlank', '#fff6ea', 2.0); t('Boards', 'Street/Boards', '#e0a880', 2.4); t('Timber', 'Street/Timber', '#e0a878', 1.6); t('Beams', 'Street/Timber', '#d09870', 1.6); t('Mahogany', 'Street/Timber', '#b86848', 1.6)
     t('Parquet', 'Hub/Parquet', '#ffc898', 3.0); t('PaleFloor', 'Hub/PaleBoards', '#ffe0bc', 2.8); t('OldFloor', 'Hub/Decking', '#d8a47c', 2.8); t('Woven', 'Hub/Woven', '#ffffff', 3.0); t('Blanket', 'Hub/Woven', '#ffffff', 1.15); t('Painted', 'Hub/PaintedTile', '#ffffff', 2.0); t('Chequer', 'Hub/Chequer', '#ffe8d8', 2.4); t('Marble', 'Hub/Marble', '#fff0e0', 3.0); t('Brick', 'Hub/Herringbone', '#ffd8c0', 2.2)
-    t('RedPaper', 'Hub/PaleDamask', '#d85a4c', 3.2); t('GoldPaper', 'Hub/PaleDamask', '#f0c070', 3.2); t('TealPaper', 'Hub/PaleDamask', '#58b0a8', 3.2); t('Carpet', 'Hub/PaleDamask', '#3f8490', 2.6)
+    t('RedPaper', 'Hub/PaleDamask', '#c4483e', 2.2); t('GoldPaper', 'Hub/PaleDamask', '#e4b468', 2.2); t('TealPaper', 'Hub/PaleDamask', '#4c9c96', 2.2); t('Carpet', 'Hub/PaleDamask', '#387682', 1.9)
     for n, c in dict(Cream='#fff4dc', Mint='#b8e4c8', Blue='#a4c4ec', Rose='#ffc8c8', Gold='#f8d080').items():
         t('Stripe' + n, 'Hub/Pinstripe', c, 2.6)
     t('TinCream', 'Hub/PressedTin', '#fff0d8', 2.4); t('TinTeal', 'Hub/PressedTin', '#7cc4b8', 2.4); t('TinRed', 'Hub/PressedTin', '#e08070', 2.4); t('Velvet', 'Street/Velvet', '#d84050', 2.4); t('StarPaper', 'Hub/StarPaper', '#ffffff', 4.0); t('Straw', 'Terrain/ForestFloor', '#ffd890', 3.0); t('Grass', 'Terrain/Grass', '#d8d080', 3.4); t('Water', 'Hub/Marble', '#70e0ff', 3.0, .25); t('Spring', 'Hub/Marble', '#4cc4d8', 2.2, .30); t('Veil', 'Hub/Veil', '#ffffff', 3.2, .8)
@@ -304,6 +304,7 @@ def canyon(L):
         L.put('Archrock/Canyon%d' % i, solid=True)
     for i in range(8):
         L.put('Archrock/Desert%d' % i)
+    L.put('Archrock/FallsTop')
     for i in range(4):
         L.put('Archrock/Arch%d' % i, solid=True)
     r = np.random.default_rng(4)                # buttes out in the desert, near and far
@@ -350,6 +351,10 @@ def town(L):
         i = (st - 1) * 2 + (z in OPEN)
         with L.at((q * FRONT[st], BASE[st], z + SLOT / 2), 90 * q):
             L.put('Archrock/Well%d' % i, solid=True, Wall='Boards', Adobe='AdobeSand', Wood='Timber'); [L.box(p, s, turn=t, name='StairWalk') for p, s, t in WELLS_[i].boxes()]; L.lamp((0, 3.0, 6.5), LAMP, 9, 1.2)
+    # where a row of them stops and the cliff takes over
+    for st, z, e in ((1, -62, -1), (1, 44.2, 1), (2, -62, -1), (2, -8, 1), (2, 20, -1), (2, 43.6, 1), (3, -62, -1), (3, -14, 1), (3, 21, -1), (3, 45, 1)):
+        for q in (-1, 1):
+            zz = 57 if (q, st, z) == (-1, 3, 45) else z; L.put('Archrock/Buttress%d' % (st == 3), (q * FRONT[st], FLOOR[st], zz + e * 1.0), 90 * q, solid=True)
     for k in range(len(CLIFF)):
         with L.at(*cliff(k)):
             L.put('Archrock/CliffFront%d' % (k % 4), solid=True, Adobe=('AdobePink', 'AdobeWhite', 'AdobeRust')[k % 3], Stone=('CutStone', 'Rubble')[k // 2 % 2], Roof='Thatch', Trim='Timber', Wood='Timber', Glow='#ffc860*0.8', Glass='#ffd890*1', Paint=('#3a9a92', '#c84a3a', '#e0a030', '#5a6ad0')[k % 4])
@@ -396,6 +401,28 @@ def ways(L):
     # the station platform
     with L.at((33.85, BASE[2] - .03, -3.0), 270):
         L.put('Archrock/Platform', solid=True, **W); [L.box(p, s, turn=t, name='StairWalk') for p, s, t in STAIRS['Platform'].boxes()]
+
+
+_tops = {}
+
+
+def top_line(name):
+    """The line of a house's false front, in its own frame: (x, y) from left to right as you face it (None: it hasn't one)."""
+    if name not in _tops:
+        import props
+        import props_archrock3 as p3
+        from psxkit.sculpt import Sculpt
+        got, was = [], p3.front
+
+        def front(s, w, st, holes, top, *a, **k):
+            got.append(list(top)); return was(s, w, st, holes, top, *a, **k)
+        p3.front = front
+        try:
+            next(e for e in props.load()['Archrock'] if e[0] == 'Shell' + name)[1](Sculpt(name))
+        finally:
+            p3.front = was
+        _tops[name] = got[0] if got else None
+    return _tops[name]
 
 
 def layout(only=None):

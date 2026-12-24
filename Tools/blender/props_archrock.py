@@ -162,6 +162,17 @@ def Desert(s, i):
     s.mesh(np.array(V), f, 'tsand', orient=False); s.f[-len(f):] = [q[::-1] if np.cross(np.array(V[q[1]]) - V[q[0]], np.array(V[q[2]]) - V[q[0]])[1] < 0 else q for q in s.f[-len(f):]]
 
 
+@prop(F, 32, ground=None)
+def FallsTop(s):
+    """The desert over the picture house's roof: without it you'd look down into it from the lookout and the balloon. @Sand."""
+    mats(s, 60); p = 2 / FALLS_N; B = [(1.10 * FALLS_R[0] * math.copysign(abs(math.cos(a)) ** p, math.cos(a)), 67.0 + 1.08 * FALLS_R[2] * abs(math.sin(a)) ** p) for a in np.linspace(0, math.pi, 25)]; B += [(x, 67.0) for x in np.linspace(-36, 36, 13)[1:-1]]; c = np.array([0, 84.0]); n = len(B); K = (0, .25, .5, .75, .93, 1.0); V = []
+    for k in K:
+        for b in B:
+            q = c + (np.array(b) - c) * k; V.append((q[0], land().lift(q[0], q[1], RIM, 'tsand') + (.05 if k < .95 else -.16 if q[1] > 67.1 else .02) + (.5 * (noise(q[0] * .12, q[1] * .12, 0, 5) - .5) if k < .9 else 0), q[1]))
+    f = [t for j in range(len(K) - 1) for i in range(n) for t in ((j * n + i, j * n + (i + 1) % n, (j + 1) * n + i), (j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i))]
+    s.mesh(np.array(V), f, 'tsand', orient=False); s.f[-len(f):] = [q[::-1] if np.cross(np.array(V[q[1]]) - V[q[0]], np.array(V[q[2]]) - V[q[0]])[1] < 0 else q for q in s.f[-len(f):]] if s.f[-1][0] < len(V) else s.f[-len(f):]
+
+
 # ------------------------------------------------------------------ the arch
 ARCH_Z, ARCH_IN, ARCH_OUT = 6.0, (36.0, 31.5), (66.0, 42.0)          # its middle; half its width and its height, inside and outside, from the ledge up
 
