@@ -28,6 +28,8 @@ namespace WizardsVRC.EditorTools
             /// <summary>Which world it's in (skylines only show their own world), and whether it's that world's town.</summary>
             public int world = 1;
             public bool town;
+            /// <summary>A hub laid out on paper says where its sun is (its 'skysun').</summary>
+            public HubPaper paper;
             /// <summary>Position in the world's layout (m): the castle at the origin, +Y = north.</summary>
             public Vector2 pos;
             /// <summary>World bearing = this area's own (local) bearing + rot.</summary>

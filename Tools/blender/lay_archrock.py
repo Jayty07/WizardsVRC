@@ -10,7 +10,7 @@ import numpy as np
 import fill
 from floors import inside
 from hublay import Lay
-from props_archrock import (BANK, BED, CELL, CLIFF, CROWN, DEEP, FALLS_Z, FLOOR, FRONT, GATES, IN_Z, LEDGE, OPEN, PARTS, RAIL_X, RIM, ROOMS, ROOST, ROWS, SCREEN_Z, SLOT, SOUTH, SOUTH_Z, WELLS, RIVER_E, RIVER_W, arch_top, land)
+from props_archrock import (BANK, BED, CELL, CLIFF, CROWN, DEEP, FALLS_Z, FLOOR, FRONT, GATES, IN_Z, LEDGE, NOON, OPEN, PARTS, RAIL_X, RIM, RING, ROOMS, ROOST, ROWS, SCREEN_Z, SLOT, SOUTH, SOUTH_Z, WELLS, RIVER_E, RIVER_W, arch_top, land)
 from props_archrock3 import BASE, NEXT, STREET, WELLS_, size
 from props_archrock5 import CX, SPIN_Y, STAIRS, arch_path, bridge_ramps, spiral
 from rooms_archrock import FLOORS, HMID, HX, HZ0, HZ1, MAIN, UP1, UP2, UP3
@@ -22,8 +22,8 @@ WARM, LAMP, GHOST = '#ffc078', '#ffb050', '#70e0ff'
 def look(L):
     t = L.tile
     # the canyon
-    t('RedRock', 'Hub/Strata', '#f4b498', 8.0); t('CreamRock', 'Terrain/RedRock', '#ffdcb0', 5.0); t('DarkRock', 'Terrain/RedRock', '#dc7a58', 5.0); t('Sand', 'Terrain/DesertSand', '#ffcc94', 6.0); t('RiverBed', 'Terrain/DesertSand', '#f0b488', 5.0); t('Dirt', 'Hub/RoadDust', '#fff0e0', 4.2); t('SunPave', 'Hub/SunPave', '#ffe8d0', 3.4)
-    t('Boardwalk', 'Hub/Decking', '#e8bc98', 3.0); t('Rubble', 'Terrain/StoneWall', '#f0b898', 2.6); t('CutStone', 'Terrain/Flagstone', '#ffdcc0', 2.6)
+    t('RedRock', 'Hub/Strata', '#ffdccc', 8.0); t('CreamRock', 'Terrain/RedRock', '#ffdcb0', 5.0); t('DarkRock', 'Terrain/RedRock', '#e49a7c', 5.0); t('Sand', 'Terrain/DesertSand', '#ffcc94', 6.0); t('RiverBed', 'Terrain/DesertSand', '#f0b488', 5.0); t('Dirt', 'Hub/RoadDust', '#fff0e0', 4.2); t('SunPave', 'Hub/SunPave', '#ffe8d0', 3.4)
+    t('Boardwalk', 'Hub/Decking', '#e4c4b0', 3.0); t('Rubble', 'Terrain/StoneWall', '#f0b898', 2.6); t('CutStone', 'Terrain/Flagstone', '#ffdcc0', 2.6)
     # painted boards, adobe, roofs
     for n, c in dict(Cream='#fff4d8', Rose='#ffc0b0', Ochre='#f4b860', Indigo='#8a84e8', Teal='#68c4b4', Barn='#e0604c', Sage='#a8cc90', Pink='#ffb4cc', White='#ffffff', Sky='#9ccce8').items():
         t('Side' + n, 'Hub/PaintBoard', c, 2.4)
@@ -37,9 +37,9 @@ def look(L):
     t('RedPaper', 'Hub/PaleDamask', '#d85a4c', 3.2); t('GoldPaper', 'Hub/PaleDamask', '#f0c070', 3.2); t('TealPaper', 'Hub/PaleDamask', '#58b0a8', 3.2); t('Carpet', 'Hub/PaleDamask', '#3f8490', 2.6)
     for n, c in dict(Cream='#fff4dc', Mint='#b8e4c8', Blue='#a4c4ec', Rose='#ffc8c8', Gold='#f8d080').items():
         t('Stripe' + n, 'Hub/Pinstripe', c, 2.6)
-    t('TinCream', 'Hub/PressedTin', '#fff0d8', 2.4); t('TinTeal', 'Hub/PressedTin', '#7cc4b8', 2.4); t('TinRed', 'Hub/PressedTin', '#e08070', 2.4); t('Velvet', 'Street/Velvet', '#d84050', 2.4); t('StarPaper', 'Hub/StarPaper', '#ffffff', 4.0); t('Straw', 'Terrain/ForestFloor', '#ffd890', 3.0); t('Grass', 'Terrain/Grass', '#d8d080', 3.4)
-    L.wear(Rock='RedRock', Rock2='CreamRock', Rock3='DarkRock', Sand='Sand', Bed='RiverBed', Dirt='Dirt', Pave='SunPave', Step='SunPave', Stone='Rubble', Hull='Hull', Deck='Boardwalk', Wood='WhiteWood', Paper='RedPaper', Paper2='TealPaper', Floor='Parquet', Floor2='Woven', Ceil='Beams', Copper='Copper', Roof='Copper', Cloth='Blanket', Side='Timber', Trim='Timber', Wall='Boards', Back='Boards', Adobe='AdobeSand', Metal='Iron', Tile='Painted', Grass='Grass', Leaf='Grass', Bark='Timber')
-    L.look.update(Rock='#c8886a', Leaf='#7aa858', Tuft='#c8b458', Pot='#d08050', Glow='#ffd070*1', Glass='#ffe0a0*1', Crystal='#66d0ff*0.6', Petal='#ff8a9a', Paint='#c84a3a', Fabric='#e8c060')
+    t('TinCream', 'Hub/PressedTin', '#fff0d8', 2.4); t('TinTeal', 'Hub/PressedTin', '#7cc4b8', 2.4); t('TinRed', 'Hub/PressedTin', '#e08070', 2.4); t('Velvet', 'Street/Velvet', '#d84050', 2.4); t('StarPaper', 'Hub/StarPaper', '#ffffff', 4.0); t('Straw', 'Terrain/ForestFloor', '#ffd890', 3.0); t('Grass', 'Terrain/Grass', '#d8d080', 3.4); t('Water', 'Hub/Marble', '#70e0ff', 3.0, .25); t('Spring', 'Hub/Marble', '#4cc4d8', 2.2, .30); t('Veil', 'Hub/Veil', '#ffffff', 3.2, .8)
+    L.wear(Water='Water', Veil='Veil', Brick='Brick', Rock='RedRock', Rock2='CreamRock', Rock3='DarkRock', Sand='Sand', Bed='RiverBed', Dirt='Dirt', Pave='SunPave', Step='SunPave', Stone='Rubble', Hull='Hull', Deck='Boardwalk', Wood='WhiteWood', Paper='RedPaper', Paper2='TealPaper', Floor='Parquet', Floor2='Woven', Ceil='Beams', Copper='Copper', Roof='Copper', Cloth='Blanket', Side='Timber', Trim='Timber', Wall='Boards', Back='Boards', Adobe='AdobeSand', Metal='Iron', Tile='Painted', Grass='Grass', Leaf='Grass', Bark='Timber')
+    L.look.update(Rock='#c8886a', Leaf='#7aa858', Tuft='#c8b458', Pot='#d08050', Glow='#ffc860*0.8', Glass='#ffe0a0*1', Crystal='#66d0ff*0.6', Petal='#ff8a9a', Paint='#c84a3a', Fabric='#e8c060')
 
 
 # ------------------------------------------------------------------ frames, and putting things down in them
@@ -306,8 +306,6 @@ def canyon(L):
         L.put('Archrock/Desert%d' % i)
     for i in range(4):
         L.put('Archrock/Arch%d' % i, solid=True)
-    for i in range(3):
-        L.put('Archrock/Falls%d' % i, solid=True)
     r = np.random.default_rng(4)                # buttes out in the desert, near and far
     for k, (b, d, h) in enumerate(((20, 175, 3.4), (52, 150, 2.6), (75, 230, 5.0), (104, 165, 3.0), (128, 250, 5.4), (152, 190, 3.2), (178, 260, 4.4), (205, 180, 2.8), (232, 245, 5.6), (258, 160, 3.0), (281, 235, 4.8), (306, 170, 3.4), (331, 255, 5.2), (352, 300, 6.4), (8, 320, 5.6), (38, 290, 4.6))):
         a = math.radians(b); x, z = d * math.sin(a), 4 + d * 1.25 * math.cos(a); L.put('Far/Butte%d' % (k % 4), (x, 29.5, z), k * 77, (h * 1.15, h, h * 1.15), Rock='RedRock', Top='Sand')
@@ -354,7 +352,7 @@ def town(L):
             L.put('Archrock/Well%d' % i, solid=True, Wall='Boards', Adobe='AdobeSand', Wood='Timber'); [L.box(p, s, turn=t, name='StairWalk') for p, s, t in WELLS_[i].boxes()]; L.lamp((0, 3.0, 6.5), LAMP, 9, 1.2)
     for k in range(len(CLIFF)):
         with L.at(*cliff(k)):
-            L.put('Archrock/CliffFront%d' % (k % 4), solid=True, Adobe=('AdobePink', 'AdobeWhite', 'AdobeRust')[k % 3], Stone=('CutStone', 'Rubble')[k // 2 % 2], Roof='Thatch', Trim='Timber', Wood='Timber', Glow='#ffd070*1', Glass='#ffd890*1', Paint=('#3a9a92', '#c84a3a', '#e0a030', '#5a6ad0')[k % 4])
+            L.put('Archrock/CliffFront%d' % (k % 4), solid=True, Adobe=('AdobePink', 'AdobeWhite', 'AdobeRust')[k % 3], Stone=('CutStone', 'Rubble')[k // 2 % 2], Roof='Thatch', Trim='Timber', Wood='Timber', Glow='#ffc860*0.8', Glass='#ffd890*1', Paint=('#3a9a92', '#c84a3a', '#e0a030', '#5a6ad0')[k % 4])
 
 
 # ------------------------------------------------------------------ the ways up, down and across
@@ -404,3 +402,9 @@ def layout(only=None):
     import lay_archrock_out as o
     import lay_archrock_rooms as r
     L = Lay('Archrock'); look(L); canyon(L); steamer(L); town(L); ways(L); r.rooms(L, only); o.outdoors(L); return L
+
+
+def ALSO():
+    """Models the game puts here itself, which want a place on the hub's picture too: a private room's insides."""
+    import props
+    return ['Dorm/' + e[0] for e in props.load()['Dorm']]

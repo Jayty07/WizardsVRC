@@ -53,7 +53,7 @@ def wall(s, a, b, h, y=0.0, t=.22, holes=(), out='twall', inn='tpaper', trim='tt
                 s.mesh(np.array([(*p, 0), (*q, 0), (*q, -t), (*p, -t)]), [(0, 1, 2, 3)], trim, orient=False)
             for u, f, hh in ((0, (0, 1, 2, 3), profile[-1][1]), (l, (3, 2, 1, 0), profile[0][1])):          # (its ends)
                 s.mesh(np.array([(u, 0, 0), (u, hh, 0), (u, hh, -t), (u, 0, -t)]), [f], out or trim, orient=False)
-            lo = min(q[1] for q in profile)
+            lo = min(h, min(q[1] for q in profile))          # (boarded behind, from where its inside stops)
             if inn and max(q[1] for q in profile) > lo + .05:
                 bh = [(x, yy) for x, yy in profile]; panel(s, [(0, lo), (l, lo)] + bh, [], lambda u, v: (u, v, -t), 'tback' if 'tback' in s.paints else out, (0, 0), flip=True)
         elif top:

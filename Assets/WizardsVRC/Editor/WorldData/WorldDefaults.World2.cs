@@ -136,10 +136,10 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>
-        /// Archrock (Dustwind's town, cells of 6 m): Main Street runs north from the sandstone arch home (S) past the town
-        /// square (the pump, the High Noon circle, the Dusty Lantern Saloon to the west, the corral to the east) to High
-        /// Street (the Sheriff's Office and bounty board, the depot). Front Street crosses the south end between the shops.
-        /// Six trails leave town, one per street, opened in story order.
+        /// Archrock, Dustwind's town: built into the walls of a canyon whose river has gone, under a great arch. You arrive on a
+        /// ledge at its south end, looking up the river: Main Street's on the west bank, the high street a storey up on both
+        /// sides, private rooms in the cliffs above that; the noon circle and the practice ring are down in the river's bed
+        /// either side of the stranded steamer (the Dusty Lantern), and the tunnels to the six streets open in the walls.
         /// </summary>
         public static void FillArchrock(ZoneDefinition z)
         {
@@ -148,41 +148,17 @@ namespace WizardsVRC.EditorTools.WorldData
             z.displayName = "Archrock";
             z.levelRange = "Lv 13-25";
             z.isTown = true;
-            z.height = 1200f;
+            z.height = 2900f;       // (the arch's crown is 55 m up and its balloon goes higher: more room than the streets have between them)
             z.cellSize = 6f;
+            z.heightStep = 2.5f;
             z.lampDensity = 0.3f;
-            z.map =
-            "#####################################\n" +
-            "#########O#################Y#########\n" +
-            "#########.#################.#########\n" +
-            "#########.#######...#######.#########\n" +
-            "#########.#######...........#########\n" +
-            "#########.#######...###..T..#########\n" +
-            "##......................H..........##\n" +
-            "#M.................................C#\n" +
-            "##...#######........#################\n" +
-            "####.#######..B.....#################\n" +
-            "####.......#####A...#######========##\n" +
-            "####.......................=,,,,,,=##\n" +
-            "####.LLLLL..........UUUU..D=,aaaaa=##\n" +
-            "####.LQLLL..........UUUU....,a,,,a=##\n" +
-            "####.LLLLL..........UUUU....,a,1,a=##\n" +
-            "####.LLLLL..K.......UUUU....,a,,,a=##\n" +
-            "####.......G......P.........,a,,,a=##\n" +
-            "####............E.......+..=,aaaaa=##\n" +
-            "####.######................=,,,,,,=##\n" +
-            "####.#######.mm......jj...#========##\n" +
-            "####.#######.mm......jj...###########\n" +
-            "#N..........*......................R#\n" +
-            "##............................+....##\n" +
-            "############.oo......nn.#############\n" +
-            "############.oo......nn.#############\n" +
-            "############.##......##.#############\n" +
-            "############.##....w.##.#############\n" +
-            "#################...#################\n" +
-            "#################...#################\n" +
-            "#################.S.#################\n" +
-            "#####################################\n";
+            // Modelled in Blender and laid out by Tools/blender/lay_archrock.py; the map is drawn from that layout and only says
+            // where things are (WorldDefaults.ArchrockMap.cs).
+            z.hubPaper = "Archrock";
+            z.map = ArchrockMapV41;
+            z.heightMap = ArchrockHeightsV41;
+            z.hazeStart = 100f;
+            z.hazeEnd = 390f;
             z.npcs = new List<ZoneNpc>
             {
                 Npc("A", "Ada", "Marshal Ada Quickwater", new Color(0.42f, 0.32f, 0.24f), new Color(0.3f, 0.22f, 0.16f), false,
@@ -260,6 +236,40 @@ namespace WizardsVRC.EditorTools.WorldData
             { "Defeat the Assayer on the gaming floor (sigil in the back lot)",
               "Defeat the Assayer on the gaming floor (in through the back lot)" },
         };
+
+        /// <summary>Archrock as it was until v41 (a street plan built from its map), to tell whether anybody has changed theirs.</summary>
+        public const string ArchrockMapV23 =
+            "#####################################\n" +
+            "#########O#################Y#########\n" +
+            "#########.#################.#########\n" +
+            "#########.#######...#######.#########\n" +
+            "#########.#######...........#########\n" +
+            "#########.#######...###..T..#########\n" +
+            "##......................H..........##\n" +
+            "#M.................................C#\n" +
+            "##...#######........#################\n" +
+            "####.#######..B.....#################\n" +
+            "####.......#####A...#######========##\n" +
+            "####.......................=,,,,,,=##\n" +
+            "####.LLLLL..........UUUU..D=,aaaaa=##\n" +
+            "####.LQLLL..........UUUU....,a,,,a=##\n" +
+            "####.LLLLL..........UUUU....,a,1,a=##\n" +
+            "####.LLLLL..K.......UUUU....,a,,,a=##\n" +
+            "####.......G......P.........,a,,,a=##\n" +
+            "####............E.......+..=,aaaaa=##\n" +
+            "####.######................=,,,,,,=##\n" +
+            "####.#######.mm......jj...#========##\n" +
+            "####.#######.mm......jj...###########\n" +
+            "#N..........*......................R#\n" +
+            "##............................+....##\n" +
+            "############.oo......nn.#############\n" +
+            "############.oo......nn.#############\n" +
+            "############.##......##.#############\n" +
+            "############.##....w.##.#############\n" +
+            "#################...#################\n" +
+            "#################...#################\n" +
+            "#################.S.#################\n" +
+            "#####################################\n";
 
         private static ZoneLandmark Trail(string symbol, string target, int quest, string hint)
         {

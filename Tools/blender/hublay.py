@@ -7,6 +7,7 @@ in the game, a builder of its own; this is only the paper they share.
 One thing a line, fields split by '|', places in metres, turns in degrees as Unity has them (x, y, z):
     t|name|picture|colour|metres a tile (0 = by the model's own UVs)|glow              a tiling material
     d|slot|value                                                                       what a slot wears unless a model says otherwise (@slot: a tiled part)
+    s|key|value                                                                        the hub's light (its sun, its sky...)
     g|name                                                                             what follows belongs to this group
     m|Family/Model|place|turn|scale|flags|name|slot=value;...                          flags: c = solid (its own shape), x = solid only, not seen, b0.9 = a box round it, l = loose (it moves)
     b|place|turn|size|name                                                             something solid you can't see
@@ -50,7 +51,7 @@ def angles(m):
 
 class Lay:
     def __init__(self, name):
-        self.name, self.items, self.tiles, self.look, self._at = name, [], {}, {}, [(np.eye(3), np.zeros(3))]
+        self.name, self.items, self.tiles, self.look, self._at, self.said = name, [], {}, {}, [(np.eye(3), np.zeros(3))], {}
         self.group = 'Hub'
 
     # ---- the materials
@@ -60,6 +61,10 @@ class Lay:
     def wear(self, **slots):
         """What slots wear by default: a colour is for a model's painted parts of that name, a material's name for its tiled ones ("@")."""
         self.look.update({(k if v[0] == '#' else '@' + k): v for k, v in slots.items()})
+
+    def say(self, key, value):
+        """Something the whole hub goes by: its sun ('sun' = bearing, height; 'sunlight' = colour*strength), its 'sky', 'horizon' and 'ground' light..."""
+        self.said[key] = value
 
     # ---- where 'here' is
     def at(self, pos=(0, 0, 0), yaw=0, turn=None):
@@ -98,7 +103,7 @@ class Lay:
     # ---- to paper
     def lines(self):
         out = ['# %s, laid out by Tools/blender/lay_%s.py. Don\'t edit here: change the script (or the .blend) and build it again.' % (self.name, self.name.lower())]
-        out += ['t|%s|%s|%s|%s|%s' % (n, p, c, num(m), num(g)) for n, (p, c, m, g) in self.tiles.items()] + ['d|%s|%s' % kv for kv in self.look.items()]; last = None; val = lambda v: v if isinstance(v, str) else num(v)
+        out += ['t|%s|%s|%s|%s|%s' % (n, p, c, num(m), num(g)) for n, (p, c, m, g) in self.tiles.items()] + ['d|%s|%s' % kv for kv in self.look.items()] + ['s|%s|%s' % kv for kv in self.said.items()]; last = None; val = lambda v: v if isinstance(v, str) else num(v)
         for i in sorted(range(len(self.items)), key=lambda i: (self.items[i]['group'], i)):
             q = self.items[i]
             if q['group'] != last:

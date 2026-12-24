@@ -7,7 +7,7 @@ using VRC.SDKBase;
 namespace WizardsVRC
 {
     /// <summary>
-    /// Looks after the private rooms round the castle's rim for one player: which room they have, which they're standing in,
+    /// Looks after a hub's private rooms (round the castle's rim, in Archrock's cliffs) for one player: which room they have, which they're standing in,
     /// what can be seen from where they are, who they can hear through a locked door, and the stylist's board, which follows
     /// them into whichever room they enter (as do its mirror, its lamp and whatever magic drifts about in there). What the
     /// owner chooses is sent by the room (DormRoom) and saved with their character.
@@ -26,6 +26,10 @@ namespace WizardsVRC
         [Tooltip("Which house stands in each fifteen degrees of the rim, clockwise from north (-1 = a gate).")]
         public int[] houseAt;
         public float rimFrom = 137f, rimTo = 148.5f, groundFloor = 6f, storey = 5.5f;
+        [Tooltip("For rooms that don't stand round a rim: the plan of where they are, cell by cell (-1 = no room), storey by storey, row by row from the south-west.")]
+        public int[] plan;
+        public Vector3 planFrom, planCell = Vector3.one;
+        public int planWide, planDeep, planHigh;
         [Tooltip("Rooms in the castle that can be shut (nobody outside hears what's said in them either).")]
         public RoomLock[] suites;
 
@@ -67,10 +71,12 @@ namespace WizardsVRC
         private float _next, _nextVoice, _save = -1f, _said = -99f;
         private MaterialPropertyBlock _block;
         private bool _started;
+        private bool[] _near;                   // rooms close enough for their doors to matter
 
         private void Start()
         {
             _block = new MaterialPropertyBlock();
+            _near = new bool[rooms != null ? rooms.Length : 0];
             _started = true;
             if (kit != null) kit.gameObject.SetActive(false);
         }
@@ -134,6 +140,13 @@ namespace WizardsVRC
         /// <summary>Which room a place is in (-1 = none), worked out from its bearing rather than by asking all of them.</summary>
         public int RoomAt(Vector3 p)
         {
+            if (planWide > 0)
+            {
+                int x = Mathf.FloorToInt((p.x - planFrom.x) / planCell.x), y = Mathf.FloorToInt((p.y - planFrom.y) / planCell.y), z = Mathf.FloorToInt((p.z - planFrom.z) / planCell.z);
+                if (x < 0 || y < 0 || z < 0 || x >= planWide || y >= planHigh || z >= planDeep) return -1;
+                int there = plan[(y * planDeep + z) * planWide + x];
+                return there >= 0 && rooms[there] != null && rooms[there].Holds(p) ? there : -1;
+            }
             float r2 = p.x * p.x + p.z * p.z;
             if (r2 < rimFrom * rimFrom || r2 > rimTo * rimTo || houseAt == null) return -1;
             float b = Mathf.Atan2(p.x, p.z) * Mathf.Rad2Deg;
@@ -170,9 +183,14 @@ namespace WizardsVRC
                 if (r == null) continue;
                 float d = Vector3.SqrMagnitude(r.frame.position - at);
                 r.SetSeen(_look == _in || (d < 900f && r.Ajar() > 0f));
+                _near[_look] = d < 1200f;
             }
             // Doors swing smoothly for whoever's near.
-            if (at.x * at.x + at.z * at.z > 110f * 110f)
+            if (planWide > 0)
+            {
+                for (int k = 0; k < rooms.Length; k++) if (_near[k]) rooms[k].MoveDoor(Time.deltaTime);
+            }
+            else if (at.x * at.x + at.z * at.z > 110f * 110f)
             {
                 float b = Mathf.Atan2(at.x, at.z) * Mathf.Rad2Deg;
                 int n = houseAt.Length, bay = Mathf.RoundToInt(b / (360f / n));

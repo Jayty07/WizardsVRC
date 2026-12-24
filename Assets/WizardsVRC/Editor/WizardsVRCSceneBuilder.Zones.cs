@@ -238,6 +238,8 @@ namespace WizardsVRC.EditorTools
                 Debug.LogError("[WizardsVRC World] Zone '" + z.zoneKey + "' has no map or no S entrance; skipped.");
                 return;
             }
+            // A town laid out on paper and modelled in Blender instead (WizardsVRCSceneBuilder.HubTowns.cs).
+            if (BuildPaperTown(z, g, systems, qm, cardDb, itemDb, playerState, encounters, wb)) return;
             string k = z.zoneKey;
             var root = new GameObject("Zone_" + k).transform;
             root.position = ZoneRootPos(z);   // its own height, or its place in an open world

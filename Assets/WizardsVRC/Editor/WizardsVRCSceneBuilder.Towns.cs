@@ -58,20 +58,23 @@ namespace WizardsVRC.EditorTools
         /// The arch home at a town's S: two banded sandstone pillars with a rough lintel and a glowing veil between them.
         /// Click it to go back to the portal room. 'inward' points into the town. Returns the arch (guide arrows aim at it).
         /// </summary>
-        private static GameObject TownPortalArch(Transform root, Vector3 at, Vector3 inward, Transform arrival, GameObject townRoot, List<UdonSharpBehaviour> behaviours)
+        private static GameObject TownPortalArch(Transform root, Vector3 at, Vector3 inward, Transform arrival, GameObject townRoot, List<UdonSharpBehaviour> behaviours, bool drawn = false)
         {
             inward.y = 0f;
             inward = inward.sqrMagnitude > 0.01f ? inward.normalized : Vector3.forward;
             Quaternion face = Quaternion.LookRotation(inward);
-            var rock = PsxTexMat("ArchSandstone", new Color(0.78f, 0.45f, 0.3f), TileTexture(TerrainTexDir + "/RedRock.png"), 2.5f);
-            var veil = PMat("TownArchVeil", new Color(1f, 0.7f, 0.4f), 1f, new Color(1f, 0.55f, 0.25f) * 1.5f);
-            var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             Transform arch = Child(root, "PortalArchHome", at);
             arch.localRotation = face;
-            Model(arch, "Castle/TownArch", Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Gold", gold);
-            foreach (float s in new[] { -1f, 1f }) SolidBox(arch, "ArchPillar", new Vector3(s * 2.75f, 2.8f, 0), new Vector3(1.7f, 5.6f, 1.7f), Quaternion.identity);
-            FxAt(arch, "ArchVeil", "Veil", new Vector3(0, 2.8f, 0), new Vector3(4.2f, 5.7f, 1f), veil, Quaternion.identity);
-            PointLight(arch, new Vector3(0, 3f, 1.2f), new Color(1f, 0.7f, 0.45f), 10f, 1.2f);
+            if (!drawn)          // (a hub made in Blender has its own arch there)
+            {
+                var rock = PsxTexMat("ArchSandstone", new Color(0.78f, 0.45f, 0.3f), TileTexture(TerrainTexDir + "/RedRock.png"), 2.5f);
+                var veil = PMat("TownArchVeil", new Color(1f, 0.7f, 0.4f), 1f, new Color(1f, 0.55f, 0.25f) * 1.5f);
+                var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
+                Model(arch, "Castle/TownArch", Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Gold", gold);
+                FxAt(arch, "ArchVeil", "Veil", new Vector3(0, 2.8f, 0), new Vector3(4.2f, 5.7f, 1f), veil, Quaternion.identity);
+                PointLight(arch, new Vector3(0, 3f, 1.2f), new Color(1f, 0.7f, 0.45f), 10f, 1.2f);
+            }
+            foreach (float s in new[] { -1f, 1f }) SolidBox(arch, "ArchPillar", new Vector3(s * 2.95f, 2.8f, 0), new Vector3(1.7f, 5.6f, 1.6f), Quaternion.identity);
             // Read from inside the town, looking at the arch (the canvas faces the way the reader looks: -inward).
             var label = WorldText(arch, "ArchSign", new Vector3(0, 8f, 0.2f), Quaternion.Euler(0, 180f, 0), new Vector2(1100, 200), 0.005f,
                 "Starfall Isle\n(click the arch)", 54);

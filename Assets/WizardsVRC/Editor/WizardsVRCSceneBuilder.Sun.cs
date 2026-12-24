@@ -64,13 +64,17 @@ namespace WizardsVRC.EditorTools
         private static void SetSkySun(Material mat, SkyArea a, bool cave)
         {
             float amount = a.zone != null ? Mathf.Clamp01(a.zone.sunStrength) : 0f;
-            if (a.world != 1 || cave || amount <= 0.01f)
+            // World 1's sun is the same everywhere in it; a later world's only shows over a town that says where it is.
+            string own = "";
+            if (a.paper != null) a.paper.said.TryGetValue("skysun", out own);
+            if (a.world != 1 && string.IsNullOrEmpty(own) || cave || amount <= 0.01f)
             {
                 mat.DisableKeyword("PSX_SUN");
                 return;
             }
             mat.EnableKeyword("PSX_SUN");
             float b = SunBearing() * Mathf.Deg2Rad, e = SunElevation * Mathf.Deg2Rad;
+            if (!string.IsNullOrEmpty(own)) { var q = own.Split(','); b = HubNum(q[0]) * Mathf.Deg2Rad; e = HubNum(q[1]) * Mathf.Deg2Rad; }
             mat.SetVector("_SunDir", new Vector4(Mathf.Sin(b) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Cos(b) * Mathf.Cos(e), 0f));
             mat.SetFloat("_SunSize", SunSize);
             mat.SetFloat("_SkyPixels", SkyW / 360f);       // the strip's own pixels, so the whole sky is one size of pixel

@@ -68,6 +68,7 @@ CLIFF = [(q, z) for q in (-1, 1) for z in (-62, -50, -38, -26, 21, 33)] + [(-1, 
 
 # The tunnels' mouths: (street, place, the way in: a bearing). Each runs 15.6 m in and turns to its own right, 12.8 m that way and 2.8 the other, 5 high.
 GATES = [('TumbleweedRow', (-27, BANK, -76.5), 270), ('CoyoteGulch', (-27, BANK, 50), 270), ('CopperbottomMine', (-36, LEDGE, 48.5), 270), ('IronLineRailyard', (30.2, LEDGE, 44), 0), ('ThunderMesa', (46, ROOST, 58), 90), ('LonesomeBend', (27, BANK, -66), 90)]
+NOON, RING = -63.0, 45.0                        # the middles of the noon circle and of the practice ring, down in the bed
 RAIL_X = 30.2                                   # the railway on the east ledge: it goes into the rock by the way to the railyard, and so do you
 
 
@@ -97,7 +98,7 @@ def land():
     if _land is not None:
         return _land
     L = Land(OUTLINE, RIM, 'tsand', 'trock', beds())
-    L.shelf = {'tsand': lambda x, z: 1.5 * (noise(x * .09, z * .09, 0, 2) - .5) + .5 * (noise(x * .31, z * .31, 0, 9) - .5), 'tbed': lambda x, z: .55 * (noise(x * .22, z * .22, 0, 4) - .5)}
+    L.shelf = {'tsand': lambda x, z: 1.5 * (noise(x * .09, z * .09, 0, 2) - .5) + .5 * (noise(x * .31, z * .31, 0, 9) - .5), 'tbed': lambda x, z: .55 * (noise(x * .22, z * .22, 0, 4) - .5) * min(1, max(0, min(math.hypot(x, z - NOON) - 11.5, math.hypot(x, z - RING) - 10.5) / 3))}          # (level where people fight: the noon circle and the practice ring)
     rw, re = (lambda q: rough(q, .9, 3.2, 11))(RIM_W[2:6]) + RIM_W[6:], (lambda q: rough(q, .9, 3.2, 12))(RIM_E[2:6]) + RIM_E[6:]; rw, re = RIM_W[:2] + rw, RIM_E[:2] + re
     L.area(LEDGE, rw + back(re), 'tpave')
     # rock the storeys stand between: the south end's shoulders, and the north end's over the tunnels

@@ -929,8 +929,8 @@ namespace WizardsVRC.EditorTools
                 : Mountains(root, z.zoneKey + "_" + key, made.tunnel, round ? 4.4f : 0f, mouth.y + 7.5f, HubMountainScale, tm[5], tm[6]);
         }
 
-        /// <summary>A Street Gate's tunnel, its stone mouth and portcullis (down until the gate's quest is done) and its sign, at 'mouth' running 'outward'. Null if its street isn't built.</summary>
-        private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold)
+        /// <summary>A Street Gate's tunnel, its stone mouth (unless the hub's own layout has drawn one), its portcullis (down until the gate's quest is done) and its sign, at 'mouth' running 'outward'. Null if its street isn't built.</summary>
+        private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold, bool drawn = false)
         {
             var target = GateTarget(l, data);
             if (target == null || hub.gates.ContainsKey(target.zoneKey)) return null;
@@ -939,7 +939,7 @@ namespace WizardsVRC.EditorTools
             var e = BuildTunnel(root, key, mouth, outward, tm[0], tm[1], tm[2], tm[3], hub.behaviours);
 
             string name = string.IsNullOrEmpty(l.label) ? target.displayName : l.label;
-            var label = TunnelFacade(e, tm[0], gold, name, new Color(1f, 0.85f, 0.4f));
+            var label = TunnelFacade(e, drawn ? null : tm[0], gold, name, new Color(1f, 0.85f, 0.4f));
             var gate = UdonSharpUndo.AddComponent<TunnelGate>(e.root.gameObject);
             gate.barrier = Portcullis(e, tm[4]);
             gate.label = label;

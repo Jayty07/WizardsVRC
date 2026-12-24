@@ -8,14 +8,14 @@ using VRC.Udon;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// The dorms round the castle's rim: a private room on each floor of every house on the sea wall (the 'dorm' marks on the
-    /// hub's paper; the houses themselves are part of it). What's in a room is modelled once in eight styles (Models/Dorm,
+    /// A hub's private rooms: one on each floor of every house on the castle's sea wall, a row of them in Archrock's cliffs (the
+    /// 'dorm' marks on the hub's paper; the houses themselves are part of it). What's in a room is modelled once in eight styles (Models/Dorm,
     /// Tools/blender/props_dorm.py), lit here in the room's own frame, and swapped about by its owner: DormRoom and
     /// DormKeeper do the rest. To add a wallpaper, a floor or a colour, add a line to the lists below.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        private static DormKeeper _dormKeeper;
+        private static DormKeeper _dormKeeper;      // the hub's being built just now
 
         private static readonly string[] DormThings = { "Bed", "Desk", "Store", "Hearth", "Sofa", "Lamp", "Art", "Pet", "Rug", "Drape" };
         private static readonly string[] DormStyles = { "Scholar", "Meadow", "Tide", "Starlit", "Ember", "Frost", "Gloam", "Clockwork" };
@@ -338,16 +338,51 @@ namespace WizardsVRC.EditorTools
             var rooms = new DormRoom[marks.Count];
             keeper.houseAt = new int[24];
             for (int i = 0; i < 24; i++) keeper.houseAt[i] = -1;
+            if (!DormsRoundRim(marks)) DormPlan(root, keeper, marks);
             foreach (var m in marks)
             {
                 int n = (int)m.Num("n");
                 int bay = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(m.pos.x, m.pos.z) * Mathf.Rad2Deg, 360f) / 15f) % 24;
-                keeper.houseAt[bay] = (int)m.Num("house");
+                keeper.houseAt[bay] = (int)m.Num("house");          // (only the rim's keeper asks)
                 rooms[n] = DormRoomAt(root, holder, m, n, get, mats, front, keeper, b);
             }
             keeper.rooms = rooms;
             DormKit(holder, keeper, b);
             Debug.Log("[WizardsVRC] Dorms: " + rooms.Length + " rooms, " + names.Count + " things to choose from in each.");
+        }
+
+        /// <summary>Whether they stand round the castle's rim (found by their bearing) or anywhere else (found on a plan).</summary>
+        private static bool DormsRoundRim(List<HubMark> marks)
+        {
+            foreach (var m in marks) { float r = new Vector2(m.pos.x, m.pos.z).magnitude; if (r < 130f || r > 150f) return false; }
+            return true;
+        }
+
+        /// <summary>A plan of where the rooms are, a metre to a cell, so the keeper needn't ask every room whether somebody's in it.</summary>
+        private static void DormPlan(Transform root, DormKeeper keeper, List<HubMark> marks)
+        {
+            Vector3 lo = Vector3.one * 1e9f, hi = -lo;
+            System.Func<HubMark, Vector3, Vector3> at = (m, p) => root.TransformPoint(m.pos + m.Rot * p);
+            Vector3 a0 = new Vector3(-5.5f, -0.7f, -0.1f), b0 = new Vector3(5.5f, 5f, 9.4f);
+            foreach (var m in marks)
+                foreach (var p in new[] { at(m, a0), at(m, b0) }) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+            float high = hi.y - lo.y > 8f ? 1f : hi.y - lo.y + 0.01f;          // (rooms at one height need only one storey of plan)
+            keeper.planFrom = lo;
+            keeper.planCell = new Vector3(1f, high, 1f);
+            keeper.planWide = Mathf.CeilToInt(hi.x - lo.x);
+            keeper.planDeep = Mathf.CeilToInt(hi.z - lo.z);
+            keeper.planHigh = Mathf.CeilToInt((hi.y - lo.y) / high);
+            var plan = new int[keeper.planWide * keeper.planDeep * keeper.planHigh];
+            for (int i = 0; i < plan.Length; i++) plan[i] = -1;
+            foreach (var m in marks)
+            {
+                Vector3 p = at(m, a0), q = at(m, b0), l = Vector3.Min(p, q) - lo, h = Vector3.Max(p, q) - lo;
+                for (int y = Mathf.Max(0, Mathf.FloorToInt(l.y / high)); y <= Mathf.Min(keeper.planHigh - 1, Mathf.FloorToInt(h.y / high)); y++)
+                    for (int z = Mathf.Max(0, Mathf.FloorToInt(l.z)); z <= Mathf.Min(keeper.planDeep - 1, Mathf.FloorToInt(h.z)); z++)
+                        for (int x = Mathf.Max(0, Mathf.FloorToInt(l.x)); x <= Mathf.Min(keeper.planWide - 1, Mathf.FloorToInt(h.x)); x++)
+                            plan[(y * keeper.planDeep + z) * keeper.planWide + x] = (int)m.Num("n");
+            }
+            keeper.plan = plan;
         }
 
         private static DormRoom DormRoomAt(Transform root, Transform holder, HubMark m, int n, System.Func<string, Mesh> get, HubMats mats, Material front, DormKeeper keeper, List<UdonSharpBehaviour> b)

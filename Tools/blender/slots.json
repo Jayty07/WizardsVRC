@@ -4,6 +4,9 @@
 "Archrock/AirHat2": [
 "Paint"
 ],
+"Archrock/ArchVeil": [
+"@Veil"
+],
 "Archrock/Backdrop0": [],
 "Archrock/Backdrop2": [],
 "Archrock/BadgeAir": [
@@ -397,6 +400,14 @@
 "Archrock/HideSofa1": [
 "@Cloth"
 ],
+"Archrock/HomeArch": [
+"@Copper",
+"@Pave",
+"@Rock",
+"@Rock2",
+"@Rock3",
+"Glow"
+],
 "Archrock/Hoodoo0": [
 "@Rock",
 "@Rock2",
@@ -526,6 +537,9 @@
 "@Step",
 "@Trim",
 "@Wood"
+],
+"Archrock/PoolDisc": [
+"@Water"
 ],
 "Archrock/PrizeWall": [
 "Fabric",
@@ -831,6 +845,12 @@
 "@Wood",
 "Glow",
 "Paint"
+],
+"Archrock/Whirl0": [
+"Glow"
+],
+"Archrock/Whirl1": [
+"Glow"
 ],
 "Archrock/WigTable0": [
 "Glow"

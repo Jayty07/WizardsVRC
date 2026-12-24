@@ -149,7 +149,7 @@ def Foliage():
 
 # ---------------------------------------------------------------- Archrock
 def SunPave():
-    im = blank((.90, .70, .48)); r = np.random.default_rng(5); P = r.random((14, 2)) * 64; d = np.stack([np.hypot((X + .5 - p[0] + 32) % 64 - 32, (Y + .5 - p[1] + 32) % 64 - 32) for p in P]); o = np.sort(d, 0); ids = d.argmin(0); j = o[1] - o[0] < 1.6; l = (o[1] - o[0] < 3.2) & ~j; blocks(im, ids, (j, l), .12, .56, 1.10); shade(im, .86 + .26 * noise(16, 22)); m, rr, a = star(P[3][0], P[3][1], 9, 12, .55); mix(im, (.84, .42, .24), m & (ids == 3)); mix(im, (1, .82, .42), (rr < 3.6) & (ids == 3)); grain(im); return im
+    im = blank((.91, .77, .61)); r = np.random.default_rng(5); P = r.random((14, 2)) * 64; d = np.stack([np.hypot((X + .5 - p[0] + 32) % 64 - 32, (Y + .5 - p[1] + 32) % 64 - 32) for p in P]); o = np.sort(d, 0); ids = d.argmin(0); j = o[1] - o[0] < 1.6; l = (o[1] - o[0] < 3.2) & ~j; blocks(im, ids, (j, l), .12, .56, 1.10); shade(im, .86 + .26 * noise(16, 22)); m, rr, a = star(P[3][0], P[3][1], 9, 12, .55); mix(im, (.84, .42, .24), m & (ids == 3)); mix(im, (1, .82, .42), (rr < 3.6) & (ids == 3)); grain(im); return im
 
 
 def PaintedTile():
@@ -157,8 +157,8 @@ def PaintedTile():
 
 
 def Strata():
-    im = blank((.86, .50, .32)); y = Y + 3.4 * np.sin(X * math.tau / 64) + 2.0 * np.sin(X * math.tau / 32 + 2) + noise(8, 24) * 5; b = (y % 64) / 64
-    for a0, a1, col in ((0, .10, (.96, .72, .48)), (.10, .16, (.62, .28, .22)), (.30, .38, (.94, .62, .38)), (.38, .42, (.56, .24, .20)), (.58, .72, (.74, .36, .26)), (.72, .76, (.98, .80, .56)), (.88, .92, (.60, .28, .22))):
+    im = blank((.90, .60, .43)); y = Y + 3.4 * np.sin(X * math.tau / 64) + 2.0 * np.sin(X * math.tau / 32 + 2) + noise(8, 24) * 5; b = (y % 64) / 64
+    for a0, a1, col in ((0, .10, (.98, .82, .62)), (.10, .16, (.72, .40, .33)), (.30, .38, (.97, .73, .51)), (.38, .42, (.67, .36, .31)), (.58, .72, (.83, .50, .38)), (.72, .76, (1.0, .88, .69)), (.88, .92, (.71, .40, .33))):
         mix(im, col, (b > a0) & (b < a1))
     shade(im, .80 + .4 * noise(16, 25)); shade(im, np.where(np.abs(np.sin(X * .5 + noise(6, 26) * 7)) < .10, .80, 1)); grain(im, .06); return im
 
@@ -166,7 +166,7 @@ def Strata():
 def Hull():
     """A steamer's white side: long planks, paint going along the grain, a nail here and there."""
     im = blank((.95, .93, .90)); row = (Y // 8).astype(int); v = Y % 8; blocks(im, row, (v < 1, (v >= 1) & (v < 2)), .04, .54, 1.05, 31); shade(im, np.where(v > 6, .86, 1)); shade(im, 1 + .03 * np.sin(X * .2 + row * 2.3 + noise(16, 33) * 3)); mix(im, (.36, .30, .30), (((row == 1) & (X == 12)) | ((row == 4) & (X == 41)) | ((row == 7) & (X == 27))) * (v > 0) * .7)
-    mix(im, (.62, .46, .36), (np.repeat(noise(8, 34)[:, ::4], 4, 1) * .55 + noise(16, 35) * .45 > .72) * (v > 0) * .8); mix(im, (.40, .34, .32), ((X % 16 == 3) & (v == 4)) * .55); shade(im, .94 + .11 * noise(8, 36)); grain(im, .025); return im
+    mix(im, (.62, .46, .36), (np.repeat(noise(8, 34)[:, ::4], 4, 1) * .55 + noise(16, 35) * .45 > .78) * (v > 0) * .6); mix(im, (.40, .34, .32), ((X % 16 == 3) & (v == 4)) * .55); shade(im, .94 + .11 * noise(8, 36)); grain(im, .025); return im
 
 
 def Woven():
@@ -177,7 +177,7 @@ def Woven():
 
 
 def Decking():
-    im = blank((.72, .54, .38)); col = (X // 10.6667).astype(int); ids = col * 5 + ((Y + col * 21) % 64 // 32); v = (Y + col * 21) % 32; u = X % 10.6667; j = (u < 1) | (v < 1); blocks(im, ids, (j, (u < 2) & ~j), .16, .46, 1.10); shade(im, 1 + .09 * np.sin(Y * .55 + noise(8, 29) * 9 + ids * 3)); mix(im, (.24, .20, .20), ((v > 2) & (v < 4) & ((np.abs(u - 3) < 1) | (np.abs(u - 8.4) < 1)))); mix(im, (.86, .78, .68), (noise(10, 30) > .70) * .35); grain(im, .05); return im
+    im = blank((.72, .60, .50)); col = (X // 10.6667).astype(int); ids = col * 5 + ((Y + col * 21) % 64 // 32); v = (Y + col * 21) % 32; u = X % 10.6667; j = (u < 1) | (v < 1); blocks(im, ids, (j, (u < 2) & ~j), .16, .46, 1.10); shade(im, 1 + .09 * np.sin(Y * .55 + noise(8, 29) * 9 + ids * 3)); mix(im, (.24, .20, .20), ((v > 2) & (v < 4) & ((np.abs(u - 3) < 1) | (np.abs(u - 8.4) < 1)))); mix(im, (.86, .78, .68), (noise(10, 30) > .70) * .35); grain(im, .05); return im
 
 
 def Reed():
@@ -187,7 +187,7 @@ def Reed():
 def PaintBoard():
     """Painted clapboard, pale enough to tint: long boards, each lapping the one below, hardly a joint to be seen."""
     im = blank((.93, .92, .90)); row = (Y // 8).astype(int); v = Y % 8; w = noise(32, 47) * 3; ids = row; blocks(im, ids, (v < 1, (v >= 1) & (v < 2)), .05, .50, 1.06, 41); shade(im, np.where(v > 6, .82, np.where(v > 5, .93, 1))); shade(im, 1 + .035 * np.sin(X * .22 + ids * 2 + w)); mix(im, (.36, .30, .28), (((row == 2) & (X == 21)) | ((row == 6) & (X == 50))) * (v > 0) * .7)
-    mix(im, (.55, .40, .29), (np.roll(noise(16, 52), 5, 1) * .5 + np.repeat(noise(8, 53)[:, ::4], 4, 1) * .5 > .74) * (v > 0) * .75); shade(im, .94 + .10 * noise(8, 54)); grain(im, .025); return im
+    mix(im, (.55, .40, .29), (np.roll(noise(16, 52), 5, 1) * .5 + np.repeat(noise(8, 53)[:, ::4], 4, 1) * .5 > .79) * (v > 0) * .6); shade(im, .94 + .10 * noise(8, 54)); grain(im, .025); return im
 
 
 def PaintPlank():
@@ -201,8 +201,13 @@ def Mud():
     t = np.abs(noise(5, 62) - .5); mix(im, (.66, .48, .38), (t < .012) * .7); grain(im, .035); return im
 
 
+def Veil():
+    """The light in an arch: slow clouds of it, pale enough to tint."""
+    n = noise(8, 71) * .6 + noise(16, 72) * .4; m = noise(8, 73); im = blank((.98, .86, .66)); w = .5 + .5 * np.sin(X * math.tau / 32 + n * 9 + np.sin(Y * math.tau / 64) * 2); mix(im, (1.0, .66, .52), w * .9); mix(im, (.62, .48, .92), np.clip(m * 2.2 - .9, 0, 1) * (1 - w * .5)); mix(im, (1, .98, .86), (w * n > .52) * .9); shade(im, .86 + .3 * n); return im
+
+
 def RoadDust():
-    im = blank((.90, .68, .48)); shade(im, .86 + .26 * noise(12, 63)); r = np.abs(np.sin(X * math.tau / 64 * 2 + .6 * np.sin(Y * math.tau / 64 + noise(4, 64) * 3))); shade(im, np.where(r < .22, .84, np.where(r < .34, 1.07, 1))); k = np.random.default_rng(65)
+    im = blank((.91, .76, .61)); shade(im, .86 + .26 * noise(12, 63)); r = np.abs(np.sin(X * math.tau / 64 * 2 + .6 * np.sin(Y * math.tau / 64 + noise(4, 64) * 3))); shade(im, np.where(r < .22, .84, np.where(r < .34, 1.07, 1))); k = np.random.default_rng(65)
     for _ in range(26):
         x, y, q = k.random() * 64, k.random() * 64, .8 + 1.5 * k.random() ** 2; dx, dy = (X - x + 32) % 64 - 32, (Y - y + 32) % 64 - 32; mix(im, (.58, .40, .32), np.hypot(dx + .8, (dy + .9) * 1.3) < q); mix(im, (.98, .84, .66) if k.random() < .6 else (.80, .56, .44), np.hypot(dx, dy * 1.3) < q)
     grain(im, .05); return im
@@ -271,7 +276,7 @@ def CopperShingle():
     im = blank((.86, .50, .34)); ids, e = bricks(16, 16, .5); u = (X + ((Y // 16) % 2) * 8) % 16; v = Y % 16; blocks(im, ids, e, .16, .44, 1.2, 8); shade(im, 1.12 - .36 * v / 16); shade(im, np.where(v > 14, .6, 1)); mix(im, (.34, .66, .56), (noise(8, 44) + v / 40 > .70) * .75); shade(im, np.where(np.hypot(u - 8, v - 3) < 1.4, .5, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle]
+ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle, Veil]
 
 
 def quant(im, levels=26):

@@ -561,9 +561,9 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>Every runtime script; each needs an UdonSharp program asset in ProgramsDir.</summary>
         private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
-            // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubStarfall.cs, HubDorms.cs)
+            // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubThings.cs, HubDorms.cs, HubStarfall.cs, HubArchrock.cs)
             "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
-            "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper" };
+            "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle" };
 
         /// <summary>Creates the program assets that are missing (and marks the rest current). True if any was made.</summary>
         private static bool CreateMissingPrograms()

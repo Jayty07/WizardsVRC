@@ -85,6 +85,8 @@ namespace WizardsVRC.EditorTools
             public readonly List<HubBlock> blocks = new List<HubBlock>();
             public readonly List<HubLamp> lamps = new List<HubLamp>();
             public readonly List<HubMark> marks = new List<HubMark>();
+            /// <summary>What the whole hub goes by: its sun, its sky's colours (HubLight reads them).</summary>
+            public readonly Dictionary<string, string> said = new Dictionary<string, string>();
 
             public List<HubMark> Marks(string kind)
             {
@@ -163,6 +165,7 @@ namespace WizardsVRC.EditorTools
                         break;
                     }
                     case 'd': p.wear[f[1]] = f[2]; break;
+                    case 's': p.said[f[1]] = f[2]; break;
                     case 'g': group = f[1]; break;
                     case 'm':
                         p.pieces.Add(new HubPiece { model = f[1], pos = HubTrio(f[2]), turn = HubTrio(f[3]), scale = HubTrio(f[4]), flags = f[5], name = f[6], slots = HubPairs(f[7]), group = group });
@@ -510,6 +513,16 @@ namespace WizardsVRC.EditorTools
                 w.SetFloat("_WaveSpeed", 1f);
                 w.SetFloat("_Alpha", 0.8f);
             });
+            // (A hub's paper can say what its water's like: Archrock's is only the ghost of a river.)
+            foreach (var kv in paper.said)
+            {
+                float g;
+                if (kv.Key == "waterdeep") m.water.SetColor("_DeepColor", HubHue(kv.Value, out g));
+                else if (kv.Key == "watershallow") m.water.SetColor("_ShallowColor", HubHue(kv.Value, out g));
+                else if (kv.Key == "waterline") m.water.SetColor("_LineColor", HubHue(kv.Value, out g));
+                else if (kv.Key == "wateralpha") { var q = kv.Value.Split(','); m.water.SetFloat("_Alpha", HubNum(q[0])); if (q.Length > 1) m.water.SetFloat("_LineAlpha", HubNum(q[1])); }
+                else if (kv.Key == "waterwave") { var q = kv.Value.Split(','); m.water.SetFloat("_WaveHeight", HubNum(q[0])); if (q.Length > 1) m.water.SetFloat("_WaveLength", HubNum(q[1])); }
+            }
             return m;
         }
     }

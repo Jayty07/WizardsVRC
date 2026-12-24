@@ -216,7 +216,7 @@ namespace WizardsVRC.EditorTools.WorldData
             var starts = g.Find('S');
             if (starts.Count == 0) r.Error(zn + ": the map needs an S (entrance).");
             // A hub modelled in Blender (Hub Paper) isn't built from this map: it only says where things are.
-            bool paper = z.isHub && !string.IsNullOrEmpty(z.hubPaper);
+            bool paper = (z.isHub || z.isTown) && !string.IsNullOrEmpty(z.hubPaper);
             if (!paper) ValidateHeights(z, g, zn, r);
             if (starts.Count > 1) r.Warn(zn + ": several S cells; the first one (top-left) is the entrance.");
             if (!z.isHub && !z.isTown && starts.Count > 0)

@@ -3,10 +3,10 @@ import math
 
 import numpy as np
 
-from land import noise
+from land import noise, panel
 from people import dk, lt
 from props import prop
-from props_archrock import F, TAU, mats
+from props_archrock import F, NOON, RING, RIVER_E, RIVER_W, TAU, mats
 from props_archrock2 import star
 from props_archrock4 import cushion, disc, hat, jar, lantern, leg4, two
 from props_starfall2 import crescent
@@ -352,3 +352,44 @@ def WallThing(s, i):
                 [s.spike((x + .05 * math.sin(j * 2.4), .46 - .10 * j, .08 + .04 * math.cos(j * 2.4)), (x + .14 * math.sin(j * 2.4), .30 - .10 * j, .09 + .05 * math.cos(j * 2.4)), .030, 'pad' if (j + k) % 3 else 'cloth', n=4, steps=1) for j in range(8)]; s.tube([(x, .55, .08), (x, -.30, .08)], .010, 'rope', n=3)
             else:
                 s.tube([(x, .55, .08), (x, .40, .08)], .010, 'rope', n=3); [s.spike((x, .40, .08), (x + .13 * math.sin(j * 1.05), -.05 - .06 * (j % 2), .08 + .05 * math.cos(j * 2)), .022, 'leaf', n=4, steps=1) for j in range(-3, 4)]
+
+
+# ------------------------------------------------------------------ the river's ghost
+@prop(F, 64, ground=None)
+def GhostRiver(s):
+    """What's left of the river: a sheet of its light over the whole bed, bank to bank, at y 0 (the hub's own place), parting round the steamer and the two places people fight. @Water."""
+    mats(s, 99); ring = lambda z, r, n=22: [(r * math.cos(a), z + r * math.sin(a)) for a in np.linspace(0, TAU, n + 1)[:-1]]
+    O = [(x + .5, z) for x, z in RIVER_W] + [(x - .5, z) for x, z in RIVER_E[::-1]]; O = [(max(-16.6, min(16.6, x)) if z < -80 else x, z) for x, z in O]
+    hull = [(0, -46.6), (5.4, -41), (8.2, -34), (8.3, -10), (8.3, 20), (7.0, 25.6), (-7.0, 25.6), (-8.3, 20), (-8.3, -10), (-8.2, -34), (-5.4, -41)]
+    panel(s, [q for q in O if q[1] < 60.4], [ring(NOON, 11.2), ring(RING, 10.6), hull], lambda x, z: (x, 0, z), 'twater', (4.2, 4.2), flip=True)
+
+
+@prop(F, 64, ground=None)
+def PoolDisc(s):
+    """Water, a round of it 1 m in radius (it's stretched to fit). @Water."""
+    mats(s, 99); n = 20; s.rings([s.ring((0, 0, 0), r, r, n) for r in (.001, .5, 1.0)], 'twater', cap0=False, cap1=False)
+
+
+# ------------------------------------------------------------------ what the game puts here itself
+@prop(F, 64)
+def NoonPost(s):
+    """The noon circle's post, 7 m: two timbers strapped together, a board for the hour (3.6 x .9, its middle at y 4.6, facing -z), a clock that's always right twice a day, a brass sun over it. Paint."""
+    mats(s, 99); [s.box((q * .16, 3.0, 0), (.26, 6.2, .26), 'pole', rot=(0, 0, -q * .6), bevel=.03) for q in (-1, 1)]; [s.box((0, y, 0), (.72, .14, .36), 'iron') for y in (.5, 2.2, 3.7, 5.4)]
+    for a in np.arange(7) * TAU / 7:
+        s.blob((.52 * math.cos(a), .14, .52 * math.sin(a)), (.26, .20, .22), 'sandy', n=7, k=4)
+    s.box((0, 4.6, -.24), (3.7, .95, .10), 'plank', bevel=.02); [s.box((0, 4.6 + q * .50, -.26), (3.86, .10, .14), 'pad') for q in (-1, 1)]; [s.box((q * 1.88, 4.6, -.26), (.10, 1.06, .14), 'pad') for q in (-1, 1)]; [s.tube([(q * 1.7, 5.1, -.2), (q * .2, 5.75, -.05)], .03, 'iron', n=4) for q in (-1, 1)]
+    s.tube([(0, 6.35, -.16), (0, 6.35, .16)], [.62, .62], 'wood', n=16); s.slab([(.54 * math.cos(a), .54 * math.sin(a)) for a in np.linspace(0, TAU, 17)[:-1]], .03, 'page', c=(0, 6.35, -.175)); [s.box((.45 * math.sin(a), 6.35 + .45 * math.cos(a), -.20), (.035, .10, .02), 'night', rot=(0, 0, -math.degrees(a))) for a in np.arange(12) * TAU / 12]; s.box((0, 6.52, -.205), (.05, .36, .02), 'night'); s.box((.02, 6.57, -.215), (.03, .44, .015), 'red', rot=(0, 0, -3)); s.ringtube((0, 6.35, -.18), .58, .05, 'brassy', n=16, k=4)
+    for k in range(9):
+        a = math.pi * k / 8; s.spike((.62 * math.cos(a), 6.35 + .62 * math.sin(a), 0), ((.98 if k % 2 else 1.22) * math.cos(a), 6.35 + (.98 if k % 2 else 1.22) * math.sin(a), 0), .08, 'gold', n=4, steps=1, flat=(1, .5))
+    lantern(s, (-1.7, 3.55, -.30), .42); lantern(s, (1.7, 3.55, -.30), .42)
+
+
+@prop(F, 64, ground=None)
+def NoonSun(s):
+    """High noon itself: a sun with a hard stare, 6 m across, hung over the circle while it lasts. Glow."""
+    mats(s, 99)
+    for f in (1, -1):                           # a face to either side
+        with s.at((0, 0, 0), (0, 0 if f > 0 else 180, 0)):
+            s.blob((0, 0, .10), (1.45, 1.45, .55), 'spirit', n=16, k=7); [s.box((q * .52, .34, .62), (.52, .16, .10), 'rustm', rot=(0, 0, q * 16)) for q in (-1, 1)]; [s.blob((q * .50, .12, .62), (.18, .10, .06), 'white', n=7, k=3) for q in (-1, 1)]; [s.blob((q * .48, .11, .68), (.07, .08, .03), 'night', n=6, k=3) for q in (-1, 1)]; s.tube(bend([(-.45, -.48, .56), (0, -.40, .66), (.45, -.48, .56)], 6), .05, 'rustm', n=4)
+    for k in range(16):
+        a = k * TAU / 16; d = vec(math.cos(a), math.sin(a), 0); s.spike(d * 1.40, d * (3.0 if k % 2 == 0 else 2.2), .30 if k % 2 == 0 else .22, 'gold' if k % 2 else 'spirit', n=4, steps=2, flat=(1, .6), curl=(.18 * -d[1], .18 * d[0], 0))

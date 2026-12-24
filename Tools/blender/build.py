@@ -201,7 +201,7 @@ def family_hubs(names, sheet, part):
         except ModuleNotFoundError:
             m = None
         if m:
-            lost, missing = m.write(L, os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Editor', 'WorldData', 'WorldDefaults.HubMap.cs')); say += '; the map: out of reach %s, missing %s' % (lost or 'nothing', missing or 'nothing')
+            lost, missing = m.write(L, os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Editor', 'WorldData', getattr(m, 'FILE', 'WorldDefaults.HubMap.cs'))); say += '; the map: out of reach %s, missing %s' % (lost or 'nothing', missing or 'nothing')
         print(say, flush=True)
         if not sheet and part != 'quick':
             hub_blend(name, L)

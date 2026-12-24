@@ -25,9 +25,13 @@ namespace WizardsVRC.EditorTools
         private static readonly string[] HubCharms =
         {
             "", "Drift", "Cloud", "FloatingBook", "Spin", "Flutter", "Flock", "School", "Post", "Round", "Sway", "Dance", "Write", "Pour", "Sweep", "Knit", "Paint", "Glide",
-            "Flicker", "Carpet", "Float", "Twinkle", "Comet", "Whale", "StarfallCrystal",
+            "Flicker", "Carpet", "Float", "Twinkle", "Comet", "Whale", "StarfallCrystal", "Wheel", "Tumble", "Lope", "Juggle", "Swirl", "Line", "Shimmer", "Loop", "Lap",
         };
-        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23;
+        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23, CharmLap = 33;
+        /// <summary>Those that go all round the hub: never judged out of sight by where they were built.</summary>
+        private static bool CharmRoams(int charm) { return charm == CharmRound || charm == CharmComet || charm == CharmWhale || charm == CharmLap; }
+        /// <summary>How much further than a couple of metres the others get from where they were built.</summary>
+        private static float CharmRange(int charm) { return charm == 26 || charm == 32 ? 14f : charm == 27 ? 6f : charm == 29 ? 4f : 0f; }
 
         // How a corner is kept, field by field as the shader's appdata reads it.
         [StructLayout(LayoutKind.Sequential)] private struct PaintCorner { public Vector3 at; public Color32 light; public ushort u, v; }
@@ -69,6 +73,8 @@ namespace WizardsVRC.EditorTools
             public int Corners { get { return paint.Count + tile.Count + charm.Count + plain.Count; } }
             /// <summary>It roams the whole hub (never judged out of sight by where it was built).</summary>
             public bool roams;
+            /// <summary>How far its things stray (metres over the usual).</summary>
+            public float range;
         }
 
         /// <summary>What's merged together: everything of one size in one part of the hub.</summary>
@@ -154,7 +160,7 @@ namespace WizardsVRC.EditorTools
                     for (int i = 0; i < w.Length; i++) w[i] = WearOf(paper, q, i, layers);
                     wears[q] = w;
                 }
-                var light = new HubLight { lamps = paper.lamps.ToArray(), tree = ShadeTree(paper, wears) };
+                var light = new HubLight(paper.said) { lamps = paper.lamps.ToArray(), tree = ShadeTree(paper, wears) };
                 light.Ready();
                 double gathered = watch.Elapsed.TotalSeconds;
 
@@ -244,7 +250,7 @@ namespace WizardsVRC.EditorTools
                 int sort = q.Loose ? 3 : q.size >= HubBig ? 0 : q.size >= HubMiddling ? 1 : 2;
                 string bucket = q.group;
                 int charm = q.Loose ? CharmOf(q) : 0;
-                if (charm == CharmRound || charm == CharmComet || charm == CharmWhale) bucket = "Roaming";
+                if (CharmRoams(charm)) bucket = "Roaming";
                 else if (q.size > 60f) bucket = q.group + ".Whole";
                 else
                 {
@@ -425,7 +431,8 @@ namespace WizardsVRC.EditorTools
                         {
                             spin = new Vector4(q.pos.x, q.pos.y, q.pos.z, charm);
                             spin2 = new Color32(Byte(Mathf.Repeat(q.turn.y / 360f, 1f)), Byte(Mathf.Repeat(q.pos.x * 0.713f + q.pos.y * 1.31f + q.pos.z * 0.377f, 1f)), Byte(q.size / 12.75f), 0);
-                            to.roams |= charm == CharmRound || charm == CharmComet || charm == CharmWhale;
+                            to.roams |= CharmRoams(charm);
+                            to.range = Mathf.Max(to.range, CharmRange(charm));
                         }
                         for (int i = 0; i + 2 < t.Length; i += 3)
                             for (int k = 0; k < 3; k++)
@@ -526,7 +533,7 @@ namespace WizardsVRC.EditorTools
             {
                 m = PackCorners(p.name, p.charm.ToArray(), p.triangles, CharmLayout);
                 // They wander from where they were built: drawn a little before they come into view (roamers always).
-                m.bounds = p.roams ? new Bounds(Vector3.zero, new Vector3(600f, 400f, 600f)) : new Bounds(m.bounds.center, m.bounds.size + Vector3.one * 4f);
+                m.bounds = p.roams ? new Bounds(Vector3.zero, new Vector3(600f, 400f, 600f)) : new Bounds(m.bounds.center, m.bounds.size + Vector3.one * (4f + p.range));
             }
             else
             {

@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 40;
+        public const int CurrentVersion = 41;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -212,6 +212,38 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 38) UpgradeTo38();
             if (from < 39) UpgradeTo39();
             if (from < 40) UpgradeTo40();
+            if (from < 41) UpgradeTo41();
+        }
+
+        /// <summary>
+        /// v41: Archrock modelled in Blender: a canyon town on three storeys round a stranded steamer, with private rooms in its
+        /// cliffs (Hub Paper "Archrock"; the zone's map now only says where things are). Only if the town still has exactly the
+        /// map it shipped with; its people, quest things and gates keep whatever has been changed about them.
+        /// </summary>
+        private static void UpgradeTo41()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || z.zoneKey != "Archrock" || !z.isTown || !string.IsNullOrEmpty(z.hubPaper)) continue;
+                if (Normalize(z.map) != Normalize(WorldDefaults.ArchrockMapV23) || !string.IsNullOrEmpty(z.heightMap))
+                {
+                    Debug.Log("[WizardsVRC] Your " + z.displayName + " has been edited, so the new canyon town wasn't applied and yours is still built from its map. To have " +
+                              "the new one, set Hub Paper to Archrock, Height to 2900 and Height Step to 2.5, and paste in WorldDefaults.ArchrockMapV41 and ArchrockHeightsV41.");
+                    continue;
+                }
+                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+                WorldDefaults.FillArchrock(fresh);
+                z.map = fresh.map;
+                z.heightMap = fresh.heightMap;
+                z.heightStep = fresh.heightStep;
+                z.cellSize = fresh.cellSize;
+                z.hubPaper = fresh.hubPaper;
+                z.hazeStart = fresh.hazeStart;
+                z.hazeEnd = fresh.hazeEnd;
+                if (Mathf.Approximately(z.height, 1200f)) z.height = fresh.height;
+                EditorUtility.SetDirty(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v41): " + z.displayName + " is the new canyon town, modelled in Blender, with private rooms in its cliffs.");
+            }
         }
 
         /// <summary>

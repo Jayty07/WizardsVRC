@@ -4,7 +4,8 @@
     python3 Tools/make_hub_sounds.py
 
 Chime (a star chime's bar, the note A5: the bars play it at other speeds for their own notes), Knock (three raps on a door), Tick (a piece landing),
-Dice (two dice rattling), Door (a latch and a creak), Splash (into the sea), Firework (up, and a burst), Curtain (the starlight curtain drawn)."""
+Dice (two dice rattling), Door (a latch and a creak), Splash (into the sea), Firework (up, and a burst), Curtain (the starlight curtain drawn),
+Whistle (a steamer's, three pipes a little out of tune), Draw (a brass bell struck once, hard), Clang (a tin target hit)."""
 import os
 import wave
 
@@ -55,3 +56,7 @@ x = np.zeros(int(SR * .9)); put(x, wood(330, 60, .08, .6), 0); v = t(.6); put(x,
 v = t(1.3); save('Splash', low(rng.normal(size=len(v)), 2600) * np.exp(-v * 3.2) * np.minimum(1, v * 60) + .5 * low(rng.normal(size=len(v)), 500) * np.exp(-v * 2.2), .7)
 v = t(2.6); up = np.sin(2 * np.pi * np.cumsum(500 + 900 * np.minimum(v, .8)) / SR) * np.exp(-((v - .45) / .3) ** 2) * .16; b = np.where(v > .85, 1, 0) * np.exp(-np.maximum(0, v - .85) * 4.2); boom = low(rng.normal(size=len(v)), 420) * b * 3 + .30 * low(rng.normal(size=len(v)), 5000) * np.where(v > 1.05, 1, 0) * np.exp(-np.maximum(0, v - 1.05) * 2.4) * (rng.random(len(v)) > .86); save('Firework', up + boom, .85)
 v = t(1.4); save('Curtain', sum(.4 * np.sin(2 * np.pi * h * v) * np.exp(-np.maximum(0, v - a) * 4.5) * (v > a) for a, h in zip(np.linspace(0, .5, 7), (1046, 1318, 1568, 1760, 2093, 2637, 3136))) + .22 * low(rng.normal(size=len(v)), 3800) * np.sin(np.pi * v / 1.4) ** 2, .5)
+v = t(3.2); env = np.minimum(1, v * 5) * np.where(v < 2.5, 1, np.exp(-(v - 2.5) * 7)); bend = 1 - .05 * np.exp(-v * 5) - .05 * np.maximum(0, v - 2.5); breath = low(rng.normal(size=len(v)), 3000) * .30
+save('Whistle', env * (sum(a * (np.sin(2 * np.pi * np.cumsum(h * bend) / SR) + .28 * np.sin(4 * np.pi * np.cumsum(h * bend) / SR + p)) * (1 + .05 * np.sin(2 * np.pi * 5.3 * v + p)) for h, a, p in ((294, 1, 0), (349.5, .85, 1), (442, .7, 2))) + breath), .75)
+v = t(1.6); save('Draw', sum(a * np.sin(2 * np.pi * 1320 * r * v) * np.exp(-v * d) for r, a, d in ((1, 1, 3.4), (1.51, .5, 5), (2.43, .5, 7), (3.9, .3, 12))) + .5 * low(rng.normal(size=len(v)), 5000) * np.exp(-v * 90), .8)
+v = t(.9); save('Clang', sum(a * np.sin(2 * np.pi * h * v + a) * np.exp(-v * d) for h, a, d in ((523, 1, 8), (811, .8, 9), (1377, .6, 12), (2210, .5, 17), (3420, .3, 26))) + .8 * low(rng.normal(size=len(v)), 4200) * np.exp(-v * 70), .7)

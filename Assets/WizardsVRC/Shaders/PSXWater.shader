@@ -17,6 +17,7 @@ Shader "WizardsVRC/PSXWater"
         _SparkleColor ("Sparkle Colour", Color) = (1, 1, 1, 1)
         _Sparkle ("Sparkle Amount (0-1)", Range(0, 1)) = 0.35
         _Alpha ("Opacity", Range(0, 1)) = 0.82
+        _LineAlpha ("Opacity of its Ripple Lines (0 = the same)", Range(0, 1)) = 0
         _TileSize ("Texture Tile Size (m)", Float) = 6
         _Scroll ("Scroll: layer 1 (xy), layer 2 (zw), tiles per second", Vector) = (0.035, 0.02, -0.025, 0.03)
         _WaveHeight ("Wave Height (m)", Float) = 0.12
@@ -52,7 +53,7 @@ Shader "WizardsVRC/PSXWater"
             sampler2D _MainTex;
             float4 _MainTex_ST;
             fixed4 _DeepColor, _ShallowColor, _LineColor, _SparkleColor;
-            float _Sparkle, _Alpha, _TileSize;
+            float _Sparkle, _Alpha, _LineAlpha, _TileSize;
             float4 _Scroll;
             float _WaveHeight, _WaveLength, _WaveSpeed, _Shimmer, _CrestFoam;
             fixed4 _FoamColor;
@@ -119,7 +120,8 @@ Shader "WizardsVRC/PSXWater"
                 float b = tex2D(_MainTex, uv2).g;
 
                 float3 col = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(0.35 + (a + b) * 0.35));
-                col = lerp(col, _LineColor.rgb, saturate(max(a, b) * 1.2 - 0.45));
+                float on = saturate(max(a, b) * 1.2 - 0.45);
+                col = lerp(col, _LineColor.rgb, on);
                 col *= i.shade.x;
                 // Whitecaps: broken foam (cut up by the ripple pattern) along the tops of the swells.
                 float crest = saturate((i.shade.y - (1.0 - _CrestFoam)) / max(_CrestFoam, 0.001));
@@ -128,7 +130,7 @@ Shader "WizardsVRC/PSXWater"
                 float sparkle = step(1.0 - _Sparkle * 0.5, a * b + 0.0001);
                 col = lerp(col, _SparkleColor.rgb, sparkle);
 
-                fixed4 c = fixed4(col, saturate(_Alpha + sparkle * 0.2));
+                fixed4 c = fixed4(col, saturate((_LineAlpha > 0 ? lerp(_Alpha, _LineAlpha, on) : _Alpha) + sparkle * 0.2));
                 float3 clear_ = c.rgb;
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 c.rgb = lerp(c.rgb, clear_, _Clear);

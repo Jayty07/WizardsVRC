@@ -187,11 +187,41 @@ namespace WizardsVRC.EditorTools
         {
             private const int SkyRays = 20;
             private const float SkyReach = 9f, Enclosed = 0.56f, LampStrength = 1.3f;
-            // Everything in linear light: the sun, the sky's three tones, the violet bounce of a shaded side (as in PSX.shader).
-            private static readonly Vector3 Sky = Lin(0.62f, 0.60f, 0.90f), Horizon = Lin(0.65f, 0.52f, 0.55f), Ground = Lin(0.35f, 0.28f, 0.30f);
-            private static readonly Vector3 SunLight = Lin(1f, 0.9f, 0.78f) * 1.1f, Bounce = Lin(0.32f, 0.24f, 0.62f) * 0.35f, Warm = new Vector3(1.08f, 0.98f, 0.90f);
+            // Everything in linear light: the sun, the sky's three tones, the violet bounce of a shaded side (as in PSX.shader), and
+            // a second light with no shadows of its own (an evening sky's far side). These are the castle's; a hub's paper can say others.
+            private readonly Vector3 Sky = Lin(0.62f, 0.60f, 0.90f), Horizon = Lin(0.65f, 0.52f, 0.55f), Ground = Lin(0.35f, 0.28f, 0.30f);
+            private readonly Vector3 SunLight = Lin(1f, 0.9f, 0.78f) * 1.1f, Bounce = Lin(0.32f, 0.24f, 0.62f) * 0.35f, Warm = new Vector3(1.08f, 0.98f, 0.90f), Fill = Vector3.zero;
 
-            public readonly Vector3 toSun = -(Quaternion.Euler(50f, -30f, 0f) * Vector3.forward);
+            public readonly Vector3 toSun = -(Quaternion.Euler(50f, -30f, 0f) * Vector3.forward), toFill = Vector3.up;
+
+            public HubLight(Dictionary<string, string> said = null)
+            {
+                if (said == null) return;
+                string v;
+                if (said.TryGetValue("sun", out v)) toSun = Bearing(v);
+                if (said.TryGetValue("fill", out v)) toFill = Bearing(v);
+                Say(said, "sky", ref Sky); Say(said, "horizon", ref Horizon); Say(said, "ground", ref Ground);
+                Say(said, "sunlight", ref SunLight); Say(said, "bounce", ref Bounce); Say(said, "filllight", ref Fill);
+                if (said.TryGetValue("warm", out v)) Warm = HubTrio(v);
+            }
+
+            private static void Say(Dictionary<string, string> said, string key, ref Vector3 to)
+            {
+                string v;
+                float k;
+                if (!said.TryGetValue(key, out v)) return;
+                Color c = HubHue(v, out k);
+                to = Lin(c.r, c.g, c.b) * (k > 0f ? k : 1f);
+            }
+
+            /// <summary>"bearing,height" in degrees, as the way to it.</summary>
+            private static Vector3 Bearing(string s)
+            {
+                var q = s.Split(',');
+                float b = HubNum(q[0]) * Mathf.Deg2Rad, e = (q.Length > 1 ? HubNum(q[1]) : 0f) * Mathf.Deg2Rad;
+                return new Vector3(Mathf.Sin(b) * Mathf.Cos(e), Mathf.Sin(e), Mathf.Cos(b) * Mathf.Cos(e));
+            }
+
             public LightTree tree;
             public HubLamp[] lamps;
             private Dictionary<long, int[]> _near;
@@ -266,10 +296,10 @@ namespace WizardsVRC.EditorTools
             {
                 float ndl = n.x * toSun.x + n.y * toSun.y + n.z * toSun.z, open = s.open, shut = (1f - open) * Enclosed;
                 Vector3 amb = n.y > 0f ? Vector3.LerpUnclamped(Horizon, Sky, n.y) : Vector3.LerpUnclamped(Horizon, Ground, -n.y);
-                float back = Mathf.Clamp01(0.5f - ndl * 0.5f) * (shut + open), sun = s.sun && ndl > 0f ? ndl : 0f;
-                float x = (amb.x * 0.35f + Horizon.x * 0.65f) * Warm.x * shut + amb.x * open + Bounce.x * back + SunLight.x * sun;
-                float y = (amb.y * 0.35f + Horizon.y * 0.65f) * Warm.y * shut + amb.y * open + Bounce.y * back + SunLight.y * sun;
-                float z = (amb.z * 0.35f + Horizon.z * 0.65f) * Warm.z * shut + amb.z * open + Bounce.z * back + SunLight.z * sun;
+                float back = Mathf.Clamp01(0.5f - ndl * 0.5f) * (shut + open), sun = s.sun && ndl > 0f ? ndl : 0f, far = Mathf.Max(0f, n.x * toFill.x + n.y * toFill.y + n.z * toFill.z) * open;
+                float x = (amb.x * 0.35f + Horizon.x * 0.65f) * Warm.x * shut + amb.x * open + Bounce.x * back + SunLight.x * sun + Fill.x * far;
+                float y = (amb.y * 0.35f + Horizon.y * 0.65f) * Warm.y * shut + amb.y * open + Bounce.y * back + SunLight.y * sun + Fill.y * far;
+                float z = (amb.z * 0.35f + Horizon.z * 0.65f) * Warm.z * shut + amb.z * open + Bounce.z * back + SunLight.z * sun + Fill.z * far;
                 float flames = 0f;
                 for (int i = s.lampsFrom; i < s.lampsFrom + s.lamps; i++)
                 {

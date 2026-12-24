@@ -58,7 +58,7 @@ def lamps(R, spots, kind=0):
 # ------------------------------------------------------------------ the shops
 def store(L):
     R = place(L, 'Store', Paint='#3a9a92', Fabric='#e8604c'); w = R.w
-    R.put('Counter0', -1.7, 10.6, 180, Paint='#c84a3a'); R.put('Counter2', 1.7, 10.6, 180); R.mark('shop', 0, 12.2, 180, dy=0, label='Quickwater General Store', index=3)
+    R.put('Counter0', -1.7, 10.6, 180, Paint='#c84a3a'); R.put('Counter2', 1.7, 10.6, 180); R.mark('shop', 0, 12.2, 180, dy=0, label='Quickwater General Store', index=3); R.mark('sign', 0, -.26, 0, dy=9.9, text='Quickwater General Store', size=.62)
     [R.wall('GoodsShelf%d' % (k % 4), 'n', x, Glow=('#ffd070*1', '#80e0ff*1')[k % 2]) for k, x in enumerate((-6.6, -4.1, -1.3, 1.3, 4.1))]; [R.wall('GoodsShelf%d' % ((k + 1) % 4), 'w', z) for k, z in enumerate((9.2, 12.2))]; R.wall('HatWall0', 'e', 10.2, .8); R.wall('GoodsShelf2', 'e', 12.8); R.wall('TackWall', 'w', 1.9 + .3, .9, Paint='#c84a3a')
     # round the stove
     R.put('Sight/Stove', -4.3, 6.4, 180, solid=.8); R.mark('hearth', -4.3, 6.9, 180); R.put('RockChair', -5.4, 4.6, 40, Fabric='#e0a040'); R.put('RockChair', -3.1, 4.5, -40, Fabric='#3a9a92'); R.put('Sight/CheckerTable', -4.3, 4.2, 10, scale=.8, solid=.7)
@@ -93,7 +93,7 @@ def barber(L):
 
 def saddler(L):
     R = place(L, 'Saddler', Paint='#c84a3a', Fabric='#e0b060'); w = R.w
-    R.put('Counter1', 4.6, 9.4, 180, Paint='#7a4a30'); R.mark('shop', 4.6, 11.2, 180, label='Saddler & Outfitter', index=0); R.wall('GoodsShelf1', 'n', 3.2); R.wall('GoodsShelf1', 'n', 5.8); R.wall('HatWall0', 'e', 12.0, .8, Paint='#3a9a92')
+    R.put('Counter1', 4.6, 9.4, 180, Paint='#7a4a30'); R.mark('shop', 4.6, 11.2, 180, label='Saddler & Outfitter', index=0); R.mark('sign', 0, -.31, 0, dy=7.95, text='Saddler & Outfitter', size=.56); R.wall('GoodsShelf1', 'n', 3.2); R.wall('GoodsShelf1', 'n', 5.8); R.wall('HatWall0', 'e', 12.0, .8, Paint='#3a9a92')
     [R.put('SaddleRack', x, z, a, Paint=p) for x, z, a, p in ((-6.1, 2.2, 60, '#c84a3a'), (-6.2, 5.2, 90, '#3a9a92'), (-6.1, 8.2, 120, '#5a6ad0'))]; [R.wall('TackWall', 'w', z, .9, Paint=p) for z, p in ((3.7, '#c84a3a'), (6.8, '#e0a030'))]
     # to be measured: a step, a glass, three dummies in what you could be wearing
     R.put('DressForm0', -4.6, 7.4, 150); R.put('DressForm1', -2.6, 8.4, 180, Fabric='#ff9ac8'); R.put('DressForm2', -.5, 7.4, 210); R.mark('mirror', -w + .09, 12.4, 270, dy=1.95, w=2.4, h=3.0, group='Saddler'); R.put('Starfall/MirrorBig1', -w + .12, 12.4, 90, up=2.0, scale=.9, solid=.5)
@@ -109,7 +109,7 @@ def saddler(L):
 def wandsmith(L):
     R = place(L, 'Wand', Paint='#5a48b0', Fabric='#c8a0ff', Glow='#ffe080*1', Crystal='#80d0ff*0.7'); w = R.w
     R.put('CrystalKiln', 1.6, 8.9, 180, Glow='#ff8ad0*1', Adobe='AdobeRust'); R.put('WandLathe', .2, 6.6, 20); R.put('Starfall/Cauldron', 3.1, 6.7, 0, scale=.9, solid=.8, Glow='#80ffd0*1')
-    R.put('Counter1', -3.8, 11.0, 110, Crystal='#ffd070*0.8'); R.mark('shop', -5.0, 11.4, 110, label='Wandsmith', index=1); [R.wall('WandWall%d' % (k % 2), 'n', x, Glow=g) for k, (x, g) in enumerate(((-3.4, '#ffe080*1'), (-.6, '#80e0ff*1'), (2.2, '#ff9ae0*1'), (5.0, '#a8ffb0*1')))]; R.wall('WandWall1', 'e', 11.8, Glow='#ffe080*1'); R.wall('WandWall0', 'w', 12.4, Glow='#c0a0ff*1')
+    R.put('Counter1', -3.8, 11.0, 110, Crystal='#ffd070*0.8'); R.mark('shop', -5.0, 11.4, 110, label='Wandsmith', index=1); R.mark('sign', 0, -.31, 0, dy=8.05, text='Wandsmith', size=.6); [R.wall('WandWall%d' % (k % 2), 'n', x, Glow=g) for k, (x, g) in enumerate(((-3.4, '#ffe080*1'), (-.6, '#80e0ff*1'), (2.2, '#ff9ae0*1'), (5.0, '#a8ffb0*1')))]; R.wall('WandWall1', 'e', 11.8, Glow='#ffe080*1'); R.wall('WandWall0', 'w', 12.4, Glow='#c0a0ff*1')
     [R.put('WandTree', x, z, k * 80, scale=s, Leaf=l, Glow=g) for k, (x, z, s, l, g) in enumerate(((-5.4, 1.4, 1.1, '#8a6ad0', '#ffe080*1'), (5.8, 1.5, 1.25, '#5aa878', '#ff9ae0*1'), (6.0, 4.0, .95, '#d07aa8', '#80e0ff*1')))]
     R.put('GemCase', .6, 1.8, 0); R.rug(-1.6, 3.8, 1, 0, 1.1); R.put('BarrelSeat', -1.0, 4.4, 200, Fabric='#8a5cf0')
     # the gallery: more boxes, and the seat in the round window
@@ -124,7 +124,7 @@ def wandsmith(L):
 
 def assay(L):
     R = place(L, 'Assay', Paint='#3a7a5a', Fabric='#c8a040', Crystal='#66d0ff*0.6'); w = R.w
-    R.put('BigScales', 0, 5.2, 0, scale=1.05, Glow='#fff0c0*1'); R.put('Teller', 3.6, 9.4, 180); R.mark('shop', 3.6, 11.2, 180, label='Assay Office', index=2); R.put('Counter1', 6.0, 11.6, 270); R.wall('OreShelf', 'n', 1.0); R.wall('OreShelf', 'n', 3.4, Crystal='#ff8ad0*0.6'); R.wall('GoodsShelf0', 'n', 5.8)
+    R.put('BigScales', 0, 5.2, 0, scale=1.05, Glow='#fff0c0*1'); R.put('Teller', 3.6, 9.4, 180); R.mark('shop', 3.6, 11.2, 180, label='Assay Office', index=2); R.mark('sign', 0, -1.64, 0, dy=7.36, text='Assay Office', size=.32); R.put('Counter1', 6.0, 11.6, 270); R.wall('OreShelf', 'n', 1.0); R.wall('OreShelf', 'n', 3.4, Crystal='#ff8ad0*0.6'); R.wall('GoodsShelf0', 'n', 5.8)
     # the strong room, down its steps
     R.wall('VaultDoor', 'n', -4.4, off=.10); R.put('Safe', -6.3, 11.6, 120); R.put('Safe', -2.5, 11.7, 250, scale=.9); [R.put('Sight/GoldPile', x, z, a, scale=s) for x, z, a, s in ((-6.2, 13.1, 0, .8), (-2.4, 13.2, 60, .7))]; R.lamp(-4.4, 1.6, 12, '#ffd060', 7, 1.2)
     [R.put('GemCase', x, z, a, Crystal=c, Glow=g) for x, z, a, c, g in ((-5.2, 3.0, 90, '#66d0ff*0.6', '#ffd070*1'), (-5.2, 6.2, 90, '#ff8ad0*0.6', '#a8ffb0*1'), (4.8, 3.4, 270, '#a8ffb0*0.6', '#ff9ae0*1'))]; R.wall('OreShelf', 'w', 1.6, .4); R.wall('OreShelf', 'w', 4.6, .4, Crystal='#ffd070*0.6')
@@ -139,6 +139,7 @@ def assay(L):
 
 def marshal(L):
     R = place(L, 'Marshal', Paint='#c84a3a', Fabric='#e0b060', Cloth='Blanket'); w = R.w
+    R.mark('sign', -1.0, -.33, 0, dy=8.55, text='Marshal', size=.62)
     R.put('MarshalDesk', -6.4, 11.0, 180); R.put('Room/ArmChair', -6.4, 12.4, 180, solid=.8); R.mark('seat', -6.4, 12.3, 180, h=.5); R.wall('WantedWall0', 'n', -6.4, 1.2); R.wall('WantedWall1', 'w', 11.2, 1.2); R.wall('WantedWall0', 'w', 4.8, 1.2); R.wall('Sight/KeyRack', 'n', -1.6, 1.3, scale=.42)
     # the pit by the stove
     R.put('Sight/Stove', .3, 9.0, 180, solid=.8); R.mark('hearth', .3, 9.4, 180); R.put('HideSofa1', -1.1, 7.4, 70, Paint='#3a5a8a'); R.put('HideSofa1', 1.7, 7.4, -70); R.put('WagonTable', .3, 6.9, 0, scale=.62)
@@ -167,7 +168,7 @@ def barn(L):
         R.put('HayMound0', q * 11.2, 5.2, 30, up=3.5, scale=.9); R.put('HayMound1', q * 9.4, 7.2, 90, up=3.5); R.put('Street/Hay', q * 11.6, 8.4, 0, up=3.5, solid=.9); R.put('Street/Hay', q * 11.6, 8.4, 20, up=4.5, scale=.9); R.put('CushionPile1', q * 9.6, 9.8, q * -60, up=3.5, Paint='#5a6ad0'); R.put('Bunks', q * 11.4, 11.6, 90, up=3.5); R.put('LampCrook', q * 8.0, 1.6, 90 - 90 * q)
     # the barn-dance end: a stage, a band that plays itself, benches of hay
     R.put('GuitarRack', -3.0, 13.3, 180, Paint='#c84a3a'); R.put('TubDrums', .2, 12.9, 180); R.put('Sight/Piano', 3.2, 13.0, 180, scale=.9, solid=.9); R.put('SingHorn', -1.2, 11.6, 180, Glow='#ffd070*1'); R.air('BandAir1', -2.2, 2.4, 11.8, 160, 'Float', Glow='#80e0ff*1'); R.air('BandAir0', 1.6, 2.5, 11.7, 200, 'Float', Glow='#80e0ff*1'); R.air('BandAir3', 3.3, 2.2, 11.8, 210, 'Knit', Glow='#ffd070*1')
-    R.put('Bronco', 4.6, 2.6, 200, Paint='#c84a3a'); R.mark('bronco', 4.6, 2.6, 200, h=1.35); [R.put('Street/Hay', x, z, a, scale=.8, solid=.8) for x, z, a in ((-3.4, 10.2 - .4, 0), (3.4, 10.2 - .4, 0))]; [R.mark('seat', x + d, 9.8, 0, h=1.2 * .8 - .1) for x in (-3.4, 3.4) for d in (-.5, .5)]
+    R.mark('bronco', 4.6, 2.6, 200, paint='#c84a3a'); [R.put('Street/Hay', x, z, a, scale=.8, solid=.8) for x, z, a in ((-3.4, 10.2 - .4, 0), (3.4, 10.2 - .4, 0))]; [R.mark('seat', x + d, 9.8, 0, h=1.2 * .8 - .1) for x in (-3.4, 3.4) for d in (-.5, .5)]
     R.put('SaddleRack', -4.6, 2.2, 70, Paint='#e0a030'); R.put('Sight/Trough', -5.6, 1.0, 0, solid=.9, scale=.9); [R.put('DeckChair', x, 12.9, 180, up=3.5) for x in (-3.4, -1.8, 1.8, 3.4)]; R.put('PaperLights', 0, 12.6, 0, up=3.5)
     R.air('Starfall/BroomSweep', -2.6, 0, 3.6, 0, 'Sweep'); R.air('ShoeRing', 5.4, 2.6, 8.4, 60, 'Juggle'); R.air('RopeDance', -5.4, 0, 8.2, 0, 'Dance'); R.air('Roller', 1.2, .45, 1.6, 90, 'Drift', .8); moths(R, 10, (-10, 2), (10, 12), (2.6, 6.4), seed=7)
     [R.put('PepperLights', x, z, 0, up=6.6, loose=True, name='Sway', scale=1.6, Glow=('#ff9a50*1', '#ffd070*1', '#ff7a7a*1')[k % 3]) for k, (x, z) in enumerate(((-4.6, 5), (0, 5), (4.6, 5), (-4.6, 9), (0, 9), (4.6, 9)))]; lamps(R, ((0, 3.0, 6.6), (0, 10.4, 6.6)), 1); [R.lamp(q * 10.6, y, z, LAMP, 9, 1.1) for q in (-1, 1) for y, z in ((2.6, 6), (2.6, 11.4), (6.0, 8))]; R.lamp(0, 3.6, 12.2, WARM, 10, 1.3); R.lamp(0, 4.6, 6, WARM, 13, 1.0)
@@ -204,7 +205,7 @@ def fossil(L):
         [R.wall('BookNiche%d' % (k % 3), 'w' if q < 0 else 'e', z, up=3.5, Rock2='CutStone') for k, z in enumerate((3.2, 6.2 + 2.8, 12.0))]; R.put('CushionPile0', q * 12.0, 5.8, -90 * q, up=3.5, Paint='#c87a40', Fabric='#e0c890'); R.put('BarrelSeat', q * 11.8, 10.6 - .1, q * 120, up=3.5, Fabric='#c87a40')
         R.wall('FossilSlab%d' % (1 + (q > 0)), 'n', q * 11.8 - q * 0, up=3.5); R.put('RockChair', q * 11.8, 1.9, 0, up=3.5)
     # it isn't all asleep: small bones trotting about, a ghost of a fish
-    [R.air('GhostFish%d' % (k % 3), -6 + 3.0 * k, 4.6 + .4 * (k % 2), 7.6, 90 if k % 2 else 270, 'School', .9, Glow='#70e0ff*1') for k in range(5)]; R.air('Starfall/BrushAir', 6.6, 1.2, 6.6, 0, 'Paint', Paint='#c87a40'); R.air('Starfall/QuillAir', 7.6, .6, 5.8, 200, 'Write'); moths(R, 8, (-11, 2), (11, 12), (2.2, 6), '#a0f0ff*1', 9)
+    [R.air('GhostFish%d' % (k % 3), -6 + 3.0 * k, 4.6 + .4 * (k % 2), 7.6, 90 if k % 2 else 270, 'School', .9, Glow='#1c94c0*0.6') for k in range(5)]; R.air('Starfall/BrushAir', 6.6, 1.2, 6.6, 0, 'Paint', Paint='#c87a40'); R.air('Starfall/QuillAir', 7.6, .6, 5.8, 200, 'Write'); moths(R, 8, (-11, 2), (11, 12), (2.2, 6), '#a0f0ff*1', 9)
     lamps(R, ((-6.4, 3.0, 7.0), (6.4, 3.0, 7.0), (0, 12.4, 7.0)), 1); [R.lamp(q * 12, y, z, WARM, 8, 1.1) for q in (-1, 1) for y, z in ((2.6, 4), (2.6, 11), (6.0, 7.5))]; [R.lamp(x, 3.0, 1.8, WARM, 8) for x in (-6, 0, 6)]
     R.fill(clutter('dig', ('#c87a40', '#e0c890')), (-w + .6, .9), (w - .6, 13.4), ok=lambda x, z: R.F.y(x, z) >= 0, ways=(([(0, .3), (0, 2.8)], 1.6), ([(-12, 2.6), (0, 2.8), (12, 2.6)], .8), ([(-11.2, 2), (-11.2, 12.9), (-4, 13.1)], .9), ([(11.4, 2), (11.4, 12.9), (4, 13.1)], .9)), gap=1.08, most=26, seed=9)
 
@@ -227,7 +228,7 @@ def wardrobe(L):
 # ------------------------------------------------------------------ the high street
 def kitchen(L):
     R = place(L, 'Kitchen', Paint='#3a8ac0', Fabric='#ffd070', Adobe='AdobePink'); w = R.w
-    R.put('ClayOven', 7.3, 11.6, 270, Glow='#ff9a40*1'); R.put('ClayOven', 7.3, 8.4, 270, Glow='#ff9a40*1', scale=.9); R.put('StewPot', 6.4, 5.4, 0, Glow='#ffb040*1'); R.put('TileCounter', 4.4, 10.2, 270); R.put('TileCounter', 4.4, 7.0, 270); R.wall('SpiceWall', 'e', 5.0 - .4, .5); R.wall('SpiceWall', 'n', 6.6, .6); R.mark('sign', 0, -.31, 0, dy=6.6, text="Juniper's Kitchen", size=.5)
+    R.put('ClayOven', 7.3, 11.6, 270, Glow='#ff9a40*1'); R.put('ClayOven', 7.3, 8.4, 270, Glow='#ff9a40*1', scale=.9); R.put('StewPot', 6.4, 5.4, 0, Glow='#ffb040*1'); R.put('TileCounter', 4.4, 10.2, 270); R.put('TileCounter', 4.4, 7.0, 270); R.wall('SpiceWall', 'e', 5.0 - .4, .5); R.wall('SpiceWall', 'n', 6.6, .6); R.mark('sign', 0, -.31, 0, dy=6.6, text="Juniper's Kitchen", size=.5); R.mark('npc', 5.6, 7.7, 270, key='G')
     # the pit of cushions, the long table, small tables by the arches
     R.put('WagonTable', -4.6, 5.4, 0, scale=.72); [R.put('CushionPile%d' % (k % 2), -4.6 + 1.9 * math.cos(a), 5.4 + 1.9 * math.sin(a), 90 - math.degrees(a) + 180, scale=.72, Paint=('#c84a3a', '#3a8ac0', '#e0a030')[k % 3], Fabric=('#ffd070', '#ff9a70', '#80c8b0')[k % 3]) for k, a in enumerate(np.linspace(.3, .3 + math.tau, 6)[:-1])]
     R.supper(-4.6, 11.9, 1); R.put('PlankTable0', -.9, 12.0, 0, scale=.9); [R.put('PlankBench', -.9, z, a, scale=.9) for z, a in ((11.2, 0), (12.8, 180))]
@@ -257,6 +258,7 @@ def press(L):
 
 def lodge(L):
     R = place(L, 'Lodge', Paint='#c84a3a', Fabric='#e0a030', Glow='#ffd070*1', Rock2='CreamRock'); w = R.w
+    R.mark('sign', 0, -.95, 0, dy=5.7, text='The Story Well', size=.6, board=1)
     R.put('StoryFire', 0, 8.6, 0, Glow='#80e0ff*1'); R.mark('fire', 0, 8.6, 0, dy=.2, size=1.3); R.lamp(0, 1.4, 8.6, '#90e0ff', 12, 1.5); R.lamp(0, .6, 7.2, '#ffb060', 8, 1.0)
     for j, (r, h, n) in enumerate(((3.25, -1.08, 7), (4.25, -.72, 9), (5.15, -.36, 9))):          # cushions on the rings, and somewhere to sit between them
         for k in range(n):
@@ -269,13 +271,14 @@ def lodge(L):
     [R.wall('BookNiche%d' % k, 'n', x, off=1.5) for k, x in ((0, -4.4), (1, 4.4))]; R.wall('BookNiche2', 'n', 4.0, off=1.7, up=3.2); R.put('PlankTable3', 2.4, 16.2, 0, scale=.9); [R.put('Room/SideChair', 2.4 + d, 17.0, 180, Paint='#c84a3a') for d in (-.6, .6)]; R.put('Starfall/GlobeBig', -5.0, 15.9, 0, scale=.8, solid=.7); R.put('Room/ScrollBasket', 5.4, 16.0, 0)
     R.put('HideSofa0', 3.0, 18.4, 200, up=3.2, Paint='#3a9a92'); R.put('BarrelSeat', 4.8, 16.2, 220, up=3.2, Fabric='#e0a030'); R.rug(2.8, 16.8, 1, up=3.2); R.put('Starfall/BookTower0', -6.0, 15.6, 0, up=3.2, scale=.42); R.put('BarrelSeat', -5.8, 4.7 - .2, 140, up=3.2, Fabric='#5a6ad0')
     # stories that got up and walked about: spirit beasts round the fire, books in the air
-    [R.air('GhostFox%d' % (k % 2), 1.9 * math.sin(a), -1.3, 8.6 + 1.9 * math.cos(a), math.degrees(a) + 90, 'Drift' if k else 'Lope', .8, Glow='#90e8ff*1') for k, a in enumerate((.4, 2.6))]; [R.air('GhostFish%d' % k, -2 + 2 * k, 3.4 + .5 * k, 8.0 + k, 60 + 90 * k, 'School', .8, Glow='#ffd890*1') for k in range(3)]; [R.air('Starfall/BookFlock', x, y, z, a, 'Flock', .7) for x, y, z, a in ((0, 5.6, 7.0, 0), (-2, 5.0, 12.0, 120))]; R.air('Starfall/QuillAir', 2.4, 1.9, 16.1, 160, 'Write'); moths(R, 12, (-4, 4), (4, 14), (1.2, 5.6), '#ffd890*1', 13)
+    [R.air('GhostFox%d' % (k % 2), 1.9 * math.sin(a), -1.3, 8.6 + 1.9 * math.cos(a), math.degrees(a) + 90, 'Drift' if k else 'Lope', .8, Glow='#1c94c0*0.6') for k, a in enumerate((.4, 2.6))]; [R.air('GhostFish%d' % k, -2 + 2 * k, 3.4 + .5 * k, 8.0 + k, 60 + 90 * k, 'School', .8, Glow='#1c94c0*0.6') for k in range(3)]; [R.air('Starfall/BookFlock', x, y, z, a, 'Flock', .7) for x, y, z, a in ((0, 5.6, 7.0, 0), (-2, 5.0, 12.0, 120))]; R.air('Starfall/QuillAir', 2.4, 1.9, 16.1, 160, 'Write'); moths(R, 12, (-4, 4), (4, 14), (1.2, 5.6), '#ffd890*1', 13)
     [R.lamp(q * 5.6, y, z, LAMP, 8, 1.1) for q in (-1, 1) for y, z in ((2.2, 3), (2.4, 13.6), (5.4, 6), (5.4, 11.6))]; R.lamp(0, 3.0, 17.6, WARM, 10, 1.2); R.lamp(2, 5.4, 17, WARM, 9); [R.put('PaperLights', x, z, a) for x, z, a in ((-2.0, 3.2, 20), (2.0, 3.2, -20), (-2.8, 15.8, 0))]
     R.fill(clutter('cosy', ('#c84a3a', '#e0a030')), (-w + 1.0, 1.2), (w - 1.0, 18.6), ok=lambda x, z: math.hypot(x, z - 8.6) > 6.2, ways=(([(0, .3), (0, 5)], 1.1), ([(-3, 2), (3, 2)], .8), ([(-5, 15.8), (-4.6, 18.6), (-3, 18.6)], .9)), gap=1.08, most=21, seed=13)
 
 
 def music(L):
     R = place(L, 'Music', Paint='#c84a3a', Fabric='#ffd070', Glow='#80e0ff*1'); w = R.w
+    R.mark('sign', 0, -.95, 0, dy=5.9, text='The Singing Cave', size=.6, board=1)
     R.put('SteamOrgan', 0, 14.8, 180, Glow='#80e0ff*1', Paint='#8a3a5a'); R.put('TubDrums', -4.0, 13.8, 170, Paint='#e0a030'); R.put('GuitarRack', 4.4, 14.6, 200); R.put('SingHorn', 0, 11.4, 180); R.put('SingHorn', -1.7, 11.7, 170); R.put('Sight/Piano', 4.6, 12.4, 210, scale=.95, solid=.9); R.put('Room/Stool', 4.0, 11.6, 0)
     [R.air('BandAir%d' % i, x, y, z, a, 'Float', Glow='#a0f0ff*1') for i, x, y, z, a in ((0, -2.8, 2.5, 12.0, 200), (1, 1.7, 2.7, 11.9, 170), (2, -5.4, 2.4, 11.9, 150), (3, 2.9, 2.2, 12.6, 200))]; R.mark('chimes', -5.7, 9.4 - .2, 140); R.put('Starfall/Chimes', -5.7, 9.2, 140, solid=.7)
     for q in (-1, 1):                           # the ledges either side
@@ -289,7 +292,7 @@ def music(L):
 def bath(L):
     R = place(L, 'Bath', Paint='#3a9ac0', Fabric='#ffffff', Glow='#80e8ff*1'); w = R.w
     for k, (P, bed, wet) in POOLS.items():      # the water's the game's; so is what rises off it
-        c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); r = min(math.hypot(p[0] - c[0], p[1] - c[1]) for p in P); R.mark('pool', c[0], c[1], 0, up=wet, r=round(max(math.hypot(p[0] - c[0], p[1] - c[1]) for p in P) * .99, 2), water='spring'); R.mark('steam', c[0], c[1], 0, up=wet, r=round(r, 2)); R.lamp(c[0], wet + .9, c[1], '#80e8ff', 5 + r, 1.3)
+        c = (sum(p[0] for p in P) / len(P), sum(p[1] for p in P) / len(P)); r = min(math.hypot(p[0] - c[0], p[1] - c[1]) for p in P); q = max(math.hypot(p[0] - c[0], p[1] - c[1]) for p in P) * 1.01; R.put('PoolDisc', c[0], c[1], 0, up=wet, scale=(q, 1, q), solid=0, Water='Spring'); R.mark('steam', c[0], c[1], 0, up=wet, r=round(r, 2)); R.lamp(c[0], wet + .9, c[1], '#80e8ff', 5 + r, 1.3)
         n = {'warm': 14, 'left': 7, 'right': 7, 'top': 6}[k]
         for j in range(n):
             a = 2 * math.pi * (j + .3) / n; p = P[int(j * len(P) / n)]; x, z = c[0] + (p[0] - c[0]) * .86, c[1] + (p[1] - c[1]) * .86; R.mark('seat', x, z, math.degrees(math.atan2(c[0] - x, c[1] - z)), up=bed + .42, h=.10)
@@ -297,13 +300,13 @@ def bath(L):
     [R.put('StoneBed', x, z, a, Fabric=c) for x, z, a, c in ((-11.0, 2.4, 60, '#ffffff'), (-11.2, 5.0, 75, '#80d0e0'), (11.0, 2.4, -60, '#ffd8a0'), (11.2, 5.0, -75, '#ffffff'))]; R.wall('TowelShelf', 'w', 7.8, off=.9, Paint='#c84a3a'); R.wall('TowelShelf', 'e', 7.8, off=.9, Paint='#3a9ac0', Fabric='#ffd070'); [R.put('CopperTub', x, z, a) for x, z, a in ((-11.0, 11.0, 90), (11.0, 11.0, 270))]
     [R.put('Banquette', q * 9.6, 1.0, 0, Adobe='AdobeWhite', Paint='#3a9ac0', scale=.9) for q in (-1, 1)]; pots(R, ((-6.4, 1.2), (6.4, 1.2), (-6.0, 12.4), (6.0, 12.4), (-12, 13.4), (12, 13.4)))
     [R.put('GhostReed%d' % (k % 2), x, z, k * 60, up=y, Glow='#80f0d0*1') for k, (x, z, y) in enumerate(((-6.9, 8.6, 0), (6.9, 8.6, 0), (3.0, 7.6, -.14), (-3.4, 5.0, -.14), (-10.6, 17.0, .45), (10.6, 17.0, .45), (2.6, 18.4, .9), (-2.6, 18.4, .9)))]; [R.put('Green/Crystals%d' % (k % 2), x, z, k * 50, scale=1.5, Crystal='#80e8ff*0.8', Rock='#c8a090') for k, (x, z) in enumerate(((-12.0, 16.4), (12.0, 16.4), (-5.4, 18.4), (5.4, 18.4)))]
-    [R.air('BubbleAir', -8 + 1.6 * k, 1.4 + .6 * (k % 4), 4 + (k * 5) % 13, 0, 'Drift', .8 + .3 * (k % 3), Glow='#c0f4ff*1') for k in range(12)]; [R.air('GhostFish%d' % (k % 3), 2.4 * math.cos(a), -.42, 6.4 + 1.8 * math.sin(a), math.degrees(-a), 'School', .7, Glow='#a0f8ff*1') for k, a in enumerate((.3, 2.2, 4.4))]; R.air('Starfall/PourPot', -8.8, 2.2, 13.4, 0, 'Pour', Paint='#3a9ac0'); [R.air('TowelAir', x, 1.9, z, a, 'Float', Fabric=c) for x, z, a, c in ((-9.6, 8.6, 40, '#ffffff'), (9.4, 9.0, -30, '#ffd8a0'), (3.6, 12.4, 0, '#80d0e0'))]
+    [R.air('BubbleAir', -8 + 1.6 * k, 1.4 + .6 * (k % 4), 4 + (k * 5) % 13, 0, 'Drift', .8 + .3 * (k % 3), Glow='#c0f4ff*1') for k in range(12)]; [R.air('GhostFish%d' % (k % 3), 2.4 * math.cos(a), -.42, 6.4 + 1.8 * math.sin(a), math.degrees(-a), 'School', .7, Glow='#1c94c0*0.6') for k, a in enumerate((.3, 2.2, 4.4))]; R.air('Starfall/PourPot', -8.8, 2.2, 13.4, 0, 'Pour', Paint='#3a9ac0'); [R.air('TowelAir', x, 1.9, z, a, 'Float', Fabric=c) for x, z, a, c in ((-9.6, 8.6, 40, '#ffffff'), (9.4, 9.0, -30, '#ffd8a0'), (3.6, 12.4, 0, '#80d0e0'))]
     [R.lamp(x, 3.2, z, c, 9, 1.1) for x, z, c in ((-11, 4, WARM), (11, 4, WARM), (-10, 12, '#a0e8ff'), (10, 12, '#a0e8ff'), (0, 1.6, WARM))]; [R.put('PaperLights', x, z, a) for x, z, a in ((-4.4, 1.2, 0), (4.4, 1.2, 0), (-7.0, 11.8, 0), (7.0, 11.8, 0))]; R.mark('sign', 0, -.32, 0, dy=7.3, text='The Hot Spring', size=.6)
 
 
 def depot(L):
     R = place(L, 'Depot', Paint='#3a7a5a', Fabric='#ffd070', Glow='#ffd070*1'); w = R.w
-    R.put('TicketCage', 7.2, 7.4, 180, Paint='#3a7a5a'); R.wall('GoodsShelf2', 'n', 6.0); R.wall('Sight/KeyRack', 'n', 8.9, 1.0, scale=.36); R.put('MarshalDesk', 7.4, 11.6, 180, scale=.85); R.put('Room/SideChair', 7.4, 12.8, 180, Paint='#3a7a5a')
+    R.put('TicketCage', 7.2, 7.4, 180, Paint='#3a7a5a'); R.mark('npc', 7.2, 8.5, 180, key='H'); R.mark('tickets', 7.2, 7.0, 180); R.wall('GoodsShelf2', 'n', 6.0); R.wall('Sight/KeyRack', 'n', 8.9, 1.0, scale=.36); R.put('MarshalDesk', 7.4, 11.6, 180, scale=.85); R.put('Room/SideChair', 7.4, 12.8, 180, Paint='#3a7a5a')
     [R.put('StationBench', x, z, a) for x, z, a in ((-4.2, 7.4, 0), (-.9 + .3, 7.4, 0))]; R.put('Sight/Stove', -2.4, 9.6, 180, scale=.95, solid=.8); R.mark('hearth', -2.4, 10.0, 180); R.put('StationBench', 3.6, 3.0, 90); R.put('Luggage0', -8.6, 2.2, 40); R.put('Luggage1', -6.6, 1.4, -20); R.put('Luggage0', 2.6, 1.2, 100, Paint='#5a6ad0'); R.put('Sight/LuggageCart', 9.4, 2.4, 80, solid=.8)
     R.put('ToyTown', -6.6, 12.4, 0, Glow='#ffd070*1', Paint='#c84a3a'); R.mark('toytrain', -6.6, 12.4, 0); R.wall('Starfall/Poster1', 'w', 12.0, 1.7, Glow='#ffd070*1'); R.wall('Starfall/Poster0', 'w', 2.6, 1.7, Glow='#ffd070*1'); R.wall('BookNiche1', 'n', .6, Rock2='Boards', scale=.95); R.mark('sign', 0, -.31, 0, dy=7.4, text='Archrock', size=.7)
     # the telegraph
@@ -317,7 +320,8 @@ def garden(L):
     R = place(L, 'Garden', Paint='#3a9a70', Fabric='#ffd070', Glow='#80ffd0*1', Leaf='#6aa858'); w = R.w
     [R.put('GreatCactus%d' % i, x, z, a, scale=s, Petal=p, Leaf=l) for i, x, z, a, s, p, l in ((4, -7.4, 7.6, 0, 1.25, '#ff7a9a', '#5a9878'), (3, -5.4, 12.6, 70, 1.15, '#ffd060', '#7aa858'), (0, -7.4, 11.2, 80, 1.15, '#ff9a50', '#8ab84a'), (1, 7.0, 4.8, 0, 1.1, '#e0a0ff', '#5a9860'), (2, 6.4, 7.8, 0, 1.1, '#ff7a9a', '#7aa858'), (2, -6.0, 5.0, 0, .9, '#ffd060', '#5a9878'))]
     [R.put('Scrub%d' % (k % 5), x, z, k * 60, scale=s, Leaf=LEAF[k % 3], Petal=BLOOM[k % 5]) for k, (x, z, s) in enumerate(((-7.6, 4.8, .8), (-5.6, 7.0, .9), (-4.6, 10.0, .8), (-7.4, 13.0, .8), (7.8, 6.8, .8), (6.0, 5.8, .7), (-6.4, 9.4, .8)))]
-    R.mark('pool', .4, 6.8, 0, up=-.16, r=2.15, water='ghost'); [R.put('GhostReed%d' % (k % 2), .4 + 1.5 * math.cos(a), 6.8 + 1.5 * math.sin(a), k * 70, up=-.14 if k % 2 else -.5, Glow=('#80ffd0*1', '#ff9ae0*1')[k // 2 % 2]) for k, a in enumerate((.2, 1.5, 2.6, 3.8, 5.0))]; [R.air('GhostFish0', .4 + .9 * math.cos(a), -.34, 6.8 + .9 * math.sin(a), math.degrees(-a), 'School', .6, Glow='#a0ffe0*1') for a in (0, 2.1, 4.2)]; R.lamp(.4, .9, 6.8, '#80ffd8', 7, 1.2)
+    R.mark('sign', 0, -.45, 0, dy=6.5, text='The Glass Garden', size=.5, board=1)
+    R.put('PoolDisc', .4, 6.8, 0, up=-.16, scale=(2.2, 1, 2.2), solid=0, Water='Spring'); [R.put('GhostReed%d' % (k % 2), .4 + 1.5 * math.cos(a), 6.8 + 1.5 * math.sin(a), k * 70, up=-.14 if k % 2 else -.5, Glow=('#80ffd0*1', '#ff9ae0*1')[k // 2 % 2]) for k, a in enumerate((.2, 1.5, 2.6, 3.8, 5.0))]; [R.air('GhostFish0', .4 + .9 * math.cos(a), -.34, 6.8 + .9 * math.sin(a), math.degrees(-a), 'School', .6, Glow='#1c94c0*0.6') for a in (0, 2.1, 4.2)]; R.lamp(.4, .9, 6.8, '#80ffd8', 7, 1.2)
     R.round_(5.6, 12.4, 3, 1.25, 'BarrelSeat', Fabric='#3a9a70'); R.put('GlassCase', .4, 12.9, 180); R.put('Starfall/PotBench', 2.8 - .2, 1.3, 0, solid=.9); R.put('PlankBench', -2.0, 3.6 + .4, 60); R.put('PlankBench', 3.4, 3.4, -60)
     # the loft among the leaves
     R.put('CushionPile0', 7.0, 12.6, 240, up=3.4, Paint='#3a9a70'); R.put('RockChair', 4.8, 13.0, 200, up=3.4); [R.put('Planter%d' % k, x, z, a, up=3.4, scale=.9) for k, x, z, a in ((1, 6.4, 10.0, 0), (2, 8.0, 11.6, 90))]
@@ -362,7 +366,7 @@ def saloon(L):
     [R.mark('mug', -3.9, z, 0, up=1.33) for z in (-8.4, -7.1, -5.8, -4.4, -3.1)]; R.mark('bell', -4.0, -9.7, 90, up=1.33)
     # tables; the piano; the stage with its screen, nothing in front of it
     [R.round_(x, z, n, 1.3, 'Room/SideChair' if k % 2 else 'BarrelSeat', up=.04, turn=t, Paint=p, Fabric=p) for k, (x, z, n, t, p) in enumerate(((.6, -15.6, 4, 20, '#c84a3a'), (-1.6, -12.8, 4, 60, '#3a9a92'), (2.2, -12.2, 4, 10, '#e0a030')))]; R.put('Sight/CardTable', 4.6, -7.6, 0, up=.04, scale=.58, solid=.7); [R.put('Room/SideChair', 4.6 + 1.45 * math.sin(a), -7.6 + 1.45 * math.cos(a), math.degrees(a) + 180, up=.04, Paint='#c84a3a') for a in (.5, 1.75, 3.0, 4.25, 5.5)]
-    [R.put('PlankBench', x, z, 0, up=.04) for x, z in ((-1.25, -7.4), (1.25, -7.4), (-1.25, -5.6), (1.25, -5.6), (-1.25, -3.8), (1.25, -3.8))]; R.put('Sight/Piano', 5.4, -3.6, 270, up=.04, scale=.95, solid=.9); R.put('Room/Stool', 4.2, -3.6, 0, up=.04); R.put('HornBox', 5.8, -.9, 270, up=.04, Paint='#3a9a92')
+    [R.put('PlankBench', x, z, 0, up=.04) for x, z in ((-1.25, -7.4), (1.25, -7.4), (-1.25, -5.6), (1.25, -5.6), (-1.25, -3.8), (1.25, -3.8))]; R.put('Sight/Piano', 5.4, -3.6, 270, up=.04, scale=.95, solid=.9); R.mark('pianokeys', 5.4, -3.6, 270, up=.04, scale=.95); R.put('Room/Stool', 4.2, -3.6, 0, up=.04); R.put('HornBox', 5.8, -.9, 270, up=.04, Paint='#3a9a92')
     R.put('Starfall/ScreenFrame', 0, HMID - .22, 180, up=2.78, scale=(.78, .74, .8), Gold='#ffd070'); R.mark('video', 0, HMID - .32, 180, up=2.78, name='Saloon', w=5.6, h=3.15); R.mark('videopanel', 5.0, .30, 180, up=1.55); [R.put('Sight/StageCurtain', q * 5.2, HMID - .5, 180, up=5.0, scale=(1.3, .86, 1), Cloth='Velvet') for q in (-1, 1)]
     R.put('GuitarRack', -5.4, 3.6, 130, up=.62); R.put('SingHorn', -3.9, 1.7, 180, up=.62) ; R.air('BandAir0', -4.6, 2.9, 2.6, 160, 'Float', Glow='#80e0ff*1'); R.air('BandAir1', 4.5, 3.0, 2.8, 200, 'Float', Glow='#80e0ff*1'); R.air('BandAir3', 5.3, 2.6, 3.8, 230, 'Knit', Glow='#ffd070*1')
     # the front corners, by the stairs
@@ -377,7 +381,7 @@ def saloon(L):
     # light: wagon wheels of candles, lamps under the gallery
     [R.put('Sight/WheelChandelier', 0, z, 0, up=UP2 - 2.6, scale=1.5, loose=True, name='Sway', Glow='#ffd070*1') for z in (-16.8, -6.0)]; [R.lamp(0, UP1 + 1.4, z, WARM, 13, 1.5) for z in (-16.8, -9, -2)]; [R.lamp(q * 5.0, 3.4, z, LAMP, 7, 1.1) for q in (-1, 1) for z in (-9, -5, -1)]; [R.lamp(q * 5.4, UP1 + 2.8, z, LAMP, 7, 1.0) for q in (-1, 1) for z in (-8, 3)]; R.lamp(0, 3.4, 2.6, '#ffd8a0', 8, 1.0); [R.lamp(q * 3.6, 2.8, -20.4, LAMP, 7, 1.0) for q in (-1, 1)]; R.mark('lampswitch', 1.95, HZ0 + .34, 0, up=1.45, group='Saloon')
     # what it gets up to: cards dealing themselves, hats dancing, glasses polishing
-    R.air('CardFlock', 4.6, 2.6, -7.6, 0, 'Flock', .8); R.air('CardFlock', 0, UP1 + 2.2, -12, 90, 'Flock'); [R.air('AirHat%d' % k, -1.6 + 1.6 * k, 3.4 + .3 * k, -13.6 + 2.2 * k, 50 * k, 'Drift') for k in range(3)]; [R.air('MugAir', -5.0, 1.9 + .2 * (k % 2), -8.0 + 1.6 * k, 40 * k, 'Float') for k in range(4)]; R.air('Starfall/PourPot', -3.7, 2.1, -7.4, 90, 'Pour', Paint='#c84a3a'); R.air('GhostFish2', 0, UP1 + 3.2, -7, 0, 'School', 1.0, Glow='#90e8ff*1'); R.air('GhostFish1', 2, UP1 + 2.6, -14, 180, 'School', 1.0, Glow='#90e8ff*1'); moths(R, 12, (-4, -19), (4, 1), (2.4, UP1 + 3.4), seed=20)
+    R.air('CardFlock', 4.6, 2.6, -7.6, 0, 'Flock', .8); R.air('CardFlock', 0, UP1 + 2.2, -12, 90, 'Flock'); [R.air('AirHat%d' % k, -1.6 + 1.6 * k, 3.4 + .3 * k, -13.6 + 2.2 * k, 50 * k, 'Drift') for k in range(3)]; [R.air('MugAir', -5.0, 1.9 + .2 * (k % 2), -8.0 + 1.6 * k, 40 * k, 'Float') for k in range(4)]; R.air('Starfall/PourPot', -3.7, 2.1, -7.4, 90, 'Pour', Paint='#c84a3a'); R.air('GhostFish2', 0, UP1 + 3.2, -7, 0, 'School', 1.0, Glow='#1c94c0*0.6'); R.air('GhostFish1', 2, UP1 + 2.6, -14, 180, 'School', 1.0, Glow='#1c94c0*0.6'); moths(R, 12, (-4, -19), (4, 1), (2.4, UP1 + 3.4), seed=20)
     R.fill(clutter('cosy', ('#c84a3a', '#3a9a92')), (-6.2, -21.2), (6.2, -.8), y=lambda x, z: .04, ok=lambda x, z: True, ways=(([(0, -22), (0, -17.4)], 1.5), ([(-5.35, -20.6), (-5.35, -10.4)], 1.2), ([(5.35, -20.6), (5.35, -10.4)], 1.2), ([(0, -18), (-3.6, -11.4), (-2.0, -9), (-2.2, .0)], .7), ([(0, -18), (3.4, -10), (2.9, 0)], .7), ([(-5.4, -10.6), (-5.4, 1)], .8), ([(5.5, .4), (4.6, 5.4)], .7), ([(-6.4, -5), (-5.4, -5)], .6)), gap=1.08, most=21, seed=20)
 
 
