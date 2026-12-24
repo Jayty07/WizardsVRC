@@ -126,9 +126,9 @@ def DormHouse(s, i):
                 [L((x, FLOOR2 - .1, 0), (x, EAVE, 0)) for x in (-4.7, -1.6, 1.6, 4.7)]; [L((-4.8, y, 0), (4.8, y, 0), .26) for y in (FLOOR2 + .02, EAVE - .1)]; [L((e * 4.6, FLOOR2 + .2, 0), (e * 1.7, EAVE - .3, 0)) for e in (-1, 1)]; lit(s, 0, FLOOR2 + 1.5, 1.5, 1.9, 'square'); lit(s, -2.2, 1.3, 1.2, 2.0, 'round'); lit(s, 2.2, 1.3, 1.2, 2.0, 'round'); s.box((0, FLOOR2 + 1.36, .16), (1.9, .16, .40), 'wood', bevel=.02); [flower(s, (-.75 + .25 * k, FLOOR2 + 1.44, .18), .22 + .05 * (k % 3), .08, k % 3) for k in range(7)]
     elif i == 1:                # quoins, a string course, ivy, a round turret on the seaward corner
         for x, z in ((-X, Z0), (X, Z0), (-X, Z1)):
-            [s.box((x, .35 + .70 * k, z), (.72 if k % 2 else .5, .60, .5 if k % 2 else .72), 'ttrim', bevel=.02) for k in range(15)]
+            [s.box((x + math.copysign(.10, x), .35 + .70 * k, z + (.10 if z > 5 else -.10)), (.72 if k % 2 else .5, .60, .5 if k % 2 else .72), 'ttrim', bevel=.02) for k in range(15)]
         s.rings([[(-X - q, y, Z0 - q), (X + q, y, Z0 - q), (X + q, y, Z1 + q), (-X - q, y, Z1 + q)] for y, q in ((FLOOR2 - .42, 0), (FLOOR2 - .36, .16), (FLOOR2 - .12, .16), (FLOOR2 - .06, 0))], 'ttrim', crease=20, cap0=False, cap1=False)
-        with s.at((X, 0, Z1)):
+        with s.at((X + .82, 0, Z1 + .82)):         # (clear of the rooms' own corner)
             s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((-2.6, .25), (-.4, 1.2), (.4, 1.5), (13.2, 1.45))], 'twall', crease=30); s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((13.0, 1.5), (13.2, 1.95), (13.5, 1.95))], 'ttrim', crease=20); s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((13.4, 2.1), (15.6, 1.0), (18.4, .08))], 'troof', crease=40); s.blob((0, 18.5, 0), .16, 'gold', n=7, k=4); s.spike((0, 18.5, 0), (0, 19.6, 0), .07, 'gold', n=5, steps=1)
             for a, y in ((40, 2.4), (80, 7.0), (10, 10.6), (60, 11.4)):
                 with s.at((0, 0, 0), (0, a, 0)):
@@ -138,7 +138,7 @@ def DormHouse(s, i):
                 [lit(s, x, y, 1.0, 2.2, 'point') for x, y in ((-2.4, 1.4), (.9, 1.4), (-2.4, FLOOR2 + 1.4), (.9, FLOOR2 + 1.4))]; [clump(s, (-4.4 + .5 * math.sin(k * 2.1), .3 + .42 * k, .08), .55, n=5, b=3) for k in range(12)]
     elif i == 2:                # it bulges; gills of trim; round windows; small ones growing at its foot
         for x, z, a in ((-X, Z0, 225), (X, Z0, 135), (X, Z1, 45), (-X, Z1, 315)):
-            s.tube([(x, y, z) for y in (-.1, 1.5, 4, 7, EAVE)], [1.05, .85, .62, .60, .80], 'stalk', n=8)
+            s.tube([(x + math.copysign(.52, x), y, z + (.52 if z > 5 else -.52)) for y in (-.1, 1.5, 4, 7, EAVE)], [1.05, .92, .80, .78, .92], 'stalk', n=8)
         for y, q in ((FLOOR2 - .3, .16), (EAVE - 1.2, .20)):
             s.rings([[(-X - e, yy, Z0 - e), (X + e, yy, Z0 - e), (X + e, yy, Z1 + e), (-X - e, yy, Z1 + e)] for yy, e in ((y - .3, .0), (y - .1, q), (y + .1, q), (y + .3, 0))], 'paint', crease=60, cap0=False, cap1=False)
         for q in (-1, 1):
@@ -235,3 +235,36 @@ def Headland(s, i):
             f = lambda x, y, u: (x, lerp(foot, y, u), 1.5 - (.9 * math.sin(u * math.pi) * (1 + .5 * math.sin(x * 1.7)) if foot < 0 else 0)); quadz(s, [f(x0, y0, u0), f(x1, y1, u0), f(x1, y1, u1), f(x0, y0, u1)], 'trock', (0, 0, -1))
     for k in range(7):          # boulders at its feet
         x = r.uniform(-20, 30); s.blob((x, -9 + r.uniform(0, 2), r.uniform(8, 42) if -14 < x < 25 else r.uniform(4, 30)), (r.uniform(2, 4.5), r.uniform(3, 7), r.uniform(2, 4.5)), 'trock', n=7, k=4, power=2.6, crease=25) if not -12 < x < 22 else None
+
+
+# ------------------------------------------------------------------ for the workings of the place (put there by the game, not the layout)
+@prop(F, 64, ground=None)
+def StarWard(s):
+    """A curtain of starlight across a doorway, 2.0 wide and 3.0 high (it's stretched to fit): folds of night sky with stars sewn on, a gilt moon for a lock in the middle. Seen from both sides. Slots Fabric, Glow."""
+    mats(s, 9); s.sheet(lambda u, v: vec((u - .5) * 2.0, 3.0 * (1 - v) + (.10 * math.sin(math.pi * u) if v < .01 else 0), .07 * math.sin(u * 25.1) * (.55 + .45 * v)), 20, 7, .05, 'cloth')
+    r = np.random.default_rng(9)
+    for q in (-1, 1):
+        with s.at((0, 0, 0), (0, 0 if q > 0 else 180, 0)):
+            s.slab(crescent(.34), .06, 'gold', c=(.02, 1.36, .15)); s.slab(star5(.13, 5, .45), .05, 'lampg', c=(.16, 1.40, .17)); s.tube([(.34 * math.cos(a), 1.36 + .34 * math.sin(a), .13) for a in np.linspace(0, TAU, 17)], .022, 'gold', n=4)
+            [s.slab(star5(.035 + .05 * r.random(), 5, .45), .02, 'glow', c=(r.uniform(-.86, .86), y, .12), rot=(0, 0, r.uniform(0, 72))) for y in np.linspace(.18, 2.82, 15) if abs(y - 1.36) > .42]
+    s.tube([(-1.06, 3.04, 0), (1.06, 3.04, 0)], .035, 'gold', n=6); [s.blob((q * 1.08, 3.04, 0), .065, 'gold', n=7, k=4) for q in (-1, 1)]; [s.tube([(-.95 + .19 * k + .035 * math.cos(a), 3.04 + .055 * math.sin(a), .055 * math.cos(a) * .3) for a in np.linspace(0, TAU, 7)], .012, 'gold', n=3) for k in range(11)]
+
+
+@prop(F, 64, ground=None)
+def LiftBubble(s):
+    """What you ride up the great tree in: a gilt hoop of a floor 1.9 across with a rail, lamps on three stalks and a crown of leaves over your head, open all round. Its floor's top is y 0. Slots Glow, Paint."""
+    mats(s, 9); R = lambda r, y, n=14: s.ring((0, y, 0), r, r, n)
+    s.rings([R(.05, -.42), R(.40, -.30), R(.86, -.12), R(.98, -.06), R(.95, 0), R(0.02, 0)], 'wood', crease=50); s.tube([(.97 * math.cos(a), -.04, .97 * math.sin(a)) for a in np.linspace(0, TAU, 17)], .05, 'gold', n=5); s.slab([(.62 * (1 if k % 2 == 0 else .42) * math.sin(k * TAU / 16), .62 * (1 if k % 2 == 0 else .42) * math.cos(k * TAU / 16)) for k in range(16)], .012, 'gold', c=(0, .008, 0), rot=(-90, 0, 0)); s.gem((0, -.46, 0), .13, .34, 'glow', n=7)
+    for k in range(3):
+        a = k * TAU / 3 + .5; p = lambda r, y, d=0: vec(r * math.cos(a + d), y, r * math.sin(a + d)); s.tube(bend([p(.92, -.02), p(1.16, .7), p(1.10, 1.7), p(.62, 2.45), p(.10, 2.72)], 9), [.055, .05, .045, .04, .04, .036, .034, .03, .03, .026], 'gold', n=5); s.tube([p(1.13, 1.30), p(1.32, 1.42), p(1.36, 1.30)], .018, 'gold', n=4); s.blob(p(1.36, 1.17), (.10, .13, .10), 'glow', n=7, k=5); s.blob(p(1.36, 1.30), (.06, .035, .06), 'gold', n=6, k=3)
+        s.tube([p(1.12, .95, d) for d in np.linspace(.35, 1.75, 7)], .026, 'gold', n=4)
+    [s.sheet(lambda u, v, a=a: vec(math.cos(a) * .85 * v + math.cos(a + 1.57) * .20 * math.sin(math.pi * v) * (u - .5) * 2, 2.74 + .22 * math.sin(math.pi * v * .9) - .12 * v, math.sin(a) * .85 * v + math.sin(a + 1.57) * .20 * math.sin(math.pi * v) * (u - .5) * 2), 2, 4, .03, 'paint') for a in np.linspace(0, TAU, 7)[:-1]]; s.gem((0, 2.98, 0), .12, .36, 'glow', n=7)
+
+
+@prop(F, 32, ground=None)
+def Die(s):
+    """A die, 12 cm, its corners rubbed round, gilt pips: 1 up (+y), 6 down, 2 front (+z), 5 back, 3 right (+x), 4 left. Slot Paint."""
+    mats(s, 9); s.hewn = 0; h = .06; s.box((0, 0, 0), (2 * h, 2 * h, 2 * h), 'paint', bevel=.012); P = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (-1, -1), (1, -1), (0, 0)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
+    for n, rot in ((1, (-90, 0, 0)), (6, (90, 0, 0)), (2, (0, 0, 0)), (5, (0, 180, 0)), (3, (0, 90, 0)), (4, (0, -90, 0))):
+        with s.at((0, 0, 0), rot):
+            [s.slab([(.0105 * math.cos(a), .0105 * math.sin(a)) for a in np.linspace(0, TAU, 7)[:-1]], .004, 'gold', c=(x * .032, y * .032, h + .001)) for x, y in P[n]]

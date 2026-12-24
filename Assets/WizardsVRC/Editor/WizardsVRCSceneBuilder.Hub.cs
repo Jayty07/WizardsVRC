@@ -63,6 +63,8 @@ namespace WizardsVRC.EditorTools
             /// <summary>World bounds of the hub for the AreaCuller (the classic castle's by default).</summary>
             public Bounds cullBounds = new Bounds(new Vector3(0, 45f, -5f), new Vector3(240f, 210f, 260f));
             public readonly List<UdonSharpBehaviour> behaviours = new List<UdonSharpBehaviour>();
+            /// <summary>A hub built from its paper: exactly where its people and quest things are (null = the middle of their map cells).</summary>
+            public HubSpots spots;
             public readonly List<HubOrb> orbs = new List<HubOrb>();
             /// <summary>Duelling circles (PvP rings): their centre and the way back out (where duellists go afterwards).</summary>
             public readonly List<Transform> duelSpots = new List<Transform>();
@@ -107,6 +109,8 @@ namespace WizardsVRC.EditorTools
 
         private static void BuildHubZone(Transform hubRoot, HubLayout hub, Interior interior, WorldDataStore.Data data)
         {
+            // Modelled in Blender and laid out on paper (each hub has its own builder), or else built here from the map.
+            if (BuildPaperHub(hubRoot, hub, interior, data)) return;
             _rng = new System.Random(11);
             var z = hub.zone;
             var g = hub.grid;
@@ -916,6 +920,21 @@ namespace WizardsVRC.EditorTools
             }
             Vector3 mouth, outward;
             TunnelMouth(g, z, cell, out mouth, out outward);
+            HubGate made = HubGateway(root, z, l, mouth, outward, hub, data, gold);
+            if (made == null) return;
+            var tm = TunnelMats(z);
+            bool round = z.castleStyle && z.roundCastle;
+            // Big peaks round the castle (the streets' own are smaller).
+            made.tunnel.mountainCentre = InOpenWorld(z) ? Mountains(root, z.zoneKey + "_" + key, made.tunnel, 0f, root.position.y + mouth.y - OpenFloorY(z) + 2f, 0.42f, tm[5], tm[6])
+                : Mountains(root, z.zoneKey + "_" + key, made.tunnel, round ? 4.4f : 0f, mouth.y + 7.5f, HubMountainScale, tm[5], tm[6]);
+        }
+
+        /// <summary>A Street Gate's tunnel, its stone mouth and portcullis (down until the gate's quest is done) and its sign, at 'mouth' running 'outward'. Null if its street isn't built.</summary>
+        private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold)
+        {
+            var target = GateTarget(l, data);
+            if (target == null || hub.gates.ContainsKey(target.zoneKey)) return null;
+            string key = target.zoneKey;
             var tm = TunnelMats(z);
             var e = BuildTunnel(root, key, mouth, outward, tm[0], tm[1], tm[2], tm[3], hub.behaviours);
 
@@ -930,12 +949,7 @@ namespace WizardsVRC.EditorTools
             label.text = l.requiredQuest >= 0 ? gate.lockedText : gate.openText;
             e.passage.gate = gate;
             hub.behaviours.Add(gate);
-
-            bool round = z.castleStyle && z.roundCastle;
-            // Big peaks round the castle (the streets' own are smaller).
-            e.mountainCentre = InOpenWorld(z) ? Mountains(root, z.zoneKey + "_" + key, e, 0f, root.position.y + mouth.y - OpenFloorY(z) + 2f, 0.42f, tm[5], tm[6])
-                : Mountains(root, z.zoneKey + "_" + key, e, round ? 4.4f : 0f, mouth.y + 7.5f, HubMountainScale, tm[5], tm[6]);
-            hub.gates[key] = new HubGate { landmark = l, tunnel = e, gate = gate, front = e.front };
+            return hub.gates[key] = new HubGate { landmark = l, tunnel = e, gate = gate, front = e.front };
         }
 
         private const float HubMountainScale = 1.8f;
@@ -1012,18 +1026,31 @@ namespace WizardsVRC.EditorTools
             Material glow = PMat(k + "_Glow", z.accentColor, 1f, z.accentColor);
             Material wood = PMat(k + "_Wood", new Color(0.32f, 0.21f, 0.14f), 2f);
             Vector2Int start = g.Find('S')[0];
-            foreach (var npc in z.npcs) if (npc != null) BuildNpc(hub.root, g, z, npc, qm, wb);
-            foreach (var p in z.points) if (p != null) BuildPoints(hub.root, g, p, qm, wb, glow);
+            foreach (var npc in z.npcs)
+            {
+                HubMark at = null;
+                if (npc == null) continue;
+                if (hub.spots != null && hub.spots.people.TryGetValue(npc.key, out at)) BuildNpc(hub.root, g, z, npc, qm, wb, at.pos, at.Forward);
+                else BuildNpc(hub.root, g, z, npc, qm, wb);
+            }
+            foreach (var p in z.points)
+            {
+                List<HubMark> at = null;
+                if (p == null) continue;
+                if (hub.spots != null) hub.spots.points.TryGetValue(p.key, out at);
+                BuildPoints(hub.root, g, p, qm, wb, glow, at);
+            }
             foreach (var e in z.encounters)
                 if (e != null && ZoneGrid.IsRingDigit(e.Symbol))
                 {
                     var byCell = new Dictionary<Vector2Int, Transform>();
                     BuildZoneEncounter(hub.root, g, z, e, hub.spawn, systems, cardDb, itemDb, playerState, qm, encounters, wb,
-                        DigitRingSpots(hub.root, g, e, start, byCell), byCell);
+                        DigitRingSpots(hub.root, g, e, start, byCell, hub.spots != null ? hub.spots.ring : null), byCell);
                 }
             BuildDuelCircles(hub, systems, cardDb, itemDb, playerState, qm, encounters, wb);
             ClearTunnelPaths(hub.root);
             BuildWanderingOrbs(hub.root, g, z.zoneKey, hub.orbs, 0, playerState, hub.orbBehaviours, wb);
+            if (_dormKeeper != null) _dormKeeper.playerState = playerState;
         }
 
         // ================================================================== meshes

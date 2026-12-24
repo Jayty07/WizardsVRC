@@ -35,6 +35,10 @@ namespace WizardsVRC
         public Color[] fogColors;
         public Material defaultSky;
         public Color defaultFog = new Color(0.9f, 0.66f, 0.68f);
+        [Tooltip("Per area (same order; empty or 0 = the default): how far off the haze starts and where it hides everything.")]
+        public float[] fogStarts;
+        public float[] fogEnds;
+        public float defaultFogStart = 60f, defaultFogEnd = 260f;
 
         [Header("Rings that sleep while their area is off (same index into Areas)")]
         [Tooltip("Battle clients whose ring, seats and signs are all in one area: their every-frame animation stops while it's off.")]
@@ -79,8 +83,16 @@ namespace WizardsVRC
             Color fog = defaultFog;
             if (area >= 0 && skies != null && area < skies.Length && skies[area] != null) sky = skies[area];
             if (area >= 0 && fogColors != null && area < fogColors.Length && fogColors[area].a > 0f) fog = fogColors[area];
+            float from = defaultFogStart, to = defaultFogEnd;
+            if (area >= 0 && fogStarts != null && fogEnds != null && area < fogStarts.Length && area < fogEnds.Length && fogEnds[area] > 0f)
+            {
+                from = fogStarts[area];
+                to = fogEnds[area];
+            }
             if (sky != null) RenderSettings.skybox = sky;
             RenderSettings.fogColor = fog;
+            RenderSettings.fogStartDistance = from;
+            RenderSettings.fogEndDistance = to;
         }
 
         private bool Contains(int i, Vector3 p)

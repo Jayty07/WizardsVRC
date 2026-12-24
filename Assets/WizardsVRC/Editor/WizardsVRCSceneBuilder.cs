@@ -131,6 +131,7 @@ namespace WizardsVRC.EditorTools
             // Opening/creating a scene unloads assets nothing in it uses, which includes the world data loaded above
             // (Unity then reports those objects as null). Load it again now that the new scene exists.
             worldData = WorldDataStore.Load();
+            MeasureHaze(worldData);
             Lap("setup");
 
             // ---------------- lighting
@@ -559,7 +560,10 @@ namespace WizardsVRC.EditorTools
         private const bool SunShadows = false;
 
         /// <summary>Every runtime script; each needs an UdonSharp program asset in ProgramsDir.</summary>
-        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt" };
+        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
+            // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubStarfall.cs, HubDorms.cs)
+            "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
+            "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper" };
 
         /// <summary>Creates the program assets that are missing (and marks the rest current). True if any was made.</summary>
         private static bool CreateMissingPrograms()

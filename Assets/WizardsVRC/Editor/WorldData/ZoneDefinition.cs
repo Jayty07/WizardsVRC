@@ -185,6 +185,10 @@ namespace WizardsVRC.EditorTools.WorldData
         [Tooltip("Castle look only: a round island with a round curtain wall just inside the map edge (paint '#' outside the " +
                  "circle). Cells past the circle's edge are left out.")]
         public bool roundCastle;
+        [Tooltip("The hub only: the name of a hub modelled in Blender (its layout is Models/Hubs/<name>.txt, made by Tools/blender/lay_<name>.py). " +
+                 "The castle is then built from that and the map only says where things are, for the arrows, the book's map and the skylines. " +
+                 "Empty: the hub is built from its map, as painted.")]
+        public string hubPaper = "";
 
         [Header("World")]
         [Tooltip("Which world this area is in (1 = Starfall Isle, 2 = Dustwind...). Skylines show only their own world's areas, " +
@@ -267,6 +271,10 @@ namespace WizardsVRC.EditorTools.WorldData
         public Color skyHorizonColor = new Color(1f, 0.68f, 0.52f);
         [Tooltip("Fog colour while you're in this zone.")]
         public Color fogColor = new Color(0.9f, 0.66f, 0.68f);
+        [Tooltip("How far off the haze starts, and where it hides everything (metres). 0 = as everywhere else (60 to 260). " +
+                 "The camera draws to the furthest of these, so keep it as short as the place allows.")]
+        [Min(0f)] public float hazeStart;
+        [Min(0f)] public float hazeEnd;
         [Tooltip("World 1 only: how much of the great sun and its solar winds this zone's sky shows (0 = none, 1 = all of it). " +
                  "Their colours follow the sky's horizon colour above.")]
         [Range(0f, 1f)] public float sunStrength = 1f;

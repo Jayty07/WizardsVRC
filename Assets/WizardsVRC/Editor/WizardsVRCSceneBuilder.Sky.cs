@@ -164,11 +164,22 @@ namespace WizardsVRC.EditorTools
             }
             var skies = new Material[culler.areas.Length];
             var fogs = new Color[culler.areas.Length];
+            float[] fogFrom = new float[culler.areas.Length], fogTo = new float[culler.areas.Length];
             for (int i = 0; i < culler.areas.Length; i++)
                 foreach (var a in skyAreas)
-                    if (a.root == culler.areas[i]) { skies[i] = a.sky; fogs[i] = a.zone.fogColor; fogs[i].a = 1f; }
+                    if (a.root == culler.areas[i])
+                    {
+                        skies[i] = a.sky;
+                        fogs[i] = a.zone.fogColor;
+                        fogs[i].a = 1f;
+                        if (a.zone.hazeEnd > 0f) { fogFrom[i] = a.zone.hazeStart; fogTo[i] = a.zone.hazeEnd; }
+                    }
             culler.skies = skies;
             culler.fogColors = fogs;
+            culler.fogStarts = fogFrom;
+            culler.fogEnds = fogTo;
+            culler.defaultFogStart = RenderSettings.fogStartDistance;
+            culler.defaultFogEnd = RenderSettings.fogEndDistance;
             culler.defaultSky = defaultSky;
             culler.defaultFog = RenderSettings.fogColor;
             Debug.Log("[WizardsVRC] Skylines painted for " + skyAreas.Count + " area(s) in " + SkyTexDir + ".");

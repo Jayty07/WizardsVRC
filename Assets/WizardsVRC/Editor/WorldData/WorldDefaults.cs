@@ -449,13 +449,17 @@ namespace WizardsVRC.EditorTools.WorldData
             z.roundCastle = true;
             z.height = 0f;
             z.cellSize = 4f;
-            z.map = HubMapV13;
-            // Ground level is 1 (1.5 m); the central plaza and the pond are sunk to 0, the duelling circle and the gazebo
-            // garden raised to 2, the Headmaster's terrace to 3 (with a landing at 2) and the observatory hill to 4.
+            // The castle itself is modelled in Blender (Tools/blender/lay_starfall.py); this map is drawn from that and says where
+            // things are. Level 1 (1.5 m) is the commons, 3 the gardens round it, 4 the halls, the promenade and the sea walk.
+            z.hubPaper = "Starfall";
+            // (It's nearly 300 m across, and worth seeing whole from the balcony you arrive on.)
+            z.hazeStart = 95f;
+            z.hazeEnd = 390f;
+            z.map = HubMapV14;
             z.heightStep = 1.5f;
             z.cornerRadius = 1.8f;
             z.railings = RailingMode.DropsAndPaths;
-            z.heightMap = HubHeightsV12;
+            z.heightMap = HubHeightsV14;
             z.groundColor = new Color(0.36f, 0.72f, 0.26f);
             z.roadColor = new Color(0.82f, 0.72f, 0.56f);
             z.grassColor = new Color(0.42f, 0.78f, 0.3f);

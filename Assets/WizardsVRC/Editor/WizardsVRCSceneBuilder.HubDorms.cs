@@ -1,0 +1,499 @@
+using System.Collections.Generic;
+using UdonSharp;
+using UdonSharpEditor;
+using UnityEngine;
+using UnityEngine.UI;
+using VRC.Udon;
+
+namespace WizardsVRC.EditorTools
+{
+    /// <summary>
+    /// The dorms round the castle's rim: a private room on each floor of every house on the sea wall (the 'dorm' marks on the
+    /// hub's paper; the houses themselves are part of it). What's in a room is modelled once in eight styles (Models/Dorm,
+    /// Tools/blender/props_dorm.py), lit here in the room's own frame, and swapped about by its owner: DormRoom and
+    /// DormKeeper do the rest. To add a wallpaper, a floor or a colour, add a line to the lists below.
+    /// </summary>
+    public static partial class WizardsVRCSceneBuilder
+    {
+        private static DormKeeper _dormKeeper;
+
+        private static readonly string[] DormThings = { "Bed", "Desk", "Store", "Hearth", "Sofa", "Lamp", "Art", "Pet", "Rug", "Drape" };
+        private static readonly string[] DormStyles = { "Scholar", "Meadow", "Tide", "Starlit", "Ember", "Frost", "Gloam", "Clockwork" };
+
+        /// <summary>A wallpaper, a floor or a ceiling: its name, picture, metres a tile and colour.</summary>
+        private struct DormSurface
+        {
+            public string name, picture;
+            public float metres;
+            public Color tint;
+            public DormSurface(string n, string p, float m, string c) { name = n; picture = p; metres = m; float g; tint = HubHue(c, out g); }
+        }
+
+        private static readonly DormSurface[] DormWalls =
+        {
+            new DormSurface("Library damask", "Hub/Damask", 3.6f, "#ffffff"), new DormSurface("Climbing ivy", "Hub/Ivy", 4f, "#ffffff"), new DormSurface("Ship's timbers", "Street/Timber", 1.6f, "#cf9a6c"),
+            new DormSurface("Night sky", "Hub/StarPaper", 4f, "#ffffff"), new DormSurface("Sooty brick", "Hub/SootBrick", 3f, "#e8b0a0"), new DormSurface("Blocks of ice", "Hub/Marble", 3.4f, "#a8e4ff"),
+            new DormSurface("Plum damask", "Hub/Damask", 3.6f, "#b070a0"), new DormSurface("Brass pipes", "Hub/Pipework", 3.4f, "#ffffff"), new DormSurface("Cream plaster", "Street/Stucco", 4f, "#f6e4c8"),
+            new DormSurface("Castle stone", "Hub/CastleStone", 4.2f, "#f0e0e8"), new DormSurface("Mermaid scales", "Hub/FishScale", 3f, "#5ab0c8"), new DormSurface("Rose damask", "Hub/Damask", 3f, "#ffb0c0"),
+            new DormSurface("Painted tiles", "Hub/PaintedTile", 2.4f, "#ffffff"), new DormSurface("Woven hangings", "Hub/Woven", 3f, "#ffffff"), new DormSurface("Warm brick", "Hub/Herringbone", 2.6f, "#ffc8a8"),
+            new DormSurface("Woven reeds", "Hub/Reed", 3f, "#ffffff"), new DormSurface("Beaten brass", "Hub/Rivet", 2.2f, "#ffd078"), new DormSurface("Patched tin", "Hub/PatchTin", 3.4f, "#ffffff"),
+        };
+
+        private static readonly DormSurface[] DormFloors =
+        {
+            new DormSurface("Parquet", "Hub/Parquet", 3.2f, "#f0c8a0"), new DormSurface("Oak planks", "Hub/Decking", 3f, "#e2b48a"), new DormSurface("Scrubbed boards", "Hub/Decking", 2.6f, "#d4d4cc"),
+            new DormSurface("Midnight stars", "Hub/StarPaper", 4.2f, "#8a7ad0"), new DormSurface("Dark flagstones", "Terrain/Flagstone", 3.6f, "#c09a88"), new DormSurface("Fresh snow", "Terrain/MountainSnow", 4f, "#e6f2ff"),
+            new DormSurface("Chequered marble", "Hub/Chequer", 3f, "#ffffff"), new DormSurface("Riveted copper", "Hub/Rivet", 2.2f, "#f0a070"), new DormSurface("Brick", "Hub/Herringbone", 2.2f, "#ffffff"),
+            new DormSurface("Grass", "Terrain/Grass", 3.4f, "#b0cc88"), new DormSurface("Pale marble", "Hub/Marble", 3.4f, "#fbe6cc"), new DormSurface("Wall-to-wall carpet", "Hub/Woven", 2.4f, "#ffd8f0"),
+            new DormSurface("Beach sand", "Terrain/DesertSand", 3f, "#f0d8a0"), new DormSurface("Star mosaic", "Hub/StarMosaic", 4f, "#ffffff"),
+            new DormSurface("Copper hexagons", "Hub/HexGrate", 2.2f, "#f0b878"), new DormSurface("Party carpet", "Hub/NeonCarpet", 2.8f, "#ffffff"),
+        };
+
+        private static readonly DormSurface[] DormCeilings =
+        {
+            new DormSurface("Boards", "Hub/Decking", 3f, "#d8ac84"), new DormSurface("Leaves", "Hub/Foliage", 3f, "#8fd860"), new DormSurface("Deck beams", "Street/Timber", 1.6f, "#b8a898"),
+            new DormSurface("Night sky", "Hub/StarPaper", 4f, "#ffffff"), new DormSurface("Sooty brick", "Hub/SootBrick", 3f, "#e8b0a0"), new DormSurface("Ice", "Hub/Marble", 3.4f, "#a8e4ff"),
+            new DormSurface("Cave rock", "Terrain/MountainRock", 5f, "#8a78b0"), new DormSurface("Dark beams", "Street/Timber", 1.6f, "#cf9a6c"), new DormSurface("White plaster", "Street/Stucco", 4f, "#fff4e0"),
+            new DormSurface("Blossom", "Hub/Foliage", 4f, "#ffa6cc"),
+        };
+
+        // Each thing in the eight styles, as the stylist's board calls it.
+        private static readonly string[][] DormNames =
+        {
+            new[] { "Four-poster", "Toadstool bed", "Rowing boat", "Crescent moon", "Dragon posts", "Ice sleigh", "Bat-winged velvet", "Brass and cogs" },
+            new[] { "Roll-top and owl", "Tree stump", "Chart table", "Star table", "Anvil and slab", "Block of ice", "Desk on claws", "Workbench" },
+            new[] { "Bookcase and ladder", "Hollow tree", "Half a boat", "Moon-door cabinet", "Smith's rack", "Ice cupboard", "Three coffins", "Porthole lockers" },
+            new[] { "Stone, with a clock", "Clay oven", "Ship's stove", "Moon and star", "Dragon's mouth", "Hearth of ice", "Gargoyles", "Boiler" },
+            new[] { "Buttoned leather", "Mossy logs", "Barrel chairs", "Cloud seats", "Iron and hide", "Snow and fur", "Velvet wings", "Riveted armchairs" },
+            new[] { "Wheel of candles", "Jars of fireflies", "Ship's lantern", "Moon and stars", "Fire baskets", "Snowflake", "Bat candelabrum", "Bulbs on pipes" },
+            new[] { "Scholar's portraits", "Pressed leaves", "The sea's", "The sky's", "Smith's shields", "Winter's", "A family of bats", "Plans and clocks", "Bare walls" },
+            new[] { "Owl", "Hedgehog and rabbit", "Octopus", "Starry cat", "Baby dragon", "Two penguins", "Black cat", "Clockwork dog", "Nobody" },
+            new[] { "Sun and moon", "Leaf", "Scallop shell", "Star", "Flames", "White fur", "Bat", "Cog", "None" },
+            new[] { "Tied-back curtains", "Vines", "Reefed sail", "Starry gauze", "Chain and iron", "Icicles and fur", "Velvet swags", "Blind on cogs", "None" },
+        };
+
+        private static readonly string[] DormClothNames = { "Royal blue", "Poppy", "Sea blue", "Violet", "Brick red", "Ice blue", "Plum", "Teal", "Rose", "Gold", "Green", "Cream", "Ink", "Pink", "Lilac", "Amber" };
+        private static readonly string[] DormCloth = { "#5a6ad0", "#e8704c", "#3a9ad0", "#8a5cf0", "#c84a30", "#8fd0ff", "#8a2a5a", "#3a9a92", "#c84a72", "#ffd070", "#6fc04a", "#f0e8e0", "#3a3a4a", "#ff9ac8", "#b08aff", "#e8a04c" };
+        private static readonly string[] DormWoodNames = { "Oak", "Walnut", "Driftwood", "Midnight", "Charred", "Frosted", "Ebony", "Cherry", "Birch", "White", "Mossy", "Red lacquer" };
+        private static readonly string[] DormWood = { "#a06a40", "#8a5c38", "#7a8a9a", "#5a5a9a", "#5a3a30", "#d8e8f8", "#3a2838", "#9a6a48", "#d8b078", "#f0ece4", "#6a8a5a", "#c84a4a" };
+        private static readonly string[] DormLightNames = { "Candle", "Firefly", "Lantern", "Starlight", "Ember", "Frost", "Violet", "Filament", "White", "Rose", "Sea green", "Red" };
+        private static readonly string[] DormLights = { "#ffd890", "#d8ff90", "#fff0c0", "#ffe890", "#ffb050", "#a8e8ff", "#c090ff", "#ffc870", "#ffffff", "#ff9ac8", "#80ffd0", "#ff8060" };
+        private static readonly string[] DormBrightNames = { "Cosy", "Bright", "Low", "Night" };
+        private static readonly float[] DormBright = { 1f, 1.35f, 0.5f, 0.12f };
+        private static readonly string[] DormCrestNames = { "Owl", "Leaf", "Shell", "Star", "Flame", "Snowflake", "Bat", "Cog" };
+        private static readonly string[] DormMagicNames = { "None", "Golden motes", "Petals", "Snow", "Bubbles", "Embers", "Fireflies", "Falling stars" };
+        private static readonly string[] DormChoiceNames = { "Walls", "Floor", "Ceiling", "Bed", "Desk", "Shelves", "Hearth", "Seats", "Lamps", "Pictures", "Companion", "Rug", "Curtains", "Cloth", "Wood", "Lamplight", "Brightness", "Crest", "Magic" };
+        private static readonly int[] DormThemeMagic = { 1, 2, 4, 7, 5, 3, 6, 1 };
+
+        private static IEnumerable<string> DormPictures()
+        {
+            foreach (var l in new[] { DormWalls, DormFloors, DormCeilings }) foreach (var s in l) yield return s.picture;
+        }
+
+        /// <summary>Every model a dorm room may hold.</summary>
+        private static List<string> DormModels()
+        {
+            var l = new List<string>();
+            foreach (string s in new[] { "Walls", "Floor", "Ceil", "Trim", "Door", "Plate", "Board", "Mirror", "Fire" }) l.Add("Dorm/Dorm" + s);
+            foreach (string t in DormThings) for (int k = 0; k < 8; k++) l.Add("Dorm/Dorm" + t + k);
+            for (int k = 0; k < 8; k++) l.Add("Dorm/DormCrest" + k);
+            return l;
+        }
+
+        // ------------------------------------------------------------------ their light
+
+        /// <summary>
+        /// The room's things as meshes of their own, lit in the room's frame: each corner keeps how much daylight, lamplight and
+        /// firelight reaches it, and whose colour it wears, so the owner can change the colours without anything being worked
+        /// out again. Every style is lit with its own furniture round it.
+        /// </summary>
+        private static void DormMeshes(HubPaper paper, Dictionary<string, HubForm> forms, List<Mesh> made)
+        {
+            var pieces = new Dictionary<string, HubPiece>();
+            foreach (string m in DormModels())
+            {
+                var q = new HubPiece { model = m, name = "", flags = "", group = "Dorm", pos = Vector3.zero, turn = Vector3.zero, scale = Vector3.one, slots = new Dictionary<string, string>() };
+                Settle(q, FormOf(m, forms));
+                if (q.form != null) pieces[m.Substring(5)] = q;
+            }
+            var lamps = new[]
+            {
+                new HubLamp { pos = new Vector3(1.5f, 3.4f, 3f), r = 1.05f, reach = 9.5f }, new HubLamp { pos = new Vector3(-3.6f, 2.6f, 6.6f), r = 0.7f, reach = 6f },
+                new HubLamp { pos = new Vector3(4.1f, 0.9f, 2.9f), r = 0.85f, reach = 6f, fire = true }, new HubLamp { pos = new Vector3(0f, 2.7f, 8.5f), r = 0.7f, reach = 8f },
+            };
+            var lights = new HubLight[8];
+            for (int k = 0; k < 8; k++)
+            {
+                var parts = new List<float[]>();
+                foreach (string s in new[] { "DormWalls", "DormFloor", "DormCeil", "DormBed" + k, "DormDesk" + k, "DormStore" + k, "DormHearth" + k, "DormSofa" + k })
+                    if (pieces.ContainsKey(s)) parts.Add(ShadeOf(pieces[s], null, 0.12f));
+                int n = 0;
+                foreach (var p in parts) n += p.Length;
+                var all = new float[n];
+                n = 0;
+                foreach (var p in parts) { System.Array.Copy(p, 0, all, n, p.Length); n += p.Length; }
+                lights[k] = new HubLight { lamps = lamps, tree = new LightTree(all, n / 9) };
+                lights[k].Ready();
+            }
+            var names = new List<string>(pieces.Keys);
+            var done = new HubPart[names.Count];
+            var shine = new bool[names.Count][];
+            for (int i = 0; i < names.Count; i++)
+            {
+                // (Asks for the hub's picture the first time, which has to be done on this thread.)
+                var f = pieces[names[i]].form;
+                shine[i] = new bool[f.wears.Length];
+                for (int p = 0; p < f.wears.Length; p++)
+                {
+                    Vector4 page;
+                    string w = f.wears[p];
+                    int cut = w.IndexOf("__");
+                    if (cut > 0 && paper.pages.TryGetValue(w.Substring(0, cut), out page)) shine[i][p] = Shines(paper, f, p, page);
+                    if (w[0] != '@' && !paper.pages.ContainsKey(cut > 0 ? w.Substring(0, cut) : w)) Debug.LogError("[WizardsVRC] The hub's picture has no page for " + names[i] + " (" + w + ").");
+                }
+            }
+            System.Threading.Tasks.Parallel.For(0, names.Count, () => new HubScratch(), (i, loop, s) =>
+            {
+                char last = names[i][names[i].Length - 1];
+                bool outside = names[i] == "DormDoor" || names[i] == "DormPlate" || names[i].StartsWith("DormCrest");
+                done[i] = DormPart(paper, pieces[names[i]], names[i], lights[char.IsDigit(last) ? last - '0' : 0], shine[i], outside, s);
+                return s;
+            }, s => { });
+            foreach (var p in done) if (p != null) made.Add(PackCorners(p.name, p.tile.ToArray(), p.triangles, p.roams ? RoomLayout : TileLayout));
+        }
+
+        private static HubPart DormPart(HubPaper paper, HubPiece q, string name, HubLight light, bool[] shines, bool outside, HubScratch s)
+        {
+            var f = q.form;
+            LightPiece(q, light, s);
+            var to = new HubPart { name = "Dorm|" + name, roams = true };       // (roams: painted, not tiled; see above)
+            int n = f.corners.Length;
+            for (int part = 0; part < f.triangles.Length; part++)
+            {
+                string w = f.wears[part];
+                bool tiled = w[0] == '@';
+                if (tiled) to.roams = false;
+                int cut = w.IndexOf("__");
+                string slot = tiled ? "" : cut > 0 ? w.Substring(cut + 2) : "";
+                Vector4 page = Vector4.zero;
+                if (!tiled) paper.pages.TryGetValue(cut > 0 ? w.Substring(0, cut) : w, out page);
+                // Whose colour: its own (plain, or its own but shining), the cloth's, the wood's, the lamps'.
+                byte whose = 0, glow = 0;
+                Color own = Color.white;
+                if (slot == "Fabric") whose = 85;
+                else if (slot == "Timber") whose = 170;
+                else if (slot == "Glow" && name != "DormFire") { whose = 255; glow = shines[part] ? (byte)228 : (byte)110; }
+                else if (slot.Length > 0)
+                {
+                    string said;
+                    float g = 0f;
+                    if (name == "DormFire") { own = new Color(1f, 0.62f, 0.22f); g = 1f; }
+                    else if (paper.wear.TryGetValue(slot, out said)) own = HubHue(said, out g);
+                    if (g > 0f || shines[part]) { whose = 30; glow = 228; }
+                }
+                Color ol = own.linear;
+                Roomy(ref s.map, n);
+                for (int i = 0; i < n; i++) s.map[i] = -1;
+                foreach (int v in f.triangles[part])
+                {
+                    int at = s.map[v];
+                    if (at < 0)
+                    {
+                        s.map[v] = at = to.tile.Count;
+                        Seen e = s.seen[s.spotOf[v]];
+                        Vector3 p = s.at[v], face = s.face[v];
+                        float day, lamp = 0f, fire = 0f;
+                        if (outside) { day = 0.95f + 0.25f * face.y; lamp = 0.35f; }
+                        else
+                        {
+                            day = (1f - e.open) * 0.56f * (0.94f + 0.08f * face.y) + e.open;
+                            for (int k = e.lampsFrom; k < e.lampsFrom + e.lamps; k++)
+                            {
+                                HubLamp l = light.lamps[s.lampsSeen[k]];
+                                float fall = HubLight.Falling(l, p, face) * l.r * 1.3f;
+                                if (l.fire) fire += fall;
+                                else if (l.pos.z > 8f) day += fall;
+                                else lamp += fall;
+                            }
+                        }
+                        if (f.shade != null) { float dark = Mathf.Lerp(1f, f.shade[v].grayscale, f.shade[v].a); day *= dark; lamp *= dark; fire *= dark; }
+                        Vector2 uv = f.uvs[v];
+                        var c = new TileCorner { at = p, light = new Color32(Kept(day), Kept(lamp), Kept(fire), glow) };
+                        if (tiled) { c.u = Mathf.FloatToHalf(uv.x); c.v = Mathf.FloatToHalf(uv.y); }
+                        else
+                        {
+                            c.u = (ushort)(Mathf.Clamp01(page.x + uv.x * page.z) * 65535f + 0.5f);
+                            c.v = (ushort)(Mathf.Clamp01(page.y + uv.y * page.w) * 65535f + 0.5f);
+                            c.tile = new Color32(Byte(Mathf.Sqrt(ol.r)), Byte(Mathf.Sqrt(ol.g)), Byte(Mathf.Sqrt(ol.b)), whose);
+                        }
+                        to.tile.Add(c);
+                    }
+                    to.triangles.Add(at);
+                }
+            }
+            return to;
+        }
+
+        // ------------------------------------------------------------------ the rooms
+
+        private static string DormTheme(int k)
+        {
+            string s = "";
+            for (int i = 0; i < DormKeeper.CHOICES; i++)
+            {
+                int v = i == DormKeeper.BRIGHT ? 0 : i == DormKeeper.MAGIC ? DormThemeMagic[k] : k;
+                s += DormKeeper.LETTERS[v];
+            }
+            return s;
+        }
+
+        private static GameObject DormPiece(Transform parent, string name, Mesh m, Material mat)
+        {
+            var go = Child(parent, name, Vector3.zero).gameObject;
+            go.AddComponent<MeshFilter>().sharedMesh = m;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+            r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+            return go;
+        }
+
+        private static void BuildDorms(Transform root, HubPaper paper, HubMeshes made, HubMats mats, Dictionary<string, int> layers, List<UdonSharpBehaviour> b)
+        {
+            _dormKeeper = null;
+            var marks = paper.Marks("dorm");
+            if (marks.Count == 0) return;
+            var mesh = new Dictionary<string, Mesh>();
+            foreach (var m in made.meshes) if (m.name.StartsWith("Dorm|")) mesh[m.name.Substring(5)] = m;
+            System.Func<string, Mesh> get = n =>
+            {
+                Mesh m;
+                if (!mesh.TryGetValue(n, out m)) Debug.LogError("[WizardsVRC] The dorms have no " + n + ".");
+                return m;
+            };
+            // Indoors by day: soft violet; the outside of a door a good deal brighter.
+            mats.room.SetColor("_Day", new Color(0.76f, 0.7f, 0.82f));
+            mats.roomTiles.SetColor("_Day", new Color(0.76f, 0.7f, 0.82f));
+            foreach (var m in new[] { mats.room, mats.roomTiles }) m.SetColor("_Fire", new Color(1f, 0.68f, 0.36f));
+            Material front = HubMat(paper.name + "_DormFront", "HUB_ROOM");
+            front.mainTexture = mats.room.mainTexture;
+            front.SetFloat("_GlowAlpha", 1f);
+            front.SetColor("_Day", new Color(1f, 0.95f, 0.98f));
+
+            Transform holder = Child(root, "Dorms", Vector3.zero);
+            var keeper = HubScript<DormKeeper>(HubWork(root, "DormKeeper"), b);
+            _dormKeeper = keeper;
+
+            // ---- what there is to choose from
+            var surfaces = new[] { DormWalls, DormFloors, DormCeilings };
+            var layer = new List<int>();
+            var metres = new List<float>();
+            var tint = new List<Color>();
+            var names = new List<string>();
+            var counts = new List<int>();
+            foreach (var l in surfaces)
+            {
+                counts.Add(l.Length);
+                foreach (var s in l)
+                {
+                    int at;
+                    if (!layers.TryGetValue(s.picture, out at)) Debug.LogError("[WizardsVRC] The dorms' " + s.name + " has no picture " + s.picture + ".");
+                    float gain = TexGain(s.picture.Substring(s.picture.LastIndexOf('/') + 1));
+                    layer.Add(at);
+                    metres.Add(s.metres);
+                    tint.Add(new Color(Mathf.Clamp01(s.tint.r * gain), Mathf.Clamp01(s.tint.g * gain), Mathf.Clamp01(s.tint.b * gain)));
+                    names.Add(s.name);
+                }
+            }
+            foreach (var l in new[] { DormNames[0], DormNames[1], DormNames[2], DormNames[3], DormNames[4], DormNames[5], DormNames[6], DormNames[7], DormNames[8], DormNames[9], DormClothNames, DormWoodNames, DormLightNames, DormBrightNames, DormCrestNames, DormMagicNames })
+            {
+                counts.Add(l.Length);
+                names.AddRange(l);
+            }
+            keeper.counts = counts.ToArray();
+            keeper.names = names.ToArray();
+            keeper.choiceNames = (string[])DormChoiceNames.Clone();
+            keeper.surfaceLayer = layer.ToArray();
+            keeper.surfaceMetres = metres.ToArray();
+            keeper.surfaceTint = tint.ToArray();
+            var things = new List<Mesh>();
+            foreach (string t in DormThings) for (int k = 0; k < 8; k++) things.Add(get("Dorm" + t + k));
+            keeper.things = things.ToArray();
+            keeper.styles = 8;
+            keeper.crests = new Mesh[8];
+            for (int k = 0; k < 8; k++) keeper.crests[k] = get("DormCrest" + k);
+            System.Func<string[], Color[]> hues = l => { var c = new Color[l.Length]; float g; for (int i = 0; i < c.Length; i++) c[i] = HubHue(l[i], out g); return c; };
+            keeper.cloths = hues(DormCloth);
+            keeper.woods = hues(DormWood);
+            keeper.lights = hues(DormLights);
+            keeper.brightness = (float[])DormBright.Clone();
+            keeper.themes = new string[8];
+            for (int k = 0; k < 8; k++) keeper.themes[k] = DormTheme(k);
+            keeper.themeNames = (string[])DormStyles.Clone();
+            keeper.suites = HubSuites;
+
+            // ---- the rooms themselves
+            var rooms = new DormRoom[marks.Count];
+            keeper.houseAt = new int[24];
+            for (int i = 0; i < 24; i++) keeper.houseAt[i] = -1;
+            foreach (var m in marks)
+            {
+                int n = (int)m.Num("n");
+                int bay = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(m.pos.x, m.pos.z) * Mathf.Rad2Deg, 360f) / 15f) % 24;
+                keeper.houseAt[bay] = (int)m.Num("house");
+                rooms[n] = DormRoomAt(root, holder, m, n, get, mats, front, keeper, b);
+            }
+            keeper.rooms = rooms;
+            DormKit(holder, keeper, b);
+            Debug.Log("[WizardsVRC] Dorms: " + rooms.Length + " rooms, " + names.Count + " things to choose from in each.");
+        }
+
+        private static DormRoom DormRoomAt(Transform root, Transform holder, HubMark m, int n, System.Func<string, Mesh> get, HubMats mats, Material front, DormKeeper keeper, List<UdonSharpBehaviour> b)
+        {
+            Transform t = Child(holder, "Room" + n, m.pos);
+            t.localRotation = m.Rot;
+            var room = HubScript<DormRoom>(HubWork(root, "DormRoom" + n), b);
+            room.keeper = keeper;
+            room.number = n;
+            room.frame = t;
+            room.first = DormTheme((n * 3 + n / 8) % 8);
+
+            // ---- the door, its crest, the plate beside it
+            Transform hinge = Child(t, "Door", new Vector3(-3.85f, 0f, -0.05f));
+            var leaf = DormPiece(hinge, "Leaf", get("DormDoor"), front);
+            HubClick(ClickBox(hinge, "Handle", new Vector3(0.93f, 1.42f, 0f), Quaternion.identity, new Vector3(1.86f, 2.8f, 0.34f)), room, nameof(DormRoom.DoorClicked), "Door", b);
+            var crest = DormPiece(hinge, "Crest", get("DormCrest0"), front);
+            crest.transform.localPosition = new Vector3(0.93f, 2.02f, -0.075f);
+            crest.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            room.door = hinge;
+            room.crest = crest.GetComponent<MeshFilter>();
+            var stop = Child(t, "DoorShut", new Vector3(-2.9f, 1.45f, -0.1f)).gameObject;
+            stop.AddComponent<BoxCollider>().size = new Vector3(1.9f, 2.9f, 0.16f);
+            room.doorway = stop;
+            var plate = DormPiece(t, "Plate", get("DormPlate"), front);
+            plate.transform.localPosition = new Vector3(-0.12f, 2.36f, -0.33f);
+            plate.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            plate.transform.localScale = Vector3.one * 1.12f;
+            room.plate = WorldText(t, "PlateName", new Vector3(-0.12f, 2.34f, -0.47f), Quaternion.identity, new Vector2(520, 300), 0.0019f, "Free room", 54);
+            room.plate.color = HubInk;
+            Font pixel = PixelFont();
+            if (pixel != null) room.plate.font = pixel;
+            HubClick(ClickBox(t, "PlateClick", new Vector3(-0.12f, 2.3f, -0.42f), Quaternion.identity, new Vector3(1.2f, 0.9f, 0.3f)), room, nameof(DormRoom.PlateClicked), "Take, lock or knock", b);
+            room.outside = Child(t, "Outside", new Vector3(-2.9f, 0.08f, -1.5f));
+            room.outside.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            room.within = Child(t, "Within", new Vector3(-2.6f, 0.08f, 1.5f));
+            room.knock = HubSpeaker(leaf, HubSound("Knock"), 0.9f, 16f);
+            room.knock.minDistance = 2f;
+
+            // ---- what's inside
+            Transform inside = Child(t, "Inside", Vector3.zero);
+            room.inside = inside.gameObject;
+            room.walls = DormPiece(inside, "Walls", get("DormWalls"), mats.roomTiles).GetComponent<Renderer>();
+            room.floors = DormPiece(inside, "Floor", get("DormFloor"), mats.roomTiles).GetComponent<Renderer>();
+            room.ceiling = DormPiece(inside, "Ceiling", get("DormCeil"), mats.roomTiles).GetComponent<Renderer>();
+            var painted = new List<Renderer>();
+            painted.Add(DormPiece(inside, "Woodwork", get("DormTrim"), mats.room).GetComponent<Renderer>());
+            var board = DormPiece(inside, "Board", get("DormBoard"), mats.room);
+            board.transform.localPosition = new Vector3(-0.45f, 1.6f, 0.02f);
+            painted.Add(board.GetComponent<Renderer>());
+            var mirror = DormPiece(inside, "MirrorFrame", get("DormMirror"), mats.room);
+            mirror.transform.localPosition = new Vector3(2.3f, 0.12f, 0.02f);
+            painted.Add(mirror.GetComponent<Renderer>());
+            painted.Add(DormPiece(inside, "Fire", get("DormFire"), mats.room).GetComponent<Renderer>());
+            room.things = new MeshFilter[DormThings.Length];
+            for (int i = 0; i < DormThings.Length; i++)
+            {
+                var go = DormPiece(inside, DormThings[i], get("Dorm" + DormThings[i] + 0), mats.room);
+                room.things[i] = go.GetComponent<MeshFilter>();
+                painted.Add(go.GetComponent<Renderer>());
+            }
+            room.painted = painted.ToArray();
+            room.fronts = new[] { leaf.GetComponent<Renderer>(), plate.GetComponent<Renderer>(), crest.GetComponent<Renderer>() };
+            inside.gameObject.SetActive(false);
+
+            // ---- somewhere to sit (always there, so everyone sees you sitting)
+            Transform seats = Child(t, "Seats", Vector3.zero);
+            HubSeat(seats, "Settee0", new Vector3(0.12f, 0f, 2.35f), Quaternion.Euler(0f, 90f, 0f), 0.46f, b, false);
+            HubSeat(seats, "Settee1", new Vector3(0.12f, 0f, 3.45f), Quaternion.Euler(0f, 90f, 0f), 0.46f, b, false);
+            HubSeat(seats, "DeskChair", new Vector3(4.0f, 0.5f, 7.3f), Quaternion.Euler(0f, 90f, 0f), 0.48f, b, false);
+            HubSeat(seats, "Window", new Vector3(0f, 0.5f, 8.62f), Quaternion.Euler(0f, 180f, 0f), 0.5f, b, false);
+            return room;
+        }
+
+        /// <summary>What goes with you from room to room: the stylist's board, the mirror's glass, a lamp for your avatar, whatever's drifting about.</summary>
+        private static void DormKit(Transform holder, DormKeeper keeper, List<UdonSharpBehaviour> b)
+        {
+            Transform kit = Child(holder, "Kit", Vector3.zero);
+            keeper.kit = kit;
+            HubMirror(kit, "DormGlass", new Vector3(2.3f, 1.4f, 0.12f), Quaternion.Euler(0f, 180f, 0f), 2.12f, 2.36f, new Vector3(1.42f, 0.15f, -0.22f), b, 12f);
+            var lamp = Child(kit, "Lamp", new Vector3(0.6f, 3.3f, 3.4f)).gameObject.AddComponent<Light>();
+            lamp.type = LightType.Point;
+            lamp.range = 9f;
+            lamp.intensity = 0.9f;
+            lamp.shadows = LightShadows.None;
+            keeper.lamp = lamp;
+
+            // ---- magic
+            var box = new Vector3(9.4f, 0.3f, 8f);
+            Vector3 low = new Vector3(0f, 0.8f, 4.4f), high = new Vector3(0f, 4.4f, 4.4f), mid = new Vector3(0f, 2.3f, 4.4f);
+            System.Func<string, StreetFxSpec, Vector3, GameObject> air = (name, s, at) => { s.name = name; var g = StreetFx(kit, s, at).gameObject; g.SetActive(false); return g; };
+            keeper.magic = new[]
+            {
+                air("Motes", new StreetFxSpec { mat = ArtFxGlow(), box = new Vector3(9.4f, 3f, 8f), rate = 9f, life0 = 4f, life1 = 8f, size = new Vector2(0.04f, 0.09f), vel = new Vector3(0f, 0.08f, 0f), jitter = new Vector3(0.1f, 0.06f, 0.1f), noise = 0.25f, c0 = new Color(1f, 0.85f, 0.5f), c1 = new Color(1f, 0.95f, 0.8f) }, mid),
+                air("Petals", new StreetFxSpec { mat = StreetFxMat("StreetFxPetal", StreetFxDir + "/Petal.png", false), box = box, rate = 5f, life0 = 6f, life1 = 8f, size = new Vector2(0.09f, 0.17f), vel = new Vector3(0.08f, -0.55f, 0f), jitter = new Vector3(0.2f, 0.08f, 0.2f), noise = 0.35f, spin = 90f, c0 = new Color(1f, 0.7f, 0.85f), c1 = new Color(1f, 0.92f, 0.96f) }, high),
+                air("Snow", new StreetFxSpec { mat = ArtFxDot(), box = box, rate = 18f, life0 = 5f, life1 = 7f, size = new Vector2(0.04f, 0.08f), vel = new Vector3(0.05f, -0.65f, 0f), jitter = new Vector3(0.15f, 0.12f, 0.15f), noise = 0.25f, c0 = Color.white, c1 = new Color(0.8f, 0.92f, 1f) }, high),
+                air("Bubbles", new StreetFxSpec { mat = StreetFxMat("StreetFxBubble", StreetFxDir + "/Bubble.png", false), box = box, rate = 5f, life0 = 5f, life1 = 8f, size = new Vector2(0.1f, 0.28f), vel = new Vector3(0f, 0.42f, 0f), jitter = new Vector3(0.12f, 0.12f, 0.12f), noise = 0.3f, alpha = 0.85f, c0 = new Color(0.8f, 0.95f, 1f), c1 = new Color(1f, 0.9f, 1f) }, low),
+                air("Embers", new StreetFxSpec { mat = ArtFxGlow(), box = box, rate = 9f, life0 = 2.5f, life1 = 5f, size = new Vector2(0.03f, 0.08f), vel = new Vector3(0f, 0.6f, 0f), jitter = new Vector3(0.18f, 0.2f, 0.18f), noise = 0.5f, c0 = new Color(1f, 0.5f, 0.12f), c1 = new Color(1f, 0.8f, 0.35f) }, low),
+                air("Fireflies", new StreetFxSpec { mat = ArtFxGlow(), box = new Vector3(9f, 2.6f, 7.6f), rate = 3.5f, life0 = 4f, life1 = 7f, size = new Vector2(0.07f, 0.13f), jitter = new Vector3(0.22f, 0.12f, 0.22f), noise = 0.6f, c0 = new Color(0.85f, 1f, 0.45f), c1 = new Color(1f, 0.9f, 0.4f) }, mid),
+                air("Stars", new StreetFxSpec { mat = ArtFxSpark(), box = box, rate = 6f, life0 = 4f, life1 = 6f, size = new Vector2(0.09f, 0.2f), vel = new Vector3(0.05f, -0.7f, 0f), jitter = new Vector3(0.12f, 0.12f, 0.12f), noise = 0.2f, spin = 120f, c0 = new Color(1f, 0.95f, 0.7f), c1 = new Color(0.75f, 0.85f, 1f) }, high),
+            };
+
+            // ---- the stylist's board, on the easel by the door
+            var rt = HubBoard(kit, "StylistBoard", new Vector3(-0.45f, 1.6f, 0.13f), Quaternion.Euler(0f, 180f, 0f), new Vector2(1.86f, 1.62f), new Color(0.16f, 0.1f, 0.09f, 0.97f));
+            keeper.board = rt.gameObject;
+            keeper.click = HubSpeaker(rt.gameObject, HubSound("Tick"), 0.4f, 6f);
+            UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(keeper);
+            Color gold = new Color(1f, 0.82f, 0.45f), wood = new Color(0.36f, 0.2f, 0.12f), pale = new Color(0.95f, 0.9f, 0.8f);
+            keeper.heading = HubWords(rt, "Heading", new Vector2(0f, 742f), new Vector2(1780f, 90f), "Your room", 66, TextAnchor.MiddleCenter, gold);
+            keeper.news = HubWords(rt, "News", new Vector2(0f, 672f), new Vector2(1780f, 60f), "", 34, TextAnchor.MiddleCenter, pale);
+
+            var rows = Rect(rt, "Stylist", Vector2.zero, new Vector2(1860f, 1500f));
+            keeper.stylist = rows.gameObject;
+            for (int k = 0; k < 8; k++)
+            {
+                var button = Button(rows, "Theme" + k, new Vector2(-783f + 223.7f * k, 585f), new Vector2(212f, 76f), DormStyles[k], new Color(0.4f, 0.22f, 0.36f), target, "Theme" + k);
+                button.GetComponentInChildren<Text>().fontSize = 34;
+            }
+            keeper.values = new Text[DormKeeper.CHOICES];
+            for (int i = 0; i < DormKeeper.CHOICES; i++)
+            {
+                float x = i < 10 ? -462f : 462f, y = 490f - (i % 10) * 92f;
+                HubWords(rows, "What" + i, new Vector2(x - 335f, y), new Vector2(230f, 80f), DormChoiceNames[i], 38, TextAnchor.MiddleLeft, gold);
+                Button(rows, "Less" + i, new Vector2(x - 165f, y), new Vector2(84f, 78f), "<", wood, target, "Less" + i).GetComponentInChildren<Text>().fontSize = 48;
+                keeper.values[i] = HubWords(rows, "Value" + i, new Vector2(x + 128f, y), new Vector2(480f, 80f), "", 38, TextAnchor.MiddleCenter, pale);
+                Button(rows, "More" + i, new Vector2(x + 412f, y), new Vector2(84f, 78f), ">", wood, target, "More" + i).GetComponentInChildren<Text>().fontSize = 48;
+            }
+            var surprise = Button(rows, "Surprise", new Vector2(462f, 490f - 9f * 92f), new Vector2(620f, 78f), "Surprise me", new Color(0.3f, 0.3f, 0.55f), target, nameof(DormKeeper.Surprise));
+            surprise.GetComponentInChildren<Text>().fontSize = 40;
+
+            System.Func<string, Vector2, Vector2, string, Color, string, GameObject> press = (name, at, size, text, c, ev) =>
+            {
+                var g = Button(rt, name, at, size, text, c, target, ev);
+                g.GetComponentInChildren<Text>().fontSize = 40;
+                return g;
+            };
+            keeper.takeButton = press("Take", new Vector2(0f, 120f), new Vector2(900f, 190f), "Make this room mine", new Color(0.25f, 0.45f, 0.2f), nameof(DormKeeper.TakeThis));
+            keeper.takeButton.GetComponentInChildren<Text>().fontSize = 62;
+            keeper.lockButton = press("Lock", new Vector2(-690f, -520f), new Vector2(430f, 96f), "Lock the door", new Color(0.55f, 0.38f, 0.12f), nameof(DormKeeper.LockRoom));
+            keeper.lockLabel = keeper.lockButton.GetComponentInChildren<Text>();
+            keeper.outButton = press("Out", new Vector2(-230f, -520f), new Vector2(430f, 96f), "Show everyone out", wood, nameof(DormKeeper.EveryoneOut));
+            keeper.leaveButton = press("Leave", new Vector2(230f, -520f), new Vector2(430f, 96f), "Give up the room", new Color(0.5f, 0.18f, 0.16f), nameof(DormKeeper.LeaveRoom));
+            keeper.stepOutButton = press("StepOut", new Vector2(690f, -520f), new Vector2(430f, 96f), "Step outside", wood, nameof(DormKeeper.StepOut));
+            keeper.letInButton = press("LetIn", new Vector2(0f, -650f), new Vector2(1100f, 110f), "Let them in", new Color(0.25f, 0.45f, 0.2f), nameof(DormKeeper.LetIn));
+            keeper.letInLabel = keeper.letInButton.GetComponentInChildren<Text>();
+            keeper.letInButton.SetActive(false);
+        }
+    }
+}

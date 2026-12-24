@@ -4,6 +4,7 @@ using UdonSharpEditor;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using VRC.Udon;
+using WizardsVRC.EditorTools.WorldData;
 
 namespace WizardsVRC.EditorTools
 {
@@ -23,10 +24,20 @@ namespace WizardsVRC.EditorTools
         private const float DetailMaxSize = 3.5f;
         private const float DefaultDetailDistance = 80f;
 
+        /// <summary>How far off the haze hides everything in the clearest place (Haze End on its zone; 0 = none sets its own).</summary>
+        private static float _clearest;
+
+        private static void MeasureHaze(WorldDataStore.Data data)
+        {
+            _clearest = 0f;
+            if (data == null || data.zones == null) return;
+            foreach (var z in data.zones) if (z != null && z.includeInBuild) _clearest = Mathf.Max(_clearest, z.hazeEnd);
+        }
+
         /// <summary>Far clip just past the fog end: anything further is fully fogged anyway.</summary>
         private static float DrawDistance()
         {
-            return RenderSettings.fog ? RenderSettings.fogEndDistance + 50f : 600f;
+            return RenderSettings.fog ? Mathf.Max(RenderSettings.fogEndDistance + 50f, _clearest + 20f) : 600f;
         }
 
         /// <summary>Groups an area's small static renderers into chunked LODGroups that cull beyond detailDistance.</summary>

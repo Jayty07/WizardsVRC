@@ -851,7 +851,7 @@ namespace WizardsVRC.EditorTools
             cs.onFinishedEvent = nameof(QuestManager.OnStreetNpcFinished);
 
             // The librarian keeps a treasure-card counter beside her (GoldShop.OpenTreasure).
-            if (npc.key == TreasureCardNpc) TreasureCounter(root, pos, front);
+            if (npc.key == TreasureCardNpc) TreasureCounter(root, pos, front, placeAt.HasValue);
 
             wb.npcIds[npc.key] = id;
             wb.npcTargets[npc.key] = t;
@@ -862,9 +862,11 @@ namespace WizardsVRC.EditorTools
             wb.behaviours.Add(cs);
         }
 
-        private static void BuildPoints(Transform root, ZoneGrid g, ZonePoint p, QuestManager qm, WorldBuild wb, Material glow)
+        /// <summary>A zone's quest points: in the middle of their map cells, or exactly at 'spots' (a hub laid out on paper).</summary>
+        private static void BuildPoints(Transform root, ZoneGrid g, ZonePoint p, QuestManager qm, WorldBuild wb, Material glow, List<HubMark> spots = null)
         {
             var cells = g.Find(p.Symbol);
+            if (spots != null) { cells = new List<Vector2Int>(); foreach (var m in spots) cells.Add(CellAt(g, m.pos)); }
             if (cells.Count == 0) return;
             int id;
             if (!wb.pointIds.TryGetValue(p.key, out id))
@@ -875,7 +877,8 @@ namespace WizardsVRC.EditorTools
             }
             for (int n = 0; n < cells.Count; n++)
             {
-                Transform holder = Child(root, "Point_" + p.key + n, g.Local(cells[n]));
+                Transform holder = Child(root, "Point_" + p.key + n, spots != null ? spots[n].pos : g.Local(cells[n]));
+                if (spots != null) holder.localRotation = spots[n].Rot;
                 if (!wb.pointTargets.ContainsKey(p.key)) wb.pointTargets[p.key] = holder;
                 GameObject click = null, used = null, hide = null;
                 float labelY = 2.4f;
@@ -1049,13 +1052,13 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Ring spots on one encounter's own painted digit cells only (the hub's practice encounters).</summary>
-        private static List<Transform> DigitRingSpots(Transform root, ZoneGrid g, ZoneEncounter e, Vector2Int start, Dictionary<Vector2Int, Transform> byCell)
+        private static List<Transform> DigitRingSpots(Transform root, ZoneGrid g, ZoneEncounter e, Vector2Int start, Dictionary<Vector2Int, Transform> byCell, HubMark exact = null)
         {
             var list = new List<Transform>();
             Transform spotsRoot = Child(root, "RingSpots_" + e.key, Vector3.zero);
             foreach (var c in g.Find(e.Symbol))
             {
-                Vector3 p = g.Local(c);
+                Vector3 p = exact != null ? exact.pos : g.Local(c);
                 Vector3 away = p - g.Local(start);
                 away.y = 0f;
                 Transform t = Child(spotsRoot, "Spot" + list.Count, p);

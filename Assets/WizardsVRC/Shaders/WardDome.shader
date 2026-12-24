@@ -114,6 +114,27 @@ Shader "WizardsVRC/WardDome"
                 return 0.5 - d;
             }
 
+            float Stroke(float2 p, float2 a, float2 b)
+            {
+                float2 d = b - a, q = p - a;
+                return length((q - d * saturate(dot(q, d) / dot(d, d))) * float2(1.3, 1.0));    // (a cell is wider than it's high)
+            }
+
+            // How far a point of a cell is from the nearest stroke of its rune: a staff with twigs, a lozenge or a fork, as 'h' has it.
+            float RuneDistance(float2 p, float4 h)
+            {
+                p.x = h.x > 0.5 ? 1.0 - p.x : p.x;
+                float d = Stroke(p, float2(0.5, 0.04), float2(0.5, 0.96));
+                float y = 0.34 + 0.22 * h.y;
+                d = min(d, Stroke(p, float2(0.5, y), float2(0.72, y + (h.z > 0.45 ? 0.26 : -0.22))));
+                if (h.y > 0.6) d = min(d, Stroke(p, float2(0.5, y + 0.24), float2(0.72, y + 0.5)));
+                else if (h.y > 0.3) d = min(d, Stroke(p, float2(0.5, 0.78), float2(0.29, 0.5)));
+                else { d = min(d, Stroke(p, float2(0.5, 0.94), float2(0.3, 0.72))); d = min(d, Stroke(p, float2(0.3, 0.72), float2(0.5, 0.5))); }
+                if (h.w > 0.55) d = min(d, abs(length((p - float2(0.29, 0.22)) * float2(1.3, 1.0)) - 0.07));
+                else if (h.w > 0.25) d = min(d, Stroke(p, float2(0.5, 0.05), float2(0.3, 0.24)));
+                return d;
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -179,14 +200,15 @@ Shader "WizardsVRC/WardDome"
                 float rim = max(pow(1.0 - up, 3.0), edgeOn * 0.8);
 
                 // Runes turning round the base, and the seam where the ward meets the ground.
-                float runeBand = smoothstep(0.015, 0.03, up) * smoothstep(0.09, 0.07, up);
-                float ra = az * 96.0 / 6.2831853 + t * 0.05;
+                float ra = az * 72.0 / 6.2831853 + t * 0.05;
                 float rcell = floor(ra);
-                float rx = frac(ra), ry = saturate((up - 0.03) / 0.05);
-                float rh = hash21(float2(rcell, 3.7));
-                float rune = step(0.25, rx) * step(rx, 0.75) * (step(abs(ry - 0.5), 0.36) * step(abs(rx - 0.5), 0.07 + 0.18 * step(0.5, rh))
-                           + step(abs(ry - (0.25 + 0.5 * rh)), 0.06));
-                rune = saturate(rune) * runeBand * (0.6 + 0.4 * sin(t * 1.3 + rcell));
+                float2 rp = float2(frac(ra), (up - 0.022) / 0.062);
+                float rune = 0.0;
+                if (rp.y > -0.2 && rp.y < 1.2)
+                {
+                    float rd = RuneDistance(rp, float4(hash21(float2(rcell, 3.7)), hash21(float2(rcell, 9.2)), hash21(float2(rcell, 21.5)), hash21(float2(rcell, 40.1))));
+                    rune = (smoothstep(0.045, 0.02, rd) + 0.3 * smoothstep(0.17, 0.0, rd)) * (0.55 + 0.45 * sin(t * 0.8 + rcell * 1.7));
+                }
                 float seam = exp(-up * 90.0);
 
                 // The crystal's beam, from the crystal (the dome's centre, on the ground) up to the crown, motes streaming up it.
@@ -220,7 +242,8 @@ Shader "WizardsVRC/WardDome"
                 float3 col = wardCol * ((line_ + glowIn) * (0.2 + 0.55 * rim) * shimmer + 0.03 + 0.12 * rim);
                 col += _Aurora.rgb * aurora * 0.45 + _Color.rgb * aurora * folds * 0.15;
                 col += _Gold.rgb * star * (0.4 + 0.6 * up) * 0.8;
-                col += _Glow.rgb * (flare * 0.4 + pulse * (0.1 + 0.55 * line_) + rune * 0.9 + seam * 0.9);
+                col += _Glow.rgb * (flare * 0.4 + pulse * (0.1 + 0.55 * line_) + seam * 0.9);
+                col += lerp(_Gold.rgb, _Color.rgb, 0.5 + 0.5 * sin(rcell * 0.9 + t * 0.11)) * rune * 0.75;
                 // Behind the skyline: the same lookup the sky makes (PSXSkyline), so what is painted there covers the ward.
                 float bearing = atan2(v.x, v.z) / 6.2831853 + _Rotation / 360.0;
                 float sv = (degrees(asin(clamp(v.y, -1.0, 1.0))) - _Low) / max(_High - _Low, 0.01);

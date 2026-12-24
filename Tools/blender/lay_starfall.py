@@ -234,7 +234,7 @@ def mound(L, name, at=(0, 0, 0), yaw=0, **tiles):
 def gardens(L):
     L.group = 'Canal'
     for k in range(16):
-        a = k * 22.5 + 11; L.put('Starfall/Lilies%d' % (k % 2), pt(43.4 + 3.0 * (k % 2), a, WATER + .01), a, 1.1, Petal=('#ffb0d8', '#ffffff', '#ffe080')[k % 3]); L.mark('koi', pt(45, a + 6, WATER - .25), a + 96, n=k % 2)
+        a = k * 22.5 + 11; L.put('Starfall/Lilies%d' % (k % 2), pt(43.4 + 3.0 * (k % 2), a, WATER + .01), a, 1.1, Petal=('#ffb0d8', '#ffffff', '#ffe080')[k % 3]); [L.put('Starfall/Koi%d' % ((k + j) % 2), pt(44.2 + .8 * j, a + 5 + 3.1 * j, WATER - .26 - .05 * j), a + 96 + 160 * (j % 2), 1.35, loose=True, name='School') for j in range(3)]
     for k in range(4):
         L.mark('boat', pt(45, k * 90 + 30, WATER), k * 90 + 120, paint=('#ff9ac8', '#8fd0ff', '#ffd070', '#b08aff')[k])
     L.group = 'Walk'
@@ -294,7 +294,7 @@ def gardens(L):
     L.group = 'Garden4'                 # the festival green
     with here(202.5):
         L.put('Starfall/CarouselBase', (-5.2, 0, -.6), solid=True, Wood='Parquet'); L.mark('carousel', (-5.2, 0, -.6), 0); L.lamp((-5.2, 3.6, -.6), '#ffd0a0', 12, 1.3)
-        L.mark('balloon', (9.6, 1.5, 3.2), 0, paint='#e0608e'); L.put('Starfall/FloorLanding', (9.6, 0, 3.2), 0, solid=True, Deck='Planks', Side='Beams', Step='Planks'); walk(L, 'Landing', (9.6, 0, 3.2)); L.put('Starfall/SnackCart', (4.4, 0, -6.2), 200, 1.1, Paint='#c8303a', Glass='#ffe8b0*0.5', solid=.9); [L.put('Starfall/TableSet1', (x, 0, z), y, Paint=c, Glass='#c8f0ff*0.2') for x, z, y, c in ((3.6, -1.6, 10, '#e0608e'), (8.6, -4.6, 40, '#ffb040'), (2.6, 4.2, 70, '#5ab0e0'))]; [L.mark('seat', np.array([x, 0, z]) + pt(1.12, y + 45 + 90 * k), y + 225 + 90 * k, h=.50) for x, z, y in ((3.6, -1.6, 10), (8.6, -4.6, 40), (2.6, 4.2, 70)) for k in range(4)]
+        L.mark('way', (9.6, 1.5, 3.2), 0, name='Balloon', n=0, seconds=24, paint='#e0608e'); [L.items.append(dict(k='k', kind='way', pos=np.array(q, float), turn=(0, 0, 0), kw=dict(name='Balloon', n=k + 1), group=L.group)) for k, q in enumerate(((-13.6, 22, -58.0), (-18.5, 44, -62.0), (-33.0, 60, -60.0)))]; L.put('Starfall/FloorLanding', (9.6, 0, 3.2), 0, solid=True, Deck='Planks', Side='Beams', Step='Planks'); walk(L, 'Landing', (9.6, 0, 3.2)); L.put('Starfall/SnackCart', (4.4, 0, -6.2), 200, 1.1, Paint='#c8303a', Glass='#ffe8b0*0.5', solid=.9); [L.put('Starfall/TableSet1', (x, 0, z), y, Paint=c, Glass='#c8f0ff*0.2') for x, z, y, c in ((3.6, -1.6, 10, '#e0608e'), (8.6, -4.6, 40, '#ffb040'), (2.6, 4.2, 70, '#5ab0e0'))]; [L.mark('seat', np.array([x, 0, z]) + pt(1.12, y + 45 + 90 * k), y + 225 + 90 * k, h=.50) for x, z, y in ((3.6, -1.6, 10), (8.6, -4.6, 40), (2.6, 4.2, 70)) for k in range(4)]
         for x, z, y in ((-1, 7.6, 0), (-10.8, 6.4, 40)):
             L.put('Starfall/Festoon', (x, 4.4, z), y, Glow='#ffe0a0*1', Paint='#e0608e')
     L.group = 'Garden5'                 # the rose garden
@@ -345,7 +345,10 @@ def treetops(L):
         for a in (215, 250, 290, 330):
             seat(L, pt(5.6, a), a, .52, 'Room/TubChair', Paint='#5a6ad0')
         L.put('Starfall/Rug0', pt(5.8, 272, .01), 0, .8, Paint='#c84a72'); L.put('Room/TeaTable', pt(6.6, 272)); L.lamp(pt(6, 270, 2.6), '#ffd090', 9, 1.1); L.put('Sight/NeonSign', (0, 0, 0)) if False else None; L.mark('fireworks', pt(7.0, 180, 0), 0); L.put('Starfall/Lectern2', pt(7.0, 180), 0, Paint='#c84a72'); L.mark('sign', pt(7.0, 180, 1.9), 180, text='Touch for fireworks')
-    L.mark('lift', pt(9.6, 270, COMMONS), 270, name='Low', y=CANOPY); L.mark('lift', pt(12.8, 270, CANOPY), 270, name='Mid'); L.mark('lift', pt(6.6, 20, NEST), 20, name='High')
+    # the lifts: a basket to the treetops from beside the south way, and another from there up through the leaves to the crow's nest
+    for name, to, secs, way in (('Canopy', 'the treetops', 11, ((27.0, 171, COMMONS), (27.2, 171, 10.5), (26.0, 171, 19.4), (22.0, 171, 19.7), (18.0, 170, CANOPY))), ('Nest', "the crow's nest", 16, ((19.0, 45, CANOPY), (24.0, 45, 20.5), (26.0, 41, 32.0), (18.5, 32, 40.6), (10.5, 23, 41.0), (6.4, 20, NEST)))):
+        for k, (r, b, y) in enumerate(way):
+            L.mark('way', pt(r, b, y), b + (180 if k == 0 else 0), name=name, n=k, seconds=secs, to=to)
 
 
 # ------------------------------------------------------------------ the promenade, the galleries, the roofs, the sea walk

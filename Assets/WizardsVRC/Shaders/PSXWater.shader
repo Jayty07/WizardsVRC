@@ -25,6 +25,10 @@ Shader "WizardsVRC/PSXWater"
         _Shimmer ("Wave Shimmer (brightness roll)", Range(0, 1)) = 0.22
         _CrestFoam ("Whitecaps on wave crests (0 = none)", Range(0, 1)) = 0
         _FoamColor ("Whitecap Colour", Color) = (0.95, 0.98, 1, 1)
+        [Header(Open sea)]
+        _FadeStart ("Fades into the sky's own sea from (m)", Float) = 0
+        _FadeEnd ("Gone by (m, 0 = never fades)", Float) = 0
+        _Clear ("How little haze it takes (0 = as much as anything)", Range(0, 1)) = 0
         _SnapRes ("Vertex Snap Resolution (0 = off)", Float) = 900
         _Affine ("Affine Warp (0-1)", Range(0, 1)) = 0.35
         _ColorDepth ("Colour Levels per Channel (32 = PS1)", Float) = 32
@@ -52,7 +56,7 @@ Shader "WizardsVRC/PSXWater"
             float4 _Scroll;
             float _WaveHeight, _WaveLength, _WaveSpeed, _Shimmer, _CrestFoam;
             fixed4 _FoamColor;
-            float _SnapRes, _Affine, _ColorDepth;
+            float _FadeStart, _FadeEnd, _Clear, _SnapRes, _Affine, _ColorDepth;
 
             struct appdata
             {
@@ -66,7 +70,7 @@ Shader "WizardsVRC/PSXWater"
                 float4 uv : TEXCOORD0;          // xy layer 1, zw layer 2 (perspective-correct)
                 float4 affine1 : TEXCOORD1;     // layer 1 * w, w
                 float4 affine2 : TEXCOORD2;     // layer 2 * w
-                float2 shade : TEXCOORD3;      // x brightness, y wave height (-1..1)
+                float3 shade : TEXCOORD3;      // x brightness, y wave height (-1..1), z how far off it is
                 float4 screen : TEXCOORD4;
                 UNITY_FOG_COORDS(5)
                 UNITY_VERTEX_OUTPUT_STEREO
@@ -86,7 +90,7 @@ Shader "WizardsVRC/PSXWater"
                 float wave = sin(dot(wp.xz, float2(0.8, 0.6)) / wl * 6.2831 + t) * 0.6
                            + sin(dot(wp.xz, float2(-0.35, 0.94)) / (wl * 0.63) * 6.2831 + t * 1.37) * 0.4;
                 wp.y += wave * _WaveHeight;
-                o.shade = float2(1 + wave * _Shimmer, wave);
+                o.shade = float3(1 + wave * _Shimmer, wave, distance(wp, _WorldSpaceCameraPos));
 
                 float4 clip = UnityWorldToClipPos(wp);
                 float w = max(clip.w, 0.0001);
@@ -125,7 +129,11 @@ Shader "WizardsVRC/PSXWater"
                 col = lerp(col, _SparkleColor.rgb, sparkle);
 
                 fixed4 c = fixed4(col, saturate(_Alpha + sparkle * 0.2));
+                float3 clear_ = c.rgb;
                 UNITY_APPLY_FOG(i.fogCoord, c);
+                c.rgb = lerp(c.rgb, clear_, _Clear);
+                // The open sea thins out into the one painted on the sky, so there's no edge to it.
+                if (_FadeEnd > 0) c.a *= 1.0 - saturate((i.shade.z - _FadeStart) / max(_FadeEnd - _FadeStart, 1.0));
                 // 15-bit colour with the PS1's ordered dither (after the fog, like the real thing).
                 c.rgb = PsxDither(c.rgb, i.screen, _ColorDepth);
                 return c;

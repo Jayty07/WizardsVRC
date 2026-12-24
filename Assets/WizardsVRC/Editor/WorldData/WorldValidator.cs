@@ -215,7 +215,9 @@ namespace WizardsVRC.EditorTools.WorldData
 
             var starts = g.Find('S');
             if (starts.Count == 0) r.Error(zn + ": the map needs an S (entrance).");
-            ValidateHeights(z, g, zn, r);
+            // A hub modelled in Blender (Hub Paper) isn't built from this map: it only says where things are.
+            bool paper = z.isHub && !string.IsNullOrEmpty(z.hubPaper);
+            if (!paper) ValidateHeights(z, g, zn, r);
             if (starts.Count > 1) r.Warn(zn + ": several S cells; the first one (top-left) is the entrance.");
             if (!z.isHub && !z.isTown && starts.Count > 0)
             {
@@ -278,6 +280,13 @@ namespace WizardsVRC.EditorTools.WorldData
                     string ln = zn + ": " + l.kind + " '" + l.symbol + "'";
                     CheckSymbol(z, l.Symbol, l.kind + " landmark", symbols, r);
                     var cells = g.Find(l.Symbol);
+                    if (paper)
+                    {
+                        if (cells.Count == 0 && (l.kind == LandmarkKind.StreetGate || l.kind == LandmarkKind.SchoolHall || l.kind == LandmarkKind.Keep || l.kind == LandmarkKind.Fountain))
+                            r.Warn(ln + " isn't on the map (nothing can point the way to it).");
+                        if (l.kind == LandmarkKind.StreetGate && string.IsNullOrEmpty(l.targetZone)) r.Error(ln + ": set Target Zone (the zone key it leads to).");
+                        continue;
+                    }
                     if (cells.Count == 0) { r.Warn(ln + " isn't on the map."); continue; }
                     var fp = g.Footprint(l.Symbol);
                     bool facesCentre = l.doorSide == global::WizardsVRC.EditorTools.WorldData.DoorSide.Centre;

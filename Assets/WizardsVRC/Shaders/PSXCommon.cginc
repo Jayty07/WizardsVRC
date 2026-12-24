@@ -41,11 +41,18 @@ float PsxBayerAt(float4 screen)
     return (PsxBayer[(int)p.y * 4 + (int)p.x] + 0.5) / 16.0 - 0.5;
 }
 
-// Cuts the colour down to 'levels' steps per channel (32 = the PS1's 15-bit colour) with ordered dithering.
+// Cuts the colour down to 'levels' steps per channel (32 = the PS1's 15-bit colour) with ordered dithering. The steps are of
+// brightness as the screen shows it, as the PS1's were: evenly spaced steps of light (which is what a linear project's
+// colours are) would leave the dark half of the picture only a handful, and turn every dim corner to black speckle.
 float3 PsxDither(float3 col, float4 screen, float levels)
 {
     float l = max(levels, 2.0) - 1.0;
+#if defined(UNITY_COLORSPACE_GAMMA)
     return floor(saturate(col) * l + 0.5 + PsxBayerAt(screen)) / l;
+#else
+    float3 seen = floor(sqrt(saturate(col)) * l + 0.5 + PsxBayerAt(screen)) / l;
+    return seen * seen;
+#endif
 }
 
 float PsxHash(float3 p)

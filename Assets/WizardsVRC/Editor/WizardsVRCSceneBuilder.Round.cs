@@ -126,6 +126,12 @@ namespace WizardsVRC.EditorTools
             float rr = Mathf.Max(DuelCircleRadius + 1f, Mathf.Min(fp.width, fp.height) * g.cell * 0.5f);
             Vector3 toCentre = new Vector3(-c.x, 0f, -c.z);
             Vector3 fwd = toCentre.sqrMagnitude > 1f ? toCentre.normalized : Vector3.forward;
+            DuelCircleAt(root, l, hub, c, fwd, rr, stone, gold);
+        }
+
+        /// <summary>A duelling circle's stage at 'c', its sign and its way out on the 'fwd' side.</summary>
+        private static void DuelCircleAt(Transform root, ZoneLandmark l, HubLayout hub, Vector3 c, Vector3 fwd, float rr, Material stone, Material gold)
+        {
             Quaternion rot = Quaternion.LookRotation(fwd);
             Transform t = Child(root, "DuelCircle_" + l.symbol, c);
             t.localRotation = rot;

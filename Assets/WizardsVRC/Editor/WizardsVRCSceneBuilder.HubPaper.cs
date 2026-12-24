@@ -467,6 +467,22 @@ namespace WizardsVRC.EditorTools
         {
             var m = new HubMats();
             string atlasPath = ModelsDir + "/Hubs/" + paper.name + "Atlas.png";
+            // Every painted thing in the hub wears this one picture: kept at its full size, texels hard, and smaller copies for far off.
+            var importer = AssetImporter.GetAtPath(atlasPath) as TextureImporter;
+            if (importer != null && (importer.maxTextureSize != 4096 || importer.filterMode != FilterMode.Point || !importer.mipmapEnabled || importer.textureCompression != TextureImporterCompression.Uncompressed ||
+                                     importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || importer.npotScale != TextureImporterNPOTScale.None))
+            {
+                importer.maxTextureSize = 4096;
+                importer.filterMode = FilterMode.Point;
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.mipmapEnabled = true;
+                importer.mipmapFilter = TextureImporterMipFilter.BoxFilter;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.alphaIsTransparency = false;       // (alpha is glow: the colour under it matters)
+                importer.sRGBTexture = true;
+                importer.SaveAndReimport();
+            }
             var atlas = AssetDatabase.LoadAssetAtPath<Texture2D>(atlasPath);
             if (atlas == null) Debug.LogError("[WizardsVRC] No picture at " + atlasPath + " (every painted thing in the hub wears it).");
             else if (atlas.width != paper.atlasWide || atlas.height != paper.atlasHigh)

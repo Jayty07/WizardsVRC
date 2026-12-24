@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 39;
+        public const int CurrentVersion = 40;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -211,6 +211,28 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 37) UpgradeTo37();
             if (from < 38) UpgradeTo38();
             if (from < 39) UpgradeTo39();
+            if (from < 40) UpgradeTo40();
+        }
+
+        /// <summary>
+        /// v40: the castle modelled in Blender: a hall of welcome, the Commons round the great tree, a theatre, classrooms, shops
+        /// and suites round a promenade, treetop walks, and 36 dorm rooms on the sea wall (Hub Paper "Starfall"; the zone's map
+        /// now only says where things are). Only if the hub still has exactly the map and heights it shipped with.
+        /// </summary>
+        private static void UpgradeTo40()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || !z.isHub || !string.IsNullOrEmpty(z.hubPaper)) continue;
+                if (Normalize(z.map) != Normalize(WorldDefaults.HubMapV13) || Normalize(z.heightMap) != Normalize(WorldDefaults.HubHeightsV12))
+                {
+                    Debug.Log("[WizardsVRC] Your hub (" + z.displayName + ") has been edited, so the new castle wasn't applied and yours is still built from its " +
+                              "map. To have the new one, set Hub Paper to Starfall and paste in WorldDefaults.HubMapV14 and HubHeightsV14.");
+                    continue;
+                }
+                ApplyDefaultHubLayout(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v40): " + z.displayName + " is the new castle, modelled in Blender, with dorms round its rim.");
+            }
         }
 
         /// <summary>The hash a dialogue is known by in WorldDefaults.StoryPassV38: FNV-1a over its rows joined by line breaks.</summary>
@@ -1393,7 +1415,8 @@ namespace WizardsVRC.EditorTools.WorldData
                     EditorUtility.SetDirty(z);
                     report.Add("four new gatehouses on " + z.displayName);
                 }
-                else Debug.Log("[WizardsVRC] Your hub (" + z.displayName + ") has been edited, so the World 1 gatehouses weren't added. Paint Street Gate " +
+                else if (string.IsNullOrEmpty(z.hubPaper))
+                    Debug.Log("[WizardsVRC] Your hub (" + z.displayName + ") has been edited, so the World 1 gatehouses weren't added. Paint Street Gate " +
                               "landmarks for TidewatchDocks, KilnStreet, ThornhollowGrove and HollowKeep (see Zone_StarfallCastle's defaults: " +
                               "WorldDefaults.HubMapV13), and NPCs Wick, Selwyn and Herald, for the new storylines.");
                 foreach (var n in z.npcs)
@@ -1718,6 +1741,9 @@ namespace WizardsVRC.EditorTools.WorldData
             z.cellSize = fresh.cellSize;
             z.castleStyle = fresh.castleStyle;
             z.roundCastle = fresh.roundCastle;
+            z.hubPaper = fresh.hubPaper;
+            z.hazeStart = fresh.hazeStart;
+            z.hazeEnd = fresh.hazeEnd;
             z.lampDensity = fresh.lampDensity;
             WorldDefaults.SyncHubLandmarks(z);
             EditorUtility.SetDirty(z);

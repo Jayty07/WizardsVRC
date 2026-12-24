@@ -350,9 +350,9 @@ Shader "WizardsVRC/PSXSkyline"
                 }
                 else if (v < 0.0)
                 {
-                    // Below the strip: the sea fading into the bottom colour.
+                    // Below the strip: whatever's painted along its foot (sea, sand) carries on down and into the bottom colour.
                     fixed4 s = tex2Dlod(_Skyline, float4(frac(bearing), 0.0, 0, 0));
-                    col = lerp(col, s.rgb, s.a * saturate(1.0 + v * 4.0));
+                    col = lerp(col, lerp(s.rgb, _BottomColor.rgb, saturate(-v * 0.9)), s.a);
                 }
 
                 return fixed4(PsxDither(col, i.screen, _ColorDepth), 1);

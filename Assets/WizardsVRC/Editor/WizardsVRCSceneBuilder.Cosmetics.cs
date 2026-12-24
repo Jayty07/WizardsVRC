@@ -537,12 +537,13 @@ namespace WizardsVRC.EditorTools
         /// The Library's treasure-card counter beside its librarian: a lectern with stacks of gold-edged cards and an open
         /// spellbook; click it to buy treasure cards (GoldShop.OpenTreasure).
         /// </summary>
-        private static void TreasureCounter(Transform root, Vector3 npcPos, Vector3 front)
+        private static void TreasureCounter(Transform root, Vector3 npcPos, Vector3 front, bool ownDesk = false)
         {
             Vector3 side = Vector3.Cross(Vector3.up, front);
             Quaternion rot = Quaternion.LookRotation(front);
-            Vector3 at = npcPos + front * 1.9f - side * 2.1f;
-            Solid(Model(root, "Sight/CardCounter", at, rot, Vector3.one), 0.96f);
+            // (A librarian with a desk of her own keeps the cards on it.)
+            Vector3 at = ownDesk ? npcPos + front * 1.35f : npcPos + front * 1.9f - side * 2.1f;
+            if (!ownDesk) Solid(Model(root, "Sight/CardCounter", at, rot, Vector3.one), 0.96f);
             var click = Child(root, "TreasureClick", at + new Vector3(0, 1f, 0));
             click.localRotation = rot;
             var box = click.gameObject.AddComponent<BoxCollider>();
