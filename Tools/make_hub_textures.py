@@ -4,7 +4,7 @@
     python3 Tools/make_hub_textures.py [--look out.png]
 
 Starfall: star mosaic, ring paving, herringbone, parquet, chequer, starry and damask paper, castle stone, fish-scale roof, marble, ivy.
-Archrock: sun paving, painted tile, canyon strata, hull planks, woven stripes, decking, reed thatch.
+Archrock: sun paving, painted tile, canyon strata, hull planks, woven stripes, decking, reed thatch, painted siding and planks, adobe mud, road dust, pressed tin, striped paper, pale floorboards.
 Bigdig: hex grating, riveted plate, hazard stripe, sooty brick, patched tin, neon carpet, pipework, copper shingle.
 """
 import math
@@ -177,6 +177,40 @@ def Reed():
     im = blank((.86, .70, .40)); row = (Y // 16).astype(int); t = noise(32, 31); shade(im, .72 + .5 * np.random.default_rng(4).random((1, 64)).repeat(64, 0)); shade(im, 1.10 - .5 * ((Y % 16) / 16) ** 2 * (.6 + .6 * t)); shade(im, np.where(Y % 16 < 1.5, .56, 1)); mix(im, (.52, .36, .22), (np.abs(Y % 16 - 5) < 1) * .8); grain(im, .08); return im
 
 
+def PaintBoard():
+    im = blank((.93, .92, .90)); row = (Y // 8).astype(int); v = Y % 8; ids = row * 3 + ((X + row * 29) % 64 // 32); u = (X + row * 29) % 32; blocks(im, ids, ((v < 1) | (u < 1), (v >= 1) & (v < 2)), .05, .52, 1.06, 41); shade(im, np.where(v > 6, .84, 1)); shade(im, 1 + .045 * np.sin(X * .6 + ids * 2 + noise(8, 51) * 7)); mix(im, (.55, .40, .29), (noise(16, 52) * .6 + noise(32, 53) * .4 > .71) * .8); mix(im, (.36, .30, .28), ((u > 2) & (u < 4) & (v > 3) & (v < 5)) * .8); shade(im, .93 + .12 * noise(8, 54)); grain(im, .03); return im
+
+
+def PaintPlank():
+    im = blank((.92, .91, .89)); col = (X // 12.8).astype(int); u = X % 12.8; blocks(im, col, (u < 1.2, (u >= 1.2) & (u < 2.4)), .06, .50, 1.07, 43); shade(im, np.where(u > 11.4, .86, 1)); shade(im, 1 + .05 * np.sin(Y * .5 + noise(8, 55) * 8 + col * 3)); mix(im, (.55, .40, .29), (noise(16, 56) * .6 + noise(32, 57) * .4 > .71) * .8); mix(im, (.36, .30, .28), ((np.abs(u - 6.5) < 1) & ((np.abs(Y - 9) < 1) | (np.abs(Y - 41) < 1))) * .8); shade(im, .93 + .12 * noise(8, 58)); grain(im, .03); return im
+
+
+def Mud():
+    im = blank((.95, .86, .76)); shade(im, .88 + .22 * noise(8, 59)); shade(im, 1 + .05 * np.sin(X * math.tau / 64 * 3 + Y * math.tau / 64 * 2 + noise(8, 60) * 9)); k = np.random.default_rng(61)
+    for _ in range(34):                         # straw in it
+        x, y, a = k.random() * 64, k.random() * 64, k.random() * math.pi; dx, dy = (X - x + 32) % 64 - 32, (Y - y + 32) % 64 - 32; mix(im, (.84, .68, .42) if k.random() < .6 else (.70, .52, .40), ((np.abs(dx * math.sin(a) - dy * math.cos(a)) < .6) & (np.abs(dx * math.cos(a) + dy * math.sin(a)) < 2.6)) * .7)
+    t = np.abs(noise(5, 62) - .5); mix(im, (.66, .48, .38), (t < .012) * .7); grain(im, .035); return im
+
+
+def RoadDust():
+    im = blank((.90, .68, .48)); shade(im, .86 + .26 * noise(12, 63)); r = np.abs(np.sin(X * math.tau / 64 * 2 + .6 * np.sin(Y * math.tau / 64 + noise(4, 64) * 3))); shade(im, np.where(r < .22, .84, np.where(r < .34, 1.07, 1))); k = np.random.default_rng(65)
+    for _ in range(26):
+        x, y, q = k.random() * 64, k.random() * 64, .8 + 1.5 * k.random() ** 2; dx, dy = (X - x + 32) % 64 - 32, (Y - y + 32) % 64 - 32; mix(im, (.58, .40, .32), np.hypot(dx + .8, (dy + .9) * 1.3) < q); mix(im, (.98, .84, .66) if k.random() < .6 else (.80, .56, .44), np.hypot(dx, dy * 1.3) < q)
+    grain(im, .05); return im
+
+
+def PressedTin():
+    im = blank((.88, .87, .86)); u, v = X % 32 - 15.5, Y % 32 - 15.5; m = np.maximum(np.abs(u), np.abs(v)); rr = np.hypot(u, v); a = np.arctan2(v, u); shade(im, np.where(m > 14.6, .60, np.where(m > 13.4, 1.10, 1))); shade(im, np.where((m < 12.2) & (m > 11), .78, 1)); f = 6.5 + 3.2 * np.cos(a * 8); shade(im, np.where(np.abs(rr - f) < .8, .74, np.where(rr < f, 1.08 - .012 * (u + v), 1))); shade(im, np.where(rr < 2.2, .80, 1)); shade(im, np.where((np.hypot(np.abs(u) - 13, np.abs(v) - 13) < 2), .82, 1)); shade(im, .94 + .10 * noise(8, 66)); grain(im, .025); return im
+
+
+def Pinstripe():
+    im = blank((.94, .90, .84)); u = X % 16; mix(im, (.78, .72, .66), (u < 7) * .55); mix(im, (.60, .52, .48), ((np.abs(u - 7.5) < 1) | (u < 1)) * .5); x, y = X % 32 - 11.5, (Y + (X // 32) * 16) % 32 - 15.5; mix(im, (.58, .46, .42), (np.abs(x) + np.abs(y) < 3.4) * .6); mix(im, (.98, .94, .86), (np.abs(x) + np.abs(y) < 1.6)); mix(im, (.58, .46, .42), ((np.abs(x) < .7) & (np.abs(y) < 7)) * .45); shade(im, .94 + .10 * noise(8, 67)); grain(im, .025); return im
+
+
+def PaleBoards():
+    im = blank((.90, .84, .76)); col = (X // 8).astype(int); ids = col * 5 + ((Y + col * 27) % 64 // 32); v = (Y + col * 27) % 32; u = X % 8; blocks(im, ids, ((u < 1) | (v < 1), (u >= 1) & (u < 2)), .10, .56, 1.06, 68); shade(im, 1 + .07 * np.sin(Y * .6 + noise(8, 69) * 9 + ids * 3)); mix(im, (.38, .30, .26), ((v > 2) & (v < 4) & ((np.abs(u - 2.6) < .8) | (np.abs(u - 6) < .8))) * .8); shade(im, .92 + .14 * noise(8, 70)); grain(im, .04); return im
+
+
 # ---------------------------------------------------------------- Bigdig
 def HexGrate():
     im = blank((.62, .56, .54)); h = 16.0; w = 32 / 1.0; g = np.zeros((N, N)) + 9e9; g2 = g.copy()
@@ -228,7 +262,7 @@ def CopperShingle():
     im = blank((.86, .50, .34)); ids, e = bricks(16, 16, .5); u = (X + ((Y // 16) % 2) * 8) % 16; v = Y % 16; blocks(im, ids, e, .16, .44, 1.2, 8); shade(im, 1.12 - .36 * v / 16); shade(im, np.where(v > 14, .6, 1)); mix(im, (.34, .66, .56), (noise(8, 44) + v / 40 > .70) * .75); shade(im, np.where(np.hypot(u - 8, v - 3) < 1.4, .5, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle]
+ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle]
 
 
 def quant(im, levels=26):
@@ -241,7 +275,7 @@ if __name__ == '__main__':
         im = Image.fromarray(quant(f())); im.save(os.path.join(OUT, f.__name__ + '.png')); done.append((f.__name__, im))
     if '--look' in sys.argv:
         from PIL import ImageDraw
-        o = Image.new('RGB', (7 * 210, 4 * 224), (30, 26, 30)); d = ImageDraw.Draw(o)
+        o = Image.new('RGB', (7 * 210, 5 * 224), (30, 26, 30)); d = ImageDraw.Draw(o)
         for i, (n, im) in enumerate(done):
             t = Image.new('RGB', (128, 128)); [t.paste(im, (x, y)) for x in (0, 64) for y in (0, 64)]; o.paste(t.resize((200, 200), 0), (i % 7 * 210 + 5, i // 7 * 224 + 5)); d.text((i % 7 * 210 + 8, i // 7 * 224 + 208), n, fill=(240, 230, 210))
         o.save(sys.argv[sys.argv.index('--look') + 1])
