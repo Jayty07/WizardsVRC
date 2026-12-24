@@ -99,7 +99,7 @@ namespace WizardsVRC.EditorTools
 
         private class MapObject
         {
-            public int kind;        // 0 house, 1 low wall, 2 tree, 3 landmark box, 4 round tavern, 5 fountain, 6 duel circle, 7 castle wall
+            public int kind;        // 0 house, 1 low wall, 2 tree, 3 landmark box, 4 round tavern, 5 fountain, 6 duel circle, 7 castle wall, 8 the great tree (Starfall)
             public RectInt r;
             public bool edge;
             public Color32 roof;
@@ -235,8 +235,9 @@ namespace WizardsVRC.EditorTools
                             case LandmarkKind.Shop: o.roof = Shade(roof, 0.9f + 0.3f * MapHash(r.x, r.y, 9)); o.height = 8f; break;
                             case LandmarkKind.Saloon: o.roof = new Color32(150, 90, 50, 255); o.height = 10f; o.flatRoof = true; break;
                             case LandmarkKind.Hotel: o.roof = new Color32(170, 120, 60, 255); o.height = 14f; o.flatRoof = true; break;
+                            case LandmarkKind.Tavern when z.hubPaper == "Starfall": o.kind = 8; break;
                             case LandmarkKind.Tavern: o.kind = 4; o.roof = new Color32(130, 80, 190, 255); o.height = 12.6f; break;
-                            case LandmarkKind.Fountain: o.kind = 5; break;
+                            case LandmarkKind.Fountain: if (z.hubPaper == "Starfall") continue; o.kind = 5; break;       // (in under the tree)
                             case LandmarkKind.DuelCircle: o.kind = 6; break;
                         }
                         Add(o);
@@ -276,6 +277,17 @@ namespace WizardsVRC.EditorTools
                     char ch = g.At(x, y);
                     if (ch == '=') Add(new MapObject { kind = 1, r = new RectInt(x, y, 1, 1) });
                     else if (ch == '^') Add(new MapObject { kind = 2, r = new RectInt(x, y, 1, 1) });
+                }
+
+            // The dorms on a paper hub's rim: a little house each, drawn just inside the edge, in its own colour.
+            var paper = string.IsNullOrEmpty(z.hubPaper) ? null : ReadHubPaper(z.hubPaper);
+            if (paper != null)
+                foreach (var m in paper.Marks("dorm"))
+                {
+                    if (m.Num("floor") > 0.5f) continue;
+                    Vector3 at = new Vector3(m.pos.x, 0f, m.pos.z).normalized * (Mathf.Min(gw, gh) * 0.5f - 3.2f) * g.cell;
+                    Vector2Int c = CellAt(g, at);
+                    Add(new MapObject { kind = 0, r = new RectInt(c.x - 1, c.y - 1, 2, 2), roof = (Color32)m.Hue("paint", (Color)(Color32)roof) });
                 }
 
             System.Func<int, int, float> Hc = (x, y) => (g.Level(x, y) - g.minLevel) * pj.stepMap;
@@ -531,6 +543,33 @@ namespace WizardsVRC.EditorTools
                 cv.Poly(cone.ToArray(), o.roof, MapInk, lw * 0.6f);
                 cv.Line(apex, new Vector2(t.x - rx * 0.35f, t.y + ry * 0.9f), 1.5f, Shade(o.roof, 0.75f));
                 cv.FillEllipse(apex, pj.sc * S * 0.12f, pj.sc * S * 0.12f, new Color32(255, 214, 80, 255));
+            }
+            else if (o.kind == 8)
+            {
+                // The great tree: roots and trunk, the treetop walk round it, and its crown in three colours, lump on lump.
+                Vector2 mid = new Vector2(r.x + r.width * 0.5f, r.y + r.height * 0.5f);
+                float u = pj.sc * S * 1.6f;
+                Color32 bark = new Color32(128, 78, 50, 255), dark = new Color32(98, 60, 42, 255);
+                Vector2 foot = Q(mid.x, mid.y, ground);
+                System.Func<float, Vector2> up = h => Q(mid.x, mid.y, ground + h);
+                cv.FillEllipse(foot, u * 3.4f, u * 1.7f, new Color32(40, 40, 30, 80));
+                Vector2 t1 = up(30f);
+                cv.Poly(new[] { foot + new Vector2(-u * 2.1f, u * 0.5f), foot + new Vector2(0f, u * 1.0f), foot + new Vector2(u * 2.1f, u * 0.5f), t1 + new Vector2(u * 0.8f, 0f), t1 + new Vector2(-u * 0.8f, 0f) }, bark, MapInk, lw * 0.6f);
+                cv.Line(foot + new Vector2(-u * 0.6f, u * 0.5f), t1 + new Vector2(-u * 0.2f, 0f), 1.5f, dark);
+                cv.Line(foot + new Vector2(u * 0.8f, u * 0.4f), t1 + new Vector2(u * 0.3f, 0f), 1.5f, dark);
+                Vector2 walk = up(15f);
+                cv.FillEllipse(walk, u * 3.7f, u * 1.6f, new Color32(182, 122, 70, 255));
+                cv.StrokeEllipse(walk, u * 3.7f, u * 1.6f, lw * 0.6f, MapInk);
+                Color32[] leaf = { new Color32(134, 96, 214, 255), new Color32(214, 110, 176, 255), new Color32(222, 170, 92, 255) };
+                float[] lump = { -3.6f, 28f, 2.3f, 0f, 3.7f, 28f, 2.3f, 1f, 0.2f, 26f, 2.8f, 2f, -2.2f, 35f, 2.5f, 1f, 2.3f, 36f, 2.5f, 0f, 0f, 42f, 2.5f, 0f, 0.9f, 47f, 1.6f, 1f };
+                for (int i = 0; i < lump.Length; i += 4)
+                {
+                    Vector2 c = up(lump[i + 1]) + new Vector2(lump[i] * u, 0f);
+                    Color32 q = leaf[(int)lump[i + 3]];
+                    cv.FillEllipse(c, lump[i + 2] * u, lump[i + 2] * u * 0.66f, q);
+                    cv.StrokeEllipse(c, lump[i + 2] * u, lump[i + 2] * u * 0.66f, lw * 0.6f, MapInk);
+                    cv.FillEllipse(c + new Vector2(-lump[i + 2] * u * 0.3f, -lump[i + 2] * u * 0.24f), lump[i + 2] * u * 0.36f, lump[i + 2] * u * 0.2f, Shade(q, 1.25f));
+                }
             }
             else if (o.kind == 5)
             {

@@ -142,8 +142,8 @@ namespace WizardsVRC.EditorTools
         /// <summary>How many of each place's seats can be sat in (HubSeats spreads them out).</summary>
         private static readonly Dictionary<string, int> StarfallSeats = new Dictionary<string, int>
         {
-            { "Theatre", 92 }, { "Commons", 56 }, { "Grotto", 24 }, { "Canopy", 18 }, { "Cafe", 26 }, { "Inn", 22 }, { "SkyBar", 22 }, { "Den", 16 }, { "Studio", 12 }, { "Games", 20 }, { "Music", 10 },
-            { "Library", 10 }, { "Mirrors", 8 }, { "Welcome", 10 }, { "Observatory", 8 }, { "Sleepover", 12 }, { "Suite", 7 }, { "Market", 6 }, { "Class", 10 }, { "Garden", 7 }, { "Roof", 5 }, { "Dorm", 2 },
+            { "Theatre", 72 }, { "Commons", 56 }, { "Grotto", 24 }, { "Canopy", 18 }, { "Cafe", 26 }, { "Inn", 22 }, { "SkyBar", 22 }, { "Den", 16 }, { "Studio", 12 }, { "Games", 20 }, { "Music", 10 },
+            { "Library", 10 }, { "Mirrors", 8 }, { "Welcome", 10 }, { "Observatory", 8 }, { "Sleepover", 12 }, { "Suite", 5 }, { "Market", 6 }, { "Class", 5 }, { "Garden", 4 }, { "Roof", 2 }, { "Dorm", 1 },
             { "Walk", 8 }, { "Promenade", 8 }, { "Island", 8 }, { "Nest", 3 }, { "Arrival", 2 }, { "Gate", 2 }, { "Landing", 2 },
         };
 

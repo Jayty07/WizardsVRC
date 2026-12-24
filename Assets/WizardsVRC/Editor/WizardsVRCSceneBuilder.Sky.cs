@@ -273,7 +273,8 @@ namespace WizardsVRC.EditorTools
                 if (o.hub)
                 {
                     items.Add(new KeyValuePair<float, System.Action>(dist, () => PaintCastle(s, bearing, hw, k, size, other.zone)));
-                    foreach (var m in o.mountains)
+                    // (The mountains stood over the old castle's gates; the new one's tunnels run into its own headlands.)
+                    if (string.IsNullOrEmpty(o.zone.hubPaper)) foreach (var m in o.mountains)
                     {
                         Vector2 dm = m - me.pos;
                         float mDist = Mathf.Max(50f, dm.magnitude);
@@ -384,6 +385,7 @@ namespace WizardsVRC.EditorTools
         /// <summary>The castle side-on: island, round wall with towers, hall roofs, the keep, the tavern and the crystal's beam.</summary>
         private static void PaintCastle(Strip s, float b, float hw, float k, float size, ZoneDefinition z)
         {
+            if (z.hubPaper == "Starfall") { PaintStarfall(s, b, hw, k, size, z); return; }
             Color st = s.Haze(z.buildingColor, k), rf = s.Haze(z.roofColor, k), cliff = s.Haze(Rgb(0.55f, 0.42f, 0.36f), k);
             Color grass = s.Haze(z.grassColor, k), gold = s.Haze(Rgb(1f, 0.78f, 0.2f), k);
             Color beam = Rgb(0.55f, 0.75f, 1f);
@@ -439,6 +441,71 @@ namespace WizardsVRC.EditorTools
                     s.Column(col.Key, towerTop, towerTop + 1f * size * (1f - Mathf.Abs(col.Value - tx) / 0.5f), rf);
                 }
                 s.Column(s.X(tx), towerTop + 1f * size, towerTop + 1.5f * size, gold);
+            }
+        }
+
+        /// <summary>The castle modelled in Blender: a ring of lit halls with its towers, the clock tower, and the great tree over it all with the crystal's beam rising out of its crown.</summary>
+        private static void PaintStarfall(Strip s, float b, float hw, float k, float size, ZoneDefinition z)
+        {
+            Color st = s.Haze(z.buildingColor, k), shade = s.Haze(z.buildingColor * 0.82f, k), cliff = s.Haze(Rgb(0.55f, 0.42f, 0.36f), k), grass = s.Haze(z.grassColor, k), gold = s.Haze(Rgb(1f, 0.78f, 0.2f), k);
+            Color lit = s.Haze(Rgb(1f, 0.88f, 0.5f), k * 0.5f), bark = s.Haze(Rgb(0.4f, 0.24f, 0.18f), k);
+            Color[] roofs = { s.Haze(z.roofColor, k), s.Haze(Rgb(0.72f, 0.2f, 0.36f), k), s.Haze(Rgb(0.16f, 0.46f, 0.44f), k) };
+            Color[] leaves = { s.Haze(Rgb(0.42f, 0.3f, 0.78f), k), s.Haze(Rgb(0.74f, 0.34f, 0.6f), k), s.Haze(Rgb(0.74f, 0.56f, 0.28f), k) };
+            System.Func<float, float> pos = f => b + f * hw;
+            foreach (var col in s.Cols(b - hw * 1.12f, b + hw * 1.12f))
+            {
+                float top = 0.8f * size * Hump((col.Value - b) / (hw * 1.12f), 0.2f);
+                if (top <= 0f) continue;
+                s.Column(col.Key, -0.3f, top, cliff);
+                s.Column(col.Key, top - 0.15f, top, grass);
+            }
+            // The Headmaster's clock tower, at the back.
+            float kx = pos(-0.2f), kw = Mathf.Max(0.5f, hw * 0.055f);
+            foreach (var col in s.Cols(kx - kw, kx + kw))
+            {
+                s.Column(col.Key, 2f * size, 8.6f * size, st);
+                s.Column(col.Key, 8.6f * size, (8.6f + 2.4f * (1f - Mathf.Abs(col.Value - kx) / (kw * 1.1f))) * size, roofs[0]);
+            }
+            s.Column(s.X(kx), 7.6f * size, 7.9f * size, lit);
+            // The tree: a stout trunk, and a wide crown in three colours, lump on lump.
+            float tw = hw * 0.07f;
+            foreach (var col in s.Cols(b - tw, b + tw)) s.Column(col.Key, 1.5f * size, 5.6f * size, bark);
+            float[] lumps = { -0.5f, 5.5f, 0.2f, 0f,  0.5f, 5.7f, 0.2f, 1f,  -0.28f, 6.2f, 0.26f, 1f,  0.3f, 6.5f, 0.25f, 0f,  0f, 5.9f, 0.3f, 2f,  -0.1f, 7.3f, 0.24f, 0f,  0.13f, 7.7f, 0.17f, 1f };
+            for (int i = 0; i < lumps.Length; i += 4)
+            {
+                float cx = pos(lumps[i]), rx = lumps[i + 2] * hw, cy = lumps[i + 1] * size, ry = 1.05f * size;
+                foreach (var col in s.Cols(cx - rx, cx + rx))
+                {
+                    float u = Mathf.Sqrt(Mathf.Max(0f, 1f - (col.Value - cx) * (col.Value - cx) / (rx * rx))) + 0.12f * Mathf.Sin(col.Key * 1.7f);
+                    s.Column(col.Key, cy - ry * 0.55f * u, cy + ry * u, leaves[(int)lumps[i + 3]]);
+                }
+            }
+            // The beam, from its crown up to the crown of the dome.
+            Color beam = Rgb(0.55f, 0.75f, 1f);
+            foreach (var col in s.Cols(b - 0.18f, b + 0.18f))
+                for (int y = s.Y(8.6f * size); y < SkyH; y++)
+                    s.Set(col.Key, y, beam, Mathf.Max(0f, 0.8f - (Strip.Elev(y) - 8.6f * size) / 12f));
+            // The near side of the ring: halls with coloured roofs, windows lit in rows, a tower between each and the next.
+            const int halls = 7;
+            for (int h = 0; h < halls; h++)
+            {
+                float a0 = -1f + 2f * h / halls, a1 = -1f + 2f * (h + 1) / halls, mid = pos((a0 + a1) * 0.5f), half = (a1 - a0) * 0.5f * hw * 0.98f, wallTop = (3.1f + 0.35f * (h % 2)) * size;
+                foreach (var col in s.Cols(mid - half, mid + half))
+                {
+                    s.Column(col.Key, 0.6f * size, wallTop, h % 2 == 0 ? st : shade);
+                    s.Column(col.Key, wallTop, wallTop + 1.1f * size * Mathf.Min(1f, 2.4f * (1f - Mathf.Abs(col.Value - mid) / (half * 1.05f))), roofs[h % 3]);
+                    if (Strip.Mod(col.Key, 3) == 1) foreach (float w in new[] { 1.3f, 2f, 2.7f }) s.Column(col.Key, w * size, w * size + 0.16f, lit);
+                }
+            }
+            for (int t = 0; t <= halls; t++)
+            {
+                float tx = pos(-0.97f + 1.94f * t / halls), r = Mathf.Max(0.36f, hw * 0.028f), top = (4.3f + 0.5f * (t % 2)) * size;
+                foreach (var col in s.Cols(tx - r, tx + r))
+                {
+                    s.Column(col.Key, 0.6f * size, top, st);
+                    s.Column(col.Key, top, top + 1.3f * size * (1f - Mathf.Abs(col.Value - tx) / (r * 1.15f)), roofs[(t + 1) % 3]);
+                }
+                s.Column(s.X(tx), top + 1.3f * size, top + 1.6f * size, gold);
             }
         }
 
