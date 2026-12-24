@@ -16,7 +16,7 @@ BAYS = {0: 'Mirrors', 1: 'Observatory', 2: 'Fire', 3: 'Theatre', 4: 'Ice', 5: 'S
 UPSTAIRS = {12: 'Welcome', 13: 'Bedrooms', 14: 'Sleepover', 10: 'Den', 11: 'Bedrooms', 7: 'Studio', 17: 'SkyBar'}
 TALL = ('Theatre', 'Library', 'Observatory')
 PAPER = {0: 'Stars', 1: 'Stars', 2: 'Soot', 3: 'Damask', 4: 'Snow', 5: 'Stars', 7: 'Damask', 8: 'Ivy', 13: 'Damask', 17: 'Damask', 19: 'Damask', 20: 'Cave'}         # the walls indoors (cream where it isn't said)
-UPPAPER = {1: 'Stars', 3: 'Damask', 10: 'Ivy', 11: 'Stars', 12: 'Stars', 13: 'Stars', 14: 'Stars', 17: 'Stars'}
+UPPAPER = {1: 'Stars', 3: 'Damask', 10: 'Ivy', 11: 'Damask', 12: 'Stars', 13: 'Stars', 14: 'Stars', 17: 'Stars'}
 SPIRALS = (4, 10, 14, 20)
 GATES = {180: 'SunpetalGardens', 270: 'LanternRow', 90: 'TidewatchDocks', 135: 'KilnStreet', 225: 'ThornhollowGrove', 315: 'HollowKeep'}
 WATER = GARDEN - .55
@@ -40,7 +40,7 @@ def look(L):
     L.tile('Sand', 'Terrain/DesertSand', '#f0d8a0', 3.0); L.tile('Snow', 'Terrain/MountainSnow', '#e6f2ff', 4.0); L.tile('Soot', 'Hub/SootBrick', '#e8b0a0', 3.0); L.tile('Rug', 'Hub/Woven', '#ffffff', 3.0)
     L.wear(Wall='Castle', Roof='Violet', Trim='Trim', Stone='Stone', Gold='Gold', Cloth='Rug', Bark='Bark', Leaf='#7cc850', Grass='Grass', Rock='Rock', Water='Water', Pave='Pave', Mosaic='MosaicUV', Ring='RingUV', Floor='Parquet', Paper='Cream', Wood='Beams', Bed='Bed', Hedge='Hedge', Ceil='CeilWood', Glass='#ffd890*0.55', Glow='#ffd070*0.8', Crystal='#8fd0ff*0.5', Paint='#8a5cf0', Fabric='#c84a72', Flame='#ffb050*0.9', Petal='#ff9ac8', Tuft='#7cc850', Cap='#e8604c', Pot='#d88a5c', Neon='#ff8ad0*0.8', Globe='#ffd890*0.9', Pool='#6fd0f0', Ball='#8fd0ff*0.4')
     L.wear(Rock='#b8a8b0', Cloth='#c84a72'); L.wear(Step='Planks', Side='Stone', Deck='Planks', Floor2='Parquet')
-    L.tile('Velvet', 'Hub/Damask', '#a83048', 2.2); L.tile('StarFloor', 'Hub/StarPaper', '#8a7ad0', 4.2)
+    L.tile('LightFloor', 'Hub/Chequer', '#ffb0f0', 2.4, .35); L.tile('Quilt', 'Hub/Woven', '#ffd8f0', 2.2); L.tile('Velvet', 'Hub/Damask', '#a83048', 2.2); L.tile('Lava', 'Terrain/MountainRock', '#ff7a30', 2.6, .9); L.tile('IceTile', 'Hub/Marble', '#a8e4ff', 3.4, .12); L.tile('SnowSide', 'Hub/CastleStone', '#cfe6ff', 3.6); L.tile('Earth', 'Terrain/Dirt', '#b88a64', 2.6); L.tile('SunFloor', 'Hub/Marble', '#ffdc8c', 3.0); L.tile('MoonFloor', 'Hub/Marble', '#8fa6e0', 3.0); L.tile('StarFloor', 'Hub/StarPaper', '#8a7ad0', 4.2)
 
 
 def bay(L, i, y=HALL):
@@ -410,169 +410,15 @@ def dress(L, i, y=HALL, kind='study', z0=1, z1=6, skip=(), glow='#ffd070*0.6', p
                 L.put('Room/Sconce', (q * (half(Z[k + 1]) - .75), 3.3, Z[k + 1]), -q * 90, 1.4, Crystal='#ffd890*1') if k < 5 and k % 2 == 0 else None
 
 
-def classroom(L, i, s):
-    """A school's room: benches in arcs before what the school is built round, its professor, its own weather."""
-    name = list(SCHOOLS)[s]; c = SCHOOLS[name]
-    shell(L, i, (0, 1, 1, 0, 1, 2, 3)[s], Floor=('Brick', 'Snow', 'Chequer', 'Parquet', 'Chequer', 'MosaicW', 'Sand')[s], Paper=('Soot', 'Snow', 'Stars', 'Ivy', 'Cave', 'Damask', 'Cream')[s], Ceil=('CeilWood', 'Snow', 'Stars', 'CeilWood', 'Cave', 'CeilWood', 'Stars')[s], Trim=('Stone', 'Trim', 'Trim', 'Beams', 'Stone', 'Trim', 'Trim')[s])
-    L.group = 'Class' + name; dress(L, i, z0=2, z1=5, glow=c + '*0.7')
-    with bay(L, i):
-        L.put('Starfall/SchoolHeart%d' % s, (0, 0, 24.0), 180, (.96, 1, 1, .92, 1, 1, .74)[s], solid=.9, Glow=('#ffb050*1', '#c8f0ff*0.8', '#ffe860*1', '#ffe0a0*1', '#8fffb0*1', '#ffe0a0*1', '#ffe080*1')[s], Crystal='#9adcff*0.35', Leaf='#5cb85c', Petal='#ff9ac8', Flame='#ffb050*1', Bark='Bark', Stone='Stone')
-        L.mark('professor', (-3.1, 0, 19.6), 180, school=s); L.put('Room/TeachersDesk', (3.2, 0, 20.2), 180, 1.1, solid=.9); [L.put('Room/ChalkBoard', (q * 8.6, 3.2, 25.5), 180, (.86, .86, 1)) for q in (-1, 1)]
-        for r, z in enumerate((14.2, 10.6, 7.0)):
-            for q in (-1, 1):
-                for x, dz, y in ((2.9, 0, 0), (7.0 + r * .1, .75, -q * 16)):
-                    L.put('Starfall/Bench2', (q * x, 0, z + dz), y, solid=.95, Paint=c); seats(L, (q * x, 0, z + dz), y, (-1, 0, 1), .52, -.46)
-        L.put('Starfall/Rug1', (0, .012, 18.8), 0, (1.7, 1, .9), Cloth='Carpet' + name); L.put('Starfall/Rug1', (0, .010, 7.6), 90, (3.0, 1, .52), Cloth='Carpet' + name)
-        for q in (-1, 1):
-            for z in (5.0, 9.4, 13.8, 18.2):
-                x = q * (half(z) - .34); L.put('Castle/BannerPicture', (x, 5.7, z), -q * 90, (.8, .84, 1), Cloth='Banner' + name, Gold='Gold')
-            L.put('Room/BookShelf%d' % (q > 0), (q * 9.6, 0, 1.45), 0, 1.0, Glow=c + '*0.6') if s not in (1, 6) else None
-        L.lamp((0, 5.6, 9), '#ffe0c0', 15, 1.1); L.lamp((0, 4.6, 20), c, 13, 1.6); [L.put('Room/HangLantern', (q * 5.4, (6.4, 5.9, 5.9, 6.4, 5.9, 6.5, 5.8)[s], z), 0, 1.3, Glow=c + '*1') for q in (-1, 1) for z in (8.6, 15.6)]; [L.put('Room/' + m, (x, 0, z), y, 1.0) for m, x, z, y in (('BookPile0', 4.9, 21.2, 20), ('BookPile1', 1.6, 21.4, 70), ('ScrollBasket', -5.0, 21.8, 0), ('BookPile1', -1.4, 3.4, 30), ('Trunk', -9.4, 23.4, 200))]
-        X = [(q * (half(z) - 1.6), 0, z) for z in (4.4, 21.6) for q in (-1, 1)]
-        if s == 0:
-            [(L.put('Street/Brazier', p, solid=.8, Flame='#ffa040*1'), L.mark('fire', np.array(p) + [0, 1.35, 0], 0, size=.8)) for p in X]; L.put('Room/LavaTrough', (-8.0, 0, 22.6), 0, (1.4, 1, 1)); L.put('Room/LavaTrough', (8.0, 0, 22.6), 0, (1.4, 1, 1)); [L.put('Street/CoalHeap%d' % k, (q * 9.8, 0, 17.5), 30, 1.1) for k, q in enumerate((-1, 1))]
-        elif s == 1:
-            [(L.put('Room/SnowDrift', p, k * 95), L.put('Castle/Crystal0', np.array(p) + [0, .3, 0], k * 40, 1.3, Crystal='#9adcff*0.4')) for k, p in enumerate(X)]; [L.put('Room/Icicles%d' % (k % 2), (-9 + k * 1.9, 6.6 - .02 * (k - 5) ** 2, 4 + (k * 6.1) % 19), k * 30, 1.2, Crystal='#c0eaff*0.3') for k in range(11)]
-        elif s == 2:
-            [L.put('Room/StormRod', p, k * 90, solid=.4) for k, p in enumerate(X)]; [L.put('Room/Cloud', (-8 + k * 4, 5.9, 5 + (k * 7.3) % 16), k * 60, 1.0, loose=True, name='Cloud', Paint='#7a72b0') for k in range(5)]
-        elif s == 3:
-            [tree_at(L, p, k, .55, 'LeafGreen') for k, p in enumerate(X[:2])]; [L.put('Castle/FlowerBed%d' % (k % 2), p, k * 50, .9, Leaf='#5cb85c', Petal=('#ff9ac8', '#ffd070')[k], Tuft='#8ed05a') for k, p in enumerate(X[2:])]; [L.put('Starfall/GlowCaps%d' % (k % 2), (q * 10.2, 0, z), k * 40, 1.6, Glow='#a8ffb0*0.9') for k, (q, z) in enumerate(((-1, 16), (1, 16), (-1, 11), (1, 12)))]
-        elif s == 4:
-            [L.put('Street/Headstone%d' % (k % 2), p, 90 if p[0] < 0 else -90, 1.2, solid=.9) for k, p in enumerate(X)]; [L.put('Street/Candles%d' % (k % 2), (q * (half(z) - 1.0), 0, z), k * 70, 1.5, Flame='#a0ffc0*1') for k, (q, z) in enumerate((q, z) for z in (7, 11, 16) for q in (-1, 1))]; [L.put('Room/BeastSkull', (-6 + 4 * k, 5.2, 9 + 3 * (k % 2)), 180, loose=True, name='Drift', Glow='#8fffb0*1') for k in range(4)]
-        elif s == 5:
-            [L.put('Room/BeastStatue', p, -90 if p[0] > 0 else 90, solid=.9, Glow='#fff0a0*0.8') for p in X]; [L.put('Room/Tome', (-7 + k * 2.8, 4.6 + (k % 3) * .6, 6 + (k * 5.3) % 13), k * 63, .9, loose=True, name='FloatingBook', Paint=('#4a6ae0', '#c84a72')[k % 2]) for k in range(6)]
-        else:
-            [L.put('Room/SandTemple', p, k * 90, solid=.9) for k, p in enumerate(X[:2])]; [L.put('Room/GiantHourglass', p, 0, 1.3, solid=.9, Glow='#ffd890*0.4') for p in X[2:]]; [L.put('Room/BalanceRing', (-4 + 4 * k, 5.6, 11), 0, 1.5, loose=True, name='Spin', Crystal='#ffe0a0*0.6') for k in range(3)]
-
-
 def rooms(L):
+    import lay_starfall_rooms as R
     for i, kind in BAYS.items():
         if kind in SCHOOLS:
-            classroom(L, i, list(SCHOOLS).index(kind))
+            R.CLASSES[list(SCHOOLS).index(kind)](L, i)
 
-    # ---- the hall of mirrors, under the grand stair
-    shell(L, 0, 3, Floor='Chequer', Paper='Stars', Ceil='Stars', Trim='Trim'); L.group = 'Mirrors'
-    with bay(L, 0):
-        L.put('Starfall/MirrorBig0', (0, 2.4, 25.4), 180, (1.55, 1.15, 1)); L.mark('mirror', (0, 2.4, 25.34), 0, w=9.3, h=3.68, group='Hall')
-        for q in (-1, 1):
-            for z in (8.2, 13.4, 18.6):
-                x = q * (half(z) - .45); L.put('Starfall/MirrorBig1', (x, 2.3, z), -q * 90 + q * -7.5 + q * 7.5, 1.12); L.mark('mirror', (x - q * .05, 2.3, z), q * 90, w=2.7, h=3.8, group='Hall')
-            L.put('Starfall/Vanity', (q * 7.8, 0, 25.3), 180, Paint='#c84a72', solid=.9); L.put('Starfall/HatStand', (q * 10.6, 0, 23.0), 0, Paint=('#c84a72', '#3a9a92')[q > 0], Cloth='#ffd070'); L.put('Starfall/Curtain2', (q * 4.8, 5.4, 25.2), 180, (q * 1.0 if q > 0 else 1.0, 1.4, 1), Cloth='#8a3ac0'); L.put('Room/CoatStand', (q * 10.4, 0, 3.4), 0, Paint='#5a6ad0'); L.put('Room/Couch', (q * 3.4, 0, 9.0), 0, 1.1, Paint='#8a5cf0'); seats(L, (q * 3.4, 0, 9.0), 0, (-.5, .5), .52)
-        L.put('Starfall/Rug0', (0, .012, 14.6), 0, 1.9, Paint='#6a48c0'); L.put('Starfall/DiscoStar', (0, 5.7, 13.4), 0, 1.2, loose=True, name='Spin', Crystal='#ffb0e8*0.6'); L.lamp((0, 5.6, 18), '#fff0e0', 16, 1.5); L.lamp((0, 5.6, 7), '#c8b0ff', 13, 1.1); L.mark('sign', (0, 6.4, 1.2), 180, text='') if False else None
+    R.ground_rooms(L)
 
-    # ---- the observatory
-    shell(L, 1, 4, Floor='MosaicW', Paper='Stars', Ceil='Stars', Trim='Trim'); L.group = 'Observatory'; dress(L, 1, z0=2, z1=5)
-    with bay(L, 1):
-        L.put('Starfall/BigScope', (0, 0, 17.6), 0, 1.25, solid=.4, Glass='#8fe0ff*0.8'); L.put('Starfall/SkyModel', (0, 10.6, 11.5), 0, 1.15, loose=True, name='Spin', Glow='#ffe080*1', Paint='#8a5cf0'); L.mark('npc', (4.6, 0, 12.4), 190, key='Wick'); L.lamp((0, 9.5, 11.5), '#ffe0a0', 17, 1.7); L.lamp((0, 3.4, 5), '#a0b8ff', 12, 1.1)
-        for k, p in enumerate(((-9.4, 0, 7.4), (9.6, 0, 9.6), (-10.6, 0, 18.4))):
-            L.mark('point', p, 0, key='Lens', n=k)
-        L.mark('point', (8.6, 0, 18.6), 180, key='CipherWheel'); L.put('Room/StormOrrery', (-6.2, 0, 21.6), 30, 1.2, Crystal='#8fd0ff*0.7'); [L.put('Room/StarChart', (q * (half(z) - .34), 3.4, z), -q * 90, 1.25) for q in (-1, 1) for z in (6.2, 11.0, 16.0)]; [L.put('Room/BookShelf%d' % (q > 0), (q * 8.8, 0, 25.7), 180, Glow='#8fe0ff*0.6') for q in (-1, 1)]; L.put('Room/WritingDesk', (6.6, 0, 4.4), 200, Glow='#ffd070*0.8'); seat(L, (6.3, 0, 5.4), 200, .5, 'Room/SideChair', Paint='#5a6ad0'); [seat(L, (x, 0, 5.6), 0, .55, 'Room/ArmChair', Paint='#8a5cf0') for x in (-4.4, -2.4)]; L.put('Starfall/Rug0', (0, .012, 9.4), 0, 1.5, Paint='#24408a')
-
-    import lay_starfall_rooms as R; R.theatre(L)
-
-    # ---- the games parlour
-    shell(L, 7, 2, Floor='Parquet', Paper='Damask', Ceil='CeilWood', Trim='Beams'); L.group = 'Games'; dress(L, 7, kind='parlour')
-    with bay(L, 7):
-        for x, z, y in ((-5.4, 9.4, 0), (5.4, 9.4, 0)):
-            L.put('Starfall/FourBoard', (x, 0, z), y, Paint='#3a68d8', solid=.8); L.mark('fours', (x, 0, z), y); [seat(L, (x, 0, z + g * 1.5), 90 + g * 90, .62, 'Room/Stool') for g in (-1, 1)]
-        for x, z in ((-7.6, 16.0), (0, 14.6), (7.6, 16.0)):
-            L.put('Starfall/ChessTable', (x, 0, z), 20, solid=.9); [seat(L, np.array([x, 0, z]) + pt(1.15, 20 + a), 200 + a, .5, 'Room/SideChair', Paint='#c84a30') for a in (0, 180)]
-        L.put('Starfall/DartBoard', (0, 1.8, 25.7), 180, 1.2); L.mark('darts', (0, 1.8, 25.5), 180); L.put('Sight/CardTable', (-6.4, 0, 21.6), 0, .8, Paint='#2a8a50', solid=.6); [seat(L, np.array([-6.4, 0, 21.6]) + pt(2.1, a), a + 180, .5, 'Room/SideChair', Paint='#3a9a50') for a in (30, 90, 150, 210, 270, 330)]; L.put('Starfall/Rug0', (-6.4, .012, 21.6), 0, 1.5, Paint='#2a6a40'); L.put('Starfall/Rug0', (0, .012, 19), 0, 1.2, Paint='#a03a30'); [seat(L, pt(1.3, a) + [0, 0, 19.0], a + 180, .5, 'Room/SideChair', Paint='#c84a30') for a in (45, 135, 225, 315)]; [(L.put('Starfall/TableSet2', (q * 10.2, 0, 7.4), 20, .9, Paint='#ffb050', Cloth='#ffe8c8'), [L.mark('seat', np.array([q * 10.2, 0, 7.4]) + pt(1.0, 65 + 90 * j), 245 + 90 * j, h=.26) for j in range(4)]) for q in (-1, 1)]; [(L.put('Sight/SlotMachine', (6.0 + 1.9 * k, 0, 25.0), 180, solid=.9, Neon=('#ff5ac0*0.9', '#5ae0ff*0.9', '#ffd050*0.9')[k], Glow='#ffe080*0.9')) for k in range(3)]
-        L.put('Room/Hearth', (-11.0 + .0, 0, 5.2), 90, Crystal='#ffb050*0.6', solid=.9) if False else None; [L.put('Room/BookShelf%d' % (q > 0), (q * 8.6, 0, 1.4), 0, Glow='#ffd070*0.6') for q in (-1, 1)]; L.put('Room/Couch', (0, 0, 5.4), 0, 1.15, Paint='#c84a30'); seats(L, (0, 0, 5.4), 0, (-.5, .5), .52); L.put('Starfall/Rug1', (0, .012, 9.6), 0, (1.0, 1, 1.4), Cloth='Rug'); [L.put('Room/HangLantern', (x, 6.7, z), 0, 1.3, Glow='#ffc060*1') for x, z in ((-5.4, 9.4), (5.4, 9.4), (0, 14.6), (-6.4, 21.6), (0, 21))]; L.lamp((0, 5, 10), '#ffc080', 15, 1.4); L.lamp((0, 5, 20), '#ffb070', 13, 1.2); L.mark('dice', (0, 0, 19.0), 0); L.put('Room/RoundTable', (0, 0, 19.0), solid=.8)
-
-    # ---- the market arcade's two halves
-    for i, floor in ((10, 'MosaicW'), (14, 'Chequer')):
-        shell(L, i, 0, Floor=floor, Paper='Cream', Ceil='CeilWood', Trim='Beams')
-    L.group = 'MarketA'; dress(L, 10, kind='shop')
-    with bay(L, 10):
-        stand(L, (-7.4, 0, 11.0), 60, 'Hats & Robes', 0, '#c84a72'); stand(L, (0, 0, 17.4), 180, 'Wands & Staves', 1, '#5a6ad0'); stand(L, (7.4, 0, 11.0), -60, 'Potions & Remedies', 2, '#3a9a58')
-        [L.put('Starfall/HatStand', p, k * 60, 1.05, Paint=('#c84a72', '#ffd070', '#5a6ad0')[k], Cloth=('#8a5cf0', '#3a9a92', '#e8604c')[k]) for k, p in enumerate(((-10.6, 0, 14.6), (-10.2, 0, 7.4), (-11.4, 0, 18.4)))]; [L.put('Starfall/WandRack', (x, 2.0 + .1 * k, 25.7), 180, 1.3, Glow=('#ffe080*1', '#8fe0ff*1', '#ff9ae0*1')[k]) for k, x in enumerate((-3.4, 0, 3.4))]; [L.put('Room/PotionCabinet', (half(z) - .4, 0, z), -90, 1.1) for z in (14.4, 17.6)]; [L.put('Room/PotionCabinet', (x, 0, 25.7), 180, 1.1) for x in (7.4, 9.8)]; L.put('Starfall/Vanity', (-9.0, 0, 25.4), 180, Paint='#c84a72'); L.put('Street/JarShelf', (half(8) - .4, 2.6, 8), -90, 1.3, Pot='#5a9ad0')
-        L.lamp((0, 5, 9), '#ffd0a0', 15, 1.3); L.lamp((0, 5, 20), '#ffd0a0', 13, 1.2); [L.put('Room/HangLantern', (x, 6.7, z), 0, 1.3, Glow='#ffc060*1') for x, z in ((-5, 8), (5, 8), (0, 14), (-6, 19), (6, 19))]; L.put('Starfall/Wishing', (0, 0, 9.4), 180, .8, Paint='#8a5cf0', Glass='#8fe0ff*0.4', solid=.9); [goods(L, p, k * 50, k, c) for k, (p, c) in enumerate((((-4.6, 0, 6.0), '#c84a72'), ((4.6, 0, 6.0), '#3a9a58'), ((-4.4, 0, 14.0), '#5a6ad0'), ((4.4, 0, 14.0), '#ffb050'), ((-6.8, 0, 20.4), '#c84a72'), ((6.4, 0, 20.8), '#3a9a58')))]; [L.put('Starfall/Rug1', (x, .012, 9.8), 90, (1.5, 1, .8), Cloth='Rug') for x in (-2.6, 2.6)]; [L.put('Street/Sacks%d' % (k % 2), p, k * 50) for k, p in enumerate(((-2.6, 0, 20.6), (2.8, 0, 20.4), (9.6, 0, 4.6)))]
-    L.group = 'MarketB'; dress(L, 14, kind='shop', z0=1, z1=2)
-    with bay(L, 14):
-        stand(L, (-6.4, 0, 12.4), 50, 'Familiars & Pets', 4, '#e8904c'); stand(L, (6.4, 0, 12.4), -50, 'Cards & Curios', 6, '#8a5cf0')
-        [L.put('Starfall/PetPerch0', p, k * 40, 1.15, Paint=c) for k, (p, c) in enumerate((((-10.6, 0, 8), '#e8604c'), ((-11.2, 0, 13.6), '#3ab0c0'), ((-9.4, 0, 18.6), '#ffd050'), ((-4.2, 0, 20), '#c84ab0')))]; [L.put('Starfall/PetPerch1', p, k * 80, 1.2, Paint='#e8904c') for k, p in enumerate(((-7.4, 0, 22), (-11.8, 0, 22)))]; L.put('Room/OwlPerch', (-3.0, 0, 6.4), 40); L.put('Room/OwlBody', (-3.0, 1.62, 6.4), 40); L.put('Room/OwlHead', (-3.0, 2.1, 6.4), 30)
-        [L.put('Room/BookShelf%d' % (k % 2), (half(z) - .4, 0, z), -90, 1.05, Glow='#c8a0ff*0.8') for k, z in enumerate((7, 9.4, 17.6, 20))]; L.put('Sight/CardCounter', (6.6, 0, 22.6), 180, 1.1, solid=.9); [L.put('Room/Trunk', p, y) for p, y in (((10.4, 0, 24), 200), ((3.4, 0, 24.6), 170))]; L.put('Room/StarChart', (0, 3.6, 25.7), 180, 1.4); [goods(L, p, k * 50, k + 1, c) for k, (p, c) in enumerate((((-1.0, 0, 11.6), '#e8904c'), ((4.8, 0, 6.2), '#8a5cf0'), ((-6.0, 0, 6.0), '#e8904c'), ((-3.6, 0, 16.4), '#3ab0c0'), ((4.2, 0, 17.6), '#8a5cf0'), ((10.0, 0, 14.0), '#c84a72')))]; L.put('Starfall/Rug0', (0, .012, 17.6), 0, 1.4, Paint='#6a48c0'); L.put('Starfall/Rug0', (-7.6, .012, 21.6), 0, 1.2, Paint='#e8904c'); L.lamp((-5, 5, 13), '#ffd0a0', 14, 1.3); L.lamp((6, 5, 16), '#e0b0ff', 14, 1.2); [L.put('Room/HangLantern', (x, 6.7, z), 0, 1.3, Glow='#ffc060*1') for x, z in ((-5, 8), (5, 8), (0, 15), (-6, 20), (6, 20))]; L.put('Room/RoundTable', (0, 0, 17.6), solid=.8); [seat(L, np.array([0, 0, 17.6]) + pt(1.25, a), a + 180, .5, 'Room/SideChair', Paint='#8a5cf0') for a in (0, 120, 240)]
-
-    # ---- the Golden Crumb
-    shell(L, 11, 0, Floor='Brick', Paper='Cream', Ceil='CeilWood', Trim='Beams'); L.group = 'Cafe'; dress(L, 11, kind='parlour', z0=1, z1=4)
-    with bay(L, 11):
-        L.put('Starfall/CakeCase', (0, 0, 17.4), 180, 1.25, Paint='#e87a5a', Glass='#fff0c8*0.35', solid=.95); L.mark('shop', (0, 0, 17.4), 180, label='The Golden Crumb Bakery', index=3); [L.put('Starfall/BreadShelf', (x, 0, 25.6), 180, 1.1, solid=1) for x in (-8.2, -5.2, 5.2, 8.2)]; L.put('Street/Oven', (0, 0, 24.2), 180, 1.4, solid=.9); L.mark('fire', (0, .9, 23.4), 0, size=.6)
-        for k, (x, z) in enumerate(((-7.6, 5.0), (0, 4.6), (7.6, 5.0), (-3.8, 8.4), (3.8, 8.4), (-7.8, 11.4), (7.8, 11.4), (0, 12.0), (-9.6, 16.4), (9.6, 16.4))):
-            L.put('Starfall/TableSet%d' % (0 if k % 4 else 1), (x, 0, z), k * 20, .95, Paint=('#e87a5a', '#ffd070', '#8fd0a0')[k % 3], Glass='#c8f0ff*0.2'); [L.mark('seat', np.array([x, 0, z]) + pt(1.08, k * 20 + 45 + 90 * j), k * 20 + 225 + 90 * j, h=.5) for j in range(4)]; L.mark('mug', (x + .3, .74, z - .2), 0)
-        L.lamp((0, 5, 7), '#ffcf90', 15, 1.5); L.lamp((0, 4, 21), '#ffa060', 12, 1.5); [L.put('Starfall/Rug0', (x, .012, 8.0), 0, 1.25, Paint=c) for x, c in ((-6, '#c85a4a'), (6, '#4a8a6a'))]; [L.put('Green/PotFlowers%d' % (k % 2), (x, 0, z), k * 40, 1.3, Petal=('#ff9ac8', '#ffd070')[k % 2], Pot='#e87a5a', Tuft='#8ed05a') for k, (x, z) in enumerate(((-4.4, 15.4), (4.4, 15.4), (-4.2, 2.2), (4.2, 2.2)))]; L.put('Starfall/SnackCart', (-8.6, 0, 20.6), 150, 1.1, Paint='#e87a5a', Glass='#ffe8b0*0.6', solid=.9); [L.put('Green/HangingBasket', (x, 6.6, 2.4), 0, 1.3, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a') for x in (-7.5, 0, 7.5)]; [L.put('Room/HangLantern', (x, 6.7, z), 0, 1.3, Glow='#ffc060*1') for x, z in ((-5, 9), (5, 9), (0, 14), (-8, 19), (8, 19))]
-
-    # ---- the Fallen Star Inn, its bedrooms upstairs and next door's
-    shell(L, 13, 0, Floor='Parquet', Paper='Damask', Ceil='CeilWood', Trim='Beams'); L.group = 'Inn'; dress(L, 13, kind='parlour', skip=((-1, 1), (-1, 2), (-1, 3)))
-    with bay(L, 13):
-        L.put('Sight/FrontDesk', (0, 0, 18.6), 180, .9, solid=.9, Metal='Gold', Neon='#ffc060*0.7'); L.put('Sight/KeyRack', (0, 0, 25.7), 180, 1.0); L.mark('shop', (3.2, 0, 17.4), 180, label='The Fallen Star Inn', index=5); L.put('Room/GreatHearth', (-half(11) + .3, 0, 11), 90, 1.0, Stone='Stone', solid=.9); L.mark('hearth', (-half(11) + 1.0, 0, 11), 90); L.lamp((-9.4, 2, 11), '#ff9a50', 12, 1.8)
-        for p, y, m in (((-6.6, 0, 8.4), -45, 'ArmChair'), ((-6.0, 0, 11), -90, 'Couch'), ((-6.6, 0, 13.6), -135, 'ArmChair')):
-            seat(L, p, y, .52, 'Room/' + m, Paint='#8a3a50')
-        L.put('Room/HearthRug1', (-8.4, .012, 11)); L.put('Room/TeaTable', (-7.6, 0, 11)); L.put('Room/TallClock', (9.4, 0, 25.6), 180); L.put('Sight/LuggageCart', (7.8, 0, 14.6), 40, Paint='#c84a30', solid=.8); [L.put('Room/Trunk', p, y, solid=.9) for p, y in (((9.6, 0, 12.8), 100), ((10.4, 0, 16.4), 60))]; seat(L, (6.4, 0, 6.4), 200, .52, 'Room/Couch', Paint='#5a6ad0'); L.put('Room/FernUrn', (10.0, 0, 6.0), Leaf='#5cb85c'); L.put('Room/FernUrn', (-10.0, 0, 21.0), Leaf='#5cb85c'); L.put('Starfall/Rug1', (0, .012, 9), 90, (2.6, 1, 1.3), Cloth='Rug'); [(L.put('Room/RoundTable', (x, 0, z), solid=.8), [seat(L, np.array([x, 0, z]) + pt(1.35, a), a + 180, .5, 'Room/SideChair', Paint='#5a6ad0') for a in (30, 150, 270)], L.put('Room/Candlestick', (x, .9, z)), L.mark('mug', (x + .3, .9, z + .2), 0)) for x, z in ((4.8, 10.6), (9.0, 8.8), (4.6, 5.0))]; L.put('Starfall/HatStand', (-3.6, 0, 3.2), 0, Paint='#c84a72', Cloth='#ffd070'); [L.put('Green/PotTopiary%d' % k, (q * 3.4, 0, 17.0), 0, 1.3, Leaf='#58a84c', Pot='#c84a72') for k, q in enumerate((-1, 1))]; seat(L, (9.4, 0, 21.4), 230, .52, 'Room/ArmChair', Paint='#c84a30'); L.lamp((3, 5, 14), '#ffd0a0', 14, 1.2); L.put('Room/Chandelier', (0, 5.8, 10), 0, 1.1, Crystal='#ffe8c0*0.8'); [L.put('Room/Portrait', (half(z) - .34, 3.6, z), -90, 1.2) for z in (8.6, 11.6, 19)]
-    for i, tint, name in ((13, '#5a6ad0', 'BedroomA'), (11, '#c84a72', 'BedroomB')):
-        shell(L, i, 0, H, Floor='Parquet', Paper='Stars', Ceil='CeilWood', Trim='Beams'); L.group = name
-        with bay(L, i, HALL + H):
-            L.put('Starfall/GrandBed0', (0, 0, 22.4), 180, 1.25, Cloth=tint, Paint='#ffd070', Paper='Stars', solid=.9); [L.mark('seat', (x, 0, 20.4), 180, h=.95) for x in (-.8, .8)]; [L.put('Room/Nightstand', (q * 2.4, 0, 24.6), 180, 1.2) for q in (-1, 1)]; [L.put('Starfall/GrandBed1', (q * (half(z) - 1.2), 0, z), -q * 90, 1.05, Cloth=tint, Paint='#ff9ac8', solid=.95) for q in (-1, 1) for z in (9.6, 14.6)]; [L.mark('seat', (q * (half(z) - 1.9), 0, z), -q * 90, h=.60) for q in (-1, 1) for z in (9.6, 14.6)]
-            L.put('Starfall/Rug0', (0, .012, 13), 0, 1.8, Paint=tint); L.put('Starfall/FloorCushion2', (0, 0, 13), 0, 1.4, Paint='#ffd070', Cloth='#ffe8f0'); [L.mark('seat', pt(1.2, a) + [0, 0, 13], a + 180, h=.3) for a in (0, 90, 180, 270)]; L.put('Starfall/MirrorBig1', (-6.4, 2.2, 25.4), 180); L.mark('mirror', (-6.4, 2.2, 25.36), 0, w=2.4, h=3.4, group=name); L.put('Starfall/Vanity', (6.8, 0, 25.4), 180, Paint=tint); L.mark('lampswitch', (2.0, 1.5, 1.2), 0, group=name); L.lamp((0, 4.6, 13), '#ffb880', 15, 1.1); L.mark('lock', (0, 0, .5), 180, group=name); [L.put('Starfall/LanternString', (x, 7.0, z), 0, .8, Glow='#ffd890*0.9') for x, z in ((-5, 7), (5, 7), (-4, 18), (4, 18))]; [L.put('Starfall/Curtain2', (q * 9.0, 6.2, 25.4), 180, (1.3, 1.5, 1), Cloth=tint) for q in (-1, 1)]; [L.put('Room/WritingDesk', (q * 5.6, 0, 18.6), 180 + q * 20, Glow='#ffd070*0.8', solid=.9) for q in (-1, 1)]; [seat(L, (q * 5.4, 0, 17.6), q * 20, .5, 'Room/SideChair', Paint=tint) for q in (-1, 1)]; [L.put('Room/Trunk', (q * 1.1, 0, 19.2), 0, .95, solid=.9) for q in (-1, 1)]; [L.put('Room/CoatStand', (q * 8.4, 0, 3.6), 0, Paint=tint) for q in (-1, 1)]; [seat(L, (q * 3.6, 0, 5.4), q * 24, .52, 'Room/ArmChair', Paint='#8a5cf0') for q in (-1, 1)]; L.put('Room/TeaTable', (0, 0, 6.2)); L.put('Starfall/Rug1', (0, .012, 5.6), 0, 1.5, Cloth='Rug'); [L.put('Room/BookShelf%d' % k, (q * (half(20) - .5), 0, 20), -q * 90, Glow='#ffd070*0.6') for k, q in enumerate((-1, 1))]; [L.put('Room/FernUrn', (q * 9.8, 0, 23.4), 0, .9, Leaf='#5cb85c') for q in (-1, 1)]
-
-    # ---- the sleepover loft, the den
-    shell(L, 14, 3, H, Floor='Planks', Paper='Stars', Ceil='Stars', Trim='Gold'); L.group = 'Sleepover'
-    with bay(L, 14, HALL + H):
-        for k in range(17):
-            a = k * 137.5; r = 1.6 + 6.4 * math.sqrt((k + .5) / 17); p = pt(r, a) + [0, 0, 13.4]; L.put('Starfall/FloorCushion%d' % (k % 3), p, a, 1.25, Paint=('#ff9ac8', '#8fd0ff', '#ffd070', '#b08aff')[k % 4], Cloth=('#ffe8c8', '#c8f0e0')[k % 2]); L.mark('seat', p, a + 180, h=.28)
-        L.put('Starfall/Rug0', (0, .012, 13.4), 0, 3.6, Paint='#3a2a80'); [L.put('Room/Cloud', (-7 + k * 3.4, 4.7 + (k % 2) * .5, 7 + (k * 5.7) % 14), k * 50, 1.1, loose=True, name='Cloud', Paint='#ffe0f4') for k in range(5)]; [L.put('Starfall/LanternString', (x, 5.8, z), 0, .62, Glow=c) for x, z, c in ((-6, 9, '#ff9ac8*0.9'), (6, 9, '#8fd0ff*0.9'), (-7, 18, '#ffd070*0.9'), (7, 18, '#b0ffc0*0.9'), (0, 21, '#ffd070*0.9'))]; L.put('Starfall/MoonSeat', (0, 0, 23.6), 180, 1.2, Glow='#ffe890*0.8'); L.mark('seat', (0, .6, 23.4), 180, h=.62); [L.put('Starfall/GrandBed1', (q * 6.6, 0, 24.9), 180, Cloth='#6a5ad0', Paint='#ff9ac8') for q in (-1, 1)]; L.lamp((0, 4.8, 13), '#c8a8ff', 16, 1.0); L.mark('lampswitch', (2.0, 1.5, 1.2), 0, group='Sleepover'); L.mark('lock', (0, 0, .5), 180, group='Sleepover')
-    shell(L, 10, 1, H, Floor='Parquet', Paper='Ivy', Ceil='CeilWood', Trim='Beams'); L.group = 'Den'
-    with bay(L, 10, HALL + H):
-        L.put('Room/GreatHearth', (0, 0, 25.6), 180, 1.05, Stone='Stone', solid=.9); L.mark('hearth', (0, 0, 24.8), 180); L.lamp((0, 2.2, 22), '#ff9a50', 14, 1.9); [seat(L, pt(4.4, a) + [0, 0, 20.6], a + 180, .52, 'Room/Couch' if a % 90 == 0 else 'Room/ArmChair', Paint='#3a7a58') for a in (90, 135, 180, 225, 270)]; L.put('Room/HearthRug1', (0, .012, 20.4), 0, 1.3); L.put('Room/TeaTable', (0, 0, 19.6)); [L.put('Starfall/Bookwall%d' % (k % 2), (q * (half(z) - .4), 0, z), -q * 90, Paint='#3a9a92', solid=.9) for k, (q, z) in enumerate(((-1, 7), (1, 7), (-1, 13), (1, 13)))] if False else [L.put('Room/BookcaseBig%d' % (k % 2), (q * (half(z) - .4), 0, z), -q * 90, 1, Glow='#ffd070*0.6', solid=.9) for k, (q, z) in enumerate(((-1, 6.6), (1, 6.6), (-1, 12.6), (1, 12.6)))]
-        L.put('Starfall/MirrorBig0', (0, 2.4, 1.05), 0, .7) if False else None; L.put('Room/RoundTable', (0, 0, 9), solid=.8); [seat(L, pt(1.3, a) + [0, 0, 9], a + 180, .5, 'Room/SideChair', Paint='#c84a30') for a in (0, 90, 180, 270)]; L.mark('lampswitch', (2.0, 1.5, 1.2), 0, group='Den'); L.mark('lock', (0, 0, .5), 180, group='Den'); L.lamp((0, 5, 9), '#ffd0a0', 12, .9)
-
-    # ---- the studio, the sky bar, the music room
-    shell(L, 7, 0, H, Floor='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams'); L.group = 'Studio'; dress(L, 7, HALL + H, 'parlour')
-    with bay(L, 7, HALL + H):
-        [L.put('Starfall/Easel', (x, 0, z), y, solid=.6) for x, z, y in ((-7.6, 8, 60), (-8.4, 13, 90), (-7.6, 18, 120), (7.6, 8, -60), (8.4, 13, -90), (7.6, 18, -120))]; [seat(L, (x, 0, z), y, .62, 'Room/Stool') for x, z, y in ((-5.8, 8.9, 240), (-6.4, 13, 270), (-5.8, 17.1, 300), (5.8, 8.9, 120), (6.4, 13, 90), (5.8, 17.1, 60))]; [(L.put('Starfall/InkStand', (x, 0, 13), 0, 1.1, Paint=c), L.mark('pens', (x, 0, 13), 0)) for x, c in ((-1.4, '#4fae6a'), (1.4, '#e87a5a'))]; [L.put('Room/ChalkBoard', (x, 3.2, 25.6), 180) for x in (-6, 6)]; [L.put('Room/JarShelf' if False else 'Street/JarShelf', (q * (half(5) - .35), 2.6, 5), -q * 90, 1.4, Pot=c) for q, c in ((-1, '#e87a5a'), (1, '#5a9ad0'))]; L.lamp((0, 5, 9), '#fff0d8', 15, 1.4); L.lamp((0, 5, 19), '#fff0d8', 14, 1.3); L.put('Starfall/Rug0', (0, .012, 13), 0, 1.7, Paint='#e8904c'); [L.put('Room/ScrollBasket', (x, 0, 24.6), 30, 1.2) for x in (-1.2, 1.0)]; L.put('Room/Bust', (0, 0, 23.6), 180, 1.2)
-    shell(L, 17, 2, H, Floor='Chequer', Paper='Stars', Ceil='Stars', Trim='Gold'); L.group = 'SkyBar'; dress(L, 17, HALL + H, 'parlour')
-    with bay(L, 17, HALL + H):
-        L.put('Sight/BarBack', (-3.1, 0, 25.6), 180, 1.05); L.put('Sight/BarBack', (0, 0, 25.6), 180, 1.05); L.put('Sight/BarBack', (3.1, 0, 25.6), 180, 1.05); L.mark('bar', (0, 0, 22.4), 180, w=9); [seat(L, (-3.9 + 1.3 * k, 0, 20.9), 0, .78, 'Room/BarStool') for k in range(7)]; [L.mark('mug', (-3 + 2 * k, 1.2, 22.3), 0) for k in range(4)]
-        for k, (x, z) in enumerate(((-7.6, 8), (7.6, 8), (-8.4, 15), (8.4, 15))):
-            L.put('Starfall/TableSet1' if False else 'Room/RoundTable', (x, 0, z), solid=.8); [seat(L, np.array([x, 0, z]) + pt(1.4, a), a + 180, .52, 'Room/TubChair', Paint=('#5a6ad0', '#c84a72')[k % 2]) for a in (45, 135, 225, 315)]; L.put('Room/Candlestick', (x, .88, z), 0, 1.2)
-        L.put('Starfall/SkyModel', (0, 5.0, 12), 0, .55, loose=True, name='Spin', Glow='#ffe080*1', Paint='#8a5cf0'); L.put('Starfall/Rug0', (0, .012, 12), 0, 1.6, Paint='#24408a'); L.lamp((0, 4.6, 12), '#a0b0ff', 16, 1.2); L.lamp((0, 3.6, 23), '#ffc080', 11, 1.4); L.put('Starfall/MirrorBig0', (0, 2.3, 1.1), 0, .8) if False else None
-    shell(L, 17, 3, 0, Floor='Parquet', Paper='Damask', Ceil='Stars', Trim='Gold'); L.group = 'Music'; dress(L, 17, kind='parlour', z0=4, z1=6)
-    with bay(L, 17):
-        L.box((0, .3, 22.6), (18, .6, 6.2), name='Dais'); L.put('Starfall/Rug1', (0, .62, 22.4), 0, (3.0, 1, 1.6), Cloth='Rug'); L.mark('dais', (0, 0, 22.6), 0, w=18, d=6.2, h=.6)
-        with L.at((0, .6, 0)):
-            L.put('Sight/Piano', (-6.0, 0, 22.6), 150, solid=.9); seat(L, (-5.3, 0, 21.2), -30, .6, 'Room/Stool'); L.put('Sight/ReedOrgan', (6.4, 0, 23.6), 200, 1.2, solid=.9); [L.put('Starfall/Drum', (x, 0, 23.4), k * 40, 1.0, Paint='#c84a72') for k, x in enumerate((1.6, 2.8, 4.0))]; L.put('Starfall/Chimes', (-1.4, 0, 22.4), 180, solid=.7); L.mark('chimes', (-1.4, 0, 22.4), 180)
-        L.put('Starfall/DiscoStar', (0, 5.6, 11), 0, 1.5, loose=True, name='Spin', Crystal='#ff9ae8*0.8'); L.mark('dance', (0, 0, 11), 0, r=6.4); [seat(L, (q * (half(z) - 1.6), 0, z), -q * 90, .52, 'Room/Couch', Paint='#8a5cf0') for q in (-1, 1) for z in (5.6, 10.4, 15.2)]; [L.put('Room/Sconce', (q * (half(z) - .6), 3.4, z), -q * 90, 1.4, Crystal='#ffd890*1') for q in (-1, 1) for z in (8, 13)]; L.lamp((0, 5.4, 11), '#ff9ad8', 15, 1.4); L.lamp((0, 4.6, 22), '#ffd090', 12, 1.4)
-
-    # ---- the library: two bays run together, two storeys of books
-    L.group = 'Library'
-    for i in (22, 23):
-        shell(L, i, 4, Floor='Parquet', Paper='Cream', Ceil='CeilWood', Trim='Beams')
-        with bay(L, i):
-            for k, x in enumerate((-10.3, -5.1, 5.1, 10.3)):
-                L.put('Starfall/Bookwall%d' % ((k + i) % 2), (x, 0, 25.7), 180, solid=.95, Paint=('#c84a72', '#3a9a92')[i % 2])
-            for q in (-1, 1):
-                for k, z in enumerate((4.6, 10.0, 15.4, 20.8)):
-                    L.put('Starfall/Bookwall%d' % ((k + (q > 0)) % 2), (q * (half(z) - .4), 0, z), -q * 90, (1, 1, 1), solid=.95, Paint=('#c84a72', '#3a9a92')[k % 2]); L.put('Room/BookcaseBig%d' % (k % 2), (q * (half(z) - .4), H, z), -q * 90, 1, Glow='#ffd070*0.5')
-            L.put('Room/OfficeWindow' if False else 'Room/TallClock', (0, 0, 25.6), 180, 1.3)
-            for z in (9, 15):
-                for x in (-3.4, 3.4):
-                    L.put('Room/RoundTable', (x, 0, z), 0, 1.15, solid=.8); [seat(L, np.array([x, 0, z]) + pt(1.45, a), a + 180, .5, 'Room/SideChair', Paint='#3a7a58') for a in (0, 90, 180, 270)]; L.put('Room/OpenBook', (x + .1, 1.0, z), 30, Paint='#c84a30'); L.put('Room/Candlestick', (x - .4, 1.0, z + .2))
-            L.put('Starfall/Rug1', (0, .012, 12), 90, (2.9, 1, 3.0), Cloth='Rug'); L.put('Room/Chandelier', (0, 11.4, 12), 0, 2.0, Crystal='#ffe8c0*0.8'); L.lamp((0, 9.6, 12), '#ffd8a0', 18, 1.6); L.lamp((0, 3.4, 20), '#ffc890', 11, 1.2)
-    with bay(L, 23):
-        L.mark('npc', (-3.6, 0, 20.6), 180, key='Wren'); L.mark('point', (4.2, 0, 21.4), 180, key='SpellTome')
-    with bay(L, 22):
-        L.mark('point', (4.4, 0, 21.2), 180, key='OldRoster')
-        for q in (-1, 1):
-            seat(L, (q * 2.2, 0, 21.4), 180 - q * 30, .52, 'Room/ArmChair', Paint='#8a3a50')
-
-    # ---- the welcome hall, over the south gate: where you arrive
-    shell(L, 12, 3, H, Floor='MosaicW', Paper='Stars', Ceil='Stars', Trim='Gold'); L.group = 'Welcome'
-    with bay(L, 12, HALL + H):
-        for x, k, y in ((-9.4, 'rules', 55), (-5.2, 'clock', 25), (5.2, 'players', -25), (9.4, 'credits', -55)):
-            z = 21.4 if abs(x) > 8 else 24.4; L.put('Starfall/BoardBig', (x, 2.7, z), 180 + y * -1 if False else 180 + (-y), 1.15); L.mark('board', (x, 2.7, z), 180 - y, what=k)
-        L.put('Starfall/Lectern2', (0, 0, 17.0), 180, 1.25, Paint='#5a6ad0', solid=.8); L.mark('board', (0, 3.7, 25.2), 180, what='guide'); L.put('Starfall/BoardBig', (0, 3.7, 25.3), 180, (1.1, 1.1, 1)); L.put('Starfall/MirrorBig1', (-half(8) + .5, 2.3, 8), 90, 1.1); L.put('Starfall/MirrorBig1', (half(8) - .5, 2.3, 8), -90, 1.1); L.mark('mirror', (-half(8) + .55, 2.3, 8), 270, w=2.64, h=3.74, group='Welcome'); L.mark('mirror', (half(8) - .55, 2.3, 8), 90, w=2.64, h=3.74, group='Welcome')
-        [seat(L, pt(3.6, a) + [0, 0, 12], a, .52, 'Room/Couch', Paint=('#c84a72', '#5a6ad0')[k % 2]) for k, a in enumerate((60, 120, 240, 300))]; L.put('Castle/Planter', (0, 0, 12), 0, 1.5, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a', solid=.9); L.put('Starfall/SkyModel', (0, 5.2, 13.4), 0, .62, loose=True, name='Spin', Glow='#ffe080*1', Paint='#8a5cf0'); L.lamp((0, 5, 12), '#ffe0b0', 17, 1.5); L.lamp((0, 4, 22), '#ffd0a0', 13, 1.3); L.put('Room/Trunk', (10.6, 0, 14.6), 250, 1.2); L.mark('settings', (6.8, 1.7, 1.3), 0)
-        L.mark('spawn', (0, 0, -4.2), 180); L.mark('npc', (3.4, 0, -5.6), 150, key='Bramwell')
+    R.upstairs(L)
     L.mark('keep', pt(R_ROOM, 0, GALLERY), 180); L.mark('npc', pt(54, 182, GARDEN), 0, key='Herald')
     for k, a in enumerate((12, 102, 192, 282)):
         L.mark('orb', pt(77.7, a, HALL), 0, mana=k % 2); L.mark('orb', pt(36.8, a + 40, GARDEN), 0, mana=(k + 1) % 2)
@@ -596,4 +442,5 @@ def stand(L, p, yaw, label, index, paint):
 
 def layout():
     L = Lay('Starfall'); look(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
+    import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}
     return L

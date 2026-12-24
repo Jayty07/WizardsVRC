@@ -130,8 +130,8 @@ class Floor:
             if y > h1:
                 s.mesh(np.array([(x0, h1, z0), (x0, y, z0), (x1, y, z1), (x1, h1, z1)]), [(3, 2, 1, 0)], mat, orient=False)
             if y < h0:
-                n = np.array([z1 - z0, x0 - x1]); n = n / (np.linalg.norm(n) + 1e-9) * -.035; P = [(x0 - n[0], y, z0 - n[1]), (x0 - n[0], h0 + .004, z0 - n[1]), (x1 - n[0], h0 + .004, z1 - n[1]), (x1 - n[0], y, z1 - n[1])]
-                s.mesh(np.array(P + [(x0, h0 + .004, z0), (x1, h0 + .004, z1), (x0, y, z0), (x1, y, z1)]), [(3, 2, 1, 0), (1, 4, 5, 2), (6, 0, 3, 7)], 'ttrim', orient=False)
+                n = np.array([z0 - z1, x1 - x0]); n = n / (np.linalg.norm(n) + 1e-9) * .035; P = [(x0 + n[0], y, z0 + n[1]), (x0 + n[0], h0 + .004, z0 + n[1]), (x1 + n[0], h0 + .004, z1 + n[1]), (x1 + n[0], y, z1 + n[1])]          # (its lip, standing out over the step below)
+                s.mesh(np.array(P + [(x0, h0 + .004, z0), (x1, h0 + .004, z1), (x0, y, z0), (x1, y, z1)]), [(3, 2, 1, 0), (2, 5, 4, 1), (7, 3, 0, 6)], 'ttrim', orient=False)
         for y, poly, th, top, under, side, holes in self.D:             # lofts
             V, E = [], []; loop(poly); [loop(q) for q in holes]; v, _, T, *_ = delaunay_2d_cdt(V, E, [], 0, 1e-4); v = [(q[0], q[1]) for q in v]
             for f in T:

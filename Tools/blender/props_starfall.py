@@ -579,7 +579,7 @@ def doorway_school(s, z, w=4.4, h=5.5):
 @prop(F, 128, ground=None)
 def FrontSchool(s):
     """A school's front: a deep arched doorway between leaning buttresses, its crest over it, tall windows glowing the school's colour, cressets. Slots Glass, Glow, Paint (the school's), Cloth."""
-    mats(s, 5.0); D = [(0, 4.4, 0, 5.5, 'round'), (-7.6, 2.0, 1.3, 4.3, 'point'), (7.6, 2.0, 1.3, 4.3, 'point')]; pierced(s, half(0), half(.9), 0, 7.02, 0, .9, D, 'twall', 'tpaper', 'ttrim')
+    mats(s, 5.0); D = [(0, 4.4, 0, 5.5, 'round'), (-7.6, 2.0, 1.3, 4.3, 'point'), (7.6, 2.0, 1.3, 4.3, 'point')]; pierced(s, half(0), half(.9), 0, 7.49, 0, .9, D, 'twall', 'tpaper', 'ttrim')
     for x, w, f, h, k in D:
         [surround(s, x, w, f, h, z, .34 if x == 0 else .2, .5 if x == 0 else .28, k, 'ttrim', x != 0, side) for z, side in ((0, -1), (.9, 1))]
         if x:
@@ -596,7 +596,7 @@ def FrontSchool(s):
 @prop(F, 128, ground=None)
 def FrontHall(s):
     """A great room's front: a wide doorway with its doors folded back, a pair of columns either side, tall windows, a frieze of moons. Slots Glass, Glow, Paint."""
-    mats(s, 5.0); D = [(0, 5.4, 0, 5.9, 'round'), (-7.7, 2.6, 1.1, 4.8, 'round'), (7.7, 2.6, 1.1, 4.8, 'round')]; pierced(s, half(0), half(.9), 0, 7.02, 0, .9, D, 'twall', 'tpaper', 'ttrim')
+    mats(s, 5.0); D = [(0, 5.4, 0, 5.9, 'round'), (-7.7, 2.6, 1.1, 4.8, 'round'), (7.7, 2.6, 1.1, 4.8, 'round')]; pierced(s, half(0), half(.9), 0, 7.49, 0, .9, D, 'twall', 'tpaper', 'ttrim')
     for x, w, f, h, k in D:
         [surround(s, x, w, f, h, z, .3 if x == 0 else .2, .42 if x == 0 else .28, k, 'ttrim', x != 0, side) for z, side in ((0, -1), (.9, 1))]
         if x:
@@ -610,7 +610,7 @@ def FrontHall(s):
 @prop(F, 128, ground=None)
 def FrontShop(s):
     """Two shops side by side: bow windows of little panes full of light, a stable door each, striped awnings on curly brackets, a hanging sign's arm. Slots Glass, Paint (the woodwork), Cloth (the awnings)."""
-    mats(s, 5.0); D = [(q * 2.6, 1.7, 0, 3.2, 'round') for q in (-1, 1)] + [(q * 7.0, 4.6, .9, 2.7, 'square') for q in (-1, 1)]; pierced(s, half(0), half(.9), 0, 7.02, 0, .9, D, 'twall', 'tpaper', 'ttrim')
+    mats(s, 5.0); D = [(q * 2.6, 1.7, 0, 3.2, 'round') for q in (-1, 1)] + [(q * 7.0, 4.6, .9, 2.7, 'square') for q in (-1, 1)]; pierced(s, half(0), half(.9), 0, 7.49, 0, .9, D, 'twall', 'tpaper', 'ttrim')
     for q in (-1, 1):
         [surround(s, q * 2.6, 1.7, 0, 3.2, z, .2, .3, 'round', 'paint', False, side) for z, side in ((0, -1), (.9, 1))]; s.box((q * 3.38, .62, 1.0), (.10, 1.2, 1.5), 'paint', bevel=.02)
         B = [(q * 7.0 + 2.5 * math.cos(a), -.9 * math.sin(a)) for a in np.linspace(math.pi, 0, 6)]       # the bow window
@@ -628,7 +628,7 @@ def FrontShop(s):
 @prop(F, 128, ground=None)
 def FrontOpen(s):
     """A front that's all opening: three arches to walk straight through, garlands across them. For the market and the cafe."""
-    mats(s, 5.0); D = [(x, 6.0, 0, 5.6, 'round') for x in (-7.5, 0, 7.5)]; pierced(s, half(0), half(.9), 0, 7.02, 0, .9, D, 'twall', 'tpaper', 'ttrim')
+    mats(s, 5.0); D = [(x, 6.0, 0, 5.6, 'round') for x in (-7.5, 0, 7.5)]; pierced(s, half(0), half(.9), 0, 7.49, 0, .9, D, 'twall', 'tpaper', 'ttrim')
     for x, w, f, h, k in D:
         [surround(s, x, w, f, h, z, .24, .40, k, 'ttrim', False, side) for z, side in ((0, -1), (.9, 1))]; P = bend([(x - 2.7, 4.4, -.2), (x, 3.7, -.3), (x + 2.7, 4.4, -.2)], 8); s.tube(P, .07, 'moss', n=4)
         for j, p in enumerate(P[1:-1]):
@@ -762,7 +762,7 @@ def TurretTop(s, i):
 @prop(F, 64, ground=None)
 def Gatehouse(s):
     """The way through the ring to a street's tunnel: a vault nine metres wide from front to back, ribs, niches with stone beasts keeping watch, and the front's arch with a star clock over it. z -0.1 to 28. Slot Glow."""
-    mats(s, 5.5); G = [(0, 9.2, 0, 6.2, 'round'), (-8.6, 1.8, 1.4, 3.8, 'point'), (8.6, 1.8, 1.4, 3.8, 'point')]; pierced(s, half(0), half(.9), 0, 7.02, 0, .9, G, 'twall', None, 'ttrim'); surround(s, 0, 9.2, 0, 6.2, 0, .4, .6, 'round', 'ttrim', False)
+    mats(s, 5.5); G = [(0, 9.2, 0, 6.2, 'round'), (-8.6, 1.8, 1.4, 3.8, 'point'), (8.6, 1.8, 1.4, 3.8, 'point')]; pierced(s, half(0), half(.9), 0, 7.49, 0, .9, G, 'twall', None, 'ttrim'); surround(s, 0, 9.2, 0, 6.2, 0, .4, .6, 'round', 'ttrim', False)
     [(surround(s, x, w, f, h, 0, .2, .28, k), leaded(s, x, w, f, h, .45, k)) for x, w, f, h, k in G[1:]]
     P = arch_pts(0, 9.2, 0, 6.2, 'round', 9); Z = np.linspace(.9, 26, 6)
     for a, b in zip(Z, Z[1:]):
@@ -819,9 +819,14 @@ def room(s, i, floor):
         ceil(top); [s.box((0, top - .32, z), (2 * half(z) - .5, .5, .46), 'twood', bevel=.03) for z in Z[1:-1]]; [s.box((x, top - .14, (z0 + z1) / 2), (.24, .26, z1 - z0), 'twood', bevel=.02) for x in (-9, -4.5, 0, 4.5, 9)]
         [s.tube(bend([(q * (half(z) - .6), top - 2.2, z), (q * (half(z) - 1.4), top - 1.1, z), (q * (half(z) - 2.8), top - .55, z)], 3), .16, 'twood', n=4) for q in (-1, 1) for z in Z[1:-1]]
         if i == 4:
+            g = lambda z: half(z) - 3.6             # the walk above: along both sides, across both ends (its balustrades come with the floor, which knows where the stairs are)
             for q in (-1, 1):
-                s.rings([[(q * (half(z) - o), y, z) for o, y in ((.2, 7.1), (3.6, 7.1), (3.6, 7.5), (.2, 7.5))][::q] for z in (z0, z1)], 'twood', crease=20); [s.tube(bend([(q * (half(z) - .6), 5.4, z), (q * (half(z) - 1.6), 6.4, z), (q * (half(z) - 3.2), 7.1, z)], 3), .18, 'twood', n=4) for z in Z[1:-1]]; [s.tube([(q * (half(z) - 3.5), 7.5, z), (q * (half(z) - 3.5), 8.55, z)], .06, 'gold', n=4) for z in np.linspace(z0 + .2, z1 - .2, 17)]; s.tube([(q * (half(z0) - 3.5), 8.58, z0), (q * (half(z1) - 3.5), 8.58, z1)], .09, 'twood', n=4)
-            s.rings([[(q * (half(z) - 3.6), y, z) for z, y in ((23.0, 7.1), (z1, 7.1), (z1, 7.5), (23.0, 7.5))] for q in (-1, 1)], 'twood', crease=20); [s.tube([(x, 7.5, 23.1), (x, 8.55, 23.1)], .06, 'gold', n=4) for x in np.linspace(-11, 11, 21)]; s.tube([(-11.2, 8.58, 23.1), (11.2, 8.58, 23.1)], .09, 'twood', n=4)
+                s.rings([[(q * (half(z) - o), y, z) for o, y in ((.2, 7.1), (3.6, 7.1), (3.6, 7.5), (.2, 7.5))][::q] for z in (z0, z1)], 'twood', crease=20); [s.tube(bend([(q * (half(z) - .6), 5.4, z), (q * (half(z) - 1.6), 6.4, z), (q * (half(z) - 3.2), 7.1, z)], 3), .18, 'twood', n=4) for z in Z[1:-1]]
+            for za, zb in ((z0, 3.2), (23.0, z1)):
+                s.rings([[(q * g(z), y, z) for z, y in ((za, 7.1), (zb, 7.1), (zb, 7.5), (za, 7.5))] for q in (-1, 1)], 'twood', crease=20)
+                for q in (-1, 1):
+                    quadz(s, [(q * g(za), 7.505, za), (q * g(zb), 7.505, zb), (-q * g(zb), 7.505, zb), (-q * g(za), 7.505, za)], 'tdeck', (0, 1, 0)) if q > 0 else None
+            [quadz(s, [(q * (half(z0) - .25), 7.508, z0), (q * (half(z1) - .25), 7.508, z1), (q * g(z1), 7.508, z1), (q * g(z0), 7.508, z0)], 'tdeck', (0, 1, 0)) for q in (-1, 1)]
     elif i == 1:
         X = np.linspace(-1, 1, 9); y = lambda u: top - 2.1 * abs(u) ** 2.4
         for a, b in zip(Z, Z[1:]):
@@ -836,7 +841,12 @@ def room(s, i, floor):
             for a, b in zip(A, A[1:]):
                 quadz(s, [f(q0, y0, a), f(q0, y0, b), f(q1, y1, b), f(q1, y1, a)], 'tceil', (0, -1, 0))
         for a, b in zip(A, A[1:]):              # the flat round the dome
-            m = (a + b) / 2; d = np.array([math.cos(m), math.sin(m)]); e = lambda t: edge_of(np.array([math.cos(t), math.sin(t)]), c, z0, z1); p, q = e(a), e(b); quadz(s, [(10.4 * math.cos(a), top, c + 10.4 * math.sin(a)), (10.4 * math.cos(b), top, c + 10.4 * math.sin(b)), (q[0], top, q[1]), (p[0], top, p[1])], 'tceil', (0, -1, 0))
+            m = (a + b) / 2; d = np.array([math.cos(m), math.sin(m)]); e = lambda t: edge_of(np.array([math.cos(t), math.sin(t)]), c, z0, z1); p, q = e(a), e(b); mid = []
+            for x, z in ((half(z0), z0), (-half(z0), z0), (half(z1), z1), (-half(z1), z1)):          # (a corner of the room between the two)
+                t = math.atan2(z - c, x) % TAU
+                if a < t < b:
+                    mid = [(x, top, z)]
+            quadz(s, [(10.4 * math.cos(a), top, c + 10.4 * math.sin(a)), (10.4 * math.cos(b), top, c + 10.4 * math.sin(b)), (q[0], top, q[1])] + mid + [(p[0], top, p[1])], 'tceil', (0, -1, 0))
         s.tube([(10.4 * math.cos(a), top - .05, c + 10.4 * math.sin(a)) for a in A], .24, 'gold', n=4); [s.tube([(10.2 * math.cos(a), top + .05, c + 10.2 * math.sin(a)), (8.7 * math.cos(a), top + .70, c + 8.7 * math.sin(a)), (5.5 * math.cos(a), top + 1.22, c + 5.5 * math.sin(a)), (.3 * math.cos(a), top + 1.42, c + .3 * math.sin(a))], .11, 'gold', n=4) for a in A[:-1:3]]
 
 
