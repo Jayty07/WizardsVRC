@@ -57,8 +57,8 @@ def island(L):
         if k in (0, 4):
             continue
         L.put('Starfall/PromStair', yaw=k * 45); m, t, z = sf.ramped(69.6, GARDEN, 73.6, HALL, k * 45, 7.0); L.box(m - [0, .17, 0], z, turn=t, name='StairWalk')
-    for b in (22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 0):
-        L.put('Starfall/SeaWall', yaw=b, solid=True)
+    for b in (22.5, 67.5, 112.5, 157.5, 202.5, 247.5, 292.5, 337.5):
+        L.put('Starfall/SeaWall', yaw=b, solid=True); [seats(L, pt(132.3, b + a, HALL), b + a + 180, (-.9, .9), .55) for a in sf.SEATS_SEA[::2]]
     for b in GATES:
         L.put('Starfall/Causeway', yaw=b, solid=True); L.mark('gate', pt(136, b, HALL), b, key=GATES[b])
     for k in range(8):
@@ -113,6 +113,8 @@ def ring(L):
                 L.put('Starfall/Roof%d' % ((i * 5 + 1) % 4), (0, (n + 1) * H, 0), Roof=roof)
             for k in range(0, n + 1):
                 L.put('Starfall/Back%d' % (3 if kind == 'Theatre' else 2 if kind == 'Gate' and k == 0 else 1 if k == 0 and kind in ('Inn', 'Cafe', 'Observatory', 'Music') or k == 1 and up else 0), (0, k * H, 0), solid=k < 2, Paper=PAPER.get(i, 'Cream') if k == 0 or k == 1 and kind in TALL else UPPAPER.get(i, 'Cream'))
+        for k in range(min(n, storeys((i + 1) % 24)) + 1, max(n, storeys((i + 1) % 24)) + 1):          # where a neighbour stands lower, the wall between them shows
+            b = i * 15 + 7.5; L.put('Starfall/Party', pt(90, b, HALL + k * H), b, solid=k == 2)
         if i % 2 == 0:                          # a turret on every other corner
             b = i * 15 + 7.5; m = max(storeys(i), storeys((i + 1) % 24)) + 1 + (1 if i % 4 == 0 else 0)
             for k in range(1, m + 1):
@@ -275,7 +277,7 @@ def gardens(L):
             L.put('Starfall/Firefly', (-13 + (k * 7.3) % 26, 2.4 + (k * 5) % 3 * .6, -7 + (k * 4.1) % 15), k * 50, 1.1, loose=True, name='Drift', Glow='#d8ff90*1')
     L.group = 'Garden2'                 # the training yard
     with here(112.5):
-        L.mark('ring', (0, 0, 0), 0, digit=1)
+        L.mark('ring', (0, 0, 0), 0, digit=1); L.mark('explore', (0, 0, 9.4), 0, key='TrainingGrounds')
         for k, (x, z) in enumerate(((-13.4, -4), (-13.8, 0), (-13.4, 4))):
             L.put('Castle/TrainingDummy', (x, 0, z), 90, 1.1, solid=.5)
         for x, z, y in ((13.2, 3.6, -90), (13.6, -1, -90)):

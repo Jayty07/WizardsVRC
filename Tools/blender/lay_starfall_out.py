@@ -7,7 +7,7 @@ import lay_starfall as ls
 from fill import Space
 from floors import inside
 from lay_starfall_rooms import GOLD, Room, _things, corner, table
-from props_starfall import CANOPY, COMMONS, GALLERY, GARDEN, GROTTO, H, HALL, NEST, UPPER, avenue, ground, half, off, pt
+from props_starfall import CANOPY, COMMONS, DORMS, GALLERY, GARDEN, GROTTO, H, HALL, NEST, UPPER, avenue, ground, half, off, pt
 
 PETALS = ('#ff9ac8', '#ffd070', '#c9a0ff', '#ffffff', '#ff8a70', '#8fd0ff'); GREENS = ('#6fc04a', '#86d058', '#58a84c')
 
@@ -172,7 +172,11 @@ def around(L):
     # along the sea, a stretch at a time
     for k in range(24):
         b = k * 15 + 7.5; R = Plot(L, 'Sea%02d' % k, pt(126, b, HALL), b, lambda x, z, b=b: (lambda r: 0.0 if 118.6 < r < 132.6 else None)(math.hypot(x, z + 126)), ('#5a6ad0', '#c84a72', '#3a9a92')[k % 3]); T = _green(R, R.c, 'sea'); T[2.6] = T[2.6] + [lambda x, z, up, n: (R.put('Street/Boat', x, z, n * 40, scale=1.0, solid=.6, Paint=PETALS[n % 6]), R.put('Street/RopeCoil', x + 1.7, z, 0), 2.3)[2]]; T[1.3] = T[1.3] + [lambda x, z, up, n: (R.put('ScopeSmall', x, z, 0, solid=.5), .8)[1], lambda x, z, up, n: (R.put('Heap9', x, z, n * 40, Glow=GOLD), .8)[1]]
-        gates = [([pt(118, g)[[0, 2]] @ np.array([[math.cos(math.radians(b)), math.sin(math.radians(b))], [-math.sin(math.radians(b)), math.cos(math.radians(b))]]) + [0, -126], pt(134, g)[[0, 2]] @ np.array([[math.cos(math.radians(b)), math.sin(math.radians(b))], [-math.sin(math.radians(b)), math.cos(math.radians(b))]]) + [0, -126]], 5.5) for g in ls.GATES if off(g, b) < 12]
+        rel = lambda p, b=b: np.array(p)[[0, 2]] @ np.array([[math.cos(math.radians(b)), math.sin(math.radians(b))], [-math.sin(math.radians(b)), math.cos(math.radians(b))]]) + [0, -126]
+        gates = [([rel(pt(118, g)), rel(pt(134, g))], 5.5) for g in ls.GATES if off(g, b) < 12]
+        for i in (k, (k + 1) % 24):                                     # and to the dorm houses' doors
+            if i in DORMS:
+                gates += [([rel(pt(q, i * 15) + pt(x, i * 15 + 90)) for q in (125, 134)], w) for x, w in ((0, 3.4), (15.3, 1.7))]
         way = [np.array(pt(125, b + d)[[0, 2]]) @ np.array([[math.cos(math.radians(b)), math.sin(math.radians(b))], [-math.sin(math.radians(b)), math.cos(math.radians(b))]]) + [0, -126] for d in (-9, -4.5, 0, 4.5, 9)]; say['sea%d' % k] = R.fill(T, (-16.8, -8.4), (16.8, 7.0), 2.0, [(way, 1.7)] + gates, 30, k * 9, step=.7, meadow=3.4)
     return say
 
@@ -232,7 +236,7 @@ def arrival(L):
     R = Plot(L, 'Arrival', pt(86.4, 180, GALLERY), 0, lambda x, z: 0.0, '#5a6ad0'); R.put('Rug0', 0, .6, 0, .016, scale=1.9, Paint='#5a6ad0'); R.float('RuneRing0', 0, .06, .6, 0, 'Spin', 3.0, Glow='#8fc0ff*1')
     for q in (-1, 1):
         R.put('Room/BeastStatue', q * 5.4, -1.6, 0, scale=1.15, solid=.9, Glow='#fff0a0*0.8'); R.put('Castle/Planter', q * 7.6, 2.6, 0, scale=1.1, solid=.8, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a'); R.put('PlantTall%d' % (q > 0), q * 5.2, 3.0, 0, scale=1.15, solid=.4, Pot='#5a6ad0', Paint='#5a6ad0', Leaf='#6fc04a', Glow=GOLD); R.put('Room/GardenBench', q * 7.6, -2.0, 0, scale=1.35, sit=.55, Paint='#c84a72')
-    R.moths(6, (-7, 7), (-2, 4), (2.6, 4.2), seed=200); R.float('Crane', 2.6, 3.4, 2.4, 20, 'Post', 1.2, Paint='#ffd070'); R.float('Crane', -3.0, 4.0, 3.4, -30, 'Post', 1.2, Paint='#ff9ac8'); R.mark('sparks', 0, .6, 0, .4, r=3, colour='#a0c8ff')
+    R.mark('pedestal', -3.6, -2.6, 0); R.moths(6, (-7, 7), (-2, 4), (2.6, 4.2), seed=200); R.float('Crane', 2.6, 3.4, 2.4, 20, 'Post', 1.2, Paint='#ffd070'); R.float('Crane', -3.0, 4.0, 3.4, -30, 'Post', 1.2, Paint='#ff9ac8'); R.mark('sparks', 0, .6, 0, .4, r=3, colour='#a0c8ff')
 
 
 def ring_way(r, w, a0=0, a1=360, n=36):

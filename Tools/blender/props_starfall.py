@@ -50,7 +50,7 @@ def face_up(s, pts, mat, st=None):
 
 # ------------------------------------------------------------------ the island: rings of ground, each cell a height and a surface
 SEG = 192                                       # wedges round; an avenue is six of them near the middle, four further out
-RINGS = [6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36.5, 38.5, 40, 42, 45, 48, 49, 52, 56, 60, 64, 68, 70.5, 72, 73.5, 76, 79.5, 82, 86, 90, 96, 103, 110, 116, 118, 122, 128, 133, 134.4]
+RINGS = [6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36.5, 38.5, 40, 42, 45, 48, 49, 52, 56, 60, 64, 68, 70.5, 72, 73.5, 76, 79.5, 82, 86, 90, 91, 96, 103, 110, 116, 118, 122, 128, 133, 134.4]
 AVENUES = [k * 45 for k in range(8)]
 
 
@@ -63,11 +63,33 @@ def avenue(b, r, half=4.0):
     return min(math.radians(off(b, a)) * r for a in AVENUES)
 
 
+GATE_AT = (90, 135, 180, 225, 270, 315)
+DORMS = [i for i in range(24) if i * 15 not in GATE_AT]          # the bays with a dorm house on the sea wall
+WAYS = ((-4.5, 4.5), (13.0, 17.7))              # ... and the gaps it needs in the wall, metres along it from the bay's middle
+
+
+def along(b, r):
+    """(bay, metres along from its middle, clockwise) of a bearing."""
+    i = round(b / BAY) % 24; return i, math.radians((b - i * BAY + 180) % 360 - 180) * r
+
+
+def seaway(b):
+    """Is this a gap in the sea wall (a tunnel's causeway, or a way to a dorm house)?"""
+    if min(off(b, a) for a in GATE_AT) * math.pi / 180 * R_SEA < 4.6:
+        return True
+    i, x = along(b, R_SEA); return i in DORMS and any(a < x < c for a, c in WAYS)
+
+
+def ledge(b):
+    """Is the cliff cut down here for something to stand on?"""
+    i, x = along(b, R_SEA); return min(off(b, a) for a in GATE_AT) * math.pi / 180 * R_SEA < 4.6 or i in DORMS and -8.9 < x < 17.7
+
+
 def ground(b, r):
     """(height, surface) at bearing b, r from the middle. None = no ground here."""
     if r < R_COMMONS:
         for c in (45, 225):                     # the two ways down to the grotto
-            if 25.4 < r < 30.6 and -17 < (b - c + 180) % 360 - 180 < 13:
+            if 25.4 < r < 30.6 and -17 < (b - c + 180) % 360 - 180 < 7.6:
                 return None
         return COMMONS, 'mosaic' if r < 9 or 18 < r < 21 else 'ring'
     if r < 40 and min(off(b, a) for a in (0, 90, 180, 270)) * math.pi / 180 * r < 4.9:
@@ -88,11 +110,13 @@ def ground(b, r):
         return (GARDEN, 'pave') if avenue(b, r) < 4.2 else (HALL + .75, 'hedge') if r > 72 else (GARDEN, 'grass')
     if r < R_ARC:
         return HALL, 'mosaic' if 76 < r < 79.5 else 'ring'
+    if 90 < r < 91 and min(off(b, a) for a in GATE_AT) > 7.5:         # (a sill under the straight fronts, which the round promenade doesn't quite meet)
+        return HALL - .02, 'pave'
     if r < R_BACK + 2:                          # (the rooms have floors of their own; the gatehouses don't)
         return (HALL, 'pave') if r < 90 or r > R_BACK or min(off(b, a) for a in (90, 135, 180, 225, 270, 315)) < 7.5 else None
     if r < R_SEA - 1:
         return HALL, 'pave' if 122 < r < 128 or min(off(b, a) for a in (45, 90, 135, 180, 225, 270, 315)) * math.pi / 180 * r < 4.4 else 'grass'
-    return (HALL + 1.1, 'stone') if min(off(b, a) for a in (90, 135, 180, 225, 270, 315)) * math.pi / 180 * r > 4.6 else (HALL, 'pave')
+    return (HALL, 'pave') if seaway(b) else (HALL + 1.1, 'stone')
 
 
 SURF = dict(mosaic=('tmosaic', 4.0), ring=('tring', 4.2), pave=('tpave', 4.0), grass=('tgrass', 0), bed=('tbed', 0), hedge=('thedge', 0), stone=('ttrim', 0), floor=('tfloor', 0))
@@ -120,6 +144,8 @@ def isle(s, b0, b1, r0, r1, riser='tstone'):
             q = g[i, j]; o = g.get((i, j + 1)) if j + 2 < len(rs) else ground((i + .5) * d, r1 + .3) if r1 < 100 else None          # (the inner piece builds the wall where the two pieces meet)
             if q and o and abs(q[0] - o[0]) > .01:
                 wall(s, pt(c, i * d), pt(c, (i + 1) * d), min(q[0], o[0]), max(q[0], o[0]), riser, out_=q[0] > o[0])
+            if q and j + 2 == len(rs) and r1 > 100:         # the shore: down behind the cliff's edge
+                wall(s, pt(c, i * d), pt(c, (i + 1) * d), HALL - .9, q[0], riser, out_=True)
             w = g.get((i + 1, j))
             if q and w and i + 1 < i1 + 1 and abs(q[0] - w[0]) > .01:
                 x = (i + 1) * d; e = pt(1, x + 90); wall(s, pt(a, x), pt(c, x), min(q[0], w[0]), max(q[0], w[0]), riser, toward=e if q[0] > w[0] else -e)
@@ -147,15 +173,23 @@ def Outer(s, i):
 
 @prop(F, 16, n=8, ground=-999)
 def Cliff(s, i):
-    """An eighth of the island's shore: cliffs in shelves and buttresses, going down into the sea, tufted on top."""
-    mats(s, 7); r = np.random.default_rng(40 + i); n = 12; B = np.linspace(i * 45, i * 45 + 45, n + 1); lump = lambda b, k: 2.4 * math.sin(math.radians(b * 8 + k * 40)) + 1.6 * math.sin(math.radians(b * 24 + k * 90)) + 1.0 * math.sin(math.radians(b * 48 + k * 17))
-    prof = [(134.4, 7.1), (135.4, 6.9), (136.6, 4.6), (139.5, 3.8), (140.6, .6), (144.5, -.4), (145.6, -4.2), (149.5, -5.4), (151, -9)]
-    V = [[pt(a + lump(b, k) * min(1, k / 2), b, y + (.5 * lump(b * 2, k + 3) if 1 < k < 8 else 0)) for b in B] for k, (a, y) in enumerate(prof)]
+    """An eighth of the island's shore: cliffs in shelves and buttresses, going down into the sea, tufted on top, cut to a ledge where a tunnel's causeway or a dorm house stands."""
+    mats(s, 7); r = np.random.default_rng(40 + i); n = 24; d = 45 / n; B = np.linspace(i * 45, i * 45 + 45, n + 1); lump = lambda b, k: 2.4 * math.sin(math.radians(b * 8 + k * 40)) + 1.6 * math.sin(math.radians(b * 24 + k * 90)) + 1.0 * math.sin(math.radians(b * 48 + k * 17))
+    prof = [(134.4, 7.1), (135.4, 6.9), (136.6, 4.6), (139.5, 3.8), (140.6, .6), (144.5, -.4), (145.6, -4.2), (149.5, -5.4), (151, -9)]; cut = [ledge(b + d / 2) for b in np.concatenate([[B[0] - d], B])]           # (wedge j lies between B[j - 1] and B[j])
+
+    def P(k, j, low):
+        b = B[j]; a, y = prof[k]; y += .5 * lump(b * 2, k + 3) if 1 < k < 8 else 0; return pt(a + lump(b, k) * min(1, k / 2), b, min(y, HALL - .12 - .1 * k) if low and k < 4 else y)
     for k in range(len(prof) - 1):
         for j in range(n):
-            q = [V[k][j], V[k][j + 1], V[k + 1][j + 1], V[k + 1][j]]; m = 'tgrass' if k in (0, 2) else 'trock'; p = np.array(q); nn = np.cross(p[1] - p[0], p[2] - p[0]); f = (0, 1, 2, 3) if nn @ (pt(1, B[j]) + [0, .6, 0]) > 0 else (3, 2, 1, 0); s.mesh(p, [f], m, orient=False)
+            low = cut[j + 1]; q = [P(k, j, low), P(k, j + 1, low), P(k + 1, j + 1, low), P(k + 1, j, low)]; quadz(s, q, 'tgrass' if k in (0, 2) and not low else 'trock', pt(1, B[j]) + [0, .6, 0])
+    for j in range(n + 1):                      # the sides of the cuts
+        if cut[j] != cut[j + 1]:
+            for k in range(4):
+                a, b, c, e = P(k, j, True), P(k + 1, j, True), P(k + 1, j, False), P(k, j, False)
+                if c[1] - b[1] > .01 or e[1] - a[1] > .01:
+                    quadz(s, [a, b, e] if c[1] - b[1] < .01 else [a, b, c] if e[1] - a[1] < .01 else [a, b, c, e], 'trock', pt(1, B[j] + 90) * (1 if cut[j + 1] else -1))
     for k in range(5):
-        b = r.uniform(i * 45 + 3, i * 45 + 42); q = r.uniform(147, 158); h = r.uniform(4, 11); s.blob(pt(q, b, -8 + h * .3), (r.uniform(3, 6), h, r.uniform(3, 6)), 'trock', n=7, k=4, power=2.6, crease=25)
+        b = r.uniform(i * 45 + 3, i * 45 + 42); q = r.uniform(152, 160); h = r.uniform(4, 9); s.blob(pt(q, b, -8 + h * .3), (r.uniform(3, 5), h, r.uniform(3, 5)), 'trock', n=7, k=4, power=2.6, crease=25)
 
 
 # ------------------------------------------------------------------ stairs
@@ -255,6 +289,7 @@ def helix(s, r, w, b0, y0, b1, y1, tread='plank', n=None, rail=True, lamps=4, in
 
 STAIR_LOW = dict(r=13.6, w=2.6, b0=200, y0=COMMONS, b1=200 + 430, y1=CANOPY)         # commons to canopy deck, once and a bit round
 STAIR_HIGH = dict(r=9.4, w=2.2, b0=100, y0=CANOPY, b1=100 + 700, y1=NEST)            # deck to crow's nest
+GROTTO_LID = .62                                 # how high the rock round the stair's slot goes
 STAIR_GROTTO = [dict(r=28, w=4.6, b0=c - 17, y0=COMMONS, b1=c + 17, y1=GROTTO) for c in (45, 225)]
 
 
@@ -272,14 +307,19 @@ def GrottoStair(s, i):
     mats(s, 99); q = STAIR_GROTTO[i]; n = 20; r, w = q['r'], q['w']
     for k in range(n):
         a, c = lerp(q['b0'], q['b1'], k / n), lerp(q['b0'], q['b1'], (k + 1) / n); y = lerp(q['y0'], q['y1'], (k + 1) / n) if k < n else 0; y = q['y0'] - (k + 1) * 6 / n + .0; v = [pt(r - w / 2, a, y), pt(r + w / 2, a, y), pt(r + w / 2, c, y), pt(r - w / 2, c, y)]; face_up(s, v, 'tpave', None); wall(s, pt(r - w / 2, a), pt(r + w / 2, a), y, y + 6 / n, 'ttrim', toward=pt(1, a + 90))
-    A = np.linspace(q['b0'], q['b1'] , 9)
-    for g in (-1, 1):           # the slot's sides, down to the grotto's roof and beyond
+    e0, e1, rail = q['b0'] - .3, q['b1'], q['b0'] + 24.5; A = np.linspace(q['b0'], e1, 9); G = [np.linspace(e0, e1, 9), np.linspace(q['b0'], rail, 7)]; top = GROTTO_LID
+    for g in (-1, 1):           # the slot's sides: walls with two faces, from the grotto's floor to the commons
         for a, c in zip(A, A[1:]):
-            wall(s, pt(r + g * w / 2, a), pt(r + g * w / 2, c), GROTTO, COMMONS, 'tstone', out_=g < 0)
-            if c <= q['b1'] - 3.9:
-                s.rings([[pt(r + g * (w / 2 + o), x, COMMONS + h) for o, h in ((.02, -.1), (.55, -.1), (.55, .85), (.02, .85))] for x in (a, c)], 'ttrim', crease=20)
+            wall(s, pt(r + g * w / 2, a), pt(r + g * w / 2, c), GROTTO - .1, COMMONS, 'tstone', out_=g < 0)
+        for a, c in zip(G[0], G[0][1:]):
+            wall(s, pt(r + g * (w / 2 + .4), a), pt(r + g * (w / 2 + .4), c), GROTTO - .1, top, 'tstone', out_=g > 0)
+        wall(s, pt(r + g * w / 2, e1), pt(r + g * (w / 2 + .4), e1), GROTTO - .1, top, 'tstone', toward=pt(1, e1 + 90))
+        for a, c in zip(G[1], G[1][1:]):
+            s.rings([[pt(r + g * (w / 2 + o), x, COMMONS + h) for o, h in ((.02, -.1), (.55, -.1), (.55, .85), (.02, .85))] for x in (a, c)], 'ttrim', crease=20)
+    wall(s, pt(r - w / 2 - .4, e0), pt(r + w / 2 + .4, e0), GROTTO - .1, top, 'tstone', toward=-pt(1, e0 + 90)); wall(s, pt(r - 2.7, rail), pt(r + 2.7, rail), top - .5, COMMONS + .01, 'tstone', toward=-pt(1, rail + 90))          # behind the top step, and over the way out below
+    s.rings([[pt(x, rail + o, COMMONS + h) for o, h in ((-.05, -.1), (1.1, -.1), (1.1, .85), (-.05, .85))] for x in (r - w / 2 - .55, r + w / 2 + .55)], 'ttrim', crease=20)
     e = q['b0']; s.rings([[pt(r + x, e - o, COMMONS + h) for x, h in ((-w / 2 - .5, -.1), (w / 2 + .5, -.1), (w / 2 + .5, .85), (-w / 2 - .5, .85))] for o in (0, -.01)], 'ttrim') if False else None
-    b = q['b1'] - 4.2; P = bend([pt(r - w / 2 - .4, b, COMMONS - .3), pt(r - w / 2 - .1, b, COMMONS + 2.6), pt(r, b, COMMONS + 3.6), pt(r + w / 2 + .1, b, COMMONS + 2.6), pt(r + w / 2 + .4, b, COMMONS - .3)], 8); s.tube(P, [.62, .5, .44, .40, .40, .42, .46, .52, .62], 'tbark', n=6)     # a root arching over the way in, a lantern on it
+    b = q['b0'] + 1.2; P = bend([pt(r - w / 2 - .4, b, COMMONS - .3), pt(r - w / 2 - .1, b, COMMONS + 2.6), pt(r, b, COMMONS + 3.6), pt(r + w / 2 + .1, b, COMMONS + 2.6), pt(r + w / 2 + .4, b, COMMONS - .3)], 8); s.tube(P, [.62, .5, .44, .40, .40, .42, .46, .52, .62], 'tbark', n=6)     # a root arching over the way in, a lantern on it
     p = pt(r, b, COMMONS + 3.1); s.tube([p, p - [0, .5, 0]], .03, 'iron', n=4); s.lathe([(.05, 0), (.22, -.08), (.20, -.14)], 'gold', n=7) if False else None; s.blob(p - [0, .78, 0], (.22, .28, .22), 'lampg', n=7, k=4); s.spike(p - [0, .56, 0], p - [0, .34, 0], .24, 'gold', n=7, steps=1)
 
 
@@ -419,7 +459,9 @@ def Grotto(s, i):
         for j in range(n):
             mid = (B[j] + B[j + 1]) / 2
             if k >= 9 and k <= 11 and c is not None and 24 < (ra + rb) / 2 < 31 and -17 < mid - c < 8:
-                continue                        # (the stair comes down through the roof here)
+                if k in (9, 10):                # (the stair comes down through the roof here: rock up to its walls)
+                    cut = 30.65 if k == 9 else 25.35; F = lambda b: [pt(q, b, y) for q, y in (((31.2 + w(b, 9), -.6 + .3 * w(b * 1.7, 9)), (cut, GROTTO_LID - .02)) if k == 9 else ((cut, GROTTO_LID - .02), (21, .55 + .3 * w(b * 1.7, 11))))]; (p0, p1), (q0, q1) = F(B[j]), F(B[j + 1]); quadz(s, [p0, q0, q1, p1], 'trock', (0, -1, 0))
+                continue
             f = lambda b, q, y, kk: pt(q + (w(b, kk) if kk in (2, 3, 4, 8, 9, 10) else 0), b, y + (.3 * w(b * 1.7, kk) if kk >= 9 else 0)); P = np.array([f(B[j], ra, ya, k), f(B[j + 1], ra, ya, k), f(B[j + 1], rb, yb, k + 1), f(B[j], rb, yb, k + 1)]); nn = np.cross(P[1] - P[0], P[2] - P[0]); cen = P.mean(0); want = np.array([0, 1.0, 0]) if k < 7 else np.array([-cen[0] * .06, -1.0 if k > 9 else 0, -cen[2] * .06]); s.mesh(P, [(0, 1, 2, 3) if nn @ want > 0 else (3, 2, 1, 0)], {'bed': 'tbed', 'pave': 'tpave', 'rock': 'trock'}[m], orient=False)
     for k in range(9):          # teeth of rock, roots coming through, crystals
         b, q = r.uniform(b0 + 2, b0 + 88), r.uniform(10, 24); L = r.uniform(.8, 2.0); s.spike(pt(q, b, .6), pt(q + .2, b, .5 - L), L * .28, 'trock', n=6, steps=2)
@@ -642,7 +684,7 @@ def FrontOpen(s):
 def Upper(s, i):
     """A storey over the gallery, its door ajar on the walk: 0 paired lancets, 1 a timbered oriel, 2 shutters and flower boxes, 3 a row of round stars. Slots Glass, Paint (shutters, doors)."""
     mats(s, 5.0); door = (0, 2.2, 0, 3.7, 'round'); W = [[(x, 1.3, 1.2, 3.7, 'point') for x in (-9.2, -7.0, 7.0, 9.2)] + [(x, 1.3, 1.2, 3.7, 'point') for x in (-4.2, 4.2)], [(-7.4, 5.0, .9, 3.4, 'square'), (7.4, 5.0, .9, 3.4, 'square')], [(x, 1.9, 1.3, 2.9, 'round') for x in (-8.6, -4.6, 4.6, 8.6)], [(x, 2.4, 1.9, 2.4, 'round') for x in (-8.4, -4.4, 4.4, 8.4)]][i]
-    pierced(s, half(0), half(.9), 0, H + .02, 0, .9, [door] + W, 'twall', 'tpaper', 'ttrim'); [surround(s, 0, 2.2, 0, 3.7, z, .2, .32, 'round', 'ttrim', False, side) for z, side in ((0, -1), (.9, 1))]
+    pierced(s, half(0), half(.9), 0, H + .02, 0, .9, [door] + W, 'twall', 'tpaper', 'ttrim'); [surround(s, 0, 2.2, 0, 3.7, z, .2, .32, 'round', 'ttrim', False, side) for z, side in ((0, -1), (.9, 1))]; s.box((0, -.135, .46), (2.5, .30, 1.06), 'ttrim', bevel=.01)          # (the doorstep fills the wall's thickness)
     s.slab([(0, 0), (1.05, 0), (1.05, 2.8), (.6, 3.4), (0, 3.6)], .12, 'paint', c=(-1.05, .02, .75), rot=(0, 62, 0)); s.blob((0, 4.35, -.30), (.24, .30, .24), 'lampg', n=7, k=4); s.tube([(0, 4.9, .05), (0, 4.95, -.3), (0, 4.6, -.3)], .04, 'gold', n=4)
     for x, w, f, h, k in W:
         if i == 1:
@@ -736,6 +778,19 @@ def Back(s, i):
     [s.rings([[(q * 7.6 + a * .8, y, 27.9 + b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, d in ((0, 1.6), (5.4, 1.1), (6.6, .5))], 'tstone', crease=20, cap0=False) for q in (-1, 1)] if i != 1 else None
     if blind:
         quadz(s, [(-half(25.9), 0, 25.9), (half(25.9), 0, 25.9), (half(25.9), H + .02, 25.9), (-half(25.9), H + .02, 25.9)], 'tpaper', (0, 0, -1))
+
+
+@prop(F, 64, ground=None)
+def Party(s):
+    """A storey of the wall between two bays, where one stands taller than its neighbour: it runs out along +z from r 90 on the line between them (x 0), dressed on both faces: two slim lit windows, a buttress, a string course."""
+    mats(s, 7.0); W = [(z, 2.4, 1.1, 3.4, 'round') for z in (8.0, 20.0)]
+    for q in (-1, 1):
+        with s.at((q * .18, 0, 14.6), (0, q * 90, 0)):          # (a frame whose +z looks out of this face)
+            e = 14.3; x = -e
+            for xc, w, f, h, k in [((z - 14.6) * -q, f_, w_, h_, k_) for z, f_, w_, h_, k_ in (W if q < 0 else W[::-1])]:
+                P = arch_pts(xc, w, f, h, k, 5); quadz(s, [(x, 0, 0), (xc - w / 2, 0, 0), (xc - w / 2, H + .02, 0), (x, H + .02, 0)], 'twall', (0, 0, 1)); quadz(s, [(xc - w / 2, 0, 0), (xc + w / 2, 0, 0), (xc + w / 2, f, 0), (xc - w / 2, f, 0)], 'twall', (0, 0, 1)); T = P[1:-1]
+                [quadz(s, [(*a, 0), (*b, 0), (b[0], H + .02, 0), (a[0], H + .02, 0)], 'twall', (0, 0, 1)) for a, b in zip(T, T[1:]) if b[0] - a[0] > .01]; quadz(s, [(a, b, -.10) for a, b in P], 'glass', (0, 0, 1)); s.tube([(a, b, .06) for a, b in P], .15, 'ttrim', n=4); s.box((xc, f - .08, .10), (w + .7, .2, .34), 'ttrim', bevel=.03); s.tube([(xc, f, -.04), (xc, f + h, -.04)], .05, 'darkt', n=4); x = xc + w / 2
+            quadz(s, [(x, 0, 0), (e, 0, 0), (e, H + .02, 0), (x, H + .02, 0)], 'twall', (0, 0, 1)); s.box((0, H - .30, .10), (2 * e, .40, .30), 'ttrim', bevel=.02); s.rings([[(a * .8, y, b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, d in ((0, 1.1), (5.2, .7), (6.4, .2))], 'tstone', crease=20, cap0=False)
 
 
 @prop(F, 64, ground=None)
@@ -912,15 +967,18 @@ def Causeway(s):
         quadz(s, [(q * 4.8, HALL, 133.2), (q * 4.8, HALL, 138.6), (q * 6.4, -8, 139.4), (q * 6.4, -8, 133.2)], 'trock', (q, 0, 0)); s.box((q * 4.8, HALL + .5, 135.8), (.7, 1.1, 5.4), 'tstone', bevel=.03); s.box((q * 4.8, HALL + 1.12, 135.8), (.95, .2, 5.6), 'ttrim', bevel=.03)
 
 
+SEATS_SEA = (-18.2, -10.4, -3.0, 4.6, 11.6, 19.2)          # the benches along it, degrees from its middle
+
+
 @prop(F, 32, ground=-999)
 def SeaWall(s):
     """An eighth of the parapet's lamps and seats along the sea walk (r 131 to 134, 45 degrees round north): stone benches between the posts, a brass spyglass."""
     mats(s, 6)
-    for b in range(-20, 21, 8):
-        with s.at(pt(133.6, b, HALL + 1.1), (0, b, 0)):
+    for b in (-19.6, -12, -4.5, 3.4, 11.4, 18):          # (clear of the ways to the dorm houses)
+        with s.at(pt(133.8, b, HALL + 1.1), (0, b, 0)):
             s.box((0, .4, 0), (1.0, .9, 1.0), 'ttrim', bevel=.03); s.tube([(0, .8, 0), (0, 2.6, 0)], [.10, .07], 'iron', n=5); s.blob((0, 3.0, 0), (.30, .38, .30), 'lampg', n=7, k=4); s.spike((0, 3.3, 0), (0, 3.7, 0), .30, 'gold', n=6, steps=1); s.lathe([(.12, 2.52), (.30, 2.62), (.26, 2.70)], 'gold', n=6)
-    for b in (-16, -8, 0, 8, 16):
-        with s.at(pt(131.9, b, HALL), (0, b, 0)):
+    for b in SEATS_SEA:
+        with s.at(pt(132.3, b, HALL), (0, b, 0)):
             s.box((0, .44, 0), (3.4, .20, .9), 'ttrim', bevel=.03); [s.box((q * 1.3, .18, 0), (.4, .36, .7), 'tstone', bevel=.03) for q in (-1, 1)]
-    with s.at(pt(131.6, 4, HALL), (0, 4, 0)):
+    with s.at(pt(132.2, 1.4, HALL), (0, 1.4, 0)):
         [s.tube([(0, 1.1, 0), (.45 * math.cos(a), 0, .45 * math.sin(a))], .05, 'dark', n=4) for a in (0, 2.1, 4.2)]; s.tube([(0, 1.25, -.5), (0, 1.45, .1), (0, 1.62, .6)], [.09, .12, .15], 'brass', n=8, cap1='glass')

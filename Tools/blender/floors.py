@@ -115,6 +115,7 @@ class Floor:
                 edge.setdefault(tuple(sorted((f[j], f[(j + 1) % 3]))), []).append((t, f[j], f[(j + 1) % 3]))
         for m, (vs, fs) in tops.items():
             s.mesh(np.array(vs), fs, m, orient=False)
+        E, at = [], {}
         for q in edge.values():
             (t, a, b), h1 = q[0], 0.0
             if len(q) == 2:
@@ -126,11 +127,16 @@ class Floor:
                 (a, b), h0, h1, mat = (b, a), h1, h0, H[q[1][0]][3] if len(q) == 2 else self.side
             else:
                 mat = H[t][3]
-            (x0, z0), (x1, z1) = v[a], v[b]; y = h0 - lip if h0 - h1 > lip + .03 else h0
-            if y > h1:
-                s.mesh(np.array([(x0, h1, z0), (x0, y, z0), (x1, y, z1), (x1, h1, z1)]), [(3, 2, 1, 0)], mat, orient=False)
-            if y < h0:
-                n = np.array([z0 - z1, x1 - x0]); n = n / (np.linalg.norm(n) + 1e-9) * .035; P = [(x0 + n[0], y, z0 + n[1]), (x0 + n[0], h0 + .004, z0 + n[1]), (x1 + n[0], h0 + .004, z1 + n[1]), (x1 + n[0], y, z1 + n[1])]          # (its lip, standing out over the step below)
+            n = np.array([v[a][1] - v[b][1], v[b][0] - v[a][0]]); n = n / (np.linalg.norm(n) + 1e-9); E.append((a, b, h0, h1, mat, n))
+            if h0 - h1 > lip + .03:
+                [at.setdefault((c, round(h0, 3)), []).append(n) for c in (a, b)]
+        for a, b, h0, h1, mat, n in E:
+            (x0, z0), (x1, z1) = v[a], v[b]; s.mesh(np.array([(x0, h1, z0), (x0, h0, z0), (x1, h0, z1), (x1, h1, z1)]), [(3, 2, 1, 0)], mat, orient=False)          # (the whole height: behind the lip as well)
+            if h0 - h1 > lip + .03:
+                y, o = h0 - lip, []
+                for c in (a, b):                                        # its lip, standing out over the step below, and meeting its neighbour's round a corner
+                    m = [q for q in at[c, round(h0, 3)] if q @ n < .999]; o.append((n + m[0]) / (1 + n @ m[0]) * .035 if len(m) == 1 and m[0] @ n > -.5 else n * .035)
+                P = [(x0 + o[0][0], y, z0 + o[0][1]), (x0 + o[0][0], h0 + .004, z0 + o[0][1]), (x1 + o[1][0], h0 + .004, z1 + o[1][1]), (x1 + o[1][0], y, z1 + o[1][1])]
                 s.mesh(np.array(P + [(x0, h0 + .004, z0), (x1, h0 + .004, z1), (x0, y, z0), (x1, y, z1)]), [(3, 2, 1, 0), (2, 5, 4, 1), (7, 3, 0, 6)], 'ttrim', orient=False)
         for y, poly, th, top, under, side, holes in self.D:             # lofts
             V, E = [], []; loop(poly); [loop(q) for q in holes]; v, _, T, *_ = delaunay_2d_cdt(V, E, [], 0, 1e-4); v = [(q[0], q[1]) for q in v]
