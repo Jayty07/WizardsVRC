@@ -17,6 +17,11 @@
 //   leaving the sun and wandering across the sky to the far side, gusts of brightness running out along them; finer
 //   streaks between them; thin bright filaments in dashes that run outward; and motes with tails riding out like
 //   shooting stars. Gold by the sun, through rose, to aqua across the sky.
+// With PSX_DOME (World 3's skies: WizardsVRCSceneBuilder.CaveSky.cs) there's no sky at all: _Dome is the whole inside of a
+// cavern, chasm to crown, held up by iron ribs and crowded with goblin machines (modelled and drawn by
+// Tools/blender/make_cavern_sky.py). Its gears turn (sprites from _Gears, set in the frames the picture leaves for them:
+// DomeGears below is that script's GEARS list, keep them in step) and its lamps and fires flicker (where its alpha is low).
+//
 // The strip (clouds, islands, the castle) is drawn over all of it. Tools/preview_sun_sky.py is the same maths in numpy,
 // for seeing what a change does without Unity: keep the two in step.
 Shader "WizardsVRC/PSXSkyline"
@@ -47,6 +52,10 @@ Shader "WizardsVRC/PSXSkyline"
         _WindA ("Wind by the sun", Color) = (1, 0.88, 0.52, 1)
         _WindB ("Wind across the sky", Color) = (1, 0.62, 0.78, 1)
         _WindC ("Wind on the far side", Color) = (0.62, 0.93, 1, 1)
+
+        [Header(The cavern)]
+        _Dome ("Cavern, all round (u = bearing, v = height; alpha = flickers)", 2D) = "black" {}
+        _Gears ("Its gears, 2 x 2", 2D) = "black" {}
     }
     SubShader
     {
@@ -58,7 +67,7 @@ Shader "WizardsVRC/PSXSkyline"
             #pragma vertex vert
             #pragma fragment frag
             #pragma target 3.0
-            #pragma multi_compile_local __ PSX_SUN
+            #pragma multi_compile_local __ PSX_SUN PSX_DOME
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
             fixed4 _TopColor, _HorizonColor, _BottomColor;
@@ -262,6 +271,58 @@ Shader "WizardsVRC/PSXSkyline"
             }
 #endif
 
+#ifdef PSX_DOME
+            sampler2D _Dome, _Gears;
+            float _SkyFps, _SkySpeed;
+
+            // Bearing, height, radius (degrees); and which picture + 10 * (1 = clockwise, 2 = the other way).
+            static const float4 DomeGears[10] =
+            {
+                float4(0.0, 90.0, 11.5, 10.0), float4(56.0, 34.0, 8.5, 11.0), float4(67.5, 27.5, 5.0, 22.0), float4(131.0, 47.0, 7.5, 20.0),
+                float4(176.0, 31.0, 9.5, 13.0), float4(205.0, 52.0, 6.0, 12.0), float4(252.0, 36.0, 8.0, 21.0), float4(263.5, 43.5, 5.2, 12.0),
+                float4(318.0, 50.0, 7.0, 10.0), float4(337.0, 29.0, 5.5, 22.0)
+            };
+
+            float3 Cavern(float3 d, float bearing, float elev)
+            {
+                const float RAD = 0.01745329;
+                float tq = (_SkyFps > 0.5 ? floor(_Time.y * _SkyFps) / _SkyFps : _Time.y) * _SkySpeed;
+                float2 uv = float2(frac(bearing), elev / 180.0 + 0.5);
+                fixed4 dome = tex2Dlod(_Dome, float4(uv, 0, 0));
+                float3 col = dome.rgb;
+                if (dome.a < 0.75)
+                {
+                    // A lamp or a fire: each its own beat, now and then a stutter.
+                    float2 cell = floor(uv * float2(120.0, 60.0));
+                    float h = frac(sin(dot(cell, float2(12.9898, 78.233))) * 43758.5453);
+                    float beat = frac(sin(floor(tq * (5.0 + h * 6.0)) * 7.13 + h * 91.7) * 951.135);
+                    col *= 0.78 + 0.3 * beat - 0.35 * step(0.96, beat) * step(0.5, h);
+                }
+                [unroll] for (int k = 0; k < 10; k++)
+                {
+                    float4 g = DomeGears[k];
+                    float3 c = float3(sin(g.x * RAD) * cos(g.y * RAD), sin(g.y * RAD), cos(g.x * RAD) * cos(g.y * RAD));
+                    float front = dot(d, c);
+                    float size = tan(g.z * RAD);
+                    if (front <= 0.9) continue;
+                    float3 r = normalize(cross(g.y > 89.0 ? float3(0.0, 0.0, 1.0) : float3(0.0, 1.0, 0.0), c));
+                    float2 p = float2(dot(d, r), dot(d, cross(c, r))) / (front * size);
+                    float px = g.z * 5.69;                                  // sky pixels to its radius: as chunky as the picture
+                    p = (floor(p * px) + 0.5) / px;
+                    if (dot(p, p) >= 1.05) continue;
+                    // Small wheels turn faster than big ones, as if their teeth met.
+                    float way = floor(g.w / 10.0 + 0.01);
+                    float pic = g.w - 10.0 * way;
+                    float a = tq * (way > 1.5 ? -1.0 : 1.0) * 2.4 / g.z;
+                    float2 q = float2(p.x * cos(a) - p.y * sin(a), p.x * sin(a) + p.y * cos(a));
+                    fixed4 t = tex2Dlod(_Gears, float4((q * 0.482 + 0.5 + float2(fmod(pic, 2.0), pic < 1.5 ? 1.0 : 0.0)) * 0.5, 0, 0));
+                    // Lit from below by the city, so the light stays put as they turn.
+                    col = lerp(col, t.rgb * (0.92 - 0.30 * p.y), step(0.5, t.a));
+                }
+                return col;
+            }
+#endif
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float3 d = normalize(i.dir);
@@ -278,6 +339,9 @@ Shader "WizardsVRC/PSXSkyline"
                 // The strip: bearing round the horizon, elevation up the strip.
                 float bearing = atan2(d.x, d.z) / 6.2831853 + _Rotation / 360.0;
                 float elev = degrees(asin(clamp(d.y, -1.0, 1.0)));
+#ifdef PSX_DOME
+                col = Cavern(d, bearing, elev);      // (the strip is the city on its floor and up its walls)
+#endif
                 float v = (elev - _Low) / max(_High - _Low, 0.01);
                 if (v >= 0.0 && v <= 1.0)
                 {
