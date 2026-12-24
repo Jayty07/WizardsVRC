@@ -35,7 +35,7 @@ def size(model):
 
 
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
-SKIN = ('Party', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
+SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
 
 
 class Space:

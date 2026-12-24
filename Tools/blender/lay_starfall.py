@@ -462,6 +462,7 @@ def stand(L, p, yaw, label, index, paint):
 
 def layout():
     L = Lay('Starfall'); look(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
+    import lay_starfall_dorms as D; D.rim(L)
     import lay_starfall_out as O; O.outdoors(L)
     import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}
     return L
