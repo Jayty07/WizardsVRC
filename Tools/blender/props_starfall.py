@@ -50,7 +50,7 @@ def face_up(s, pts, mat, st=None):
 
 # ------------------------------------------------------------------ the island: rings of ground, each cell a height and a surface
 SEG = 192                                       # wedges round; an avenue is six of them near the middle, four further out
-RINGS = [6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36.5, 39, 41, 42, 45, 48, 49, 52, 56, 60, 64, 68, 70.5, 72, 73.5, 76, 79.5, 82, 86, 90, 96, 103, 110, 116, 118, 122, 128, 133, 134.4]
+RINGS = [6.5, 9, 12, 15, 18, 21, 24, 27, 30, 33, 34.5, 36.5, 38.5, 40, 42, 45, 48, 49, 52, 56, 60, 64, 68, 70.5, 72, 73.5, 76, 79.5, 82, 86, 90, 96, 103, 110, 116, 118, 122, 128, 133, 134.4]
 AVENUES = [k * 45 for k in range(8)]
 
 
@@ -70,10 +70,12 @@ def ground(b, r):
             if 25.4 < r < 30.6 and -17 < (b - c + 180) % 360 - 180 < 13:
                 return None
         return COMMONS, 'mosaic' if r < 9 or 18 < r < 21 else 'ring'
+    if r < 40 and min(off(b, a) for a in (0, 90, 180, 270)) * math.pi / 180 * r < 4.9:
+        return COMMONS, 'ring'                  # (what the steps down stand in)
     if r < R_WALK:
-        return (GARDEN + .7, 'stone') if min(off(b, a) for a in (0, 90, 180, 270)) * math.pi / 180 * r > 4.6 else None
+        return GARDEN + .7, 'stone'
     if r < R_CANAL0:
-        return GARDEN, 'pave' if r < 39 or avenue(b, r) < 4 else 'grass'
+        return GARDEN, 'pave' if r < 38.5 or avenue(b, r) < 4 else 'grass'
     if r < R_CANAL1:
         return GARDEN - 2.2, 'bed'
     if r < 70.5:
@@ -104,7 +106,7 @@ def isle(s, b0, b1, r0, r1, riser='tstone'):
             g[i, j] = ground((i + .5) * d, (rs[j] + rs[j + 1]) / 2)
     out = {}
     for j in range(len(rs) - 1):
-        a, c = rs[j], rs[j + 1]; most = 1 if (a + c) / 2 > 60 else 2 if a > 20 else 4; i = i0
+        a, c = rs[j], rs[j + 1]; most = 1; i = i0            # (never two wedges in one: a longer chord wouldn't meet its neighbours' edge)
         while i < i1:
             q = g[i, j]
             if q is None:
@@ -115,7 +117,7 @@ def isle(s, b0, b1, r0, r1, riser='tstone'):
             h, m = q; paint, tile = SURF[m]; P = [pt(a, i * d, h), pt(c, i * d, h), pt(c, k * d, h), pt(a, k * d, h)]; mid = (a + c) / 2; t = tile or 1.0; around = lambda x: math.radians(x * d) * (round(mid / 6) * 6 + 3) / t
             face_up(s, P, paint, [(around(i), a / t), (around(i), c / t), (around(k), c / t), (around(k), a / t)] if tile else None); i = k
         for i in range(i0, i1):                 # walls: to the next ring out, and round to the next wedge
-            q = g[i, j]; o = g.get((i, j + 1)) if j + 2 < len(rs) else None
+            q = g[i, j]; o = g.get((i, j + 1)) if j + 2 < len(rs) else ground((i + .5) * d, r1 + .3) if r1 < 100 else None          # (the inner piece builds the wall where the two pieces meet)
             if q and o and abs(q[0] - o[0]) > .01:
                 wall(s, pt(c, i * d), pt(c, (i + 1) * d), min(q[0], o[0]), max(q[0], o[0]), riser, out_=q[0] > o[0])
             w = g.get((i + 1, j))

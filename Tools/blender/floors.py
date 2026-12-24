@@ -35,10 +35,10 @@ def inside(poly, x, z):
 class Floor:
     def __init__(self, outline, top='tfloor', side='tside'):
         self.outline, self.P, self.D, self.R, self.F, self.C, self.ramps, self.walls = [tuple(p) for p in outline], [], [], [], [], [], [], []
-        self.top, self.side = top, side
+        self.top, self.side, self.rim = top, side, False         # rim: it stands on open ground, so its outside edge needs a face too
 
     def __repr__(self):
-        return repr((self.outline, self.P, self.D, self.R, self.F, self.C, self.walls))
+        return repr((self.rim, self.outline, self.P, self.D, self.R, self.F, self.C, self.walls))
 
     # ---- what it's made of
     def area(self, h, poly, top=None, side=None):
@@ -120,7 +120,7 @@ class Floor:
             if len(q) == 2:
                 h1 = H[q[1][0]][0]
             h0 = H[t][0]
-            if abs(h0 - h1) < 1e-4 or len(q) == 1 and h0 > 0:
+            if abs(h0 - h1) < 1e-4 or len(q) == 1 and h0 > 0 and not self.rim:
                 continue
             if h0 < h1:                                                 # look at it from the high side
                 (a, b), h0, h1, mat = (b, a), h1, h0, H[q[1][0]][3] if len(q) == 2 else self.side

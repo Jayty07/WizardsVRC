@@ -235,3 +235,45 @@ f.area(.25, disc(5.6, 10.6, 2.6, 8)); f.area(.5, disc(5.6, 10.6, 1.9, 8), 'tfloo
 f = FLOORS['SkyBar'] = plan()
 f.area(.4, [(-W(3.0), 3.0), (W(3.0), 3.0), (W(26), 26), (-W(26), 26)]); f.stair((0, 2.0), (0, 3.2), 5.0, 0, .4); f.area(.2, disc(0, 10.4, 6.2, 18)); f.area(0, disc(0, 10.4, 5.5, 18), 'tfloor2'); f.area(.7, rect(-7.6, 7.6, 19.4, 26)); f.stair((0, 18.6), (0, 19.5), 9.0, .4, .7)
 f.deck(3.5, [(8.6, 17.6), (W(17.6), 17.6), (W(25.9), 25.9), (8.6, 25.9)], .26, 'tdeck', 'twood', 'twood'); f.flight((12.2, 9.8), (12.8, 17.6), 1.4, .4, 3.5, rail=(1, 0)); f.rail([(11.9, 17.65), (8.65, 17.65), (8.65, 25.6)], 3.5); [f.post(x, z, .4, 3.24) for x, z in ((8.8, 17.8), (8.8, 25.0))]; f.area(.9, rect(-12.0, -7.4, 4.4, 8.2), 'tdeck'); f.stair((-6.4, 6.3), (-7.6, 6.3), 1.8, .4, .9)
+
+
+# ================================================================== out of doors: things to climb in the gardens (in a garden's own frame: the middle at r 60, +z towards the tree)
+def knoll(outline, top='tgrass', side='tside'):
+    f = Floor(outline, top, side); f.rim = True; return f
+
+
+# ---- the moon baths: the upper spring on a rockery, its overflow falling into the lower one
+f = FLOORS['Rockery'] = knoll(disc(7.0, -2.6, 7.2, 14))
+for r, h in ((7.2, .4), (6.1, .8), (5.1, 1.2)):
+    f.area(h, disc(7.0, -2.6, r, 14))
+f.stair((7.0, 4.7), (7.0, 2.3), 2.4, 0, 1.2, 'tpave')
+
+# ---- the hammock grove's fort: a mound, a platform in the air, a slide off it
+f = FLOORS['Fort'] = knoll(disc(0, 0, 5.4, 12))
+for r, h in ((5.4, .35), (4.6, .7)):
+    f.area(h, disc(0, 0, r, 12))
+f.deck(4.1, disc(0, 0, 2.9, 8), .24, 'tdeck', 'twood', 'twood'); P = disc(0, 0, 2.82, 8); f.rail([P[k] for k in (1, 2, 3, 4, 5)], 4.1); f.rail([P[k] for k in (6, 7)], 4.1); [f.post(x * .86, z * .86, .7, 3.86, .22) for x, z in P[::2]]; f.flight((-5.2, -4.2), (-2.0, -1.8), 1.3, .35, 4.1) if False else f.flight((-7.4, 1.1), (-2.7, .5), 1.3, 0, 4.1)
+
+# ---- the duelling circle's stands, both sides
+f = FLOORS['Stands'] = None
+for n, a in (('StandL', 270), ('StandR', 90)):
+    f = FLOORS[n] = knoll(sector(0, 0, 11.0, 15.0, a - 38, a + 38, 10), 'tdeck'); f.area(.4, sector(0, 0, 11.0, 15.0, a - 38, a + 38, 10), 'tdeck'); f.area(.8, sector(0, 0, 12.4, 15.0, a - 38, a + 38, 10), 'tdeck'); f.area(1.2, sector(0, 0, 13.8, 15.0, a - 38, a + 38, 10), 'tdeck')
+del FLOORS['Stands']
+
+# ---- the rose garden's mound, the arbour on top
+f = FLOORS['RoseMound'] = knoll(disc(0, 0, 6.3, 16))
+for r, h in ((6.3, .35), (5.4, .7), (4.5, 1.05)):
+    f.area(h, disc(0, 0, r, 16), 'tpave' if r < 5 else None)
+
+# ---- the balloon's landing, the bazaar's upper row, the hill on the school green
+f = FLOORS['Landing'] = knoll(disc(0, 0, 3.6, 10), 'tdeck')
+f.area(1.5, disc(0, 0, 3.6, 10), 'tdeck'); f.rail(disc(0, 0, 3.45, 10)[4:] + disc(0, 0, 3.45, 10)[:2], 1.5); f.flight((0, 6.6) if False else (1.6, 6.4), (.8, 3.3), 1.6, 0, 1.5) if False else f.flight((0, 6.2), (0, 3.4), 1.8, 0, 1.5)
+f = FLOORS['Row'] = knoll(rect(-6.4, 6.4, -2.2, 2.2), 'tdeck'); f.area(1.2, rect(-6.4, 6.4, -2.2, 2.2), 'tdeck'); f.flight((-9.2, 0), (-6.4, 0), 1.8, 0, 1.2); f.flight((9.2, 0), (6.4, 0), 1.8, 0, 1.2); f.rail([(-6.3, -2.1), (6.3, -2.1)], 1.2); f.rail([(6.3, 2.1), (1.4, 2.1)], 1.2); f.rail([(-1.4, 2.1), (-6.3, 2.1)], 1.2); f.flight((0, 4.9), (0, 2.2), 2.2, 0, 1.2)
+f = FLOORS['Hill'] = knoll(disc(0, 0, 5.6, 14))
+for r, h in ((5.6, .4), (4.5, .8), (3.4, 1.2), (2.4, 1.6)):
+    f.area(h, disc(.3 * (5.6 - r), 0, r, 14))
+
+# ---- the grotto's island and the stones across to it (from the pool's bed up)
+f = FLOORS['Isle'] = knoll(disc(0, 0, 4.0, 14), 'tpave', 'trock')
+f.area(1.85, disc(0, 0, 4.0, 14)); f.area(2.15, disc(.2, .1, 2.9, 12)); f.area(2.45, disc(.3, -.2, 1.5, 10))
+f = FLOORS['Stone'] = knoll(disc(0, 0, .85, 9), 'tpave', 'trock'); f.area(1.8, disc(0, 0, .85, 9))

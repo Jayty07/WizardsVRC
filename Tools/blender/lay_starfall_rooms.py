@@ -508,7 +508,7 @@ def _things(R, c, theme):
     return T
 
 
-def _fill(R, theme, c=None, gap=1.6, ways=(), up=None, poly=None, most=40, seed=0):
+def _fill(R, theme, c=None, gap=1.45, ways=(), up=None, poly=None, most=40, seed=0):
     """Fills what's bare of the floor, or of a loft (up: its height, poly: its outline)."""
     from fill import Space
     with R.here():

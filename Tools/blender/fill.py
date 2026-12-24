@@ -35,7 +35,7 @@ def size(model):
 
 
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
-SKIN = ('Floor', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
+SKIN = ('Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
 
 
 class Space:
@@ -60,7 +60,7 @@ class Space:
         if q['k'] == 'b':
             self.O.append((p[0], p[2], 0, 1, .4, .4, p[1] - 1, p[1] + 2)); return
         name = q['model'].split('/')[1]
-        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
+        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') and not name.startswith('FloorCushion') or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
             return
         a, b = (np.array(v) * q['scale'] for v in size(q['model'])); r = m.T @ rot(q['turn']); c = p + r @ ((a + b) / 2); ax = r @ np.array([1.0, 0, 0]); n = math.hypot(ax[0], ax[2])
         if n < .3:

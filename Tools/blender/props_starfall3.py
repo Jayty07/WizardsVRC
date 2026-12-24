@@ -1206,3 +1206,73 @@ def GlobeBig(s):
             a, b = r.uniform(0, TAU), r.uniform(-1.1, 1.1); c = vec(math.cos(b) * math.cos(a), math.sin(b), math.cos(b) * math.sin(a)); s.blob(c * .665, (.13 + .09 * r.random(), .11, .13 + .09 * r.random()), ('lime', 'tan', 'green', 'cream')[k % 4], n=7, k=4)
         [s.tube([(0, q * .68, 0), (0, q * .84, 0)], .03, 'brass', n=6) for q in (-1, 1)]
     s.slab([(-.07, 0), (.07, 0), (.05, -.035), (-.05, -.035)], .05, 'dark', c=(.35, 1.72, .40)); s.slab([(0, 0), (0, .14), (.07, .02)], .012, 'white', c=(.35, 1.72, .40))
+
+
+# ------------------------------------------------------------------ out of doors, and overhead
+@prop(F, 128, ground=None)
+def SkyWhale(s):
+    """A whale as big as a hall, 26 long, that goes round the castle all night: stars along its belly, a lantern-lit village on its back, nose to +z. Slot Glow."""
+    stuff(s); Z = [(12.8, .5, .5, -.2), (11.6, 2.4, 1.9, -.1), (9.0, 3.9, 3.3, 0), (5.0, 4.4, 3.9, .1), (0, 3.9, 3.5, .2), (-4.6, 2.6, 2.3, .5), (-8.4, 1.3, 1.2, .9), (-11.2, .6, .5, 1.3)]; s.rings([[(w * math.cos(t), h * math.sin(t) * (1 if math.sin(t) > 0 else .86) + y, z) for t in np.linspace(0, TAU, 17)[:-1]] for z, w, h, y in Z], ['blue', 'blue', 'blue', 'navy', 'blue', 'navy', 'navy'], crease=45)
+    [s.tube(bend([(x, -2.6 + .3 * abs(x), 11.0 - abs(x) * .4), (x * 1.12, -3.35 + .35 * abs(x), 6), (x, -2.9 + .3 * abs(x), 0)], 7), .10, 'sky', n=4) for x in np.linspace(-2.6, 2.6, 7)]
+    for q in (-1, 1):
+        s.slab([(0, 1.0), (2.4, .4), (5.2, -1.8), (4.4, -2.0), (1.8, -1.4), (0, -1.0)] if q > 0 else [(0, 1.0), (-2.4, .4), (-5.2, -1.8), (-4.4, -2.0), (-1.8, -1.4), (0, -1.0)], .34, 'navy', c=(q * 3.6, -1.1, 5.4), rot=(78, 0, q * -16)); s.slab([(0, .8), (q * 2.4, .2), (q * 4.4, -2.2), (q * 2.2, -1.5), (0, -1.1)], .30, 'navy', c=(0, 1.35, -11.2), rot=(80, 0, 0)); s.blob((q * 3.45, .35, 9.2), (.22, .42, .42), 'white', n=8, k=5); s.blob((q * 3.62, .35, 9.35), (.12, .26, .24), 'ink', n=7, k=4); s.tube(bend([(q * 1.4, -1.0, 12.0), (q * 3.0, -1.1, 10.2), (q * 3.8, -.5, 8.4)], 6), .09, 'navy', n=4)
+        [s.slab(star5(.24 + .10 * (k % 3), 5, .45), .08, 'glow', c=(q * (4.35 - .035 * (5 - z_) ** 2 if z_ > -2 else 3.0 + .33 * z_ * .7), -.9 + .55 * math.sin(k * 2.3), z_), rot=(0, 90, k * 20)) for k, z_ in enumerate(np.linspace(8, -6, 9))]
+    # the village
+    s.blob((0, 3.55, 2.0), (3.0, .75, 5.4), 'moss', n=12, k=4)
+    for x, z, w, h, m, r in ((-1.1, 4.6, 1.2, 1.0, 'cream', 'coral'), (1.0, 3.2, 1.3, 1.3, 'cream', 'plum'), (-.9, 1.4, 1.1, .9, 'tan', 'teal'), (.9, .2, 1.0, 1.0, 'cream', 'coral'), (0, 5.8, .9, 1.9, 'cream', 'plum')):
+        s.box((x, 4.1 + h / 2, z), (w, h, w), m); s.rings([[(x - w * .7, 4.1 + h, zz), (x, 4.1 + h + w * .8, zz), (x + w * .7, 4.1 + h, zz)] for zz in (z - w * .62, z + w * .62)], r, crease=20); s.box((x, 4.1 + h * .45, z + w / 2 + .01), (w * .26, h * .5, .04), 'dark'); [s.box((x + e * w * .32, 4.1 + h * .62, z + w / 2 + .01), (w * .16, w * .2, .05), 'glow') for e in (-1, 1)]; s.box((x + w / 2 + .01, 4.1 + h * .6, z), (.05, w * .24, w * .2), 'glow')
+    [(s.tube([(x, 4.1, z), (x, 4.9, z)], .07, 'bark', n=5), clump(s, (x, 5.3, z), .62, 'petal', n=8, b=5)) for x, z in ((-1.9, 3.0), (1.9, 1.5), (-.2, -1.2), (1.9, 4.7))]; [s.gem((1.6 * math.sin(k * 1.9), 5.6 + .4 * math.cos(k), -1.5 + k * .9), .16, .44, 'glow', n=6) for k in range(9)]; s.tube(bend([(0, 3.6, -3.6), (.2, 5.8, -4.0), (-.5, 7.2, -4.4)], 6), [(0, .10), (1, .5)], 'white', n=7)
+
+
+@prop(F, 32, ground=None)
+def Comet(s):
+    """A falling star with a long tail, head to +z, 6 long. Slot Glow."""
+    stuff(s); s.slab(star5(.55, 5, .45), .24, 'glow', bulge=.08); [s.tube(bend([(x, y, -.1), (x * 1.5, y * 1.5, -2.4), (x * .4, y * .4, -l)], 7), [(0, .20), (.4, .13), (1, .002)], m, n=4) for x, y, l, m in ((0, 0, 6.0, 'glow'), (.22, .12, 4.4, 'white'), (-.22, .10, 4.8, 'glow'), (.02, -.24, 4.0, 'white'))]; [s.slab(star5(.10, 5, .45), .04, 'glow', c=(.3 * math.sin(k * 2.2), .3 * math.cos(k * 1.7), -1.4 - .7 * k)) for k in range(5)]
+
+
+@prop(F, 64)
+def Laundry(s):
+    """A washing line between two posts, 4.4 long: robes, odd socks, a pair of long johns, somebody's tapestry. 2.4 high."""
+    stuff(s); [(s.tube([(q * 2.2, 0, 0), (q * 2.24, 2.4, 0)], [.07, .05], 'woodt', n=6), s.tube([(q * 2.24, 2.3, -.35), (q * 2.24, 2.3, .35)], .04, 'woodt', n=5)) for q in (-1, 1)]; y = lambda x: 2.28 - .26 * (1 - (x / 2.24) ** 2); s.tube([(x, y(x), 0) for x in np.linspace(-2.24, 2.24, 11)], .010, 'rope', n=3)
+    for x, w, h, m in ((-1.75, .62, .95, 'wplum'), (-.95, .72, .60, 'wcream'), (.18, .56, 1.0, 'wteal'), (1.55, .74, .52, 'wcoral')):
+        s.sheet(lambda u, v, x=x, w=w, h=h: vec(x + (u - .5) * w * (1 + .16 * v), y(x + (u - .5) * w) - h * v, .10 * math.sin(v * 3 + x) * v + .03 * math.sin(u * 9)), 5, 4, .015, m)
+    for x, m in ((-.42, 'wsky'), (-.26, 'wamber'), (.68, 'wpink'), (.84, 'wsky')):
+        s.tube([(x, y(x), 0), (x + .01, y(x) - .22, .02), (x + .08, y(x) - .30, .03)], [.045, .042, .035], m, n=5)
+    [s.box((x, y(x) + .02, 0), (.025, .09, .03), 'tan') for x in (-2.0, -1.5, -1.28, -.62, -.42, -.26, -.05, .42, .68, .84, 1.24, 1.86)]
+
+
+@prop(F, 64, ground=None)
+def PaperBoat(s):
+    """A paper boat with a candle in it, .7 long, for the canal at night. Slots Paint, Glow."""
+    stuff(s); [two(s, [(0, .0, .36), (q * .15, .02, .0), (0, .0, -.36), (0, .16, -.40), (q * .19, .13, 0), (0, .16, .40)][0:3] + [(0, .16, -.40), (q * .19, .13, 0), (0, .16, .40)], 'paint') for q in (-1, 1)]; two(s, [(0, .02, .30), (.13, .03, 0), (0, .02, -.30), (-.13, .03, 0)], 'paint'); [two(s, [(q * .02, .06, .20), (q * .02, .34, 0), (q * .02, .06, -.20)], 'white') for q in (-1, 1)] if False else None; s.tube([(0, .03, 0), (0, .20, 0)], .035, 'wax', n=6); s.tube([(0, .20, 0), (0, .25, 0), (.01, .36, 0)], [(0, .012), (.4, .034), (1, .001)], 'glow', n=5)
+
+
+@prop(F, 64, ground=None)
+def StarFount(s):
+    """Stars going up in a spray and coming down again, 3.4 high, 3 across, from y 0. Slot Glow."""
+    stuff(s)
+    for k in range(9):
+        a = TAU * k / 9 + .2; q = 1.1 + .4 * (k % 3); h = 3.3 - .5 * (k % 3); P = bend([(0, 0, 0), (.32 * q * math.cos(a), h, .32 * q * math.sin(a)), (q * math.cos(a), .15 * h, q * math.sin(a))], 8); s.tube(P, [(0, .03), (.5, .022), (1, .002)], 'glow', n=3); [s.slab(star5(.075 + .03 * (j % 2), 5, .45), .02, 'glow', c=tuple(P[j] + vec(.05 * (-1) ** j, .06, 0)), rot=(0, k * 40 + j * 30, j * 20)) for j in (2, 3, 5, 7)]
+
+
+@prop(F, 64, ground=None)
+def Spill(s):
+    """One pool overflowing into the next: water over a lip of stones, 1.2 down and 3.0 along +z, 1.5 wide. Tile Water, slot Rock."""
+    stuff(s); f = lambda u, x: vec(x * (1 + .25 * u) + .12 * math.sin(u * 7), .04 - (1.12 * min(1, max(0, (u - .22) / .22)) ** 1.6), -.4 + 3.4 * u); N = 14; U = np.linspace(0, 1, N + 1)
+    for a, b in zip(U, U[1:]):
+        for x0, x1 in ((-.75, 0), (0, .75)):
+            quadz(s, [f(a, x0), f(a, x1), f(b, x1), f(b, x0)], 'twater', (0, 1, .4))
+    r = np.random.default_rng(5); [s.blob(f(u, q * (.86 + .1 * r.random())) + vec(0, -.05, 0), (.22 + .10 * r.random(), .20, .24), 'rock', n=7, k=4) for u in np.linspace(0, 1, 9) for q in (-1, 1)]; [s.blob(f(.46, x) + vec(0, .03, .05), (.16, .10, .12), 'white', n=6, k=3) for x in (-.55, -.18, .2, .55)]
+
+
+@prop(F, 64, n=4, ground=None)
+def Meadow(s, i):
+    """A patch of meadow to walk through, 3.6 across: long grass, clover and flowers, few triangles. Slots Tuft, Petal."""
+    stuff(s); r = np.random.default_rng(i + 60)
+    for k in range(26):
+        a, q = r.uniform(0, TAU), 1.75 * math.sqrt(r.random()); x, z = q * math.cos(a), q * math.sin(a); h = r.uniform(.14, .34); b = r.uniform(0, TAU); dx, dz = .05 * math.cos(b), .05 * math.sin(b); t = (x + r.uniform(-.09, .09), h, z + r.uniform(-.09, .09)); quadz(s, [(x - dx, 0, z - dz), (x + dx, 0, z + dz), t], 'tuft', (-dz, 0, dx)); quadz(s, [(x - dx, 0, z - dz), (x + dx, 0, z + dz), t], 'tuft', (dz, 0, -dx))
+    for k in range(11):
+        a, q = r.uniform(0, TAU), 1.6 * math.sqrt(r.random()); x, z = q * math.cos(a), q * math.sin(a); h = r.uniform(.16, .32); w = r.uniform(.05, .085); s.tube([(x, 0, z), (x + .02, h, z)], .006, 'tuft', n=3); m = ('petal', 'white', 'petal', 'amber')[k % 4]
+        for e in range(4):
+            b = e * TAU / 4 + k; quadz(s, [(x + .02, h, z), (x + .02 + w * math.cos(b - .5), h + .02, z + w * math.sin(b - .5)), (x + .02 + w * 1.5 * math.cos(b), h + .035, z + w * 1.5 * math.sin(b)), (x + .02 + w * math.cos(b + .5), h + .02, z + w * math.sin(b + .5))], m, (0, 1, 0))
+        s.blob((x + .02, h + .012, z), (.020, .014, .020), 'amber' if m != 'amber' else 'dark', n=5, k=3)

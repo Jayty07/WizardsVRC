@@ -217,6 +217,18 @@ def grotto(L):
 
 
 # ------------------------------------------------------------------ the gardens
+def walk(L, name, at=(0, 0, 0), yaw=0):
+    """The ramps under a mound's steps."""
+    from rooms_starfall import FLOORS
+    with L.at(at, yaw):
+        [L.box(p, z, turn=t, name='StairWalk') for p, z, t in FLOORS[name].boxes()]
+
+
+def mound(L, name, at=(0, 0, 0), yaw=0, **tiles):
+    """One of the gardens' things to climb (rooms_starfall.py)."""
+    L.put('Starfall/Floor' + name, at, yaw, solid=True, **tiles); walk(L, name, at, yaw)
+
+
 def gardens(L):
     L.group = 'Canal'
     for k in range(16):
@@ -245,17 +257,20 @@ def gardens(L):
         return L.at(pt(r, b, GARDEN), b + 180)
     L.group = 'Garden0'                 # the moon baths
     with here(22.5):
-        for x, z, y in ((-5.4, 2.4, 10), (5.6, -2.6, 200)):
-            with L.at((x, 0, z), y):
+        mound(L, 'Rockery', Side='Rock', Pave='Pave'); L.put('Starfall/Spill', (2.7, 1.2, -1.9), 250, solid=None, Water='Water', Rock='#b8a8b8')
+        for x, z, y, h in ((-5.4, 2.4, 10, 0), (7.0, -2.6, 200, 1.2)):
+            with L.at((x, h, z), y):
                 L.put('Starfall/HotSpring', (0, .22, 0), solid=True, Rock='#b8a8b8', Leaf='#6fc04a'); L.put('Starfall/SpringWater', (0, .08, 0)); L.mark('steam', (0, .2, 0), 0, r=3.6); [L.mark('seat', (3.5 * math.cos(a), -.52, 2.65 * math.sin(a)), 270 - math.degrees(a), h=.30) for a in np.linspace(.3, 5.9, 9)]
-        L.put('Castle/Gazebo', (6.4, 0, 6.6), 0, .8, Roof='Teal', Stone='Stone', Trim='Trim', Glow='#ffd070*0.8', solid=.2); [seat(L, np.array([6.4, .2, 6.6]) + pt(1.5, a), a + 180, .55, 'Room/TubChair', Paint='#3a9a92') for a in (0, 120, 240)]; L.put('Starfall/FloorCushion2', (-.4, 0, 7.6), 20, Paint='#8fe0d0', Cloth='#ffffff'); L.mark('seat', (-.4, 0, 7.6), 0, h=.32); L.put('Street/Birdbath', (0, 0, -6.6)); L.put('Starfall/Topiary1', (-10.4, 0, -4), 40, Leaf='#58a84c', Paint='#3a9a92', solid=.7)
+        L.put('Castle/Gazebo', (-13.6, 0, -3.2), 0, .8, Roof='Teal', Stone='Stone', Trim='Trim', Glow='#ffd070*0.8', solid=.2); [seat(L, np.array([-13.6, .2, -3.2]) + pt(1.5, a), a + 180, .55, 'Room/TubChair', Paint='#3a9a92') for a in (0, 120, 240)]; L.put('Starfall/FloorCushion2', (-.4, 0, 7.6), 20, Paint='#8fe0d0', Cloth='#ffffff'); L.mark('seat', (-.4, 0, 7.6), 0, h=.32); L.put('Street/Birdbath', (0, 0, -6.6)); L.put('Starfall/Topiary1', (-8.6, 0, -7.4), 40, Leaf='#58a84c', Paint='#3a9a92', solid=.7)
     L.group = 'Garden1'                 # the hammock grove
     with here(67.5):
-        for x, z, y, c in ((-10, 4, 20, '#ff9ac8'), (-4.6, 7, -15, '#ffd070'), (10.4, 3, 60, '#8fd0ff'), (4.2, 7.4, 10, '#b08aff')):
+        for x, z, y, c in ((-10.6, 5, 20, '#ff9ac8'), (-4.6, 8, -12, '#ffd070'), (13.0, 3.4, 70, '#8fd0ff'), (4.6, 8, 10, '#b08aff')):
             L.put('Starfall/Hammock', (x, 0, z), y, Cloth=c, Paint='#fff0d8'); L.mark('seat', (x, 0, z), y, h=.62)
         for x, z, y, c in ((-7, -4.6, 30, '#c84a72'), (0, -6.4, 0, '#5a6ad0'), (7, -4.6, -30, '#3a9a92')):
             L.put('Starfall/SwingFrame', (x, 0, z), y, Petal=('#ff9ac8', '#ffffff', '#ffd070')[int(x) % 3]); L.mark('swing', (x, 3.2, z), y, paint=c)
-        L.put('Starfall/TableSet0', (0, 0, 1.6), 20, Paint='#e8604c', solid=.4); [L.mark('seat', np.array([0, 0, 1.6]) + pt(1.12, 65 + 90 * k), 245 + 90 * k, h=.52) for k in range(4)]; [L.put('Castle/GiantShroom%d' % (k % 2), (x, 0, z), k * 50, .8, Cap=c) for k, (x, z, c) in enumerate(((-13, -1, '#e8604c'), (13.4, -2.4, '#b06ad0'), (12, 7.6, '#e8a04c')))]
+        with L.at((0, 0, 1.2)):         # the fort, and the quick way down
+            mound(L, 'Fort', Side='Earth', Deck='Planks', Step='Planks'); L.put('Starfall/IceSlide', (2.5, .12, -.5), 98, (1, 1.0, 1), solid=True, Crystal='#ffb050'); L.put('Starfall/Heap2', (-.6, 4.1, -.8), 40); L.put('Starfall/Hang1', (0, 6.6, 0), 0, 1.0, loose=True, name='Sway', Glow='#ffd070*1'); L.put('Castle/Pennant', (0, 6.4, 0), 0, 1.0, Cloth='#c84a72') if False else None; L.put('Starfall/ScopeSmall', (.9, 4.1, 1.4), 20); [L.put('Starfall/FloorCushion%d' % k, p, k * 70, 1.0, Paint=('#ff9ac8', '#8fd0ff', '#ffd070')[k], Cloth='#ffe8c8') for k, p in enumerate(((1.0, .7, 0), (-.7, .7, .9), (-.3, .7, -1.2)))]; L.lamp((0, 3.2, 0), '#ffd090', 8, 1.3)
+        [L.put('Castle/GiantShroom%d' % (k % 2), (x, 0, z), k * 50, .8, Cap=c) for k, (x, z, c) in enumerate(((-13, -1, '#e8604c'), (13.4, -2.4, '#b06ad0'), (12, 7.6, '#e8a04c')))]
         for k in range(14):
             L.put('Starfall/Firefly', (-13 + (k * 7.3) % 26, 2.4 + (k * 5) % 3 * .6, -7 + (k * 4.1) % 15), k * 50, 1.1, loose=True, name='Drift', Glow='#d8ff90*1')
     L.group = 'Garden2'                 # the training yard
@@ -269,40 +284,43 @@ def gardens(L):
     L.group = 'Garden3'                 # the duelling circle
     with here(157.5):
         L.mark('duel', (0, 0, 0), 0)
-        for a in (60, 90, 120, 240, 270, 300):
-            L.put('Room/SeatBench', pt(11.6, a), a + 180, 1.5, Paint='#5a6ad0'); seats(L, pt(11.6, a), a + 180, (-.5, .5), .6)
+        mound(L, 'StandL', Deck='Planks', Side='Beams'); mound(L, 'StandR', Deck='Planks', Side='Beams')
+        for j, (r, h) in enumerate(((11.75, .4), (13.15, .8), (14.45, 1.2))):       # three rows either side, each a step above the last
+            for a in (62, 81, 99, 118, 242, 261, 279, 298):
+                L.put('Room/SeatBench', pt(r, a, h), a + 180, 1.35, Paint=('#5a6ad0', '#c84a72')[a < 180]); seats(L, pt(r, a, h), a + 180, (-.5, .5) if j else (0,), .58)
+        [L.put('Castle/BannerPole', pt(14.9, a), a + 180, 1.0, Cloth=('#5a6ad0', '#c84a72')[a < 180]) if False else L.put('Starfall/PromLamp', pt(15.6, a), a + 180, .9, Glow='#ffe0a0*1') for a in (50, 130, 230, 310)]
     L.group = 'Garden4'                 # the festival green
     with here(202.5):
         L.put('Starfall/CarouselBase', (-5.2, 0, -.6), solid=True, Wood='Parquet'); L.mark('carousel', (-5.2, 0, -.6), 0); L.lamp((-5.2, 3.6, -.6), '#ffd0a0', 12, 1.3)
-        L.mark('balloon', (9.6, 0, 3.2), 0, paint='#e0608e'); L.put('Starfall/SnackCart', (4.4, 0, -6.2), 200, 1.1, Paint='#c8303a', Glass='#ffe8b0*0.5', solid=.9); [L.put('Starfall/TableSet1', (x, 0, z), y, Paint=c, Glass='#c8f0ff*0.2') for x, z, y, c in ((3.6, -1.6, 10, '#e0608e'), (8.6, -4.6, 40, '#ffb040'), (3.4, 5.0, 70, '#5ab0e0'))]; [L.mark('seat', np.array([x, 0, z]) + pt(1.12, y + 45 + 90 * k), y + 225 + 90 * k, h=.50) for x, z, y in ((3.6, -1.6, 10), (8.6, -4.6, 40), (3.4, 5.0, 70)) for k in range(4)]
+        L.mark('balloon', (9.6, 1.5, 3.2), 0, paint='#e0608e'); L.put('Starfall/FloorLanding', (9.6, 0, 3.2), 0, solid=True, Deck='Planks', Side='Beams', Step='Planks'); walk(L, 'Landing', (9.6, 0, 3.2)); L.put('Starfall/SnackCart', (4.4, 0, -6.2), 200, 1.1, Paint='#c8303a', Glass='#ffe8b0*0.5', solid=.9); [L.put('Starfall/TableSet1', (x, 0, z), y, Paint=c, Glass='#c8f0ff*0.2') for x, z, y, c in ((3.6, -1.6, 10, '#e0608e'), (8.6, -4.6, 40, '#ffb040'), (2.6, 4.2, 70, '#5ab0e0'))]; [L.mark('seat', np.array([x, 0, z]) + pt(1.12, y + 45 + 90 * k), y + 225 + 90 * k, h=.50) for x, z, y in ((3.6, -1.6, 10), (8.6, -4.6, 40), (2.6, 4.2, 70)) for k in range(4)]
         for x, z, y in ((-1, 7.6, 0), (-10.8, 6.4, 40)):
             L.put('Starfall/Festoon', (x, 4.4, z), y, Glow='#ffe0a0*1', Paint='#e0608e')
     L.group = 'Garden5'                 # the rose garden
     with here(247.5):
-        L.put('Castle/Gazebo', (0, 0, 0), 0, 1.05, Roof='Rose', Stone='Stone', Trim='Trim', Glow='#ffd070*0.8', solid=.2); [seat(L, pt(2.0, a, .28), a + 180, .55, 'Room/Couch' if a == 180 else 'Room/ArmChair', Paint='#e0608e') for a in (90, 180, 270)]; L.put('Room/TeaTable', (0, .28, 0))
+        mound(L, 'RoseMound', Side='Stone', Pave='Pave'); L.put('Castle/Gazebo', (0, 1.05, 0), 0, 1.05, Roof='Rose', Stone='Stone', Trim='Trim', Glow='#ffd070*0.8', solid=.2); [seat(L, pt(2.0, a, 1.33), a + 180, .55, 'Room/Couch' if a == 180 else 'Room/ArmChair', Paint='#e0608e') for a in (90, 180, 270)]; L.put('Room/TeaTable', (0, 1.33, 0)); L.put('Starfall/Litter1', (0, 2.2, 0), 30, .8, Paint='#ff9ac8')
         L.put('Starfall/MoonSeat', (-9.6, 0, 1), 60, 1.15, Glow='#ffe890*0.7', solid=.5); L.mark('seat', np.array([-9.6, .55, 1]), 60, h=.6); L.mark('sign', (-9.6, 5.6, 1), 240, text='Smile!')
         for k, (x, z, y) in enumerate(((0, -6.8, 0), (-5.4, 0, 90), (5.4, 0, 90), (0, 6.6, 0))):
             L.put('Starfall/RoseArch', (x, 0, z), y, Leaf='#5fae48', Petal=('#ff7aa8', '#ffffff', '#ffb0c8', '#ffd070')[k])
         for k in range(14):
             a = k * 360 / 14 + 13
             if min(off(a, c) for c in (0, 90, 180, 270)) > 16:
-                L.put('Starfall/Hedge', pt(7.0, a), a, (.72, .8, 1), Leaf='#58a84c', Petal=('#ff7aa8', '#ffffff')[k % 2], solid=.9)
+                L.put('Starfall/Hedge', pt(7.4, a), a, (.76, .8, 1), Leaf='#58a84c', Petal=('#ff7aa8', '#ffffff')[k % 2], solid=.9)
         [L.put('Starfall/Topiary%d' % k, (x, 0, z), y, Leaf='#58a84c', Paint='#e0608e', solid=.6) for k, (x, z, y) in enumerate(((9.8, 5.2, 210), (10.2, -4.6, 300), (-6.6, 6.6, 160), (-7.6, -6.2, 30)))]; L.put('Starfall/Wishing', (10.8, 0, .4), 270, Paint='#4a9a6a', Glass='#8fe0ff*0.4', solid=.9)
     L.group = 'Garden6'                 # the bazaar
     with here(292.5):
         for k, (x, z, y) in enumerate(((-9.4, 5.4, 160), (-3.4, 6.6, 175), (3.4, 6.6, 185), (9.4, 5.4, 200), (-10.6, -1.6, 90))):
             L.put('Castle/Stall%d' % (k % 3), (x, 0, z), y, 1.15, solid=.9, Paint=('#d83a3a', '#3a68d8', '#e8a030', '#3aa858', '#9a48c8')[k])
         L.mark('npc', (3.2, 0, 3.4), 175, key='Pell'); L.mark('npc', (9.2, 0, 2.6), 200, key='Selwyn'); L.mark('point', (-4.6, 0, 2.4), 0, key='SupplyCrate'); L.mark('explore', (0, 0, 0), 0, key='Bazaar'); [L.mark('point', p, 0, key='BazaarStall', n=k) for k, p in enumerate(((-11.6, 0, 3.4), (.6, 0, 3.8), (11.8, 0, 3.0)))]
-        L.put('Street/Cart', (6.8, 0, -4.6), 30, 1.2, solid=.8); L.put('Street/Well', (-2.4, 0, -4.8), 0, Roof='#c84a4a', solid=.8); [L.put('Street/Crate%d' % (k % 2), p, k * 30, solid=1) for k, p in enumerate(((9.6, 0, -4.8), (10.7, 0, -4.2), (10.1, 1.0, -4.5), (-7, 0, 7.6)))]; [L.put('Street/Barrel', p, solid=1) for p in ((-12.6, 0, -.2), (-12.2, 0, .9), (12.6, 0, 5.4))]; [L.put('Starfall/Festoon', (x, 4.8, 1.2), 0, 1.1, Glow='#ffe0a0*1', Paint='#e8a030') for x in (-5.6, 5.6)]
+        mound(L, 'Row', (0, 0, -6.9), 180, Deck='Planks', Side='Beams', Step='Planks'); [goods(L, (x, 1.2, -7.2), k * 50, k + 1, c) for k, (x, c) in enumerate(((-4.4, '#c84a72'), (0, '#5a6ad0'), (4.4, '#3a9a58')))]; [L.put('Starfall/Hang%d' % k, (x, 5.0, -7), 0, 1.1, loose=True, name='Sway', Glow='#ffd070*1', Paint='#e8a030', Leaf='#6fc04a') for k, x in ((1, -2.2), (2, 2.2))]; L.put('Street/Cart', (-14.4, 0, -5.4), 30, 1.2, solid=.8); L.put('Street/Well', (12.2, 0, -2.2), 0, Roof='#c84a4a', solid=.8); [L.put('Street/Crate%d' % (k % 2), p, k * 30, solid=1) for k, p in enumerate(((12.2, 0, -7.2), (13.3, 0, -6.6), (12.7, 1.0, -6.9), (-7, 0, 7.6)))]; [L.put('Street/Barrel', p, solid=1) for p in ((-12.6, 0, -.2), (-12.2, 0, .9), (12.6, 0, 5.4))]; [L.put('Starfall/Festoon', (x, 4.8, 1.2), 0, 1.1, Glow='#ffe0a0*1', Paint='#e8a030') for x in (-5.6, 5.6)]
     L.group = 'Garden7'                 # the school green
     with here(337.5):
         L.mark('explore', (0, 0, 0), 0, key='SchoolGreen'); L.put('Starfall/LogRing', (5.4, 0, 0)); L.mark('fire', (5.4, .1, 0), 0, size=1.3); L.lamp((5.4, 1.5, 0), '#ffa050', 9, 1.6); L.mark('marsh', (7.6, 0, 1.6), 0); L.put('Street/Barrel', (7.6, 0, 1.6), solid=1)
         for a in range(0, 360, 45):
             if a != 90:
                 seat(L, np.array([5.4, 0, 0]) + pt(2.7, a), a + 180, .46, 'Room/LogSeat')
-        for k, (x, z, y) in enumerate(((-3.6, 4.4, 20), (-9.6, 3.2, -25), (-5.4, -4.8, 50), (11.4, -4.4, 0))):
+        for k, (x, z, y) in enumerate(((-3.6, 4.4, 20), (-10.4, 6.0, -25), (-1.6, -6.4, 50), (11.4, -4.4, 0))):
             L.put('Starfall/Picnic%d' % (k % 2), (x, 0, z), y, 1.05, Cloth='Rug', Paint=('#e0608e', '#5ab0e0')[k % 2]); [L.mark('seat', np.array([x, 0, z]) + pt(1.0, y + a), y + a + 180, h=.10) for a in (0, 90, 180, 270)]
-        L.put('Castle/Statue', (-10.6, 0, -3.8), 40, .8, Gold='Gold', Stone='Stone', solid=.8); L.put('Starfall/Easel', (0, 0, 7.6), 200, solid=.6)
+        mound(L, 'Hill', (-10.6, 0, -3.8), 0, Side='Rock'); L.put('Castle/Statue', (-10.6, 1.6, -3.8), 40, .62, Gold='Gold', Stone='Stone', solid=.8); L.put('Starfall/Easel', (0, 0, 7.6), 200, solid=.6)
 
 
 # ------------------------------------------------------------------ up in the tree
@@ -442,5 +460,6 @@ def stand(L, p, yaw, label, index, paint):
 
 def layout():
     L = Lay('Starfall'); look(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
+    import lay_starfall_out as O; O.outdoors(L)
     import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}
     return L
