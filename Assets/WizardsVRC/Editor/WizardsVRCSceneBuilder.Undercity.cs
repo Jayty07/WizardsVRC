@@ -210,129 +210,65 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Bigdig's point props: neon signs, blasting barrels, gold, slot machines, card tables and roulette wheels.</summary>
-        private static GameObject UndercityPointLook(Transform holder, ZoneGrid g, Vector2Int cell, ZonePoint p, Material wood, ref float labelY)
+        private static GameObject UndercityPointLook(Transform holder, ZoneGrid g, Vector2Int cell, ZonePoint p, ref float labelY)
         {
             float hash = g.Hash(cell.x, cell.y, 71);
-            Material iron = UnderIron(), brass = UnderBrass(), gold = UnderGold();
+            var gems = new Tint(new Color(0.5f, 0.9f, 1f), 0.5f);
+            var warm = new Tint(new Color(1f, 0.8f, 0.45f), 0.6f);
             Quaternion face = FacingOpen(g, cell);
             switch (p.look)
             {
                 case ZonePointLook.NeonSign:
                 {
-                    // A sign on two iron posts: an iron board, a neon frame and two glowing bars.
-                    Material neon = NeonMat(cell.x * 3 + cell.y);
-                    Material neon2 = NeonMat(cell.x * 3 + cell.y + 2);
-                    foreach (float s in new[] { -1.3f, 1.3f })
-                        Deco(holder, PrimitiveType.Cylinder, "SignPost", face * new Vector3(s, 0, 0) + new Vector3(0, 1.8f, 0), new Vector3(0.18f, 1.8f, 0.18f), iron, Quaternion.identity, s < 0f);
-                    var board = Deco(holder, PrimitiveType.Cube, "SignBoard", new Vector3(0, 3.6f, 0), new Vector3(3.2f, 1.6f, 0.2f), iron, face, true);
-                    Deco(holder, PrimitiveType.Cube, "NeonTop", face * new Vector3(0, 0.75f, 0.13f) + new Vector3(0, 3.6f, 0), new Vector3(3.1f, 0.1f, 0.06f), neon, face, false);
-                    Deco(holder, PrimitiveType.Cube, "NeonBottom", face * new Vector3(0, -0.75f, 0.13f) + new Vector3(0, 3.6f, 0), new Vector3(3.1f, 0.1f, 0.06f), neon, face, false);
-                    foreach (float s in new[] { -1.55f, 1.55f })
-                        Deco(holder, PrimitiveType.Cube, "NeonSide", face * new Vector3(s, 0, 0.13f) + new Vector3(0, 3.6f, 0), new Vector3(0.1f, 1.6f, 0.06f), neon, face, false);
-                    Deco(holder, PrimitiveType.Cube, "NeonBar", face * new Vector3(-0.2f, 0.25f, 0.13f) + new Vector3(0, 3.6f, 0), new Vector3(2.2f, 0.32f, 0.06f), neon2, face, false);
-                    Deco(holder, PrimitiveType.Cube, "NeonBar", face * new Vector3(0.35f, -0.25f, 0.13f) + new Vector3(0, 3.6f, 0), new Vector3(1.6f, 0.32f, 0.06f), neon, face, false);
+                    // A sign on two rusty pipes: a lizard with dice on its back, in two neons.
+                    int hue = cell.x * 3 + cell.y;
+                    var board = Solid(Model(holder, "Sight/NeonSign", Vector3.zero, face, Vector3.one, "Neon", NeonMat(hue), "Glow", NeonMat(hue + 2)), 0.96f);
                     labelY = 4.8f;
                     return board;
                 }
                 case ZonePointLook.BlastBarrel:
                 {
-                    // Red blasting barrels with a yellow band, a fuse on top, and a crate of blasting caps.
-                    Material red = PMat("BlastRed", new Color(0.75f, 0.14f, 0.1f), 1f);
-                    Material yellow = PMat("BlastYellow", new Color(0.95f, 0.78f, 0.15f), 1f);
+                    // Red blasting barrels with a skull on the band, a fuse out of the bung, and a crate of blasting caps.
                     int count = 2 + (hash > 0.5f ? 1 : 0);
                     GameObject first = null;
                     for (int k = 0; k < count; k++)
                     {
                         Vector3 at = Quaternion.Euler(0, k * 120f + hash * 90f, 0) * new Vector3(0, 0, 0.9f);
-                        var b = Deco(holder, PrimitiveType.Cylinder, "BlastBarrel", at + new Vector3(0, 0.6f, 0), new Vector3(0.85f, 0.6f, 0.85f), red, Quaternion.identity, true);
-                        Deco(holder, PrimitiveType.Cylinder, "BlastBand", at + new Vector3(0, 0.65f, 0), new Vector3(0.88f, 0.12f, 0.88f), yellow, Quaternion.identity, false);
-                        Deco(holder, PrimitiveType.Cylinder, "Fuse", at + new Vector3(0.15f, 1.35f, 0), new Vector3(0.05f, 0.15f, 0.05f), iron, Quaternion.Euler(0, 0, 20f), false);
+                        var b = Solid(Model(holder, "Sight/BlastBarrel", at, face * Quaternion.Euler(0, k * 40f - 40f, 0), Vector3.one));
                         if (first == null) first = b;
                     }
-                    Deco(holder, PrimitiveType.Cube, "CapCrate", new Vector3(-1.1f, 0.35f, -0.6f), new Vector3(0.9f, 0.7f, 0.7f), wood, Quaternion.Euler(0, 25f, 0), true);
+                    Solid(Model(holder, "Street/Crate0", new Vector3(-1.1f, 0, -0.6f), 25f, 0.75f));
                     labelY = 2f;
                     return first;
                 }
                 case ZonePointLook.GoldPile:
                 {
-                    // A heap of singing gold: nuggets, a few gems, a pick stuck in the top.
-                    var heap = Deco(holder, PrimitiveType.Sphere, "GoldHeap", new Vector3(0, 0.3f, 0), new Vector3(2.6f, 1.2f, 2.4f), gold, Quaternion.identity, true);
-                    for (int k = 0; k < 7; k++)
-                    {
-                        Vector3 at = Quaternion.Euler(0, k * 51f + hash * 80f, 0) * new Vector3(0.7f + (k % 3) * 0.25f, 0, 0);
-                        Deco(holder, PrimitiveType.Sphere, "Nugget", at + new Vector3(0, 0.55f + (k % 2) * 0.2f, 0), new Vector3(0.6f, 0.4f, 0.5f), gold, Quaternion.Euler(k * 30f, k * 47f, 0), false);
-                    }
-                    for (int k = 0; k < 3; k++)
-                    {
-                        Vector3 at = Quaternion.Euler(0, k * 120f + 30f, 0) * new Vector3(0.9f, 0, 0);
-                        Shape(holder, "Gem", GemMesh(), at + new Vector3(0, 0.75f, 0), new Vector3(0.35f, 0.5f, 0.35f), NeonMat(k * 2 + 1), false, Quaternion.Euler(20f, k * 40f, 0));
-                    }
-                    Deco(holder, PrimitiveType.Cube, "PickHaft", new Vector3(0.2f, 1.4f, 0), new Vector3(0.1f, 1.3f, 0.1f), wood, Quaternion.Euler(0, 0, -18f), false);
-                    Deco(holder, PrimitiveType.Cube, "PickHead", new Vector3(0.42f, 2f, 0), new Vector3(1.1f, 0.14f, 0.14f), iron, Quaternion.Euler(0, 0, -18f), false);
+                    // A heap of singing gold: a crown, a chalice, gems and a pick stuck in the top.
+                    var heap = Solid(Model(holder, "Sight/GoldPile", Vector3.zero, hash * 360f, 1f, "Crystal", gems), 0.7f);
                     labelY = 2.6f;
                     return heap;
                 }
                 case ZonePointLook.SlotMachine:
                 {
-                    // A cabinet with a glowing screen, three reels, a lever with a red knob and a light on top.
-                    Material body = PMat("SlotBody", new Color(0.65f, 0.12f, 0.15f), 1f);
-                    Material screen = NeonMat(1);
-                    var cab = Deco(holder, PrimitiveType.Cube, "SlotCabinet", new Vector3(0, 1f, 0), new Vector3(1f, 2f, 0.8f), body, face, true);
-                    Deco(holder, PrimitiveType.Cube, "SlotTrim", new Vector3(0, 2.05f, 0), new Vector3(1.1f, 0.12f, 0.9f), gold, face, false);
-                    Deco(holder, PrimitiveType.Cube, "SlotScreen", face * new Vector3(0, 0, 0.41f) + new Vector3(0, 1.45f, 0), new Vector3(0.8f, 0.55f, 0.03f), screen, face, false);
-                    for (int k = -1; k <= 1; k++)
-                        Deco(holder, PrimitiveType.Cube, "SlotReel", face * new Vector3(k * 0.24f, 0, 0.43f) + new Vector3(0, 1.45f, 0), new Vector3(0.18f, 0.36f, 0.03f),
-                            PMat("SlotReel", new Color(0.95f, 0.92f, 0.85f), 1f, new Color(0.3f, 0.28f, 0.24f)), face, false);
-                    Deco(holder, PrimitiveType.Cube, "SlotTray", face * new Vector3(0, 0, 0.45f) + new Vector3(0, 0.75f, 0), new Vector3(0.7f, 0.12f, 0.2f), gold, face, false);
-                    Deco(holder, PrimitiveType.Cylinder, "SlotLever", face * new Vector3(0.6f, 0, 0) + new Vector3(0, 1.5f, 0), new Vector3(0.07f, 0.4f, 0.07f), brass, face, false);
-                    Deco(holder, PrimitiveType.Sphere, "SlotKnob", face * new Vector3(0.6f, 0, 0) + new Vector3(0, 1.95f, 0), Vector3.one * 0.2f, PMat("BlastRed", new Color(0.75f, 0.14f, 0.1f), 1f),
-                        Quaternion.identity, false);
-                    Deco(holder, PrimitiveType.Sphere, "SlotLight", new Vector3(0, 2.3f, 0), new Vector3(0.35f, 0.3f, 0.35f), NeonMat(2 + Mathf.FloorToInt(hash * 4f)), Quaternion.identity, false);
+                    // A one-armed bandit like a toad in a waistcoat, coins on its tongue.
+                    var cab = Solid(Model(holder, "Sight/SlotMachine", Vector3.zero, face, Vector3.one, "Neon", NeonMat(2 + Mathf.FloorToInt(hash * 4f)), "Glow", warm));
                     labelY = 2.9f;
                     return cab;
                 }
                 case ZonePointLook.CardTable:
                 {
-                    // A round green-baize table with a wooden rim, stools, cards and stacks of chips.
-                    Material felt = PMat("Baize", new Color(0.1f, 0.42f, 0.2f), 1f);
-                    var table = Deco(holder, PrimitiveType.Cylinder, "CardTable", new Vector3(0, 0.95f, 0), new Vector3(3f, 0.06f, 3f), felt, Quaternion.identity, true);
-                    Deco(holder, PrimitiveType.Cylinder, "TableRim", new Vector3(0, 0.93f, 0), new Vector3(3.3f, 0.08f, 3.3f), wood, Quaternion.identity, false);
-                    Deco(holder, PrimitiveType.Cylinder, "TableFoot", new Vector3(0, 0.45f, 0), new Vector3(0.5f, 0.45f, 0.5f), wood, Quaternion.identity, false);
-                    Material card = PMat("PlayingCard", new Color(0.95f, 0.94f, 0.9f), 1f);
-                    for (int k = 0; k < 5; k++)
-                        Deco(holder, PrimitiveType.Cube, "Card", new Vector3(-0.5f + k * 0.25f, 1.02f, 0.1f * (k % 2)), new Vector3(0.18f, 0.01f, 0.26f), card, Quaternion.Euler(0, k * 12f - 20f, 0), false);
-                    for (int k = 0; k < 4; k++)
-                    {
-                        Vector3 at = Quaternion.Euler(0, k * 90f + 45f, 0) * new Vector3(0, 0, 1.05f);
-                        Deco(holder, PrimitiveType.Cylinder, "Chips", at + new Vector3(0, 1.08f, 0), new Vector3(0.18f, 0.06f + k * 0.02f, 0.18f), NeonMat(k), Quaternion.identity, false);
-                        Vector3 st = Quaternion.Euler(0, k * 90f, 0) * new Vector3(0, 0, 2.1f);
-                        Deco(holder, PrimitiveType.Cylinder, "Stool", st + new Vector3(0, 0.38f, 0), new Vector3(0.5f, 0.38f, 0.5f), PMat("StoolVelvet", new Color(0.55f, 0.1f, 0.15f), 1f),
-                            Quaternion.identity, false);
-                    }
+                    // A round table of green baize, four hands dealt and the chips stacked, four velvet stools drawn up.
+                    Model(holder, "Sight/CardTable", Vector3.zero, hash * 90f, 1f, "Paint", new Color(0.62f, 0.14f, 0.2f));
+                    var table = SolidBox(holder, "CardTableBox", new Vector3(0, 0.5f, 0), new Vector3(2.6f, 1f, 2.6f), Quaternion.Euler(0, hash * 90f, 0));
                     labelY = 2.2f;
                     return table;
                 }
                 case ZonePointLook.Roulette:
                 {
-                    // A roulette table: a gold-rimmed wheel of red and black pockets on a wooden bowl, and a betting cloth.
-                    var bowl = Deco(holder, PrimitiveType.Cylinder, "RouletteBowl", new Vector3(0, 0.55f, 0), new Vector3(2.2f, 0.55f, 2.2f), wood, Quaternion.identity, true);
-                    Deco(holder, PrimitiveType.Cylinder, "RouletteRim", new Vector3(0, 1.12f, 0), new Vector3(2.3f, 0.04f, 2.3f), gold, Quaternion.identity, false);
-                    Material red = PMat("RouletteRed", new Color(0.7f, 0.1f, 0.12f), 1f), black = PMat("RouletteBlack", new Color(0.08f, 0.07f, 0.08f), 1f);
-                    const int pockets = 16;
-                    for (int k = 0; k < pockets; k++)
-                    {
-                        Quaternion q = Quaternion.Euler(0, k * 360f / pockets + hash * 30f, 0);
-                        Deco(holder, PrimitiveType.Cube, "Pocket", q * new Vector3(0, 0, 0.72f) + new Vector3(0, 1.13f, 0), new Vector3(0.26f, 0.03f, 0.55f), k % 2 == 0 ? red : black, q, false);
-                    }
-                    Deco(holder, PrimitiveType.Cylinder, "RouletteHub", new Vector3(0, 1.2f, 0), new Vector3(0.5f, 0.08f, 0.5f), gold, Quaternion.identity, false);
-                    Deco(holder, PrimitiveType.Cylinder, "RouletteSpindle", new Vector3(0, 1.35f, 0), new Vector3(0.08f, 0.15f, 0.08f), gold, Quaternion.identity, false);
-                    Deco(holder, PrimitiveType.Sphere, "RouletteBall", new Vector3(0.6f, 1.2f, 0.3f), Vector3.one * 0.09f, PMat("PlayingCard", new Color(0.95f, 0.94f, 0.9f), 1f), Quaternion.identity, false);
-                    Vector3 cloth = face * new Vector3(0, 0, -2.1f);
-                    Deco(holder, PrimitiveType.Cube, "BettingTable", cloth + new Vector3(0, 0.5f, 0), new Vector3(2.6f, 1f, 1.4f), wood, face, true);
-                    Deco(holder, PrimitiveType.Cube, "BettingCloth", cloth + new Vector3(0, 1.01f, 0), new Vector3(2.4f, 0.02f, 1.2f), PMat("Baize", new Color(0.1f, 0.42f, 0.2f), 1f), face, false);
-                    for (int k = 0; k < 6; k++)
-                        Deco(holder, PrimitiveType.Cube, "BetSquare", cloth + face * new Vector3(-1f + k * 0.4f, 0, 0.2f * (k % 2 == 0 ? 1 : -1)) + new Vector3(0, 1.03f, 0),
-                            new Vector3(0.32f, 0.01f, 0.32f), k % 2 == 0 ? red : black, face, false);
+                    // A wheel of red and black in a bowl on lions' feet, and the betting table behind it.
+                    Model(holder, "Sight/Roulette", Vector3.zero, face, Vector3.one);
+                    var bowl = SolidBox(holder, "RouletteBowl", new Vector3(0, 0.55f, 0), new Vector3(1.9f, 1.1f, 1.9f), face);
+                    SolidBox(holder, "BettingTable", face * new Vector3(0, 0.5f, -2.1f), new Vector3(2.6f, 1f, 1.4f), face);
                     labelY = 2.4f;
                     return bowl;
                 }

@@ -981,16 +981,14 @@ namespace WizardsVRC.EditorTools
             wf.localRotation = rot;
 
             // Spring: rock cheeks either side of a channel and a mossy rock at the back, the water running out over the lip.
-            var moss = PMat("Moss", new Color(0.28f, 0.5f, 0.24f), 2f);
+            object[] rocks = { "Rock", rock, "Leaf", new Color(0.4f, 0.68f, 0.32f), "Tuft", new Color(0.4f, 0.68f, 0.32f) };
             foreach (float sgn in new[] { -1f, 1f })
             {
-                Block(wf, "SpringCheek", new Vector3(sgn * (sheetW / 2f + 0.6f), 0.9f, -depth / 2f), new Vector3(1.2f, 1.8f, depth), rock);
-                Shape(wf, "SpringRock", BlobMesh(), new Vector3(sgn * (sheetW / 2f + 0.8f), 1.9f, -depth * 0.35f), new Vector3(1.8f, 1.2f, 2.2f), rock, false,
-                    Quaternion.Euler(0, sgn * 25f, 0));
-                Shape(wf, "Moss", BlobMesh(), new Vector3(sgn * (sheetW / 2f + 0.5f), 2.45f, -depth * 0.4f), new Vector3(1.3f, 0.4f, 1.6f), moss, false, Quaternion.identity);
+                Model(wf, "Sight/SpringRock0", new Vector3(sgn * (sheetW / 2f + 0.65f), 0, -depth / 2f), Quaternion.Euler(0, sgn > 0f ? 0f : 180f, 0), new Vector3(0.85f, 0.95f, depth / 4f), rocks);
+                SolidBox(wf, "SpringCheek", new Vector3(sgn * (sheetW / 2f + 0.6f), 0.9f, -depth / 2f), new Vector3(1.2f, 1.8f, depth), Quaternion.identity);
             }
-            Block(wf, "SpringBack", new Vector3(0, 1.3f, -depth + 0.5f), new Vector3(sheetW + 2.4f, 2.6f, 1f), rock);
-            Shape(wf, "SpringCap", BlobMesh(), new Vector3(0, 2.7f, -depth + 0.7f), new Vector3(sheetW + 1.6f, 1f, 1.6f), rock, false, Quaternion.identity);
+            Model(wf, "Sight/SpringRock1", new Vector3(0, 0, -depth + 0.6f), Quaternion.identity, new Vector3((sheetW + 2.6f) / 4.4f, 0.95f, 1f), rocks);
+            SolidBox(wf, "SpringBack", new Vector3(0, 1.3f, -depth + 0.5f), new Vector3(sheetW + 2.4f, 2.6f, 1f), Quaternion.identity);
             Block(wf, "ChannelBed", new Vector3(0, 0.15f, -depth / 2f + 0.5f), new Vector3(sheetW, 0.3f, depth - 1f), rock);
             Mesh channel = GridMesh(4, Mathf.Clamp(Mathf.CeilToInt(depth / 2f), 2, 8), false);
             Shape(wf, "ChannelWater", channel, new Vector3(0, 0.38f, -depth / 2f + 0.5f), new Vector3(sheetW, 1f, depth - 1f), PsxWaterMat(), false, Quaternion.identity);
@@ -1012,8 +1010,7 @@ namespace WizardsVRC.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 float x = (i / 3f - 0.5f) * sheetW * 0.9f;
-                Shape(wf, "FoamPuff", BlobMesh(), new Vector3(x, y + 0.1f, 0.9f + (i % 2) * 0.6f), new Vector3(1.3f, 0.35f, 1.1f), PsxFoamMat(), false,
-                    Quaternion.Euler(0, i * 40f, 0));
+                FxAt(wf, "FoamPuff", "Bubble", new Vector3(x, y + 0.1f, 0.9f + (i % 2) * 0.6f), new Vector3(1.3f, 0.35f, 1.1f), PsxFoamMat(), Quaternion.Euler(0, i * 40f, 0));
             }
             WaterSpray(wf, new Vector3(0, y + 0.1f, 1f), sheetW);
         }

@@ -30,13 +30,13 @@ namespace WizardsVRC.EditorTools
                 {
                     string[] names = z.world >= 3 ? CacheNamesW3 : z.world == 2 ? CacheNamesW2 : CacheNamesW1;
                     string name = string.IsNullOrEmpty(l.label) ? names[(cell.x * 7 + cell.y * 3) % names.Length] : l.label;
-                    BuildCache(root, g, z, cell, name, n++, playerState, wb, wood, glow);
+                    BuildCache(root, g, z, cell, name, n++, playerState, wb, glow);
                 }
             }
         }
 
         private static void BuildCache(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int cell, string name, int index, PlayerState playerState,
-            WorldBuild wb, Material wood, Material glow)
+            WorldBuild wb, Material glow)
         {
             Vector3 open = OpenFront(g, cell);
             Vector3 p = g.Local(cell) - open * (g.cell * 0.28f);
@@ -44,26 +44,15 @@ namespace WizardsVRC.EditorTools
             site.localRotation = Quaternion.LookRotation(open);   // the chest's front (local +Z) faces the way you came
             bool undercity = z.textureStyle == ZoneTextureStyle.Undercity;
             bool desert = z.world == 2;
-            var band = undercity ? PMat("CacheBrass", new Color(0.8f, 0.6f, 0.25f), 1f) : PMat("Iron", new Color(0.25f, 0.22f, 0.22f), 1f);
-            var body = undercity ? PMat("CacheSteel", new Color(0.32f, 0.33f, 0.36f), 1f)
-                : desert ? PMat("CacheStrongbox", new Color(0.36f, 0.24f, 0.14f), 2f) : PMat("CacheOak", new Color(0.48f, 0.3f, 0.16f), 2f);
-            var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            var stone = PMat("CachePlinth", Color.Lerp(z.lowWallColor, new Color(0.45f, 0.43f, 0.42f), 0.5f), 3f);
-
-            Block(site, "Plinth", new Vector3(0, 0.15f, 0), new Vector3(1.9f, 0.3f, 1.3f), stone);
-            Block(site, "Chest", new Vector3(0, 0.62f, 0), new Vector3(1.4f, 0.64f, 0.85f), body);
-            foreach (float x in new[] { -0.5f, 0.5f })
-                Block(site, "ChestBand", new Vector3(x, 0.62f, 0), new Vector3(0.1f, 0.68f, 0.9f), band);
-            Block(site, "Coins", new Vector3(0, 0.95f, 0), new Vector3(1.2f, 0.08f, 0.7f), gold);
+            // 0 an oaken chest with teeth, 1 a strongbox roped in brass, 2 a steel one with a dial (Models/Sight).
+            int kind = undercity ? 2 : desert ? 1 : 0;
+            var gem = new Tint(new Color(0.5f, 0.85f, 1f), 0.4f);
+            Model(site, "Sight/ChestPlinth", Vector3.zero, 0f, 1f, "Rock", Color.Lerp(z.lowWallColor, new Color(0.45f, 0.43f, 0.42f), 0.5f), "Leaf", new Color(0.4f, 0.65f, 0.3f), "Tuft", new Color(0.4f, 0.65f, 0.3f));
+            Model(site, "Sight/ChestBox" + kind, Vector3.zero, 0f, 1f, "Crystal", gem);
             // The lid hinges at the back edge.
             var lid = Child(site, "LidHinge", new Vector3(0, 0.94f, -0.43f));
-            Block(lid, "Lid", new Vector3(0, 0.12f, 0.43f), new Vector3(1.46f, 0.24f, 0.9f), body);
-            foreach (float x in new[] { -0.5f, 0.5f })
-                Block(lid, "LidBand", new Vector3(x, 0.12f, 0.43f), new Vector3(0.1f, 0.28f, 0.95f), band);
-            Block(lid, "Lock", new Vector3(0, 0.02f, 0.9f), new Vector3(0.22f, 0.26f, 0.08f), gold);
-            if (undercity)
-                Block(site, "NeonTag", new Vector3(0.55f, 1.05f, 0.44f), new Vector3(0.36f, 0.12f, 0.03f), NeonMat(index));
-            var glint = Shape(site, "Glint", GemMesh(), new Vector3(0, 1.75f, 0), new Vector3(0.32f, 0.5f, 0.32f), glow, false, Quaternion.identity);
+            Model(lid, "Sight/ChestLid" + kind, Vector3.zero);
+            var glint = FxAt(site, "Glint", "Mote", new Vector3(0, 1.75f, 0), Vector3.one * 0.5f, glow, Quaternion.identity);
             var hit = site.gameObject.AddComponent<BoxCollider>();
             hit.center = new Vector3(0, 0.7f, 0);
             hit.size = new Vector3(1.9f, 1.4f, 1.3f);

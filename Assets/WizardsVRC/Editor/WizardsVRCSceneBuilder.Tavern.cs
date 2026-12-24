@@ -116,10 +116,7 @@ namespace WizardsVRC.EditorTools
             var planks = PsxTexMat("TavernFloor", new Color(0.72f, 0.5f, 0.32f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2.4f);
             var ceiling = PsxTexMat("TavernCeiling", new Color(0.55f, 0.37f, 0.22f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2.4f);
             var roofTex = PsxTexMat("TavernRoofPurple", Color.Lerp(roofMat.color, new Color(0.42f, 0.22f, 0.62f), 0.5f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f);
-            var flagCloth = PMat("TavernFlag", new Color(0.46f, 0.2f, 0.7f), 1f, new Color(0.08f, 0.03f, 0.12f));
-            var velvet = PsxTexMat("TavernVelvet", new Color(0.78f, 0.14f, 0.2f), TileTexture(StreetTexDir + "/Velvet.png"), 1f);
-            var glow = PMat("TavernLantern", new Color(1f, 0.78f, 0.4f), 1f, new Color(1f, 0.65f, 0.25f));
-            var flame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
+            var warm = new Tint(new Color(1f, 0.8f, 0.45f), 0.4f);
 
             // ---- the outer wall: 48 stone pieces round the circle, the entrance gap on the south with a lintel over it
             const int segs = 48;
@@ -135,19 +132,13 @@ namespace WizardsVRC.EditorTools
                 else
                 {
                     Block(t, "Wall", TPolar(c, R - 0.4f, a, TavernWallH / 2f), new Vector3(chord, TavernWallH, 0.8f), wallStone, TFacing(a));
-                    Block(t, "Plinth", TPolar(c, R + 0.1f, a, 0.45f), new Vector3(chord, 0.9f, 0.45f), trimStone, TFacing(a));
                 }
-                // A band at the gallery floor and a cornice at the top, round the whole drum.
-                Deco(t, PrimitiveType.Cube, "StringCourse", TPolar(c, R + 0.05f, a, MezzY), new Vector3(chord + 0.06f, 0.4f, 0.4f), trimStone, TFacing(a), false);
-                Deco(t, PrimitiveType.Cube, "Cornice", TPolar(c, R - 0.15f, a, TavernWallH + 0.15f), new Vector3(chord + 0.1f, 0.5f, 1.5f), trimStone, TFacing(a), false);
-                Deco(t, PrimitiveType.Cube, "CorniceGold", TPolar(c, R + 0.62f, a, TavernWallH - 0.16f), new Vector3(chord + 0.1f, 0.12f, 0.1f), gold, TFacing(a), false);
+                // Its outer face: a battered foot, a carved course at the gallery, a cornice on toads' heads (over the entrance, a frieze).
+                Model(t, "Sight/TavernBay", TPolar(c, R, a, door ? TavernDoorH : 0f), TFacing(a), new Vector3(chord / 3f, door ? (TavernWallH - TavernDoorH) / 12.6f : 1f, 1f), "Stone", trimStone);
                 // Pilasters every other piece (none beside the entrance or over a room's window).
                 float pa = a - dA * 0.5f;
                 if (i % 2 == 0 && AngleGap(pa, 270f) > dA * 1.6f && !NearRoomWindow(pa, 2.5f))
-                {
-                    Deco(t, PrimitiveType.Cube, "Pilaster", TPolar(c, R + 0.12f, pa, TavernWallH / 2f), new Vector3(0.62f, TavernWallH, 0.42f), trimStone, TFacing(pa), false);
-                    Deco(t, PrimitiveType.Cube, "PilasterCap", TPolar(c, R + 0.2f, pa, TavernWallH - 0.5f), new Vector3(0.8f, 0.24f, 0.5f), gold, TFacing(pa), false);
-                }
+                    Model(t, "Sight/TavernPilaster", TPolar(c, R - 0.05f, pa, 0f), TFacing(pa), new Vector3(0.9f, 1f, 1f), "Stone", trimStone);
             }
 
             // ---- the grand entrance (south): door posts, an arch in the opening, a gold beam, lantern posts, steps, the name
@@ -160,13 +151,14 @@ namespace WizardsVRC.EditorTools
                     Block(t, "DoorPost", TPolar(c, R - 0.4f, d + s * half, TavernDoorH / 2f), new Vector3(0.9f, TavernDoorH, 1.2f), trimStone, TFacing(d + s * half));
                     // Lantern posts either side of the steps.
                     Vector3 lp = TPolar(c, R + 2.1f, d + s * (half + 2.5f), 0f);
-                    Block(t, "LanternPost", lp + new Vector3(0, 1.4f, 0), new Vector3(0.22f, 2.8f, 0.22f), darkWood);
-                    Shape(t, "LanternPostCap", GemMesh(), lp + new Vector3(0, 3.1f, 0), new Vector3(0.55f, 0.8f, 0.55f), glow, false, Quaternion.identity);
-                    Shape(t, "DoorLantern", GemMesh(), TPolar(c, R + 0.5f, d + s * (half + 2.2f), 4.2f), new Vector3(0.45f, 0.7f, 0.45f), glow, false, Quaternion.identity);
+                    Model(t, "Sight/TavernPilaster", TPolar(c, R + 0.18f, d + s * half, 0f), TFacing(d + s * half), new Vector3(1.05f, TavernDoorH / 12f, 1f), "Stone", trimStone);
+                    Model(t, "Room/PostLantern", lp, s * 40f, 1f, "Glow", warm);
+                    TrunkCollider(t, lp, 0.16f, 3f);
+                    Model(t, "Street/WallLantern", TPolar(c, R + 0.05f, d + s * (half + 3.4f), 4.3f), TFacing(d + s * (half + 3.4f)), Vector3.one * 2f, "Globe", warm);
                 }
                 float span = (R - 0.4f) * Mathf.Sin(half * Mathf.Deg2Rad) - 0.45f;
                 Vector3 mid = TPolar(c, (R - 0.4f) * Mathf.Cos(half * Mathf.Deg2Rad), d, 0f);
-                ArchBand(t, mid, side, outDir, span, TavernDoorH - span * 0.95f, span * 0.95f, TavernDoorH, 1.0f, trimStone, wallStone, gold);
+                ArchBand(t, mid, side, outDir, span, TavernDoorH - span * 0.95f, span * 0.95f, TavernDoorH, 1.0f, trimStone, wallStone);
                 Block(t, "DoorBeam", TPolar(c, R + 0.15f, d, TavernDoorH + 0.3f), new Vector3(2f * R * Mathf.Sin(half * Mathf.Deg2Rad) + 1.2f, 0.45f, 0.35f), gold, TFacing(d));
                 LandmarkSign(t, TPolar(c, R + 0.55f, d, TavernDoorH + 1.35f), outDir, name, new Color(1f, 0.85f, 0.45f));
                 // Two shallow semicircular steps up to the door.
@@ -181,21 +173,13 @@ namespace WizardsVRC.EditorTools
             {
                 int sc = (int)n.x;
                 float a = (n.y + n.z) / 2f;
-                var q = PictureCard();
-                q.name = "OuterBanner";
-                q.transform.SetParent(t, false);
-                q.transform.localPosition = TPolar(c, R + 0.07f, a, 3.9f);
-                q.transform.localRotation = TFacing(a + 180f);   // its face (-Z) turned outwards
-                q.transform.localScale = new Vector3(1.7f, 3.3f, 1f);
-                q.GetComponent<Renderer>().sharedMaterial = ClassMat("ClassBanner" + SchoolLabels[sc], "Banner" + SchoolLabels[sc] + ".png", Vector2.one, 0.5f);
-                Deco(t, PrimitiveType.Cube, "OuterBannerRod", TPolar(c, R + 0.15f, a, 5.65f), new Vector3(2.0f, 0.09f, 0.09f), gold, TFacing(a), false);
+                Model(t, "Castle/BannerPicture", TPolar(c, R + 0.02f, a, 5.65f), TFacing(a), new Vector3(1.06f, 1f, 1f), "Cloth", ClassMat("ClassBanner" + SchoolLabels[sc], "Banner" + SchoolLabels[sc] + ".png", Vector2.one, 0.5f)).name = "OuterBanner";
             }
             for (int k = 0; k < 8; k++)
             {
                 float a = 22.5f + 45f * k;
                 if (AngleGap(a, 270f) < 30f) continue;
-                Deco(t, PrimitiveType.Cube, "SconceBracket", TPolar(c, R + 0.3f, a, 3.3f), new Vector3(0.12f, 0.12f, 0.6f), darkWood, TFacing(a), false);
-                Shape(t, "Sconce", GemMesh(), TPolar(c, R + 0.6f, a, 3.45f), new Vector3(0.4f, 0.6f, 0.4f), glow, false, Quaternion.identity);
+                Model(t, "Street/WallLantern", TPolar(c, R, a, 3.8f), TFacing(a), Vector3.one * 1.7f, "Globe", warm);
             }
 
             // ---- floor, the low roof ring up to the drum (tiles outside, wood ceiling under the gallery), the drum, the cone
@@ -223,58 +207,34 @@ namespace WizardsVRC.EditorTools
                 float am = (a0 + a1) / 2f;
                 float dchord = 2f * DrumOut * Mathf.Sin(dA * 0.5f * Mathf.Deg2Rad) + 0.1f;
                 Block(t, "Drum", TPolar(c, (DrumIn + DrumOut) / 2f, am, (DrumY0 + DrumY1) / 2f), new Vector3(dchord, DrumY1 - DrumY0, DrumOut - DrumIn), wallStone, TFacing(am));
-                Deco(t, PrimitiveType.Cube, "DrumCornice", TPolar(c, DrumOut - 0.05f, am, DrumY1 + 0.1f), new Vector3(dchord + 0.1f, 0.4f, 1.0f), trimStone, TFacing(am), false);
-                Deco(t, PrimitiveType.Cube, "EaveTrim", TPolar(c, r0 + 0.05f, am, LowRoofOutY - 0.1f), new Vector3(2f * r0 * Mathf.Sin(dA * 0.5f * Mathf.Deg2Rad) + 0.1f, 0.18f, 0.18f), gold, TFacing(am), false);
+                Model(t, "Sight/DrumBay" + (i % 4 == 1 ? 1 : 0), TPolar(c, DrumOut, am, DrumY0), TFacing(am), new Vector3(dchord / 1.9f, (DrumY1 - DrumY0) / 6.1f, 1f), "Stone", trimStone, "Glass", new Tint(new Color(1f, 0.85f, 0.5f), 0.3f));
+                Model(t, "Sight/EaveBay", TPolar(c, r0, am, LowRoofOutY - 0.08f), TFacing(am), new Vector3((2f * r0 * Mathf.Sin(dA * 0.5f * Mathf.Deg2Rad) + 0.02f) / 3f, 1f, 1f));
                 if (i % 4 == 1)
-                {
-                    float wy = (DrumY0 + DrumY1) / 2f + 0.2f;
-                    Deco(t, PrimitiveType.Cube, "DrumWindow", TPolar(c, DrumOut + 0.03f, am, wy), new Vector3(1.4f, 2.8f, 0.06f), window, TFacing(am), false);
-                    Deco(t, PrimitiveType.Cube, "DrumWindowIn", TPolar(c, DrumIn - 0.03f, am, wy), new Vector3(1.4f, 2.8f, 0.06f), window, TFacing(am), false);
-                    Deco(t, PrimitiveType.Cube, "DrumWindowArch", TPolar(c, DrumOut + 0.06f, am, wy + 1.55f), new Vector3(1.7f, 0.3f, 0.1f), gold, TFacing(am), false);
-                    Deco(t, PrimitiveType.Cube, "DrumWindowSill", TPolar(c, DrumOut + 0.1f, am, wy - 1.5f), new Vector3(1.7f, 0.14f, 0.3f), trimStone, TFacing(am), false);
-                }
+                    Model(t, "Room/Window", TPolar(c, DrumIn, am, (DrumY0 + DrumY1) / 2f + 0.2f), TFacing(am + 180f), new Vector3(1.05f, 1.75f, 1f), "Glass", new Tint(new Color(1f, 0.85f, 0.5f), 0.3f));
             }
             TavernMesh(t, "TavernFloor", floor, planks, true);
             TavernMesh(t, "TavernRoof", roofOut, roofTex, true);
             TavernMesh(t, "TavernCeiling", roofIn, ceiling, false);
             TavernMesh(t, "TavernCone", coneOut, roofTex, true);
             TavernMesh(t, "TavernConeCeiling", coneIn, ceiling, false);
-            // The oculus: a gold rim with eight little spires round it.
-            for (int i = 0; i < 16; i++)
-            {
-                float a = 360f / 16 * (i + 0.5f);
-                Deco(t, PrimitiveType.Cube, "OculusRim", TPolar(c, ConeR1, a, ConeY1 + 0.2f), new Vector3(2f * ConeR1 * Mathf.Sin(11.25f * Mathf.Deg2Rad) + 0.1f, 0.5f, 0.6f), gold, TFacing(a), false);
-                if (i % 2 == 0) Shape(t, "OculusSpire", GemMesh(), TPolar(c, ConeR1 + 0.1f, a, ConeY1 + 1.0f), new Vector3(0.35f, 1.3f, 0.35f), gold, false, Quaternion.identity);
-            }
+            // The oculus: a gold crown leaning in over the crystal's light.
+            Model(t, "Sight/OculusCrown", c + new Vector3(0, ConeY1, 0), Quaternion.identity, new Vector3(ConeR1 / 4.6f, 1f, ConeR1 / 4.6f), "Gold", gold, "Crystal", new Tint(new Color(0.7f, 0.85f, 1f), 0.5f));
             // Rafters under the cone, from the drum's top to the oculus.
             for (int i = 0; i < 12; i++)
             {
                 float a = 30f * i + 15f;
                 Vector3 lo = TPolar(c, DrumIn - 0.25f, a, DrumY1 - 0.2f), hi = TPolar(c, ConeR1 + 0.35f, a, ConeY1 - 0.55f);
-                var rafter = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                rafter.name = "Rafter";
-                rafter.isStatic = true;
-                Object.DestroyImmediate(rafter.GetComponent<Collider>());
-                rafter.transform.SetParent(t, false);
-                rafter.transform.localPosition = (lo + hi) / 2f;
-                rafter.transform.localRotation = Quaternion.LookRotation(hi - lo);
-                rafter.transform.localScale = new Vector3(0.35f, 0.45f, (hi - lo).magnitude);
-                rafter.GetComponent<Renderer>().sharedMaterial = beam;
+                Hewn(t, "Rafter", (lo + hi) / 2f, new Vector3(0.35f, 0.45f, (hi - lo).magnitude), beam, Quaternion.LookRotation(hi - lo), false);
             }
             // Flags round the cone's eaves: a pole, a violet flag and a gold star.
             for (int k = 0; k < 8; k++)
             {
                 float a = 45f * k + 22.5f;
                 Vector3 b = TPolar(c, ConeR0 - 0.3f, a, ConeY0 + 0.1f);
-                Block(t, "FlagPole", b + new Vector3(0, 1.6f, 0), new Vector3(0.14f, 3.2f, 0.14f), darkWood);
-                Vector3 side = Vector3.Cross(Vector3.up, TDir(a));
-                Block(t, "Flag", b + new Vector3(0, 2.75f, 0) + side * 0.75f, new Vector3(1.4f, 0.85f, 0.06f), flagCloth, Quaternion.LookRotation(TDir(a)));
-                Shape(t, "FlagStar", GemMesh(), b + new Vector3(0, 3.35f, 0), new Vector3(0.32f, 0.42f, 0.32f), gold, false, Quaternion.identity);
+                Model(t, "Sight/RoofFlag", b, TFacing(a), Vector3.one, "Paint", new Color(0.56f, 0.28f, 0.82f));
             }
 
             var mugs = new List<GameObject>();
-            var pewter = PMat("Pewter", new Color(0.62f, 0.63f, 0.68f), 1f);
-            var foam = PMat("MugFoam", new Color(0.98f, 0.95f, 0.85f), 1f);
 
             // ---- the hall (TavernHall): the bar ring and lounge round the fountain, the theatre's screens, the seven school
             // wedges, the gallery and its rooms, the stairs, sunbeams. Quest objects and the like painted inside the tavern
@@ -291,13 +251,10 @@ namespace WizardsVRC.EditorTools
                         if (dx * dx + dz * dz < R * R) avoid.Add(new Vector3(p.x, c.y, p.z));
                     }
                 }
-            TavernHall(t, c, R, behaviours, mugs, avoid, stone, gold, wood, darkWood, planks, ceiling, beam, window, plaster, velvet, glow, flame, pewter, foam,
-                wallStone, trimStone);
+            TavernHall(t, c, R, behaviours, mugs, avoid, gold, darkWood, planks, ceiling, plaster, wallStone, trimStone);
 
             // ---- the bell on the bar that brings every mug back
-            var bellGo = Shape(t, "Bell", BlobMesh(), TPolar(c, 5.4f, 335f, 1.42f), new Vector3(0.38f, 0.42f, 0.38f), gold, false, Quaternion.identity);
-            bellGo.isStatic = false;
-            bellGo.AddComponent<SphereCollider>().radius = 0.6f;
+            var bellGo = ServiceBell(t, TPolar(c, 5.4f, 335f, 1.21f), 200f);
             var bellAudio = bellGo.AddComponent<AudioSource>();
             bellAudio.playOnAwake = false;
             bellAudio.spatialBlend = 1f;
@@ -310,12 +267,23 @@ namespace WizardsVRC.EditorTools
             behaviours.Add(reset);
         }
 
+
+        /// <summary>A brass snail of a bell to click (Models/Room/DeskBell) on a counter's top.</summary>
+        private static GameObject ServiceBell(Transform parent, Vector3 at, float yaw)
+        {
+            var bell = Loose(Model(parent, "Room/DeskBell", at, yaw), "Bell");
+            var col = bell.AddComponent<SphereCollider>();
+            col.radius = 0.28f;
+            col.center = new Vector3(0, 0.18f, 0);
+            return bell;
+        }
+
         /// <summary>
         /// A stone arch in the plane through 'mid' (its +X 'side', facing 'fwd'): voussoirs along a half-ellipse 'hs' to each
         /// side, springing at 'spring' and rising 'rise', a gold keystone, and the spandrels filled up to 'top'.
         /// </summary>
         private static void ArchBand(Transform t, Vector3 mid, Vector3 side, Vector3 fwd, float hs, float spring, float rise, float top, float depth,
-            Material archMat, Material fillMat, Material keyMat)
+            Material archMat, Material fillMat)
         {
             Quaternion face = Quaternion.LookRotation(fwd, Vector3.up);
             const int N = 12;
@@ -328,7 +296,9 @@ namespace WizardsVRC.EditorTools
                 float ang = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
                 Block(t, "ArchStone", mid + side * m.x + Vector3.up * m.y, new Vector3(d.magnitude + 0.05f, 0.42f, depth), archMat, face * Quaternion.Euler(0f, 0f, ang));
             }
-            Shape(t, "ArchKeystone", GemMesh(), mid + Vector3.up * (spring + rise + 0.05f) - fwd * (depth * 0.5f + 0.02f), new Vector3(0.42f, 0.62f, 0.2f), keyMat, false, face);
+            // A gilded hare's face for a keystone, on both sides.
+            foreach (float s in new[] { -1f, 1f })
+                Model(t, "Sight/Keystone", mid + Vector3.up * (spring + rise + 0.05f) + fwd * (s * depth * 0.5f), Quaternion.LookRotation(fwd * s, Vector3.up), Vector3.one * 0.9f);
             const int S = 12;
             for (int j = 0; j < S; j++)
             {
@@ -341,21 +311,17 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A seat you can sit in: a stool (or a log), a VRCStation facing 'facing', and a Seat behaviour (click to sit).</summary>
-        private static void MakeSeat(Transform parent, string name, Vector3 floorPos, Vector3 facing, float height, Material wood, Material gold,
-            List<UdonSharpBehaviour> behaviours, bool log = false)
+        private static void MakeSeat(Transform parent, string name, Vector3 floorPos, Vector3 facing, float height,
+            List<UdonSharpBehaviour> behaviours, bool log = false, Color? cushion = null)
         {
             facing.y = 0f;
             if (facing.sqrMagnitude < 0.001f) facing = Vector3.forward;
             var go = Child(parent, name, floorPos);
             go.localRotation = Quaternion.LookRotation(facing.normalized);
-            if (log)
-                Shape(go, "Log", CylMesh(), new Vector3(0, height / 2f, 0), new Vector3(height, 0.6f, height), wood, false, Quaternion.Euler(0, 0, 90f));
-            else
-            {
-                Shape(go, "SeatTop", CylMesh(), new Vector3(0, height, 0), new Vector3(0.55f, 0.04f, 0.55f), wood, false, Quaternion.identity);
-                Shape(go, "SeatLeg", CylMesh(), new Vector3(0, height / 2f, 0), new Vector3(0.12f, height / 2f, 0.12f), wood, false, Quaternion.identity);
-                Shape(go, "SeatRing", CylMesh(), new Vector3(0, height * 0.35f, 0), new Vector3(0.4f, 0.02f, 0.4f), gold, false, Quaternion.identity);
-            }
+            // What it looks like goes by its height and what it is for: a bar stool, a log, a leather tub chair, a bench, a milking stool.
+            string kind = log ? "LogSeat" : name.Contains("Armchair") ? "TubChair" : name.Contains("Bench") ? "SeatBench" : height > 0.7f ? "BarStool" : "Stool";
+            float made = kind == "BarStool" ? 0.78f : kind == "LogSeat" ? 0.5f : kind == "SeatBench" ? 0.58f : kind == "TubChair" ? 0.55f : 0.6f;
+            Model(go, "Room/" + kind, Vector3.zero, Quaternion.identity, new Vector3(1f, height / made, 1f), "Paint", cushion ?? new Color(0.55f, 0.24f, 0.16f));
             var box = go.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0, height / 2f, 0);
             box.size = new Vector3(log ? 1.3f : 0.6f, height, 0.6f);
@@ -374,15 +340,12 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A pewter mug of something foamy: a pickup everyone sees moved (VRCObjectSync), put back by the bar bell.</summary>
-        private static GameObject MakeMug(Transform parent, Vector3 pos, Material pewter, Material foam)
+        private static GameObject MakeMug(Transform parent, Vector3 pos)
         {
             var go = new GameObject("Pickup_Mug");
             go.transform.SetParent(parent, false);
             go.transform.localPosition = pos;
-            var body = Shape(go.transform, "MugBody", CylMesh(), new Vector3(0, 0.1f, 0), new Vector3(0.17f, 0.1f, 0.17f), pewter, false, Quaternion.identity);
-            var top = Shape(go.transform, "MugFoam", CylMesh(), new Vector3(0, 0.205f, 0), new Vector3(0.15f, 0.012f, 0.15f), foam, false, Quaternion.identity);
-            var handle = Deco(go.transform, PrimitiveType.Cube, "MugHandle", new Vector3(0.11f, 0.1f, 0), new Vector3(0.04f, 0.12f, 0.05f), pewter, Quaternion.identity, false);
-            body.isStatic = top.isStatic = handle.isStatic = false;
+            Model(go.transform, "Room/Mug", Vector3.zero, pos.x * 90f).isStatic = false;
             var col = go.AddComponent<BoxCollider>();
             col.center = new Vector3(0, 0.1f, 0);
             col.size = new Vector3(0.2f, 0.21f, 0.2f);

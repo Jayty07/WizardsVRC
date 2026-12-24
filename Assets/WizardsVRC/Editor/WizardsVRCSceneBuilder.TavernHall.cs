@@ -58,45 +58,35 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>The whole hall inside the walls (the walls, floor, roofs, entrance and bell are TavernLandmark's).</summary>
         private static void TavernHall(Transform t, Vector3 c, float R, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, List<Vector3> avoid,
-            Material stone, Material gold, Material wood, Material darkWood, Material planks, Material ceiling, Material beam, Material window,
-            Material plaster, Material velvet, Material glow, Material flame, Material pewter, Material foam, Material wallStone, Material trimStone)
+            Material gold, Material darkWood, Material planks, Material ceiling, Material plaster, Material wallStone, Material trimStone)
         {
-            var plum = PsxTexMat("TavernPlumVelvet", new Color(0.52f, 0.24f, 0.66f), TileTexture(StreetTexDir + "/Velvet.png"), 1f);
             var sun = ShaftMat("TavernSunShaft", new Color(1f, 0.8f, 0.5f, 0.32f));
 
-            TavernGallery(t, c, R, stone, gold, darkWood, planks, ceiling, plaster);
-            TavernWedgeWalls(t, c, R, gold, darkWood, wallStone, trimStone, glow, beam);
+            TavernGallery(t, c, R, gold, darkWood, planks, ceiling);
+            TavernWedgeWalls(t, c, R, gold, wallStone, trimStone);
             TavernUpperWall(t, c, R, gold, plaster);
             var rooms = new List<TavernJukebox>();
             for (int k = 0; k < TavernRooms; k++)
-                rooms.Add(TavernRoom(t, c, R, k, behaviours, gold, wood, darkWood, plaster, window, glow, flame, sun, plum));
-            TavernJukebox theatre = TavernTheatre(t, c, R, behaviours, gold, darkWood, glow);
+                rooms.Add(TavernRoom(t, c, R, k, behaviours, plaster, sun));
+            TavernJukebox theatre = TavernTheatre(t, c, R, behaviours);
             theatre.mutedInside = rooms.ToArray();
-            TavernCore(t, c, R, behaviours, mugs, avoid, gold, wood, darkWood, plum, velvet, pewter, foam);
+            TavernCore(t, c, R, behaviours, mugs, avoid, gold, darkWood);
             foreach (var n in TavernNooks)
             {
-                TavernNook(t, c, R, (int)n.x, n.y, n.z, behaviours, mugs, gold, wood, darkWood, stone, velvet, plum, glow, flame, pewter, foam, window, sun);
-                WedgeLounge(t, c, R, (int)n.x, (n.y + n.z) / 2f, behaviours, gold, wood, darkWood);
+                TavernNook(t, c, R, (int)n.x, n.y, n.z, behaviours, mugs, wallStone, sun);
+                WedgeLounge(t, c, (int)n.x, (n.y + n.z) / 2f, behaviours);
             }
-            TavernFoyer(t, c, R, velvet, gold, darkWood, wood, glow);
+            TavernFoyer(t, c, R);
 
             // ---- the ring chandelier over the lounge, hung from the cone on four chains
             const float chR = 9.2f, chY = 11.4f;
-            for (int i = 0; i < 40; i++)
-            {
-                float a = i * 9f;
-                Deco(t, PrimitiveType.Cube, "ChandelierRing", TPolar(c, chR, a, chY), new Vector3(2f * chR * Mathf.Sin(4.5f * Mathf.Deg2Rad) + 0.05f, 0.14f, 0.26f), gold, TFacing(a), false);
-                if (i % 2 == 0)
-                {
-                    Shape(t, "ChandelierCandle", CylMesh(), TPolar(c, chR, a, chY + 0.24f), new Vector3(0.11f, 0.13f, 0.11f), PMat("CandleWax", new Color(0.9f, 0.88f, 0.8f), 1f), false, Quaternion.identity);
-                    Shape(t, "ChandelierFlame", BlobMesh(), TPolar(c, chR, a, chY + 0.48f), new Vector3(0.1f, 0.18f, 0.1f), flame, false, Quaternion.identity);
-                }
-            }
+            for (int i = 0; i < 10; i++)
+                Model(t, "Room/ChandelierArc", c + new Vector3(0, chY, 0), Quaternion.Euler(0, i * 36f, 0), Vector3.one, "Crystal", new Tint(new Color(0.8f, 0.9f, 1f), 0.4f));
             float roofAtCh = TavernRoofY(R, chR);
             for (int k = 0; k < 4; k++)
             {
                 float a = 45f + 90f * k;
-                Deco(t, PrimitiveType.Cube, "ChandelierChain", TPolar(c, chR, a, (chY + roofAtCh) / 2f), new Vector3(0.07f, roofAtCh - chY, 0.07f), beam, Quaternion.identity, false);
+                ChainFrom(t, TPolar(c, chR, a, roofAtCh), roofAtCh - chY);
                 PointLight(t, TPolar(c, chR, a, chY - 0.6f), new Color(1f, 0.82f, 0.6f), 18f, 1.25f);
             }
 
@@ -127,7 +117,7 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== the gallery and the double stair
 
-        private static void TavernGallery(Transform t, Vector3 c, float R, Material stone, Material gold, Material darkWood, Material planks, Material ceiling, Material plaster)
+        private static void TavernGallery(Transform t, Vector3 c, float R, Material gold, Material darkWood, Material planks, Material ceiling)
         {
             float wallIn = R - 0.8f;
             float under = MezzY - MezzThick;
@@ -161,8 +151,8 @@ namespace WizardsVRC.EditorTools
             var rail = new MeshBuilder();
             var guard = new MeshBuilder();
             var gaps = new List<Vector2> { new Vector2(LandingA0 - 2f, LandingA1 + 2f) };
-            foreach (var sp in ArcSpans(0f, 360f, gaps)) RailArc(rail, guard, c, WalkIn, sp.x, sp.y);
-            RailArc(rail, guard, c, LandingIn, LandingA0, LandingA1);
+            foreach (var sp in ArcSpans(0f, 360f, gaps)) RailArc(t, rail, guard, c, WalkIn, sp.x, sp.y);
+            RailArc(t, rail, guard, c, LandingIn, LandingA0, LandingA1);
             TavernMesh(t, "GalleryRail", rail, gold, false);
             TavernCollider(t, "GalleryRailGuard", guard);
 
@@ -181,7 +171,7 @@ namespace WizardsVRC.EditorTools
                 for (int k = 0; k <= 7; k++)
                 {
                     Vector3 p = Vector3.Lerp(bottomP, topP, k / 7f) + inner;
-                    Deco(t, PrimitiveType.Cube, "StairPost", p + new Vector3(0, 0.48f, 0), new Vector3(0.08f, 0.95f, 0.08f), gold, Quaternion.identity, false);
+                    Model(t, "Room/Baluster", p);
                 }
                 // And the same on the outer side for the upper middle, where the drop is greatest (the gallery's edge takes over near the top).
                 Vector3 outer = TDir(st.x) * (StairW / 2f + 0.05f);
@@ -190,8 +180,8 @@ namespace WizardsVRC.EditorTools
             }
         }
 
-        /// <summary>One run of railing at radius r from a0 to a1: handrail, bottom rail, posts, and an invisible wall to lean on.</summary>
-        private static void RailArc(MeshBuilder rail, MeshBuilder guard, Vector3 c, float r, float a0, float a1)
+        /// <summary>One run of railing at radius r from a0 to a1: handrail, bottom rail, turned balusters, and an invisible wall to lean on.</summary>
+        private static void RailArc(Transform t, MeshBuilder rail, MeshBuilder guard, Vector3 c, float r, float a0, float a1)
         {
             int segs = Mathf.Max(2, Mathf.CeilToInt((a1 - a0) / 4f));
             SectorBlock(rail, c, r - 0.02f, r + 0.12f, a0, a1, MezzY + 0.95f, MezzY + 1.05f, segs, true, true, true);
@@ -199,7 +189,7 @@ namespace WizardsVRC.EditorTools
             SectorBlock(guard, c, r - 0.05f, r + 0.15f, a0, a1, MezzY, MezzY + 1.3f, segs, false, false, true);
             float step = 2.4f * 12.3f / r;
             for (float a = a0 + 1f; a < a1 - 0.5f; a += step)
-                SectorBlock(rail, c, r + 0.02f, r + 0.08f, a, a + 0.3f, MezzY + 0.16f, MezzY + 0.95f, 1, false, false, true);
+                Model(t, "Room/Baluster", TPolar(c, r + 0.05f, a, MezzY + 0.14f), Quaternion.identity, new Vector3(1f, 0.86f, 1f));
         }
 
         /// <summary>
@@ -240,8 +230,7 @@ namespace WizardsVRC.EditorTools
         /// stone column at the front of each, and between each pair a stone arch with filled spandrels, a gold keystone and
         /// a lantern hanging in it.
         /// </summary>
-        private static void TavernWedgeWalls(Transform t, Vector3 c, float R, Material gold, Material darkWood, Material wallStone, Material trimStone,
-            Material glow, Material chain)
+        private static void TavernWedgeWalls(Transform t, Vector3 c, float R, Material gold, Material wallStone, Material trimStone)
         {
             float wallIn = R - 0.8f;
             float under = MezzY - MezzThick;
@@ -250,9 +239,8 @@ namespace WizardsVRC.EditorTools
                 float b = 22.5f + 45f * k;
                 float len = wallIn - PartIn;
                 Block(t, "WedgeWall", TPolar(c, PartIn + len / 2f, b, under / 2f), new Vector3(0.5f, under, len), wallStone, TFacing(b));
-                Block(t, "ArchColumn", TPolar(c, PartIn, b, under / 2f), new Vector3(0.95f, under, 0.95f), trimStone, TFacing(b));
-                Deco(t, PrimitiveType.Cube, "ArchColumnBase", TPolar(c, PartIn, b, TavernFloorY + 0.18f), new Vector3(1.2f, 0.36f, 1.2f), gold, TFacing(b), false);
-                Deco(t, PrimitiveType.Cube, "ArchColumnCap", TPolar(c, PartIn, b, ArchSpring - 0.15f), new Vector3(1.15f, 0.28f, 1.15f), gold, TFacing(b), false);
+                Model(t, "Castle/ChamberPillar", TPolar(c, PartIn, b, 0f), TFacing(b), new Vector3(0.62f, under / 10f, 0.62f), "Stone", trimStone, "Gold", gold);
+                SolidBox(t, "ArchColumn", TPolar(c, PartIn, b, under / 2f), new Vector3(0.95f, under, 0.95f), TFacing(b));
             }
             float half = 22.5f * Mathf.Deg2Rad;
             for (int k = 0; k < 8; k++)
@@ -261,11 +249,10 @@ namespace WizardsVRC.EditorTools
                 Vector3 fwd = TDir(ac), side = Vector3.Cross(Vector3.up, fwd);
                 Vector3 mid = TPolar(c, PartIn * Mathf.Cos(half), ac, 0f);
                 float hs = PartIn * Mathf.Sin(half) - 0.48f;
-                ArchBand(t, mid, side, fwd, hs, ArchSpring, ArchRise, under - 0.05f, 0.6f, trimStone, wallStone, gold);
+                ArchBand(t, mid, side, fwd, hs, ArchSpring, ArchRise, under - 0.05f, 0.6f, trimStone, wallStone);
                 // A lantern on a chain in the arch.
                 Vector3 crown = mid + Vector3.up * (ArchSpring + ArchRise - 0.2f);
-                Deco(t, PrimitiveType.Cube, "ArchLanternChain", crown + Vector3.down * 0.35f, new Vector3(0.05f, 0.7f, 0.05f), chain, Quaternion.identity, false);
-                Shape(t, "ArchLantern", GemMesh(), crown + Vector3.down * 0.95f, new Vector3(0.42f, 0.65f, 0.42f), glow, false, Quaternion.identity);
+                Model(t, "Room/HangLantern", crown, ac, 1f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
             }
         }
 
@@ -283,14 +270,7 @@ namespace WizardsVRC.EditorTools
             {
                 int s = (int)n.x;
                 float a = (n.y + n.z) / 2f;
-                var q = PictureCard();
-                q.name = "UpperBanner";
-                q.transform.SetParent(t, false);
-                q.transform.localPosition = TPolar(c, RoomIn - 0.2f, a, (y0 + y1) / 2f);
-                q.transform.localRotation = TFacing(a);   // its face (-Z) turned to the middle
-                q.transform.localScale = new Vector3(1.8f, 3.4f, 1f);
-                q.GetComponent<Renderer>().sharedMaterial = ClassMat("ClassBanner" + SchoolLabels[s], "Banner" + SchoolLabels[s] + ".png", Vector2.one, 0.5f);
-                Deco(t, PrimitiveType.Cube, "UpperBannerRod", TPolar(c, RoomIn - 0.25f, a, (y0 + y1) / 2f + 1.8f), new Vector3(2.1f, 0.08f, 0.08f), gold, TFacing(a), false);
+                Model(t, "Castle/BannerPicture", TPolar(c, RoomIn - 0.14f, a, (y0 + y1) / 2f + 1.75f), TFacing(a + 180f), new Vector3(1.1f, 1.03f, 1f), "Cloth", ClassMat("ClassBanner" + SchoolLabels[s], "Banner" + SchoolLabels[s] + ".png", Vector2.one, 0.5f)).name = "UpperBanner";
             }
             WorldText(t, "UpperWallName", TPolar(c, RoomIn - 0.25f, FoyerA, (y0 + y1) / 2f), TFacing(FoyerA), new Vector2(1400, 220), 0.006f, "The Crystal Tap", 90)
                 .color = new Color(1f, 0.85f, 0.45f);
@@ -298,13 +278,19 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== the core: bar ring, lounge, theatre
 
+        private static readonly Color CouchRed = new Color(0.72f, 0.16f, 0.2f), CouchPlum = new Color(0.5f, 0.24f, 0.64f);
+        private static readonly Tint[] BottleTints =
+        {
+            new Tint(new Color(0.32f, 0.75f, 0.42f), 0.2f), new Tint(new Color(0.95f, 0.58f, 0.2f), 0.2f), new Tint(new Color(0.4f, 0.55f, 1f), 0.2f), new Tint(new Color(0.85f, 0.25f, 0.35f), 0.2f),
+        };
+
         /// <summary>
         /// The bar: a ring round the fountain (a gap on the west side), its top lined with taps, bottles and mugs, stools
         /// all round, kegs inside by the gap. The lounge: a round velvet rug with a gold rim, and eight groups round it of
         /// a couch, two armchairs and a table, all facing the screens over the fountain.
         /// </summary>
         private static void TavernCore(Transform t, Vector3 c, float R, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, List<Vector3> avoid,
-            Material gold, Material wood, Material darkWood, Material plum, Material velvet, Material pewter, Material foam)
+            Material gold, Material darkWood)
         {
             var carpet = PsxTexMat("TheatreCarpet", new Color(0.42f, 0.16f, 0.5f), TileTexture(StreetTexDir + "/Velvet.png"), 1.2f);
             var rug = new MeshBuilder();
@@ -329,44 +315,38 @@ namespace WizardsVRC.EditorTools
                 SectorBlock(footRail, c, barOut + 0.18f, barOut + 0.25f, sp.x, sp.y, 0.25f, 0.31f, segs, true, true, true);
             }
             TavernMesh(t, "BarCounter", counter, darkWood, true);
-            TavernMesh(t, "BarTop", barTop, wood, true);
+            TavernMesh(t, "BarTop", barTop, PMat("Wood", new Color(0.55f, 0.34f, 0.18f), 2f), true);
             TavernMesh(t, "BarFootRail", footRail, gold, false);
             for (float a = 10f; a < 360f; a += 20f)
             {
                 if (AngleGap(a, 180f) < 18f) continue;
                 Vector3 p = TPolar(c, 6.45f, a, 0f);
                 if (Near(avoid, p, 1.2f)) continue;
-                MakeSeat(t, "BarStool", p, -TDir(a), 0.78f, darkWood, gold, behaviours);
+                MakeSeat(t, "BarStool", p, -TDir(a), 0.78f, behaviours);
             }
             foreach (float a in new[] { 25f, 75f, 125f, 235f, 285f, 315f, 355f })
-                mugs.Add(MakeMug(t, TPolar(c, 5.45f, a, 1.21f), pewter, foam));
+                mugs.Add(MakeMug(t, TPolar(c, 5.45f, a, 1.21f)));
             foreach (float a in new[] { -9f, 9f })
-            {
-                Shape(t, "Tap", CylMesh(), TPolar(c, 5.25f, a, 1.45f), new Vector3(0.12f, 0.25f, 0.12f), gold, false, Quaternion.identity);
-                Shape(t, "TapHandle", CylMesh(), TPolar(c, 5.25f, a, 1.85f), new Vector3(0.08f, 0.18f, 0.08f), darkWood, false, Quaternion.identity);
-            }
-            var bottleMats = new[]
-            {
-                PMat("BottleGreen", new Color(0.2f, 0.6f, 0.3f), 1f, new Color(0.05f, 0.2f, 0.08f)), PMat("BottleAmber", new Color(0.85f, 0.5f, 0.15f), 1f, new Color(0.25f, 0.12f, 0.02f)),
-                PMat("BottleBlue", new Color(0.3f, 0.45f, 0.95f), 1f, new Color(0.08f, 0.12f, 0.3f)), PMat("BottleRed", new Color(0.75f, 0.15f, 0.25f), 1f, new Color(0.2f, 0.03f, 0.06f)),
-            };
+                Model(t, "Room/BeerTap", TPolar(c, 5.3f, a, 1.2f), TFacing(a + 180f), Vector3.one);
             int bi = 0;
             foreach (float a in new[] { 45f, 100f, 145f, 215f, 260f, 300f })
                 for (int b = 0; b < 3; b++)
-                    Shape(t, "Bottle", CylMesh(), TPolar(c, 5.2f, a - 2.5f + b * 2.5f, 1.42f), new Vector3(0.16f, 0.22f, 0.16f), bottleMats[(bi++) % 4], false, Quaternion.identity);
+                    Model(t, "Room/Bottle" + bi % 4, TPolar(c, 5.2f, a - 2.5f + b * 2.5f, 1.2f), bi * 50f, 1f, "Paint", BottleTints[(bi++) % 4]);
             foreach (float a in new[] { 160f, 200f })
-                for (int k = 0; k < 2; k++)
-                    Shape(t, "Keg", CylMesh(), TPolar(c, 4.35f, a, 0.55f + k * 0.95f), new Vector3(0.9f, 0.48f, 0.9f), darkWood, k == 0, Quaternion.identity);
+            {
+                Model(t, "Room/Keg", TPolar(c, 4.35f, a, TavernFloorY), TFacing(a + 180f), Vector3.one);
+                TrunkCollider(t, TPolar(c, 4.35f, a, 0f), 0.5f, 2f);
+            }
 
             // ---- the lounge: a couch, two armchairs and a table in each of eight places round the rug, facing the screens
             for (int k = 0; k < 8; k++)
             {
                 float b = 22.5f + 45f * k;
                 Vector3 table = TPolar(c, 7.7f, b, TavernFloorY);
-                if (!Near(avoid, table, 1.4f)) StudyTable(t, table, wood, darkWood, null, pewter, foam);
-                LoungeSeat(t, c, 9.0f, b, avoid, k % 2 == 0 ? velvet : plum, darkWood, gold, behaviours, 1.7f);
+                if (!Near(avoid, table, 1.4f)) StudyTable(t, table, null);
+                LoungeSeat(t, c, 9.0f, b, avoid, k % 2 == 0 ? CouchRed : CouchPlum, behaviours, 1.7f);
                 foreach (float da in new[] { -12f, 12f })
-                    LoungeSeat(t, c, 8.25f, b + da, avoid, k % 2 == 0 ? plum : velvet, darkWood, gold, behaviours, 0.78f);
+                    LoungeSeat(t, c, 8.25f, b + da, avoid, k % 2 == 0 ? CouchPlum : CouchRed, behaviours, 0.78f);
             }
         }
 
@@ -406,16 +386,16 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A chair or couch at radius r, bearing a, facing the middle (skipped on a quest object).</summary>
-        private static void LoungeSeat(Transform t, Vector3 c, float r, float a, List<Vector3> avoid, Material cushion, Material frame, Material gold,
+        private static void LoungeSeat(Transform t, Vector3 c, float r, float a, List<Vector3> avoid, Color cushion,
             List<UdonSharpBehaviour> behaviours, float width)
         {
             Vector3 p = TPolar(c, r, a, TavernFloorY);
             if (Near(avoid, p, 1.6f)) return;
-            MakeChair(t, width > 1.2f ? "LoungeCouch" : "LoungeChair", p, -TDir(a), cushion, frame, gold, behaviours, width, true);
+            MakeChair(t, width > 1.2f ? "LoungeCouch" : "LoungeChair", p, -TDir(a), cushion, behaviours, width, true);
         }
 
         /// <summary>The theatre: four screens round the fountain under the crystal (tipped down to the lounge), the tavern's player, its lectern in the entrance hall.</summary>
-        private static TavernJukebox TavernTheatre(Transform t, Vector3 c, float R, List<UdonSharpBehaviour> behaviours, Material gold, Material darkWood, Material glow)
+        private static TavernJukebox TavernTheatre(Transform t, Vector3 c, float R, List<UdonSharpBehaviour> behaviours)
         {
             RenderTexture rt = TheatreRenderTexture();
             Material screenMat = TheatreScreenMat(rt);
@@ -428,10 +408,7 @@ namespace WizardsVRC.EditorTools
                 Vector3 fwd = -outDir * Mathf.Cos(tip * Mathf.Deg2Rad) + Vector3.up * Mathf.Sin(tip * Mathf.Deg2Rad);
                 var face = Child(screens, "Screen" + k, outDir * half);
                 face.localRotation = Quaternion.LookRotation(fwd, Vector3.up);
-                Block(face, "ScreenFrame", new Vector3(0f, 0f, 0.07f), new Vector3(6.35f, 3.72f, 0.1f), darkWood);
-                foreach (float sy in new[] { -1f, 1f }) Block(face, "ScreenTrim", new Vector3(0f, sy * 1.86f, 0.02f), new Vector3(6.5f, 0.1f, 0.08f), gold);
-                foreach (float sx in new[] { -1f, 1f }) Block(face, "ScreenTrim", new Vector3(sx * 3.2f, 0f, 0.02f), new Vector3(0.1f, 3.8f, 0.08f), gold);
-                Shape(face, "ScreenGem", GemMesh(), new Vector3(0f, 2.2f, 0f), new Vector3(0.45f, 0.6f, 0.2f), glow, false, Quaternion.identity);
+                Model(face, "Room/PictureFrame", Vector3.zero, Quaternion.Euler(0, 180f, 0), Vector3.one, "Crystal", new Tint(new Color(1f, 0.85f, 0.5f), 0.6f));
                 var q = PictureCard();
                 q.name = "TheatreScreen";
                 q.transform.SetParent(face, false);
@@ -448,8 +425,7 @@ namespace WizardsVRC.EditorTools
             {
                 float a = 90f * k;
                 float y0 = screenY + 1.9f;
-                Deco(t, PrimitiveType.Cube, "ScreenChain", TPolar(c, cornerR, a, (y0 + roofY) / 2f), new Vector3(0.07f, roofY - y0, 0.07f), darkWood, Quaternion.identity, false);
-                Shape(t, "ScreenFinial", GemMesh(), TPolar(c, cornerR, a, y0), new Vector3(0.35f, 0.5f, 0.35f), gold, false, Quaternion.identity);
+                ChainFrom(t, TPolar(c, cornerR, a, roofY), roofY - y0);
             }
 
             // ---- the player: heard everywhere in the tavern except the rooms; controls on a lectern in the entrance hall
@@ -467,47 +443,42 @@ namespace WizardsVRC.EditorTools
             float la = FoyerA - 11f;
             Vector3 lectern = TPolar(c, 13.9f, la, TavernFloorY);
             TavernVideoControls(t, jukebox, lectern, TFacing(la + 180f), false, "The Crystal Tap Theatre",
-                "Paste a YouTube link and press Play: it plays on the theatre screens for everyone in the tavern (not in the rooms upstairs). Mute and volume are just for you.",
-                darkWood);
+                "Paste a YouTube link and press Play: it plays on the theatre screens for everyone in the tavern (not in the rooms upstairs). Mute and volume are just for you.");
             return jukebox;
         }
 
         /// <summary>The entrance hall (the south wedge): a red runner from the door to the lounge, urns of greenery, lantern posts, a welcome board.</summary>
-        private static void TavernFoyer(Transform t, Vector3 c, float R, Material velvet, Material gold, Material darkWood, Material wood, Material glow)
+        private static void TavernFoyer(Transform t, Vector3 c, float R)
         {
             float wallIn = R - 0.8f;
             float len = wallIn - WalkIn + 0.6f;
-            Block(t, "FoyerRunner", TPolar(c, (WalkIn + wallIn) / 2f, FoyerA, TavernFloorY + 0.015f), new Vector3(2.4f, 0.03f, len), velvet, TFacing(FoyerA));
+            Model(t, "Room/HearthRug0", TPolar(c, (WalkIn + wallIn) / 2f, FoyerA, TavernFloorY), TFacing(FoyerA), new Vector3(1.35f, 1f, len / 2.9f));
             foreach (float s in new[] { -1f, 1f })
             {
-                Deco(t, PrimitiveType.Cube, "FoyerRunnerEdge", TPolar(c, (WalkIn + wallIn) / 2f, FoyerA, TavernFloorY + 0.02f) + Vector3.Cross(Vector3.up, TDir(FoyerA)) * (s * 1.22f),
-                    new Vector3(0.06f, 0.035f, len), gold, TFacing(FoyerA), false);
-                var leaves = PMat("TreeLeaves", new Color(0.3f, 0.62f, 0.25f), 1f);
                 Vector3 urn = TPolar(c, wallIn - 1.6f, FoyerA + s * 9f, TavernFloorY);
-                Shape(t, "FoyerUrn", CylMesh(), urn + new Vector3(0, 0.45f, 0), new Vector3(0.9f, 0.45f, 0.9f), PMat("UrnStone", new Color(0.72f, 0.68f, 0.76f), 1f), true, Quaternion.identity);
-                Shape(t, "FoyerFern", BlobMesh(), urn + new Vector3(0, 1.3f, 0), new Vector3(1.3f, 1.0f, 1.3f), leaves, false, Quaternion.identity);
+                Model(t, "Room/FernUrn", urn, s * 60f, 1f, "Leaf", new Color(0.4f, 0.75f, 0.32f));
+                TrunkCollider(t, urn, 0.45f, 1f);
                 Vector3 lp = TPolar(c, 15.6f, FoyerA + s * 13f, TavernFloorY);
-                Block(t, "FoyerLanternPost", lp + new Vector3(0, 1.3f, 0), new Vector3(0.18f, 2.6f, 0.18f), darkWood);
-                Shape(t, "FoyerLantern", GemMesh(), lp + new Vector3(0, 2.85f, 0), new Vector3(0.5f, 0.75f, 0.5f), glow, false, Quaternion.identity);
+                Model(t, "Room/PostLantern", lp, s * 25f, 0.9f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
+                TrunkCollider(t, lp, 0.15f, 2.7f);
             }
             float ba = FoyerA + 11f;
             Vector3 board = TPolar(c, 13.9f, ba, TavernFloorY);
-            Block(t, "WelcomeBoardPost", board + new Vector3(0, 0.75f, 0), new Vector3(0.16f, 1.5f, 0.16f), darkWood);
-            Block(t, "WelcomeBoard", board + new Vector3(0, 1.75f, 0), new Vector3(1.6f, 1.0f, 0.1f), darkWood, TFacing(ba + 180f));
-            WorldText(t, "WelcomeText", board + new Vector3(0, 1.75f, 0) + TDir(ba) * 0.07f, TFacing(ba + 180f), new Vector2(700, 420), 0.002f,
+            Solid(Model(t, "Room/BoardStand", board, TFacing(ba), Vector3.one));
+            WorldText(t, "WelcomeText", board + new Vector3(0, 1.75f, 0) + TDir(ba) * 0.09f, TFacing(ba + 180f), new Vector2(700, 420), 0.002f,
                 "Welcome to the Crystal Tap!\n\nBar & theatre in the middle\nSchool wedges all round\nRooms upstairs (stairs at the Balance arch)", 40).color = new Color(1f, 0.88f, 0.6f);
             PointLight(t, TPolar(c, 17f, FoyerA, 4.6f), new Color(1f, 0.82f, 0.6f), 11f, 1.1f);
         }
 
         /// <summary>By each wedge's arch: a pair of couches facing over a low table (the wedge's own corner is further in, TavernNook).</summary>
-        private static void WedgeLounge(Transform t, Vector3 c, float R, int s, float ac, List<UdonSharpBehaviour> behaviours, Material gold, Material wood, Material darkWood)
+        private static void WedgeLounge(Transform t, Vector3 c, int s, float ac, List<UdonSharpBehaviour> behaviours)
         {
-            var cushion = PMat("NookCushion" + SchoolLabels[s], Color.Lerp(SchoolColors[s], new Color(0.3f, 0.15f, 0.35f), 0.35f), 1f);
+            Color cushion = Color.Lerp(SchoolColors[s], new Color(0.3f, 0.15f, 0.35f), 0.35f);
             var w = Child(t, "WedgeLounge" + SchoolLabels[s], TPolar(c, 14.6f, ac, TavernFloorY));
             w.localRotation = TFacing(ac);
-            StudyTable(w, new Vector3(0f, 0f, 0f), wood, darkWood, null, null, null);
+            StudyTable(w, Vector3.zero, null);
             foreach (float sx in new[] { -1f, 1f })
-                MakeChair(w, "WedgeCouch", new Vector3(sx * 1.7f, 0f, 0f), new Vector3(-sx, 0f, 0f), cushion, darkWood, gold, behaviours, 1.5f, true);
+                MakeChair(w, "WedgeCouch", new Vector3(sx * 1.7f, 0f, 0f), new Vector3(-sx, 0f, 0f), cushion, behaviours, 1.5f, true);
         }
 
         private static RenderTexture TheatreRenderTexture()
@@ -583,7 +554,7 @@ namespace WizardsVRC.EditorTools
         /// The controls: a link field and Play, Pause, Stop (the rooms) or Default song (the theatre), Mute and volume, on a
         /// panel at 'pos' (+Z of 'rot' = the way you look at it). 'compact' is the small desk panel in a room.
         /// </summary>
-        private static void TavernVideoControls(Transform t, TavernJukebox jukebox, Vector3 pos, Quaternion rot, bool compact, string title, string hint, Material standMat)
+        private static void TavernVideoControls(Transform t, TavernJukebox jukebox, Vector3 pos, Quaternion rot, bool compact, string title, string hint)
         {
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(jukebox);
             Vector3 deskPos = pos;
@@ -591,11 +562,11 @@ namespace WizardsVRC.EditorTools
             float scale = compact ? 0.0006f : 0.0012f;
             if (!compact)
             {
-                Block(t, "JukeboxLecternPost", pos + new Vector3(0, 0.6f, 0), new Vector3(0.2f, 1.2f, 0.2f), standMat, rot);
-                Block(t, "JukeboxLecternFoot", pos + new Vector3(0, 0.05f, 0), new Vector3(0.7f, 0.1f, 0.7f), standMat, rot);
+                // A lectern a frog holds up: its desk leans back 35 degrees, and the panel lies on it.
+                Model(t, "Room/ControlDesk", pos, rot, Vector3.one);
+                SolidBox(t, "JukeboxLectern", pos + new Vector3(0, 0.6f, 0), new Vector3(0.7f, 1.2f, 0.6f), rot);
                 deskRot = rot * Quaternion.Euler(35f, 0f, 0f);
-                deskPos = pos + new Vector3(0, 1.3f, 0);
-                Block(t, "JukeboxLecternDesk", deskPos + deskRot * new Vector3(0, 0, 0.04f), new Vector3(1.16f, 0.72f, 0.05f), standMat, deskRot);
+                deskPos = pos + rot * new Vector3(0, 1.3f, 0.05f) + deskRot * new Vector3(0, 0, -0.02f);
             }
             var canvasGo = new GameObject(compact ? "RoomVideoControls" : "JukeboxControls", typeof(RectTransform));
             canvasGo.transform.SetParent(t, false);
@@ -626,8 +597,7 @@ namespace WizardsVRC.EditorTools
         /// room's number, a ceiling, a bed against the outer wall with a nightstand, a desk and chair under a window with
         /// sunlight streaming in, a rug, a lamp, and its own screen and video player with the controls on the desk.
         /// </summary>
-        private static TavernJukebox TavernRoom(Transform t, Vector3 c, float R, int k, List<UdonSharpBehaviour> behaviours, Material gold, Material wood,
-            Material darkWood, Material plaster, Material window, Material glow, Material flame, Material sun, Material cushion)
+        private static TavernJukebox TavernRoom(Transform t, Vector3 c, float R, int k, List<UdonSharpBehaviour> behaviours, Material plaster, Material sun)
         {
             float wallIn = R - 0.8f;
             float span = 360f / TavernRooms;
@@ -645,14 +615,12 @@ namespace WizardsVRC.EditorTools
                 if (j == segs / 2)
                 {
                     Block(t, "RoomLintel", TPolar(c, RoomIn, a, MezzY + 2.5f + (RoomH - 2.5f) / 2f), new Vector3(chord, RoomH - 2.5f, 0.3f), plaster, TFacing(a));
-                    foreach (float s in new[] { -1f, 1f })
-                        Deco(t, PrimitiveType.Cube, "RoomDoorPost", TPolar(c, RoomIn - 0.02f, a + s * dA * 0.5f, MezzY + 1.25f), new Vector3(0.14f, 2.5f, 0.4f), darkWood, TFacing(a), false);
-                    Deco(t, PrimitiveType.Cube, "RoomDoorBeam", TPolar(c, RoomIn - 0.02f, a, MezzY + 2.55f), new Vector3(chord + 0.2f, 0.14f, 0.4f), gold, TFacing(a), false);
+                    Model(t, "Room/Doorway", TPolar(c, RoomIn, a, MezzY), TFacing(a), new Vector3(chord / 1.34f, 1f, 1f));
                 }
                 else Block(t, "RoomFront", TPolar(c, RoomIn, a, MezzY + RoomH / 2f), new Vector3(chord, RoomH, 0.3f), plaster, TFacing(a));
             }
             // The room's number over its door, read from the gallery.
-            WorldText(t, "RoomNumber", TPolar(c, RoomIn - 0.2f, ac, MezzY + 2.9f), TFacing(ac), new Vector2(400, 90), 0.004f, "Room " + (k + 1), 60)
+            WorldText(t, "RoomNumber", TPolar(c, RoomIn - 0.3f, ac, MezzY + 3.1f), TFacing(ac), new Vector2(400, 90), 0.004f, "Room " + (k + 1), 60)
                 .color = new Color(1f, 0.85f, 0.45f);
             // Ceiling (seen from inside, plaster on top under the roof).
             var ceil = new MeshBuilder();
@@ -665,44 +633,31 @@ namespace WizardsVRC.EditorTools
             float zOut0 = RoomWallZ(wallIn, rc, 0f);
             int s7 = k % 7;
             Color tint = SchoolColors[s7];
-            var blanket = PMat("RoomBlanket" + SchoolLabels[s7], Color.Lerp(tint, new Color(0.25f, 0.15f, 0.3f), 0.45f), 1f);
-            var linen = PMat("RoomLinen", new Color(0.93f, 0.9f, 0.82f), 1f);
+            Color blanket = Color.Lerp(tint, new Color(0.25f, 0.15f, 0.3f), 0.25f);
             FlatDecal(room, "RoomRug", new Vector3(0f, 0.03f, 0.1f), 3.2f, ClassMat("ClassCarpet" + SchoolLabels[s7], "Carpet" + SchoolLabels[s7] + ".png", Vector2.one, 0f));
 
             // Bed: head against the outer wall on the left.
             float bx = -2.9f, bz = RoomWallZ(wallIn, rc, bx) - 1.15f;
-            Block(room, "BedFrame", new Vector3(bx, 0.2f, bz), new Vector3(1.7f, 0.4f, 2.2f), darkWood);
-            Block(room, "BedMattress", new Vector3(bx, 0.51f, bz + 0.02f), new Vector3(1.56f, 0.22f, 2.06f), linen);
-            Deco(room, PrimitiveType.Cube, "BedBlanket", new Vector3(bx, 0.64f, bz - 0.35f), new Vector3(1.62f, 0.06f, 1.4f), blanket, Quaternion.identity, false);
-            Deco(room, PrimitiveType.Cube, "BedPillow", new Vector3(bx, 0.7f, bz + 0.8f), new Vector3(1.2f, 0.16f, 0.42f), linen, Quaternion.identity, false);
-            Block(room, "BedHead", new Vector3(bx, 0.7f, bz + 1.14f), new Vector3(1.82f, 1.4f, 0.1f), darkWood);
-            Deco(room, PrimitiveType.Cube, "BedHeadTrim", new Vector3(bx, 1.42f, bz + 1.14f), new Vector3(1.9f, 0.08f, 0.14f), gold, Quaternion.identity, false);
-            // Nightstand with a candle.
-            Vector3 ns = new Vector3(bx + 1.3f, 0f, bz + 0.85f);
-            Block(room, "Nightstand", ns + new Vector3(0, 0.3f, 0), new Vector3(0.5f, 0.6f, 0.45f), wood);
-            Shape(room, "Candle", CylMesh(), ns + new Vector3(0, 0.72f, 0), new Vector3(0.08f, 0.12f, 0.08f), PMat("CandleWax", new Color(0.9f, 0.88f, 0.8f), 1f), false, Quaternion.identity);
-            Shape(room, "CandleFlame", BlobMesh(), ns + new Vector3(0, 0.9f, 0), new Vector3(0.07f, 0.13f, 0.07f), flame, false, Quaternion.identity);
+            Model(room, "Room/Bed", new Vector3(bx, 0f, bz), 0f, 1f, "Paint", blanket);
+            SolidBox(room, "BedBox", new Vector3(bx, 0.36f, bz), new Vector3(1.8f, 0.72f, 2.3f), Quaternion.identity);
+            // Nightstand with a candle and somebody's spectacles.
+            Solid(Model(room, "Room/Nightstand", new Vector3(bx + 1.3f, 0f, bz + 0.85f)));
 
             // Desk and chair on the right, against the outer wall.
             float dx = 2.9f, dz = RoomWallZ(wallIn, rc, dx) - 0.45f;
-            Block(room, "DeskTop", new Vector3(dx, 0.78f, dz), new Vector3(1.6f, 0.06f, 0.72f), wood);
-            foreach (float sx in new[] { -1f, 1f })
-                foreach (float sz in new[] { -1f, 1f })
-                    Deco(room, PrimitiveType.Cube, "DeskLeg", new Vector3(dx + sx * 0.72f, 0.38f, dz + sz * 0.3f), new Vector3(0.07f, 0.76f, 0.07f), darkWood, Quaternion.identity, false);
-            Shape(room, "DeskLamp", GemMesh(), new Vector3(dx + 0.6f, 1.0f, dz + 0.15f), new Vector3(0.18f, 0.28f, 0.18f), glow, false, Quaternion.identity);
-            MakeChair(room, "DeskChair", new Vector3(dx, 0f, dz - 0.9f), Vector3.forward, cushion, darkWood, gold, behaviours, 0.6f, true);
+            Model(room, "Room/WritingDesk", new Vector3(dx, 0f, dz), 0f, 1f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
+            SolidBox(room, "DeskBox", new Vector3(dx, 0.4f, dz), new Vector3(1.6f, 0.8f, 0.72f), Quaternion.identity);
+            MakeChair(room, "DeskChair", new Vector3(dx, 0f, dz - 0.9f), Vector3.forward, blanket, behaviours, 0.6f, true);
 
             // Window over the middle of the outer wall (inside and out), and the sunlight coming through it.
-            Deco(room, PrimitiveType.Cube, "RoomWindow", new Vector3(0f, 1.75f, zOut0 - 0.03f), new Vector3(1.3f, 1.7f, 0.05f), window, Quaternion.identity, false);
-            Deco(room, PrimitiveType.Cube, "RoomWindowBar", new Vector3(0f, 1.75f, zOut0 - 0.06f), new Vector3(0.07f, 1.7f, 0.04f), darkWood, Quaternion.identity, false);
-            Deco(room, PrimitiveType.Cube, "RoomWindowBar", new Vector3(0f, 1.75f, zOut0 - 0.06f), new Vector3(1.3f, 0.07f, 0.04f), darkWood, Quaternion.identity, false);
-            Deco(room, PrimitiveType.Cube, "RoomWindowSill", new Vector3(0f, 0.86f, zOut0 - 0.1f), new Vector3(1.5f, 0.08f, 0.22f), wood, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "Window", TPolar(c, R + 0.03f, ac, MezzY + 1.75f), new Vector3(1.3f, 1.7f, 0.08f), window, TFacing(ac), false);
+            Tint lit = new Tint(new Color(1f, 0.85f, 0.5f), 0.3f);
+            Model(room, "Room/Window", new Vector3(0f, 1.75f, zOut0), Quaternion.Euler(0, 180f, 0), Vector3.one, "Glass", lit);
+            Model(t, "Room/Window", TPolar(c, R, ac, MezzY + 1.75f), TFacing(ac), Vector3.one, "Glass", lit);
             LightShaft(room, "WindowSunbeam", new Vector3(0f, 2.45f, zOut0 - 0.12f), new Vector3(0.35f, 0f, zOut0 - 3.1f), 1.3f, sun);
 
             // Lamp light.
             PointLight(room, new Vector3(0f, 2.6f, 0f), new Color(1f, 0.84f, 0.62f), 7f, 1.1f);
-            Shape(room, "CeilingLamp", GemMesh(), new Vector3(0f, RoomH - 0.45f, 0f), new Vector3(0.45f, 0.6f, 0.45f), glow, false, Quaternion.identity);
+            Model(room, "Room/HangLantern", new Vector3(0f, RoomH, 0f), 0f, 0.7f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
 
             // ---- the screen on the gallery wall, facing the bed, and its own player
             // The gallery wall curves round the hall, so off the room's middle it isn't square to the room: the screen is
@@ -713,8 +668,7 @@ namespace WizardsVRC.EditorTools
             float sx0 = wallR * Mathf.Sin(phi), sz0 = wallR * Mathf.Cos(phi) - rc;
             var frame = Child(room, "RoomScreen", new Vector3(sx0, 1.95f, sz0));
             frame.localRotation = Quaternion.Euler(0f, phi * Mathf.Rad2Deg, 0f);
-            Block(frame, "ScreenFrame", new Vector3(0f, 0f, -0.02f), new Vector3(2.56f, 1.5f, 0.05f), darkWood);
-            foreach (float yy in new[] { -0.76f, 0.76f }) Deco(frame, PrimitiveType.Cube, "ScreenTrim", new Vector3(0f, yy, 0.01f), new Vector3(2.62f, 0.05f, 0.04f), gold, Quaternion.identity, false);
+            Model(frame, "Room/PictureFrame", Vector3.zero, Quaternion.identity, new Vector3(0.4f, 0.4f, 0.4f), "Crystal", new Tint(tint, 0.5f));
             var q = PictureCard();
             q.name = "RoomScreenPicture";
             q.transform.SetParent(frame, false);
@@ -740,7 +694,7 @@ namespace WizardsVRC.EditorTools
             behaviours.Add(jukebox);
             // Controls standing at the back of the desk, facing the chair.
             TavernVideoControls(room, jukebox, new Vector3(dx - 0.15f, 1.12f, dz + 0.18f), Quaternion.Euler(15f, 0f, 0f), true, "Room " + (k + 1),
-                "Paste a link and press Play: it plays on this room's screen for everyone in the room.", darkWood);
+                "Paste a link and press Play: it plays on this room's screen for everyone in the room.");
             return jukebox;
         }
 
@@ -758,8 +712,7 @@ namespace WizardsVRC.EditorTools
         private static float NZ(float x) { return RoomWallZ(_nookWallIn, _nookRc, x); }
 
         private static void TavernNook(Transform t, Vector3 c, float R, int s, float a0, float a1, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs,
-            Material gold, Material wood, Material darkWood, Material stone, Material velvet, Material plum, Material glow, Material flame,
-            Material pewter, Material foam, Material window, Material sun)
+            Material wallStone, Material sun)
         {
             float wallIn = R - 0.8f;
             float ac = (a0 + a1) / 2f, rc = (RoomIn + wallIn) / 2f;
@@ -772,26 +725,26 @@ namespace WizardsVRC.EditorTools
             _nookRc = rc;
             float zOut = RoomWallZ(wallIn, rc, 0f);
             var schoolGlow = PMat("NookGlow" + sn, Color.Lerp(col, Color.white, 0.3f), 1f, col * 0.7f);
-            var cushion = PMat("NookCushion" + sn, Color.Lerp(col, new Color(0.3f, 0.15f, 0.35f), 0.35f), 1f);
+            Color cushion = Color.Lerp(col, new Color(0.3f, 0.15f, 0.35f), 0.35f);
 
             // Carpet, banner, a light in the school's colour, sconces either side.
             // (Fire has the hearth's rug, and its banners either side of the fireplace; Balance has the mirror instead.)
             if (s != 0) FlatDecal(nook, "NookCarpet", new Vector3(0f, 0.025f, -0.2f), Mathf.Min(4.4f, hw * 2f - 0.8f), ClassMat("ClassCarpet" + sn, "Carpet" + sn + ".png", Vector2.one, 0f));
-            if (s == 0) foreach (float sx in new[] { -1f, 1f }) NookBanner(nook, sn, new Vector3(sx * 3.4f, 3.3f, NZ(3.4f) - 0.08f), gold);
-            else if (s != 6) NookBanner(nook, sn, new Vector3(0f, 3.3f, zOut - 0.06f), gold);
+            if (s == 0) foreach (float sx in new[] { -1f, 1f }) NookBanner(nook, sn, new Vector3(sx * 3.4f, 3.3f, NZ(3.4f) - 0.02f));
+            else if (s != 6) NookBanner(nook, sn, new Vector3(0f, 3.3f, zOut));
             PointLight(nook, new Vector3(0f, 4.3f, 0.4f), Color.Lerp(col, Color.white, 0.4f), 9f, 1.25f);
             foreach (float sx in new[] { -1f, 1f })
-                Shape(nook, "NookSconce", GemMesh(), new Vector3(sx * (hw - 0.6f), 3.1f, RoomWallZ(wallIn, rc, sx * (hw - 0.6f)) - 0.2f), new Vector3(0.3f, 0.45f, 0.3f), schoolGlow, false, Quaternion.identity);
+                Model(nook, "Room/Sconce", new Vector3(sx * (hw - 0.6f), 3f, RoomWallZ(wallIn, rc, sx * (hw - 0.6f))), Quaternion.Euler(0, 180f, 0), Vector3.one * 1.2f, "Crystal", new Tint(Color.Lerp(col, Color.white, 0.3f), 0.7f));
 
             switch (s)
             {
-                case 0: NookFire(t, c, R, ac, nook, behaviours, gold, darkWood, stone, velvet); break;
-                case 1: NookIce(nook, hw, zOut, behaviours, mugs, gold, wood, darkWood, cushion, schoolGlow, pewter, foam); break;
-                case 2: NookStorm(nook, hw, zOut, behaviours, gold, darkWood, cushion, schoolGlow); break;
-                case 3: NookLife(nook, hw, zOut, behaviours, gold, wood, darkWood, cushion); break;
-                case 4: NookDeath(nook, hw, zOut, behaviours, gold, darkWood, stone, cushion, schoolGlow, flame); break;
-                case 5: NookMyth(nook, hw, zOut, behaviours, gold, wood, darkWood, cushion, schoolGlow); break;
-                case 6: NookBalance(t, nook, hw, zOut, behaviours, mugs, gold, wood, darkWood, cushion, schoolGlow, pewter, foam); break;
+                case 0: NookFire(t, c, R, ac, behaviours, wallStone); break;
+                case 1: NookIce(nook, hw, behaviours, mugs, cushion, col, schoolGlow); break;
+                case 2: NookStorm(nook, hw, behaviours, cushion, col, schoolGlow); break;
+                case 3: NookLife(nook, hw, behaviours, cushion); break;
+                case 4: NookDeath(nook, hw, zOut, behaviours, cushion, col); break;
+                case 5: NookMyth(nook, hw, zOut, behaviours, cushion); break;
+                case 6: NookBalance(nook, hw, zOut, behaviours, mugs, cushion, col); break;
             }
 
             // A window or two in the outer wall beside it, with a sunbeam slanting in.
@@ -800,188 +753,145 @@ namespace WizardsVRC.EditorTools
                 if (s == 0) break;
                 float wx = sx * wallIn * Mathf.Sin(7.5f * Mathf.Deg2Rad);
                 float wz = RoomWallZ(wallIn, rc, wx);
-                Deco(nook, PrimitiveType.Cube, "NookWindow", new Vector3(wx, 3.1f, wz - 0.03f), new Vector3(1.1f, 1.6f, 0.05f), window, Quaternion.identity, false);
+                Tint lit = new Tint(new Color(1f, 0.85f, 0.5f), 0.3f);
+                Model(nook, "Room/Window", new Vector3(wx, 3.1f, wz), Quaternion.Euler(0, 180f, 0), new Vector3(0.85f, 0.94f, 1f), "Glass", lit);
                 LightShaft(nook, "NookSunbeam", new Vector3(wx, 3.7f, wz - 0.1f), new Vector3(wx * 0.8f, 0f, wz - 3.6f), 1.2f, sun);
                 // The same window seen from outside.
                 Vector3 p = nook.localPosition + nook.localRotation * new Vector3(wx, 0f, wz);
                 float bearing = Mathf.Atan2(p.z - c.z, p.x - c.x) * Mathf.Rad2Deg;
-                Deco(t, PrimitiveType.Cube, "Window", TPolar(c, R + 0.03f, bearing, TavernFloorY + 3.1f), new Vector3(1.1f, 1.6f, 0.08f), window, TFacing(bearing), false);
+                Model(t, "Room/Window", TPolar(c, R, bearing, TavernFloorY + 3.1f), TFacing(bearing), new Vector3(0.85f, 0.94f, 1f), "Glass", lit);
             }
         }
 
-        private static void NookBanner(Transform nook, string sn, Vector3 at, Material gold)
+        private static void NookBanner(Transform nook, string sn, Vector3 at)
         {
-            var q = PictureCard();
-            q.name = "NookBanner";
-            q.transform.SetParent(nook, false);
-            q.transform.localPosition = at;
-            q.transform.localScale = new Vector3(1.5f, 2.6f, 1f);
-            q.GetComponent<Renderer>().sharedMaterial = ClassMat("ClassBanner" + sn, "Banner" + sn + ".png", Vector2.one, 0.5f);
-            Deco(nook, PrimitiveType.Cube, "NookBannerRod", at + new Vector3(0f, 1.38f, -0.02f), new Vector3(1.8f, 0.08f, 0.08f), gold, Quaternion.identity, false);
+            Model(nook, "Castle/BannerPicture", at + new Vector3(0f, 1.38f, 0f), Quaternion.Euler(0, 180f, 0), new Vector3(0.94f, 0.8f, 1f), "Cloth",
+                ClassMat("ClassBanner" + sn, "Banner" + sn + ".png", Vector2.one, 0.5f)).name = "NookBanner";
         }
 
         /// <summary>Fire's hearth lounge: the tavern's great fireplace (its chimney up into the gallery floor), a rug and armchairs.</summary>
-        private static void NookFire(Transform t, Vector3 c, float R, float hearthA, Transform nook, List<UdonSharpBehaviour> behaviours, Material gold,
-            Material darkWood, Material stone, Material velvet)
+        private static void NookFire(Transform t, Vector3 c, float R, float hearthA, List<UdonSharpBehaviour> behaviours, Material stone)
         {
             Vector3 hearthOut = TDir(hearthA), hearthSide = Vector3.Cross(Vector3.up, hearthOut);
             Vector3 hb = TPolar(c, R - 1.6f, hearthA, 0f);
-            foreach (float s in new[] { -1f, 1f })
-                Block(t, "HearthPillar", hb + hearthSide * s * 1.75f + new Vector3(0, 1.8f, 0), new Vector3(0.9f, 3.6f, 1.6f), stone, TFacing(hearthA));
-            Block(t, "HearthLintel", hb + new Vector3(0, 3.2f, 0), new Vector3(4.4f, 0.8f, 1.6f), stone, TFacing(hearthA));
-            Block(t, "HearthBack", hb + hearthOut * 0.6f + new Vector3(0, 1.4f, 0), new Vector3(2.6f, 2.8f, 0.3f), PMat("Soot", new Color(0.12f, 0.1f, 0.1f), 1f), TFacing(hearthA));
-            Deco(t, PrimitiveType.Cube, "Mantel", hb - hearthOut * 0.15f + new Vector3(0, 3.75f, 0), new Vector3(5f, 0.3f, 1.9f), darkWood, TFacing(hearthA), false);
+            // A dragon's head with its jaws open round the fire (Models/Room/GreatHearth), its chimney up into the gallery floor.
+            Vector3 wall = TPolar(c, R - 0.8f, hearthA, 0f);
+            Quaternion inward = Quaternion.LookRotation(-hearthOut);
+            Solid(Model(t, "Room/GreatHearth", wall, inward, Vector3.one, "Stone", stone), 0.9f);
             float chimneyTop = MezzY - MezzThick;
-            Block(t, "Chimney", TPolar(c, R - 1.4f, hearthA, (3.9f + chimneyTop) / 2f), new Vector3(2.2f, chimneyTop - 3.9f, 1.4f), stone, TFacing(hearthA));
+            Model(t, "Room/HearthHood", wall + new Vector3(0, 3.85f, 0), inward, new Vector3(1f, chimneyTop - 3.85f, 2f), "Stone", stone);
             PointLight(t, hb - hearthOut * 1.5f + new Vector3(0, 1.4f, 0), new Color(1f, 0.55f, 0.2f), 14f, 2f);
             Light hearthLight = t.GetChild(t.childCount - 1).GetComponent<Light>();
             hearthLight.gameObject.name = "HearthLight";
             behaviours.Add(HearthFire(t, hb + new Vector3(0, TavernFloorY, 0), hearthSide, Quaternion.LookRotation(-hearthOut), hearthLight));
-            Shape(t, "HearthRug", CylMesh(), TPolar(c, R - 5.2f, hearthA, TavernFloorY + 0.035f), new Vector3(5.2f, 0.02f, 5.2f), PMat("TavernCurtain", new Color(0.62f, 0.1f, 0.14f), 1f), false, Quaternion.identity);
+            Model(t, "Room/HearthRug1", TPolar(c, R - 5.4f, hearthA, TavernFloorY));
             foreach (float da in new[] { -11f, 0f, 11f })
             {
                 Vector3 sp = TPolar(c, R - 5.6f, hearthA + da, TavernFloorY);
                 Vector3 toFire = hb - sp;
                 toFire.y = 0f;
-                MakeChair(t, "HearthChair", sp, toFire.normalized, velvet, darkWood, gold, behaviours, 0.85f, true);
+                MakeChair(t, "HearthChair", sp, toFire.normalized, CouchRed, behaviours, 0.85f, true);
             }
         }
 
         /// <summary>Ice's crystal study: frost crystals in the corners, bookshelves by the banner, a study table, shards hovering over it.</summary>
-        private static void NookIce(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, Material gold, Material wood,
-            Material darkWood, Material cushion, Material iceGlow, Material pewter, Material foam)
+        private static void NookIce(Transform nook, float hw, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, Color cushion, Color col, Material iceGlow)
         {
             foreach (float sx in new[] { -1f, 1f })
             {
                 float x = sx * (hw - 0.9f);
-                Shape(nook, "IceCrystal", GemMesh(), new Vector3(x, 0.9f, NZ(x) - 0.7f), new Vector3(0.7f, 1.8f, 0.7f), iceGlow, true, Quaternion.Euler(0, 20f * sx, 8f * sx));
-                Shape(nook, "IceCrystal", GemMesh(), new Vector3(x - sx * 0.6f, 0.5f, NZ(x) - 0.5f), new Vector3(0.45f, 1f, 0.45f), iceGlow, false, Quaternion.Euler(0, -15f * sx, -14f * sx));
-                Bookshelf(nook, "IceShelf", new Vector3(sx * 1.6f, 0f, NZ(sx * 2.3f) - 0.25f), 1.4f, 2.6f, darkWood, 11 + (int)sx);
+                Model(nook, "Castle/Crystal0", new Vector3(x, 0f, NZ(x) - 0.7f), 40f * sx, 1.2f, "Crystal", new Tint(Color.Lerp(col, Color.white, 0.3f), 0.5f));
+                TrunkCollider(nook, new Vector3(x, 0f, NZ(x) - 0.7f), 0.5f, 1.8f);
+                Bookshelf(nook, new Vector3(sx * 1.6f, 0f, NZ(sx * 2.3f) - 0.25f), 1.4f, 2.6f, sx > 0f ? 1 : 0);
             }
-            StudyTable(nook, new Vector3(0f, 0f, -0.3f), wood, darkWood, mugs, pewter, foam);
+            StudyTable(nook, new Vector3(0f, 0f, -0.3f), mugs);
             foreach (float sx in new[] { -1f, 1f })
-                MakeChair(nook, "IceChair", new Vector3(sx * 1.25f, 0f, -0.3f), new Vector3(-sx, 0f, 0f), cushion, darkWood, gold, behaviours, 0.65f, true);
+                MakeChair(nook, "IceChair", new Vector3(sx * 1.25f, 0f, -0.3f), new Vector3(-sx, 0f, 0f), cushion, behaviours, 0.65f, true);
             for (int i = 0; i < 3; i++)
-                Shape(nook, "IceShard", GemMesh(), new Vector3(-0.5f + i * 0.5f, 2.1f + (i % 2) * 0.3f, -0.3f), new Vector3(0.18f, 0.38f, 0.18f), iceGlow, false, Quaternion.Euler(0, i * 40f, 0));
+                FxAt(nook, "IceShard", "Shard", new Vector3(-0.5f + i * 0.5f, 2.1f + (i % 2) * 0.3f, -0.3f), new Vector3(0.2f, 0.42f, 0.2f), iceGlow, Quaternion.Euler(0, i * 40f, 0));
         }
 
         /// <summary>Storm's arcane lounge: an orrery crackling with sparks on a pedestal, couches round it.</summary>
-        private static void NookStorm(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Material gold, Material darkWood, Material cushion, Material sparkGlow)
+        private static void NookStorm(Transform nook, float hw, List<UdonSharpBehaviour> behaviours, Color cushion, Color col, Material sparkGlow)
         {
             Vector3 o = new Vector3(0f, 0f, 0.6f);
-            Shape(nook, "OrreryPedestal", CylMesh(), o + new Vector3(0, 0.5f, 0), new Vector3(0.7f, 0.5f, 0.7f), darkWood, true, Quaternion.identity);
-            Shape(nook, "OrreryCore", BlobMesh(), o + new Vector3(0, 1.6f, 0), new Vector3(0.5f, 0.5f, 0.5f), sparkGlow, false, Quaternion.identity);
-            Shape(nook, "OrreryRod", CylMesh(), o + new Vector3(0, 1.25f, 0), new Vector3(0.06f, 0.3f, 0.06f), gold, false, Quaternion.identity);
+            Tint spark = new Tint(Color.Lerp(col, Color.white, 0.4f), 0.7f);
+            Model(nook, "Room/StormOrrery", o, 0f, 1f, "Crystal", spark);
+            TrunkCollider(nook, o, 0.4f, 1f);
             for (int i = 0; i < 3; i++)
             {
                 float a = i * 120f;
                 Vector3 d = Quaternion.Euler(0, a, 0) * Vector3.forward;
                 float len = 0.6f + i * 0.25f;
-                Deco(nook, PrimitiveType.Cube, "OrreryArm", o + new Vector3(0, 1.6f, 0) + d * (len / 2f), new Vector3(0.04f, 0.04f, len), gold, Quaternion.LookRotation(d), false);
-                Shape(nook, "SparkOrb", BlobMesh(), o + new Vector3(0, 1.6f + (i - 1) * 0.15f, 0) + d * len, new Vector3(0.16f, 0.16f, 0.16f), sparkGlow, false, Quaternion.identity);
+                FxAt(nook, "SparkOrb", "Rune2", o + new Vector3(0, 1.62f + (i - 1) * 0.15f, 0) + d * len, Vector3.one * 0.22f, sparkGlow, Quaternion.identity);
             }
             foreach (float sx in new[] { -1f, 1f })
             {
                 Vector3 p = new Vector3(sx * 1.6f, 0f, -0.9f);
                 Vector3 face = o - p;
                 face.y = 0f;
-                MakeChair(nook, "StormCouch", p, face.normalized, cushion, darkWood, gold, behaviours, 1.3f, true);
+                MakeChair(nook, "StormCouch", p, face.normalized, cushion, behaviours, 1.3f, true);
             }
-            Shape(nook, "StormCrystal", GemMesh(), new Vector3(hw - 0.9f, 0.8f, NZ(hw - 0.9f) - 0.7f), new Vector3(0.5f, 1.6f, 0.5f), sparkGlow, true, Quaternion.Euler(0, 15f, 10f));
-            Shape(nook, "StormCrystal", GemMesh(), new Vector3(-(hw - 0.9f), 0.8f, NZ(hw - 0.9f) - 0.7f), new Vector3(0.5f, 1.6f, 0.5f), sparkGlow, true, Quaternion.Euler(0, -15f, -10f));
+            foreach (float sx in new[] { -1f, 1f })
+                Solid(Model(nook, "Castle/Crystal0", new Vector3(sx * (hw - 0.9f), 0f, NZ(hw - 0.9f) - 0.7f), 60f * sx, 1f, "Crystal", spark), 0.8f);
         }
 
         /// <summary>Life's garden nook: a little blossoming tree, planters of flowers along the wall, benches, leaves drifting.</summary>
-        private static void NookLife(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Material gold, Material wood, Material darkWood, Material cushion)
+        private static void NookLife(Transform nook, float hw, List<UdonSharpBehaviour> behaviours, Color cushion)
         {
-            var bark = PMat("TreeBark", new Color(0.4f, 0.27f, 0.16f), 1f);
-            var leaves = PMat("TreeLeaves", new Color(0.3f, 0.62f, 0.25f), 1f);
             var blossom = PMat("Blossom", new Color(1f, 0.62f, 0.8f), 1f, new Color(0.25f, 0.08f, 0.15f));
-            var soil = PMat("Soil", new Color(0.25f, 0.17f, 0.1f), 1f);
             Vector3 tr = new Vector3(0f, 0f, 1.0f);
-            Shape(nook, "TreeTrunk", CylMesh(), tr + new Vector3(0, 1.3f, 0), new Vector3(0.45f, 1.3f, 0.45f), bark, true, Quaternion.identity);
-            Shape(nook, "TreeBase", CylMesh(), tr + new Vector3(0, 0.25f, 0), new Vector3(1.6f, 0.25f, 1.6f), PMat("GardenStone", new Color(0.62f, 0.6f, 0.55f), 1f), true, Quaternion.identity);
-            var rng = new System.Random(77);
-            for (int i = 0; i < 7; i++)
-            {
-                float a = i * 51f * Mathf.Deg2Rad;
-                Vector3 p = tr + new Vector3(Mathf.Cos(a) * 1.0f, 3.2f + (float)rng.NextDouble() * 0.9f, Mathf.Sin(a) * 0.8f);
-                Shape(nook, "TreeCanopy", BlobMesh(), p, new Vector3(1.4f, 1.0f, 1.4f), leaves, false, Quaternion.identity);
-                Shape(nook, "TreeBlossom", BlobMesh(), p + new Vector3(0.3f, 0.45f, -0.2f), new Vector3(0.45f, 0.35f, 0.45f), blossom, false, Quaternion.identity);
-            }
+            Color moss = new Color(0.42f, 0.72f, 0.32f), pink = new Color(1f, 0.62f, 0.8f);
+            Tree(nook, tr + new Vector3(0, 0.35f, 0), 0.55f);
+            Solid(Model(nook, "Room/TreeRing", tr, 0f, 1f, "Rock", new Color(0.7f, 0.68f, 0.63f), "Petal", pink, "Tuft", moss, "Leaf", moss, "Cap", new Color(0.9f, 0.35f, 0.3f)), 0.9f);
             for (int i = 0; i < 4; i++)
-                Shape(nook, "Leaf", GemMesh(), tr + new Vector3(-1.2f + i * 0.8f, 2.2f + (i % 2) * 0.4f, -0.8f), new Vector3(0.14f, 0.05f, 0.22f), blossom, false, Quaternion.Euler(0, i * 50f, 20f));
+                FxAt(nook, "Leaf", "Petal", tr + new Vector3(-1.2f + i * 0.8f, 2.2f + (i % 2) * 0.4f, -0.8f), Vector3.one * 0.26f, blossom, Quaternion.Euler(0, i * 50f, 20f));
             foreach (float sx in new[] { -1f, 1f })
             {
-                Vector3 pl = new Vector3(sx * (hw - 1.4f), 0f, NZ(hw - 0.5f) - 0.45f);
-                Block(nook, "Planter", pl + new Vector3(0, 0.35f, 0), new Vector3(1.8f, 0.7f, 0.6f), darkWood);
-                Deco(nook, PrimitiveType.Cube, "PlanterSoil", pl + new Vector3(0, 0.71f, 0), new Vector3(1.7f, 0.04f, 0.5f), soil, Quaternion.identity, false);
-                for (int f = 0; f < 4; f++)
-                {
-                    Vector3 fp = pl + new Vector3(-0.6f + f * 0.4f, 0.95f, 0f);
-                    Shape(nook, "Flower", BlobMesh(), fp, new Vector3(0.3f, 0.3f, 0.3f), f % 2 == 0 ? blossom : leaves, false, Quaternion.identity);
-                }
+                Planter(nook, new Vector3(sx * (hw - 1.4f), 0f, NZ(hw - 0.5f) - 0.55f));
                 Vector3 bench = new Vector3(sx * 1.7f, 0f, -0.8f);
                 Vector3 face = tr - bench;
                 face.y = 0f;
-                MakeChair(nook, "GardenBench", bench, face.normalized, cushion, wood, gold, behaviours, 1.3f, false);
+                MakeChair(nook, "GardenBench", bench, face.normalized, cushion, behaviours, 1.3f, false);
             }
         }
 
         /// <summary>Death's quiet reliquary: a candlelit altar with a skull, violet crystals, a reading lectern, a skull drifting overhead.</summary>
-        private static void NookDeath(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Material gold, Material darkWood, Material stone,
-            Material cushion, Material violet, Material flame)
+        private static void NookDeath(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Color cushion, Color col)
         {
-            var bone = PMat("Bone", new Color(0.9f, 0.87f, 0.78f), 1f);
-            var cloth = PMat("AltarCloth", new Color(0.32f, 0.16f, 0.42f), 1f);
-            Vector3 al = new Vector3(0f, 0f, zOut - 0.9f);
-            Block(nook, "Altar", al + new Vector3(0, 0.5f, 0), new Vector3(1.8f, 1f, 0.8f), stone);
-            Deco(nook, PrimitiveType.Cube, "AltarCloth", al + new Vector3(0, 1.02f, 0), new Vector3(1.9f, 0.05f, 0.9f), cloth, Quaternion.identity, false);
-            Shape(nook, "AltarSkull", BlobMesh(), al + new Vector3(0, 1.25f, 0), new Vector3(0.32f, 0.36f, 0.34f), bone, false, Quaternion.identity);
-            for (int i = 0; i < 5; i++)
-            {
-                Vector3 cp = al + new Vector3(-0.75f + i * 0.375f, 1.04f, 0.25f * (i % 2 == 0 ? 1f : -1f));
-                if (i == 2) continue;
-                Shape(nook, "Candle", CylMesh(), cp + new Vector3(0, 0.15f + 0.05f * (i % 2), 0), new Vector3(0.08f, 0.15f + 0.05f * (i % 2), 0.08f), PMat("CandleWax", new Color(0.9f, 0.88f, 0.8f), 1f), false, Quaternion.identity);
-                Shape(nook, "CandleFlame", BlobMesh(), cp + new Vector3(0, 0.38f + 0.1f * (i % 2), 0), new Vector3(0.07f, 0.13f, 0.07f), flame, false, Quaternion.identity);
-            }
+            var ghost = new Tint(new Color(0.5f, 1f, 0.7f), 0.8f);
+            Solid(Model(nook, "Room/Altar", new Vector3(0f, 0f, zOut - 0.75f), 0f, 1f, "Paint", new Color(0.42f, 0.22f, 0.55f), "Glow", ghost));
             foreach (float sx in new[] { -1f, 1f })
             {
-                Shape(nook, "DeathCrystal", GemMesh(), new Vector3(sx * (hw - 0.9f), 0.8f, NZ(hw - 0.9f) - 0.6f), new Vector3(0.6f, 1.6f, 0.6f), violet, true, Quaternion.Euler(0, 25f * sx, 9f * sx));
-                MakeChair(nook, "ReliquaryChair", new Vector3(sx * 1.2f, 0f, -0.9f), new Vector3(-sx * 0.3f, 0f, 1f), cushion, darkWood, gold, behaviours, 0.7f, true);
+                Solid(Model(nook, "Castle/Crystal0", new Vector3(sx * (hw - 0.9f), 0f, NZ(hw - 0.9f) - 0.6f), 25f * sx, 1f, "Crystal", new Tint(Color.Lerp(col, new Color(0.75f, 0.5f, 1f), 0.6f), 0.5f)), 0.8f);
+                MakeChair(nook, "ReliquaryChair", new Vector3(sx * 1.2f, 0f, -0.9f), new Vector3(-sx * 0.3f, 0f, 1f), cushion, behaviours, 0.7f, true);
             }
-            Lectern(nook, new Vector3(-(hw - 1.5f), 0f, 0.2f), darkWood, PMat("BookPage", new Color(0.95f, 0.9f, 0.78f), 1f));
-            Shape(nook, "Skull", BlobMesh(), new Vector3(0.8f, 2.6f, 0.2f), new Vector3(0.26f, 0.3f, 0.28f), bone, false, Quaternion.identity);
+            Lectern(nook, new Vector3(-(hw - 1.5f), 0f, 0.2f));
+            Loose(Model(nook, "Room/BeastSkull", new Vector3(0.8f, 2.6f, 0.2f), 0f, 0.7f, "Glow", ghost), "Skull");
         }
 
         /// <summary>Myth's archive: tall bookshelves, a marble bust under the banner, an open book on a lectern, tomes hovering.</summary>
-        private static void NookMyth(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Material gold, Material wood, Material darkWood,
-            Material cushion, Material goldGlow)
+        private static void NookMyth(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, Color cushion)
         {
-            var marble = PMat("Marble", new Color(0.88f, 0.86f, 0.82f), 1f);
             foreach (float sx in new[] { -1f, 1f })
-                Bookshelf(nook, "MythShelf", new Vector3(sx * 1.55f, 0f, NZ(2.2f) - 0.25f), 1.3f, 3.2f, darkWood, 50 + (int)sx);
-            Vector3 b = new Vector3(0f, 0f, zOut - 0.6f);
-            Block(nook, "BustPedestal", b + new Vector3(0, 0.55f, 0), new Vector3(0.6f, 1.1f, 0.6f), marble);
-            Shape(nook, "BustShoulders", BlobMesh(), b + new Vector3(0, 1.3f, 0), new Vector3(0.6f, 0.3f, 0.34f), marble, false, Quaternion.identity);
-            Shape(nook, "BustHead", BlobMesh(), b + new Vector3(0, 1.62f, 0), new Vector3(0.3f, 0.38f, 0.32f), marble, false, Quaternion.identity);
-            Lectern(nook, new Vector3(0f, 0f, -0.6f), darkWood, PMat("BookPage", new Color(0.95f, 0.9f, 0.78f), 1f));
+                Bookshelf(nook, new Vector3(sx * 1.55f, 0f, NZ(2.2f) - 0.25f), 1.3f, 3.2f, sx > 0f ? 0 : 1);
+            Solid(Model(nook, "Room/Bust", new Vector3(0f, 0f, zOut - 0.5f)));
+            Lectern(nook, new Vector3(0f, 0f, -0.6f));
             for (int i = 0; i < 2; i++)
-                Shape(nook, "Tome", GemMesh(), new Vector3(-0.7f + i * 1.4f, 2.4f, 0f), new Vector3(0.3f, 0.08f, 0.4f), goldGlow, false, Quaternion.Euler(0, 30f + i * 60f, 0));
-            MakeChair(nook, "ArchiveChair", new Vector3(-(hw - 1.1f), 0f, -0.6f), new Vector3(1f, 0f, 0.3f), cushion, darkWood, gold, behaviours, 0.8f, true);
+                Loose(Model(nook, "Room/Tome", new Vector3(-0.7f + i * 1.4f, 2.4f, 0f), 30f + i * 60f, 0.7f, "Paint", new Color(0.6f, 0.28f, 0.72f)), "Tome");
+            MakeChair(nook, "ArchiveChair", new Vector3(-(hw - 1.1f), 0f, -0.6f), new Vector3(1f, 0f, 0.3f), cushion, behaviours, 0.8f, true);
         }
 
         /// <summary>Balance's concord: the mirror (off until you switch it on), golden scales over it, a round table with chairs.</summary>
-        private static void NookBalance(Transform t, Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, Material gold,
-            Material wood, Material darkWood, Material cushion, Material sandGlow, Material pewter, Material foam)
+        private static void NookBalance(Transform nook, float hw, float zOut, List<UdonSharpBehaviour> behaviours, List<GameObject> mugs, Color cushion, Color col)
         {
             // ---- the mirror, as before (mirrors are heavy; each player chooses)
             float mw = Mathf.Min(3.4f, hw * 2f - 0.8f);
-            Block(nook, "MirrorFrame", new Vector3(0f, 2.15f, zOut - 0.07f), new Vector3(mw + 0.4f, 3.4f, 0.12f), gold);
+            Model(nook, "Room/MirrorFrame", new Vector3(0f, 2.15f, zOut), Quaternion.Euler(0, 180f, 0), new Vector3(mw / 3.4f, 1f, 1f), "Crystal", new Tint(new Color(0.6f, 0.9f, 1f), 0.5f));
             var mirror = PictureCard();
             mirror.name = "Mirror";
             mirror.transform.SetParent(nook, false);
-            mirror.transform.localPosition = new Vector3(0f, 2.15f, zOut - 0.15f);
+            mirror.transform.localPosition = new Vector3(0f, 2.15f, zOut - 0.12f);
             mirror.transform.localRotation = Quaternion.identity;   // its face (-Z) to the room
             mirror.transform.localScale = new Vector3(mw, 3.0f, 1f);
             var mirrorShader = Shader.Find("FX/MirrorReflection");
@@ -998,11 +908,8 @@ namespace WizardsVRC.EditorTools
             else Debug.LogWarning("[WizardsVRC] Shader FX/MirrorReflection not found (VRChat SDK); the tavern mirror has no material.");
             mirror.AddComponent<VRCMirrorReflection>();
             mirror.SetActive(false);
-            var mirrorButton = Shape(nook, "MirrorToggle", GemMesh(), new Vector3(mw / 2f + 0.45f, 1.5f, zOut - 0.25f), new Vector3(0.32f, 0.46f, 0.32f),
-                PMat("MirrorGem", new Color(0.6f, 0.9f, 1f), 1f, new Color(0.3f, 0.55f, 0.7f)), false, Quaternion.identity);
-            mirrorButton.isStatic = false;
-            mirrorButton.AddComponent<SphereCollider>().radius = 0.6f;
-            WorldText(nook, "MirrorLabel", new Vector3(mw / 2f + 0.45f, 2.05f, zOut - 0.3f), Quaternion.identity, new Vector2(500, 100), 0.004f, "Mirror", 60).color = new Color(0.8f, 0.95f, 1f);
+            var mirrorButton = MirrorGem(nook, new Vector3(mw / 2f + 0.6f, 1.5f, zOut - 0.3f));
+            WorldText(nook, "MirrorLabel", new Vector3(mw / 2f + 0.6f, 2.05f, zOut - 0.3f), Quaternion.identity, new Vector2(500, 100), 0.004f, "Mirror", 60).color = new Color(0.8f, 0.95f, 1f);
             var mirrorToggle = UdonSharpUndo.AddComponent<LocalToggle>(mirrorButton);
             mirrorToggle.targets = new[] { mirror };
             SetInteractText(mirrorToggle, "Mirror on/off (just for you)");
@@ -1010,17 +917,20 @@ namespace WizardsVRC.EditorTools
 
             // ---- golden scales over the mirror, a ring hovering, a round table with chairs in front
             Vector3 sc = new Vector3(0f, 4.35f, zOut - 0.3f);
-            Deco(nook, PrimitiveType.Cube, "ScalesBeam", sc, new Vector3(1.8f, 0.07f, 0.07f), gold, Quaternion.identity, false);
-            Deco(nook, PrimitiveType.Cube, "ScalesPost", sc + new Vector3(0, -0.3f, 0), new Vector3(0.07f, 0.6f, 0.07f), gold, Quaternion.identity, false);
+            Model(nook, "Room/Scales", sc, Quaternion.Euler(0, 180f, 0), Vector3.one, "Crystal", new Tint(new Color(0.6f, 0.9f, 1f), 0.5f));
+            Loose(Model(nook, "Room/BalanceRing", new Vector3(0f, 5.0f, zOut - 0.5f), 0f, 0.7f, "Crystal", new Tint(Color.Lerp(col, Color.white, 0.2f), 0.6f)), "BalanceRing");
+            StudyTable(nook, new Vector3(0f, 0f, -1.5f), mugs);
             foreach (float sx in new[] { -1f, 1f })
-            {
-                Deco(nook, PrimitiveType.Cube, "ScalesCord", sc + new Vector3(sx * 0.85f, -0.25f, 0), new Vector3(0.03f, 0.5f, 0.03f), gold, Quaternion.identity, false);
-                Shape(nook, "ScalesPan", CylMesh(), sc + new Vector3(sx * 0.85f, -0.52f, 0), new Vector3(0.5f, 0.03f, 0.5f), gold, false, Quaternion.identity);
-            }
-            Shape(nook, "BalanceRing", GemMesh(), new Vector3(0f, 4.9f, zOut - 0.3f), new Vector3(0.3f, 0.3f, 0.06f), sandGlow, false, Quaternion.identity);
-            StudyTable(nook, new Vector3(0f, 0f, -1.5f), wood, darkWood, mugs, pewter, foam);
-            foreach (float sx in new[] { -1f, 1f })
-                MakeChair(nook, "ConcordChair", new Vector3(sx * 1.2f, 0f, -1.5f), new Vector3(-sx, 0f, 0f), cushion, darkWood, gold, behaviours, 0.65f, true);
+                MakeChair(nook, "ConcordChair", new Vector3(sx * 1.2f, 0f, -1.5f), new Vector3(-sx, 0f, 0f), cushion, behaviours, 0.65f, true);
+        }
+
+
+        /// <summary>The floating gem you click to switch a mirror on or off.</summary>
+        private static GameObject MirrorGem(Transform parent, Vector3 at)
+        {
+            var gem = FxAt(parent, "MirrorToggle", "Mote", at, Vector3.one * 0.5f, PMat("MirrorGem", new Color(0.6f, 0.9f, 1f), 1f, new Color(0.3f, 0.55f, 0.7f)), Quaternion.identity);
+            gem.AddComponent<SphereCollider>().radius = 0.5f;
+            return gem;
         }
 
         // ================================================================== furniture
@@ -1029,7 +939,7 @@ namespace WizardsVRC.EditorTools
         /// An upholstered chair (or a bench without a back, or a couch when wide) you can sit in: a VRCStation facing 'facing'
         /// and a Seat behaviour, like MakeSeat's stools.
         /// </summary>
-        private static void MakeChair(Transform parent, string name, Vector3 floorPos, Vector3 facing, Material cushion, Material frame, Material gold,
+        private static void MakeChair(Transform parent, string name, Vector3 floorPos, Vector3 facing, Color cushion,
             List<UdonSharpBehaviour> behaviours, float width, bool back)
         {
             facing.y = 0f;
@@ -1037,15 +947,9 @@ namespace WizardsVRC.EditorTools
             var go = Child(parent, name, floorPos);
             go.localRotation = Quaternion.LookRotation(facing.normalized);
             const float seatH = 0.48f;
-            Deco(go, PrimitiveType.Cube, "ChairBase", new Vector3(0, seatH * 0.5f - 0.06f, 0), new Vector3(width, seatH - 0.12f, 0.6f), frame, Quaternion.identity, false);
-            Deco(go, PrimitiveType.Cube, "ChairCushion", new Vector3(0, seatH - 0.05f, 0.02f), new Vector3(width - 0.06f, 0.14f, 0.56f), cushion, Quaternion.identity, false);
-            if (back)
-            {
-                Deco(go, PrimitiveType.Cube, "ChairBack", new Vector3(0, seatH + 0.38f, -0.27f), new Vector3(width, 0.82f, 0.14f), cushion, Quaternion.identity, false);
-                Deco(go, PrimitiveType.Cube, "ChairBackTrim", new Vector3(0, seatH + 0.81f, -0.27f), new Vector3(width + 0.04f, 0.06f, 0.18f), gold, Quaternion.identity, false);
-                foreach (float sx in new[] { -1f, 1f })
-                    Deco(go, PrimitiveType.Cube, "ChairArm", new Vector3(sx * (width / 2f + 0.05f), seatH + 0.1f, -0.02f), new Vector3(0.1f, 0.3f, 0.58f), frame, Quaternion.identity, false);
-            }
+            string kind = !back ? "GardenBench" : width < 0.75f ? "SideChair" : width < 1.1f ? "ArmChair" : "Couch";
+            float made = !back ? 1.3f : width < 0.75f ? 0.65f : width < 1.1f ? 0.85f : 1.5f;
+            Model(go, "Room/" + kind, Vector3.zero, Quaternion.identity, new Vector3(width / made, 1f, 1f), "Paint", cushion);
             var box = go.gameObject.AddComponent<BoxCollider>();
             box.center = new Vector3(0, back ? 0.5f : 0.25f, -0.04f);
             box.size = new Vector3(width + 0.2f, back ? 1.0f : 0.5f, 0.66f);
@@ -1063,49 +967,29 @@ namespace WizardsVRC.EditorTools
             behaviours.Add(seat);
         }
 
-        private static void Bookshelf(Transform parent, string name, Vector3 floorPos, float width, float height, Material wood, int seed)
+        /// <summary>A crammed bookshelf with its back at 'floorPos' + 0.2 (it opens towards -Z), 'width' by 'height'.</summary>
+        private static void Bookshelf(Transform parent, Vector3 floorPos, float width, float height, int seed)
         {
-            var books = new[]
-            {
-                PMat("BookRed", new Color(0.8f, 0.2f, 0.2f), 1f), PMat("BookBlue", new Color(0.2f, 0.35f, 0.85f), 1f),
-                PMat("BookGreen", new Color(0.2f, 0.65f, 0.3f), 1f), PMat("BookPurple", new Color(0.5f, 0.25f, 0.7f), 1f),
-                PMat("BookGold", new Color(0.85f, 0.65f, 0.25f), 1f),
-            };
-            Block(parent, name, floorPos + new Vector3(0, height / 2f, 0), new Vector3(width, height, 0.4f), wood);
-            var rng = new System.Random(seed);
-            int rows = Mathf.Max(2, Mathf.FloorToInt(height / 0.6f) - 1);
-            for (int r = 0; r < rows; r++)
-            {
-                float y = 0.35f + r * (height - 0.5f) / rows;
-                float x = -width / 2f + 0.1f;
-                while (x < width / 2f - 0.12f)
-                {
-                    float w = 0.06f + (float)rng.NextDouble() * 0.06f, h = 0.3f + (float)rng.NextDouble() * 0.14f;
-                    Deco(parent, PrimitiveType.Cube, "Book", floorPos + new Vector3(x + w / 2f, y + h / 2f, -0.22f), new Vector3(w, h, 0.28f), books[rng.Next(books.Length)], Quaternion.identity, false);
-                    x += w + 0.01f;
-                }
-            }
+            Solid(Model(parent, "Room/BookShelf" + seed % 2, floorPos + new Vector3(0, 0, 0.2f), Quaternion.Euler(0f, 180f, 0f), new Vector3(width / 1.5f, height / 2.7f, 1f)));
         }
 
-        private static void StudyTable(Transform parent, Vector3 floorPos, Material wood, Material darkWood, List<GameObject> mugs, Material pewter, Material foam)
+        private static void StudyTable(Transform parent, Vector3 floorPos, List<GameObject> mugs)
         {
-            Shape(parent, "TableTop", CylMesh(), floorPos + new Vector3(0, 0.82f, 0), new Vector3(1.3f, 0.04f, 1.3f), wood, true, Quaternion.identity);
-            Shape(parent, "TableLeg", CylMesh(), floorPos + new Vector3(0, 0.4f, 0), new Vector3(0.2f, 0.4f, 0.2f), darkWood, true, Quaternion.identity);
-            Shape(parent, "TableFoot", CylMesh(), floorPos + new Vector3(0, 0.04f, 0), new Vector3(0.7f, 0.04f, 0.7f), darkWood, false, Quaternion.identity);
+            Solid(Model(parent, "Room/RoundTable", floorPos, floorPos.x * 60f), 0.92f);
             if (mugs == null) return;
             // Mugs are pickups in the tavern's own space (MakeMug parents them; the bell brings them back here).
             Vector3 world = parent.TransformPoint(floorPos);
             Transform tavern = parent.parent;
             Vector3 local = tavern.InverseTransformPoint(world);
-            mugs.Add(MakeMug(tavern, local + new Vector3(0.3f, 0.86f, 0.1f), pewter, foam));
-            mugs.Add(MakeMug(tavern, local + new Vector3(-0.3f, 0.86f, -0.1f), pewter, foam));
+            mugs.Add(MakeMug(tavern, local + new Vector3(0.3f, 0.86f, 0.1f)));
+            mugs.Add(MakeMug(tavern, local + new Vector3(-0.3f, 0.86f, -0.1f)));
         }
 
-        private static void Lectern(Transform parent, Vector3 floorPos, Material wood, Material page)
+        /// <summary>An eagle holding up an open book for a reader who stands at -Z.</summary>
+        private static void Lectern(Transform parent, Vector3 floorPos)
         {
-            Block(parent, "LecternPost", floorPos + new Vector3(0, 0.55f, 0), new Vector3(0.18f, 1.1f, 0.18f), wood);
-            Deco(parent, PrimitiveType.Cube, "LecternDesk", floorPos + new Vector3(0, 1.15f, 0), new Vector3(0.7f, 0.06f, 0.5f), wood, Quaternion.Euler(-25f, 0, 0), false);
-            Deco(parent, PrimitiveType.Cube, "LecternBook", floorPos + new Vector3(0, 1.2f, 0), new Vector3(0.6f, 0.04f, 0.4f), page, Quaternion.Euler(-25f, 0, 0), false);
+            Model(parent, "Room/Lectern", floorPos);
+            TrunkCollider(parent, floorPos, 0.28f, 1.2f);
         }
 
         // ================================================================== light: shafts and the slab mesh

@@ -31,12 +31,12 @@ namespace WizardsVRC.EditorTools
         /// <param name="screenA">bearing of the wall the screen hangs on (over the stage)</param>
         /// <param name="lecternA">bearing of the controls (just off the stage)</param>
         private static TavernJukebox BuildJukebox(Transform t, Vector3 c, float R, float wallH, float roofRise, float screenA, float lecternA,
-            Material frameMat, Material standMat, List<UdonSharpBehaviour> behaviours)
+            List<UdonSharpBehaviour> behaviours)
         {
             var centre = Child(t, "JukeboxCentre", c);
             return BuildJukeboxAt(t, centre, TPolar(c, R - 0.9f, screenA, 7.6f), TFacing(screenA), TPolar(c, R - 1.5f, screenA, 3f),
                 TPolar(c, R - 1.6f, screenA, 5.3f), TPolar(c, 11.6f, lecternA, 0f), TFacing(lecternA), R - 0.8f, Vector2.zero, wallH + roofRise,
-                "Tavern Jukebox", frameMat, standMat, behaviours);
+                "Tavern Jukebox", behaviours);
         }
 
         /// <summary>
@@ -46,18 +46,13 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static TavernJukebox BuildJukeboxAt(Transform t, Transform centre, Vector3 screenPos, Quaternion wallRot, Vector3 playerPos, Vector3 bigPos,
             Vector3 lecternBase, Quaternion lecternRot, float radius, Vector2 boxHalf, float height, string title,
-            Material frameMat, Material standMat, List<UdonSharpBehaviour> behaviours)
+            List<UdonSharpBehaviour> behaviours)
         {
             // ---- the screen: a dark-framed 16:9 panel high on the wall over the curtains. It hangs on a rig the jukebox
             // can move: the Big Screen button brings it down in front of the curtains at a little over twice the size.
             var rig = Child(t, "JukeboxScreenRig", screenPos);
             rig.localRotation = wallRot;
-            Block(rig, "ScreenFrame", new Vector3(0f, 0f, 0.06f), new Vector3(4.3f, 2.55f, 0.08f), frameMat);
-            // A gold edge round the frame, so it reads as a proper picture screen at either size.
-            foreach (float sy in new[] { -1f, 1f })
-                Block(rig, "ScreenTrim", new Vector3(0f, sy * 1.3f, 0.02f), new Vector3(4.42f, 0.07f, 0.06f), PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)));
-            foreach (float sx in new[] { -1f, 1f })
-                Block(rig, "ScreenTrim", new Vector3(sx * 2.18f, 0f, 0.02f), new Vector3(0.07f, 2.62f, 0.06f), PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)));
+            Model(rig, "Room/PictureFrame", new Vector3(0, 0, 0.02f), Quaternion.Euler(0, 180f, 0), new Vector3(2f / 3f, 2f / 3f, 0.6f), "Crystal", new Tint(new Color(1f, 0.85f, 0.5f), 0.6f));
             var screen = PictureCard();
             screen.name = "JukeboxScreen";
             screen.transform.SetParent(rig, false);
@@ -115,11 +110,10 @@ namespace WizardsVRC.EditorTools
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(jukebox);
 
             // ---- the lectern with the controls, tilted back like a music stand
-            Block(t, "JukeboxLecternPost", lecternBase + new Vector3(0, 0.6f, 0), new Vector3(0.2f, 1.2f, 0.2f), standMat, lecternRot);
-            Block(t, "JukeboxLecternFoot", lecternBase + new Vector3(0, 0.05f, 0), new Vector3(0.7f, 0.1f, 0.7f), standMat, lecternRot);
+            Model(t, "Room/ControlDesk", lecternBase, lecternRot, Vector3.one);
+            SolidBox(t, "JukeboxLectern", lecternBase + new Vector3(0, 0.6f, 0), new Vector3(0.7f, 1.2f, 0.6f), lecternRot);
             Quaternion deskRot = lecternRot * Quaternion.Euler(35f, 0f, 0f);
-            Vector3 deskPos = lecternBase + new Vector3(0, 1.3f, 0);
-            Block(t, "JukeboxLecternDesk", deskPos + deskRot * new Vector3(0, 0, 0.04f), new Vector3(1.16f, 0.72f, 0.05f), standMat, deskRot);
+            Vector3 deskPos = lecternBase + lecternRot * new Vector3(0, 1.3f, 0.05f) + deskRot * new Vector3(0, 0, -0.02f);
 
             var canvasGo = new GameObject("JukeboxControls", typeof(RectTransform));
             canvasGo.transform.SetParent(t, false);

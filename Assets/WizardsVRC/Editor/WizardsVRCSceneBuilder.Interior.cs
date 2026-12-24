@@ -117,12 +117,12 @@ namespace WizardsVRC.EditorTools
                 float z = 5 + i * 8;
                 foreach (float x in new[] { -5.3f, 5.3f })
                 {
-                    Shape(root, "HallPillar", CylMesh(), new Vector3(x, hallH / 2f, z), new Vector3(1f, hallH / 2f, 1f), trim, true, Quaternion.identity);
+                    Solid(Model(root, "Castle/ChamberPillar", new Vector3(x, 0, z), Quaternion.identity, new Vector3(0.7f, hallH / 10f, 0.7f), "Stone", trim, "Gold", gold), 0.8f);
                     Model(root, "Street/GlobeLamp", new Vector3(x * 0.8f, 0, z + 4), 0f, 1.6f, "Globe", new Tint(new Color(1f, 0.85f, 0.5f), 0.4f));
                 }
             }
             for (int i = 0; i < 3; i++) PointLight(root, new Vector3(0, hallH - 1.5f, 8 + i * 17), new Color(1f, 0.88f, 0.7f), 20f, 1.4f);
-            Shape(root, "HallStar", GemMesh(), new Vector3(0, hallH - 1.2f, 25), new Vector3(1.4f, 2f, 1.4f), gold, false, Quaternion.identity);
+            Shape(root, "HallStar", Fx("Mote"), new Vector3(0, hallH - 1.2f, 25), new Vector3(2f, 2.4f, 2f), gold, false, Quaternion.identity);
 
             BuildOfficeRoom(info, root, floorMat, wallMat, trim, gold, wood, window, roomH);
             HallSign(root, new Vector3(0, doorH + 1.1f, 0.3f), 180f, "Headmaster's Office", gold);
@@ -150,13 +150,7 @@ namespace WizardsVRC.EditorTools
             HallSign(root, new Vector3(0, doorH + 1.1f, 49.7f), 0f, "School of Balance", gold);
 
             // ---- way out to the courtyard (west wall, near the office)
-            var exit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            exit.name = "ExitDoor";
-            exit.transform.SetParent(root, false);
-            exit.transform.localPosition = new Vector3(-5.75f, 1.75f, 3f);
-            exit.transform.localScale = new Vector3(0.2f, 3.5f, 2.2f);
-            exit.GetComponent<Renderer>().sharedMaterial = doorMat;
-            info.exitDoor = exit.transform;
+            info.exitDoor = WayOut(root, new Vector3(-5.8f, 0, 3f), 90f, gold);
             HallSign(root, new Vector3(-5.6f, 4.1f, 3f), -90f, "To the Courtyard (click door)", gold);
             info.hallEntry = Child(root, "HallEntry", new Vector3(0, 0.05f, 3f));
             info.hallEntry.rotation = Quaternion.identity;
@@ -193,18 +187,21 @@ namespace WizardsVRC.EditorTools
         {
             BuildOfficeRoom(info, root, floorMat, wallMat, trim, gold, wood, window, roomH);
             WallAlongX(root, "OfficeWallN", 0, -7, 7, roomH, new float[0], 0, 0, wallMat);
-            Block(root, "OfficeCarpet", new Vector3(0, 0.03f, -1.6f), new Vector3(2.4f, 0.04f, 3f), carpet);
-            var exit = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            exit.name = "ExitDoor";
-            exit.transform.SetParent(root, false);
-            exit.transform.localPosition = new Vector3(0, 1.8f, -0.3f);
-            exit.transform.localScale = new Vector3(2.4f, 3.6f, 0.2f);
-            exit.GetComponent<Renderer>().sharedMaterial = doorMat;
-            info.exitDoor = exit.transform;
+            Model(root, "Room/HearthRug0", new Vector3(0, 0, -1.7f), Quaternion.identity, new Vector3(1.3f, 1f, 0.92f));
+            info.exitDoor = WayOut(root, new Vector3(0, 0, -0.2f), 180f, gold);
             HallSign(root, new Vector3(0, 4.4f, -0.36f), 0f, "To the Castle Grounds (click door)", gold);
             info.hallEntry = Child(root, "HallEntry", new Vector3(0, 0.05f, -1.8f));
             info.hallEntry.rotation = Quaternion.Euler(0, 180f, 0);
             return info;
+        }
+
+        /// <summary>The door out of the keep on a wall at 'at' (its floor), facing 'yaw': 2.5 m wide, 3.6 tall, to be clicked.</summary>
+        private static Transform WayOut(Transform root, Vector3 at, float yaw, Material gold)
+        {
+            var door = Solid(Model(root, "Castle/DoorShut", at, Quaternion.Euler(0f, yaw, 0f), new Vector3(0.72f, 0.72f, 0.8f), "Stone",
+                PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f), "Gold", gold));
+            door.name = "ExitDoor";
+            return door.transform;
         }
 
         private static void AddClassroom(Interior info, int s, Vector3 center, float yaw, Vector2 size, float h,
@@ -233,13 +230,9 @@ namespace WizardsVRC.EditorTools
             // The school's carpet and the aisle runner up to it from the door (WizardsVRCSceneBuilder.Classroom.cs).
             ClassroomCarpet(room, s, W, D);
             float boardW = Mathf.Clamp(W * 0.42f, 6f, 10f);
-            // The board hangs on the back wall: its frame flat against the wall, the board on the frame, a chalk ledge
-            // under it. (They used to stand 13 cm out from the wall, with air behind them.)
-            Block(room, "Board", new Vector3(0, 3.4f, back - 0.12f), new Vector3(boardW, 2.6f, 0.12f), PMat("Chalkboard", new Color(0.15f, 0.25f, 0.2f), 1f));
-            // A wooden frame round the board (behind it, so only its edge shows).
-            Block(room, "BoardFrame", new Vector3(0, 3.4f, back - 0.05f), new Vector3(boardW + 0.3f, 2.9f, 0.1f), wood);
-            Block(room, "ChalkLedge", new Vector3(0, 2.05f, back - 0.27f), new Vector3(boardW + 0.1f, 0.08f, 0.22f), wood);
-            Block(room, "Lectern", new Vector3(0, 0.6f, back - 3.4f), new Vector3(1.2f, 1.2f, 0.7f), wood);
+            // The board hangs on the back wall in its carved frame, a ledge of chalk under it; a professor's desk stands before it.
+            Model(room, "Room/ChalkBoard", new Vector3(0, 3.5f, back), Quaternion.Euler(0f, 180f, 0f), new Vector3(boardW / 8f, 1f, 1f));
+            Solid(Model(room, "Room/TeachersDesk", new Vector3(0, 0, back - 3.4f)), 0.9f);
             // Desks fill the middle of the room in rows facing the board, leaving an aisle down the middle to the door.
             ClassroomDesks(room, s, W, D);
             // School banners with the school's symbol down both side walls.
@@ -260,36 +253,33 @@ namespace WizardsVRC.EditorTools
             switch (s)
             {
                 case 0: // Fire: braziers and a lava channel
-                    var flame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
-                    foreach (var p in corners)
-                    {
-                        Shape(room, "Brazier", CylMesh(), p + new Vector3(0, 0.6f, 0), new Vector3(0.9f, 0.6f, 0.9f), PMat("Iron", new Color(0.25f, 0.22f, 0.22f), 1f), true, Quaternion.identity);
-                        Shape(room, "BrazierFlame", ConeMesh(), p + new Vector3(0, 1.7f, 0), new Vector3(0.8f, 1f, 0.8f), flame, false, Quaternion.identity);
-                    }
-                    Block(room, "Lava", new Vector3(0, 0.03f, back - 1.2f), new Vector3(W - 4f, 0.06f, 0.8f), PMat("Lava", new Color(1f, 0.35f, 0.05f), 2f, new Color(0.9f, 0.3f, 0f)));
+                    foreach (var p in corners) Brazier(room, p, 1.35f);
+                    Model(room, "Room/LavaTrough", new Vector3(0, 0, back - 1.2f), Quaternion.identity, new Vector3((W - 4f) / 4f, 1f, 1f));
                     break;
                 case 1: // Ice: crystals, snow drifts, icicles
-                    var snow = PMat("Snow", new Color(0.95f, 0.97f, 1f), 4f);
-                    foreach (var p in corners)
+                    for (int i = 0; i < 4; i++)
                     {
-                        Shape(room, "SnowDrift", BlobMesh(), p + new Vector3(0, 0.1f, 0), new Vector3(2f, 0.6f, 2f), snow, false, Quaternion.identity);
-                        Crystal(room, p + new Vector3(0, 0.9f, 0), 1.3f, new Color(0.62f, 0.85f, 1f));
+                        Model(room, "Room/SnowDrift", corners[i], i * 95f, 1f);
+                        Crystal(room, corners[i] + new Vector3(0, 0.9f, 0), 1.3f, new Color(0.62f, 0.85f, 1f));
                     }
                     for (int i = 0; i < 10; i++)
-                        Shape(room, "Icicle", ConeMesh(), new Vector3(R(-W / 2f + 1, W / 2f - 1), h - 0.5f, R(-D / 2f + 1, D / 2f - 1)), new Vector3(0.3f, 1f, 0.3f), bright, false, Quaternion.Euler(180, 0, 0));
+                        Model(room, "Room/Icicles" + i % 2, new Vector3(R(-W / 2f + 1, W / 2f - 1), h, R(-D / 2f + 1, D / 2f - 1)), R(0, 360), 1f, "Crystal", new Tint(new Color(0.75f, 0.92f, 1f), 0.25f));
                     break;
                 case 2: // Storm: lightning rods and floating clouds
-                    var cloud = PMat("StormCloud", new Color(0.42f, 0.4f, 0.55f), 2f);
                     foreach (var p in corners)
                     {
-                        Shape(room, "Rod", CylMesh(), p + new Vector3(0, 1.4f, 0), new Vector3(0.3f, 1.4f, 0.3f), PMat("Copper", new Color(0.75f, 0.45f, 0.25f), 1f), true, Quaternion.identity);
-                        Shape(room, "RodSpark", GemMesh(), p + new Vector3(0, 3.1f, 0), new Vector3(0.6f, 0.8f, 0.6f), PMat("Spark", new Color(1f, 0.95f, 0.4f), 1f, new Color(0.9f, 0.85f, 0.3f)), false, Quaternion.identity);
+                        Model(room, "Room/StormRod", p, p.x * 20f);
+                        TrunkCollider(room, p, 0.35f, 3f);
+                        FxAt(room, "RodSpark", "Rune2", p + new Vector3(0, 3.1f, 0), Vector3.one * 0.55f, PMat("Spark", new Color(1f, 0.95f, 0.4f), 1f, new Color(0.9f, 0.85f, 0.3f)), Quaternion.identity);
                     }
                     for (int i = 0; i < 5; i++)
-                        Shape(room, "Cloud", BlobMesh(), new Vector3(R(-W / 2f + 2, W / 2f - 2), h - 1.4f, R(-D / 2f + 2, D / 2f - 2)), new Vector3(2.6f, 0.9f, 1.8f), cloud, false, Quaternion.Euler(0, R(0, 360), 0));
+                    {
+                        var cloud = Model(room, "Room/Cloud", new Vector3(R(-W / 2f + 2, W / 2f - 2), h - 1.4f, R(-D / 2f + 2, D / 2f - 2)), R(0, 360), 1f, "Paint", new Color(0.5f, 0.47f, 0.66f));
+                        cloud.name = "Cloud";
+                        cloud.isStatic = false;
+                    }
                     break;
                 case 3: // Life: a little indoor garden
-                    var soil = PMat("Dirt", new Color(0.62f, 0.45f, 0.28f), 6f);
                     Tree(room, corners[0], 0.6f);
                     Tree(room, corners[1], 0.6f);
                     FlowerBed(room, corners[2], new Vector2(2f, 2f));
@@ -299,48 +289,31 @@ namespace WizardsVRC.EditorTools
                     for (int i = 0; i < 6; i++) Vine(room, new Vector3(-W / 2f + 1f + i * (W - 2f) / 5f, h, back - 0.4f), R(1.5f, 3f));
                     break;
                 case 4: // Death: gravestones, candles, ghostly glow
-                    var grave = PMat("Gravestone", new Color(0.45f, 0.45f, 0.5f), 2f);
                     var ghost = PMat("GhostGlow", new Color(0.5f, 1f, 0.7f), 1f, new Color(0.3f, 0.8f, 0.5f));
-                    foreach (var p in corners)
+                    for (int i = 0; i < 4; i++)
                     {
-                        Block(room, "Gravestone", p + new Vector3(0, 0.7f, 0), new Vector3(0.9f, 1.4f, 0.25f), grave);
-                        Shape(room, "GraveTop", CylMesh(), p + new Vector3(0, 1.4f, 0), new Vector3(0.9f, 0.12f, 0.25f), grave, false, Quaternion.Euler(90, 0, 0));
-                        Shape(room, "Wisp", BlobMesh(), p + new Vector3(0.6f, 2.2f, 0), Vector3.one * 0.35f, ghost, false, Quaternion.identity);
+                        Solid(Model(room, "Street/Headstone" + i % 2, corners[i], corners[i].x > 0f ? -90f : 90f, 1.2f));
+                        FxAt(room, "Wisp", "Flame0", corners[i] + new Vector3(0.6f, 2.1f, 0), new Vector3(0.45f, 0.6f, 0.45f), ghost, Quaternion.identity);
                     }
-                    var wax = PMat("CandleWax", new Color(0.9f, 0.88f, 0.8f), 1f);
-                    var candleFlame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
-                    for (int i = 0; i < 8; i++)
-                    {
-                        var p = new Vector3(-W / 2f + 1.2f + i * (W - 2.4f) / 7f, 0, back - 0.8f);
-                        Block(room, "Candle", p + new Vector3(0, 0.4f, 0), new Vector3(0.15f, 0.8f, 0.15f), wax);
-                        Shape(room, "CandleFlame", BlobMesh(), p + new Vector3(0, 0.9f, 0), new Vector3(0.12f, 0.2f, 0.12f), candleFlame, false, Quaternion.identity);
-                    }
+                    for (int i = 0; i < 6; i++)
+                        Model(room, "Street/Candles" + i % 2, new Vector3(-W / 2f + 1.4f + i * (W - 2.8f) / 5f, 0, back - 0.7f), i * 67f, 1.4f, "Flame", new Tint(new Color(1f, 0.7f, 0.3f), 0.8f));
                     break;
                 case 5: // Myth: beast statues on plinths and floating books
-                    var statue = PMat("StatueGold", new Color(0.9f, 0.75f, 0.3f), 1f);
                     foreach (var p in corners)
-                    {
-                        Block(room, "Plinth", p + new Vector3(0, 0.5f, 0), new Vector3(1.2f, 1f, 1.2f), trim);
-                        Shape(room, "BeastBody", BlobMesh(), p + new Vector3(0, 1.5f, 0), new Vector3(0.9f, 0.9f, 1.3f), statue, false, Quaternion.identity);
-                        Shape(room, "BeastHead", BlobMesh(), p + new Vector3(0, 2.2f, 0.45f), Vector3.one * 0.55f, statue, false, Quaternion.identity);
-                        Shape(room, "BeastHorn", ConeMesh(), p + new Vector3(0, 2.6f, 0.5f), new Vector3(0.2f, 0.5f, 0.2f), statue, false, Quaternion.identity);
-                    }
-                    var page = PMat("BookBlue", new Color(0.2f, 0.35f, 0.85f), 1f);
+                        Solid(Model(room, "Room/BeastStatue", p, p.x > 0f ? -90f : 90f, 1f, "Glow", new Tint(new Color(1f, 0.95f, 0.6f), 0.6f)));
                     for (int i = 0; i < 6; i++)
-                        Block(room, "FloatingBook", new Vector3(R(-W / 2f + 2, W / 2f - 2), R(3.5f, 5.5f), R(-D / 2f + 2, D / 2f - 2)), new Vector3(0.6f, 0.12f, 0.45f), page,
-                            Quaternion.Euler(R(-20, 20), R(0, 360), R(-20, 20)));
+                    {
+                        var book = Model(room, "Room/Tome", new Vector3(R(-W / 2f + 2, W / 2f - 2), R(3.5f, 5.5f), R(-D / 2f + 2, D / 2f - 2)), Quaternion.Euler(R(-20, 20), R(0, 360), R(-20, 20)), Vector3.one * 0.8f,
+                            "Paint", new Color(0.3f, 0.42f, 0.9f));
+                        book.name = "FloatingBook";
+                        book.isStatic = false;
+                    }
                     break;
                 default: // Balance: sand round the carpet, pyramids, hourglass
                     var sand = PMat("Sand", new Color(0.9f, 0.78f, 0.52f), 8f);
                     ClassroomSand(room, W, D, sand);
-                    foreach (var p in corners)
-                        Shape(room, "Pyramid", ConeMesh(), p + new Vector3(0, 0.8f, 0), new Vector3(1.8f, 1.6f, 1.8f), sand, true, Quaternion.Euler(0, 45, 0));
-                    var glass = PMat("HourglassSand", col, 1f, col * 0.4f);
-                    Vector3 hg = new Vector3(0, 0, back - 0.9f);
-                    Block(room, "HourglassBase", hg + new Vector3(0, 0.1f, 0), new Vector3(1f, 0.2f, 1f), trim);
-                    Shape(room, "HourglassLow", ConeMesh(), hg + new Vector3(0, 0.6f, 0), new Vector3(0.8f, 0.8f, 0.8f), glass, false, Quaternion.Euler(180, 0, 0));
-                    Shape(room, "HourglassHigh", ConeMesh(), hg + new Vector3(0, 1.4f, 0), new Vector3(0.8f, 0.8f, 0.8f), glass, false, Quaternion.identity);
-                    Block(room, "HourglassTop", hg + new Vector3(0, 1.9f, 0), new Vector3(1f, 0.2f, 1f), trim);
+                    foreach (var p in corners) Solid(Model(room, "Room/SandTemple", p, p.x > 0f ? -90f : 90f));
+                    Solid(Model(room, "Room/GiantHourglass", new Vector3(0, 0, back - 0.9f), 0f, 1f, "Glow", new Tint(Color.Lerp(col, Color.white, 0.2f), 0.3f)));
                     break;
             }
         }
@@ -351,9 +324,9 @@ namespace WizardsVRC.EditorTools
         {
             // Readable from the hall: the canvas' +Z points the way the viewer looks.
             Quaternion rot = Quaternion.Euler(0, yaw, 0);
-            Block(root, "SignBoard", pos + rot * Vector3.forward * 0.06f, new Vector3(4.2f, 0.9f, 0.1f), PMat("SignWood", new Color(0.4f, 0.25f, 0.13f), 1f), rot);
-            var t = WorldText(root, "SignText", pos, rot, new Vector2(1000, 200), 0.004f, text, 70);
+                        var t = WorldText(root, "SignText", pos, rot, new Vector2(1000, 200), 0.004f, text, 70);
             t.color = new Color(1f, 0.85f, 0.4f);
+            DressSign(t, 1050f, 220f);
         }
 
         private static void BuildRoomShell(Transform root, string name, Vector3 center, Vector2 sizeXZ, float h, Material floorMat, Material wallMat, Material ceiling)
@@ -524,13 +497,8 @@ namespace WizardsVRC.EditorTools
             exit.defaultTarget = keepFront;
             list.Add(exit);
 
-            var keepDoor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            keepDoor.name = "KeepEntrance";
-            keepDoor.transform.SetParent(hubRoot, false);
-            keepDoor.transform.localPosition = hub.keepDoorPos;
-            keepDoor.transform.localRotation = Quaternion.LookRotation(hub.keepOut);
-            keepDoor.transform.localScale = new Vector3(4f, 5f, 0.2f);
-            keepDoor.GetComponent<Renderer>().sharedMaterial = PMat("Door", new Color(0.35f, 0.2f, 0.12f), 2f);
+            // (The keep's door itself is part of its front: this is what you click.)
+            var keepDoor = SolidBox(hubRoot, "KeepEntrance", hub.keepDoorPos, new Vector3(4f, 5f, 0.4f), Quaternion.LookRotation(hub.keepOut));
             var enter = UdonSharpUndo.AddComponent<TeleportHelper>(keepDoor);
             enter.defaultTarget = info.hallEntry;
             list.Add(enter);

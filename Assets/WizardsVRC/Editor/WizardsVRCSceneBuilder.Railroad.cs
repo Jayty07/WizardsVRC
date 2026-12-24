@@ -80,22 +80,18 @@ namespace WizardsVRC.EditorTools
             Quaternion face = Quaternion.LookRotation(front);
             var t = Child(root, "TrainDepot", p);
             t.localRotation = face;
-            var timber = TimberMat();
             var planks = PsxTexMat("SaloonFloor", new Color(0.66f, 0.46f, 0.3f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2.4f);
             var paint = PsxTexMat("DepotPaint", new Color(0.62f, 0.66f, 0.55f), TileTexture(StreetTexDir + "/Clapboard.png"), 2f);
             var roof = PsxTexMat("ShopShingles", new Color(0.45f, 0.3f, 0.22f), TileTexture(StreetTexDir + "/Shingles.png"), 2.6f);
-            var glow = PMat("TavernLantern", new Color(1f, 0.78f, 0.4f), 1f, new Color(1f, 0.65f, 0.25f));
+            var warm = new Tint(new Color(1f, 0.8f, 0.45f), 0.4f);
             float cs = g.cell;
             Deco(t, PrimitiveType.Cube, "Platform", new Vector3(0, 0.15f, -cs * 0.15f), new Vector3(cs * 0.95f, 0.3f, cs * 0.6f), planks, Quaternion.identity, false);
             // The ticket booth at the back of the platform, its window facing the road.
-            var booth = Deco(t, PrimitiveType.Cube, "TicketBooth", new Vector3(0, 1.6f, -cs * 0.35f), new Vector3(2.4f, 3f, 1.6f), paint, Quaternion.identity, true);
-            Deco(t, PrimitiveType.Cube, "BoothRoof", new Vector3(0, 3.25f, -cs * 0.33f), new Vector3(2.9f, 0.25f, 2.1f), roof, Quaternion.Euler(-8f, 0, 0), false);
-            Deco(t, PrimitiveType.Cube, "TicketWindow", new Vector3(0, 1.8f, -cs * 0.35f + 0.82f), new Vector3(1.2f, 0.8f, 0.05f), glow, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "TicketLedge", new Vector3(0, 1.35f, -cs * 0.35f + 0.95f), new Vector3(1.4f, 0.08f, 0.35f), timber, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "Bench", new Vector3(cs * 0.3f, 0.55f, -cs * 0.2f), new Vector3(1.8f, 0.12f, 0.5f), timber, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cylinder, "LampPost", new Vector3(-cs * 0.38f, 1.6f, -cs * 0.1f), new Vector3(0.14f, 1.6f, 0.14f), timber, Quaternion.identity, false);
-            Shape(t, "Lamp", GemMesh(), new Vector3(-cs * 0.38f, 3.3f, -cs * 0.1f), new Vector3(0.35f, 0.5f, 0.35f), glow, false, Quaternion.identity);
-            var sign = WorldText(t, "DepotSign", new Vector3(0, 4.2f, -cs * 0.35f + 0.3f), Quaternion.Euler(0, 180f, 0), new Vector2(1200, 220), 0.004f,
+            var booth = Solid(Model(t, "Sight/TicketBooth", new Vector3(0, 0.28f, -cs * 0.35f), Quaternion.identity, Vector3.one, "Wall", paint, "Roof", roof, "Glass", warm));
+            Solid(Model(t, "Castle/Bench", new Vector3(cs * 0.3f, 0.3f, -cs * 0.28f)));
+            Model(t, "Room/PostLantern", new Vector3(-cs * 0.38f, 0.3f, -cs * 0.1f), 20f, 1f, "Glow", warm);
+            TrunkCollider(t, new Vector3(-cs * 0.38f, 0, -cs * 0.1f), 0.15f, 3f);
+            var sign = WorldText(t, "DepotSign", new Vector3(0, 5.6f, -cs * 0.35f + 0.6f), Quaternion.Euler(0, 180f, 0), new Vector2(1200, 220), 0.004f,
                 (string.IsNullOrEmpty(l.label) ? z.displayName : l.label).ToUpperInvariant() + " DEPOT\n(click the ticket window)", 52);
             sign.color = new Color(1f, 0.9f, 0.6f);
             DressSign(sign, 1100f, 210f);
@@ -125,11 +121,8 @@ namespace WizardsVRC.EditorTools
             Vector3 at = g.Local(start) + openDir * (cs * 0.9f) + side * (cs * 0.38f);
             var t = Child(root, "WhistleStop", at);
             t.localRotation = Quaternion.LookRotation(-side);
-            var timber = TimberMat();
-            Deco(t, PrimitiveType.Cylinder, "StopPost", new Vector3(0, 1.6f, 0), new Vector3(0.2f, 1.6f, 0.2f), timber, Quaternion.identity, false);
-            var board = Deco(t, PrimitiveType.Cube, "StopBoard", new Vector3(0, 2.6f, 0), new Vector3(2.2f, 0.9f, 0.12f), PMat("StopWhite", new Color(0.9f, 0.88f, 0.8f), 1f), Quaternion.identity, true);
-            Deco(t, PrimitiveType.Cube, "StopCross", new Vector3(0, 2.6f, 0.08f), new Vector3(2.4f, 0.15f, 0.06f), PMat("CoachRed", new Color(0.62f, 0.14f, 0.12f), 1f), Quaternion.Euler(0, 0, 20f), false);
-            var sign = WorldText(t, "StopSign", new Vector3(0, 3.6f, 0.1f), Quaternion.Euler(0, 180f, 0), new Vector2(1100, 200), 0.0035f, "Whistle Stop\n(click to ride the train)", 48);
+            var board = Solid(Model(t, "Sight/StopSign", Vector3.zero), 0.95f);
+            var sign = WorldText(t, "StopSign", new Vector3(0, 4.7f, 0.1f), Quaternion.Euler(0, 180f, 0), new Vector2(1100, 200), 0.0035f, "Whistle Stop\n(click to ride the train)", 48);
             sign.color = new Color(1f, 0.92f, 0.65f);
             DressSign(sign, 1000f, 190f);
             var d = Depot(index, z.displayName);
@@ -152,20 +145,8 @@ namespace WizardsVRC.EditorTools
             Vector3 front = OpenFront(g, cells[0]);
             var t = Child(root, "BountyBoard", p);
             t.localRotation = Quaternion.LookRotation(front);
-            var timber = TimberMat();
-            var paper = PMat("WantedPaper", new Color(0.92f, 0.85f, 0.68f), 1f);
-            var ink = PMat("WantedInk", new Color(0.25f, 0.15f, 0.08f), 1f);
-            foreach (float s in new[] { -1f, 1f })
-                Deco(t, PrimitiveType.Cube, "BoardPost", new Vector3(s * 1.7f, 1.4f, 0), new Vector3(0.22f, 2.8f, 0.22f), timber, Quaternion.identity, true);
-            var board = Deco(t, PrimitiveType.Cube, "Board", new Vector3(0, 1.75f, 0), new Vector3(3.6f, 1.9f, 0.12f), timber, Quaternion.identity, true);
-            Deco(t, PrimitiveType.Cube, "BoardRoof", new Vector3(0, 2.95f, 0.1f), new Vector3(4f, 0.12f, 0.8f), timber, Quaternion.Euler(-15f, 0, 0), false);
-            for (int k = 0; k < 3; k++)
-            {
-                float x = (k - 1) * 1.15f;
-                Deco(t, PrimitiveType.Cube, "Poster", new Vector3(x, 1.7f, 0.07f), new Vector3(0.95f, 1.3f, 0.02f), paper, Quaternion.Euler(0, 0, (k - 1) * 3f), false);
-                Deco(t, PrimitiveType.Cube, "PosterFace", new Vector3(x, 1.75f, 0.085f), new Vector3(0.55f, 0.55f, 0.01f), ink, Quaternion.Euler(0, 0, (k - 1) * 3f), false);
-            }
-            var sign = WorldText(t, "BountySign", new Vector3(0, 3.5f, 0.2f), Quaternion.Euler(0, 180f, 0), new Vector2(900, 200), 0.004f,
+            var board = Solid(Model(t, "Sight/BountyBoard", Vector3.zero, 0f, 1f, "Roof", PsxTexMat("ShopShingles", new Color(0.45f, 0.3f, 0.22f), TileTexture(StreetTexDir + "/Shingles.png"), 2.6f)), 0.98f);
+            var sign = WorldText(t, "BountySign", new Vector3(0, 3.95f, 0.2f), Quaternion.Euler(0, 180f, 0), new Vector2(900, 200), 0.004f,
                 (string.IsNullOrEmpty(l.label) ? "Wanted" : l.label).ToUpperInvariant() + "\n(click the board)", 52);
             sign.color = new Color(1f, 0.88f, 0.55f);
             DressSign(sign, 850f, 190f);
@@ -397,8 +378,7 @@ namespace WizardsVRC.EditorTools
             var root = new GameObject("RailroadCar").transform;
             root.position = RideOrigin;
             var wood = PsxTexMat("SaloonDarkWood", new Color(0.34f, 0.2f, 0.12f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 1.6f);
-            var velvet = PsxTexMat("TavernVelvet", new Color(0.78f, 0.14f, 0.2f), TileTexture(StreetTexDir + "/Velvet.png"), 1f);
-            var glow = PMat("TavernLantern", new Color(1f, 0.78f, 0.4f), 1f, new Color(1f, 0.65f, 0.25f));
+            Color velvet = new Color(0.72f, 0.16f, 0.2f);
             var sand = PsxTexMat("DesertFloor", new Color(0.85f, 0.62f, 0.42f), TileTexture(TerrainTexDir + "/DesertSand.png"), 6f);
             var rock = PsxTexMat("ButteRock", new Color(0.86f, 0.52f, 0.36f), TileTexture(TerrainTexDir + "/RedRock.png"), 7f);
             var cactus = PsxTexMat("RideCactus", new Color(0.34f, 0.52f, 0.3f), TileTexture(StreetTexDir + "/Cactus.png"), 1.4f);
@@ -408,19 +388,19 @@ namespace WizardsVRC.EditorTools
             foreach (float s in new[] { -1f, 1f })
             {
                 Block(root, "CarEnd", new Vector3(0, H / 2f, s * L / 2f), new Vector3(W, H, 0.2f), wood, Quaternion.identity);
-                // Walls below and above a long open window strip (you see out through the gap).
-                Block(root, "CarWallLow", new Vector3(s * W / 2f, 0.5f, 0), new Vector3(0.2f, 1f, L), wood, Quaternion.identity);
-                Block(root, "CarWallHigh", new Vector3(s * W / 2f, 2.6f, 0), new Vector3(0.2f, 0.8f, L), wood, Quaternion.identity);
-                for (float zz = -L / 2f + 1f; zz <= L / 2f - 1f; zz += 2.4f)
+                // The side, a window at a time (you see out through them), each with a pair of plush seats under it.
+                const int bays = 6;
+                for (int k = 0; k < bays; k++)
                 {
-                    Block(root, "WindowPost", new Vector3(s * W / 2f, 1.6f, zz), new Vector3(0.22f, 1.2f, 0.25f), wood, Quaternion.identity);
-                    Deco(root, PrimitiveType.Cube, "Seat", new Vector3(s * (W / 2f - 0.55f), 0.45f, zz + 1.2f), new Vector3(0.9f, 0.15f, 1.6f), velvet, Quaternion.identity, false);
-                    Deco(root, PrimitiveType.Cube, "SeatBack", new Vector3(s * (W / 2f - 0.15f), 0.8f, zz + 1.2f), new Vector3(0.12f, 0.8f, 1.6f), velvet, Quaternion.identity, false);
+                    float zz = ((k + 0.5f) / bays - 0.5f) * L;
+                    Model(root, "Sight/TrainBay", new Vector3(s * W / 2f, 0, zz), Quaternion.Euler(0, -90f * s, 0), new Vector3(L / bays / 2.4f, 1f, 1f), "Paint", velvet);
+                    Model(root, "Sight/TrainSeat", new Vector3(s * (W / 2f - 0.6f), 0, zz), Quaternion.Euler(0, -90f * s, 0), new Vector3(1f, 1f, 0.95f), "Paint", velvet);
                 }
+                SolidBox(root, "CarWall", new Vector3(s * W / 2f, H / 2f, 0), new Vector3(0.24f, H, L), Quaternion.identity);
             }
             for (int k = 0; k < 3; k++)
             {
-                Shape(root, "CarLamp", GemMesh(), new Vector3(0, H - 0.4f, -4f + k * 4f), new Vector3(0.3f, 0.45f, 0.3f), glow, false, Quaternion.identity);
+                Model(root, "Room/HangLantern", new Vector3(0, H, -4f + k * 4f), k * 30f, 0.62f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
                 PointLight(root, new Vector3(0, H - 0.6f, -4f + k * 4f), new Color(1f, 0.8f, 0.55f), 6f, 1f);
             }
             Block(root, "DesertBelow", new Vector3(0, -2.5f, 0), new Vector3(500f, 1f, 500f), sand, Quaternion.identity);

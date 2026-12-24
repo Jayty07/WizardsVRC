@@ -49,14 +49,11 @@ namespace WizardsVRC.EditorTools
         /// Builds one of Dustwind's point looks on its cell (holder sits on the cell's middle). Returns what you click for an
         /// Interact point (null: a click box is made for you). labelY is where the point's label floats.
         /// </summary>
-        private static GameObject DustwindLook(Transform holder, ZoneGrid g, Vector2Int cell, ZonePoint p, Material wood, ref float labelY)
+        private static GameObject DustwindLook(Transform holder, ZoneGrid g, Vector2Int cell, ZonePoint p, ref float labelY)
         {
             var z = g.zone;
             float cs = g.cell;
             Material timber = TimberMat();
-            var iron = PMat("StoveIron", new Color(0.14f, 0.13f, 0.14f), 1f);
-            var steel = PMat("RailSteel", new Color(0.45f, 0.45f, 0.5f), 1f);
-            var brass = PMat("Brass", new Color(0.85f, 0.65f, 0.25f), 1f, new Color(0.2f, 0.14f, 0.02f));
             var stone = PsxTexMat("WardenStone", new Color(0.66f, 0.56f, 0.46f), TileTexture(TerrainTexDir + "/RedRock.png"), 1.2f);
             char rails = RailSymbol(z);
             float hash = g.Hash(cell.x, cell.y, 61);
@@ -70,9 +67,7 @@ namespace WizardsVRC.EditorTools
                     for (int k = 0; k < n; k++)
                     {
                         Vector3 at = Quaternion.Euler(0, k * 120f + hash * 90f, 0) * new Vector3(0, 0, 0.9f);
-                        var b = Deco(holder, PrimitiveType.Cylinder, "Barrel", at + new Vector3(0, 0.6f, 0), new Vector3(0.9f, 0.6f, 0.9f), timber, Quaternion.identity, true);
-                        foreach (float y in new[] { 0.25f, 0.95f })
-                            Deco(holder, PrimitiveType.Cylinder, "BarrelHoop", at + new Vector3(0, y, 0), new Vector3(0.94f, 0.04f, 0.94f), iron, Quaternion.identity, false);
+                        var b = Solid(Model(holder, "Street/Barrel", at, k * 70f, 1.12f));
                         if (first == null) first = b;
                     }
                     labelY = 2f;
@@ -84,11 +79,11 @@ namespace WizardsVRC.EditorTools
                     Vector3 axis = PropAxis(g, cell, p.Symbol, rails);
                     Quaternion rot = Quaternion.LookRotation(axis);
                     if (rails != '\0' && (g.At(cell.x, cell.y - 1) == rails || g.At(cell.x, cell.y + 1) == rails || g.At(cell.x - 1, cell.y) == rails || g.At(cell.x + 1, cell.y) == rails))
-                        RailSegment(holder, axis, cs, timber, steel);
+                        RailSegment(holder, axis, cs);
                     if (p.look == ZonePointLook.Locomotive)
                     {
-                        var engine = LocomotiveShape(holder, rot, PMat("JuggernautIron", new Color(0.22f, 0.22f, 0.26f), 1f), brass,
-                            PMat("FireboxGlow", new Color(1f, 0.5f, 0.2f), 1f, new Color(1f, 0.4f, 0.1f)), cs * 1.1f);
+                        var engine = LocomotiveShape(holder, rot, new Color(0.42f, 0.42f, 0.5f), new Color(0.9f, 0.68f, 0.28f),
+                            new Tint(new Color(1f, 0.6f, 0.25f), 0.9f), cs * 1.1f);
                         var box = engine.AddComponent<BoxCollider>();
                         box.center = new Vector3(0, 1.8f, 0);
                         box.size = new Vector3(2.8f, 3.6f, cs * 1.1f);
@@ -96,35 +91,14 @@ namespace WizardsVRC.EditorTools
                         return engine;
                     }
                     // A slatted cattle car on four wheels.
-                    var car = Child(holder, "CattleCar", Vector3.zero);
-                    car.localRotation = rot;
-                    float len = cs * 0.85f;
-                    var body = Deco(car, PrimitiveType.Cube, "CarBody", new Vector3(0, 2.2f, 0), new Vector3(2.6f, 2.4f, len), timber, Quaternion.identity, true);
-                    Deco(car, PrimitiveType.Cube, "CarRoof", new Vector3(0, 3.5f, 0), new Vector3(2.9f, 0.2f, len + 0.3f), PMat("CarRoof", new Color(0.32f, 0.3f, 0.3f), 1f), Quaternion.identity, false);
-                    for (int k = 0; k < 4; k++)
-                        Deco(car, PrimitiveType.Cube, "Slat", new Vector3(0, 1.4f + k * 0.55f, 0), new Vector3(2.66f, 0.12f, len - 0.2f), PMat("SlatGap", new Color(0.12f, 0.08f, 0.06f), 1f), Quaternion.identity, false);
-                    foreach (float s in new[] { -1f, 1f })
-                        foreach (float t in new[] { -1f, 1f })
-                            Shape(car, "Wheel", CylMesh(), new Vector3(s * 1.15f, 0.5f, t * len * 0.32f), new Vector3(0.9f, 0.12f, 0.9f), iron, false, Quaternion.Euler(0, 0, 90f));
+                    var body = Solid(Model(holder, "Sight/CattleCar", Vector3.zero, rot, new Vector3(1f, 1f, cs * 0.85f / 6f)), 0.95f);
                     labelY = 4.5f;
                     return body;
                 }
                 case ZonePointLook.Stagecoach:
                 {
                     Vector3 front = OpenFront(g, cell);
-                    var coach = Child(holder, "Stagecoach", Vector3.zero);
-                    coach.localRotation = Quaternion.LookRotation(Vector3.Cross(Vector3.up, front));
-                    var paint = PMat("CoachRed", new Color(0.62f, 0.14f, 0.12f), 1f);
-                    var body = Deco(coach, PrimitiveType.Cube, "CoachBody", new Vector3(0, 1.9f, 0), new Vector3(1.9f, 1.7f, 2.6f), paint, Quaternion.identity, true);
-                    Deco(coach, PrimitiveType.Cube, "CoachRoof", new Vector3(0, 2.85f, 0), new Vector3(2f, 0.15f, 2.8f), timber, Quaternion.identity, false);
-                    Deco(coach, PrimitiveType.Cube, "DriverBox", new Vector3(0, 2.4f, 1.8f), new Vector3(1.6f, 0.2f, 0.9f), timber, Quaternion.identity, false);
-                    foreach (float s in new[] { -1f, 1f })
-                    {
-                        Deco(coach, PrimitiveType.Cube, "CoachWindow", new Vector3(s * 0.96f, 2.1f, 0), new Vector3(0.04f, 0.7f, 1f), PMat("CoachWindow", new Color(0.15f, 0.12f, 0.1f), 1f), Quaternion.identity, false);
-                        foreach (float t in new[] { -1f, 1f })
-                            Shape(coach, "CoachWheel", CylMesh(), new Vector3(s * 1.05f, 0.75f, t * 1.1f), new Vector3(1.4f, 0.08f, 1.4f), PMat("WheelYellow", new Color(0.85f, 0.65f, 0.2f), 1f), false, Quaternion.Euler(0, 0, 90f));
-                    }
-                    Deco(coach, PrimitiveType.Cube, "CoachTongue", new Vector3(0, 0.6f, 2.6f), new Vector3(0.15f, 0.15f, 2f), timber, Quaternion.identity, false);
+                    var body = Solid(Model(holder, "Sight/Stagecoach", Vector3.zero, Quaternion.LookRotation(Vector3.Cross(Vector3.up, front)), Vector3.one, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f)), 0.9f);
                     labelY = 3.6f;
                     return body;
                 }
@@ -133,12 +107,8 @@ namespace WizardsVRC.EditorTools
                     Vector3 axis = PropAxis(g, cell, p.Symbol, rails);
                     var cart = Child(holder, "OreCart", Vector3.zero);
                     cart.localRotation = Quaternion.LookRotation(axis);
-                    RailSegment(cart, Vector3.forward, cs * 0.6f, timber, steel);
-                    var tub = Deco(cart, PrimitiveType.Cube, "CartTub", new Vector3(0, 1f, 0), new Vector3(1.3f, 0.9f, 1.8f), PMat("CartRust", new Color(0.45f, 0.28f, 0.18f), 1f), Quaternion.identity, true);
-                    Shape(cart, "CartOre", BlobMesh(), new Vector3(0, 1.5f, 0), new Vector3(1.1f, 0.45f, 1.5f), PMat("LightOre", new Color(1f, 0.75f, 0.35f), 1f, new Color(0.8f, 0.45f, 0.1f)), false, Quaternion.identity);
-                    foreach (float s in new[] { -1f, 1f })
-                        foreach (float t in new[] { -1f, 1f })
-                            Shape(cart, "CartWheel", CylMesh(), new Vector3(s * 0.62f, 0.35f, t * 0.6f), new Vector3(0.55f, 0.08f, 0.55f), iron, false, Quaternion.Euler(0, 0, 90f));
+                    RailSegment(cart, Vector3.forward, cs * 0.6f);
+                    var tub = Solid(Model(cart, "Street/OreCart", new Vector3(0, 0.24f, 0), 90f, 1.15f));
                     labelY = 2.5f;
                     return tub;
                 }
@@ -161,66 +131,41 @@ namespace WizardsVRC.EditorTools
                         if (c != p.Symbol && !IsRailProp(z, c)) continue;
                         Vector3 dir = ZoneGrid.ToLocalDir(d);
                         var half = Child(holder, "RailHalf", dir * (cs * 0.25f));
-                        RailSegment(half, dir, cs * 0.5f, timber, steel);
+                        RailSegment(half, dir, cs * 0.5f);
                         any = true;
                     }
-                    if (!any) RailSegment(holder, Vector3.forward, cs, timber, steel);
+                    if (!any) RailSegment(holder, Vector3.forward, cs);
                     return null;
                 }
                 case ZonePointLook.Gravestone:
                 {
                     Quaternion face = Quaternion.LookRotation(OpenFront(g, cell)) * Quaternion.Euler(0, (hash - 0.5f) * 20f, (hash - 0.5f) * 8f);
-                    var grave = PsxTexMat("Gravestone", new Color(0.55f, 0.55f, 0.58f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1f);
-                    var slab = Deco(holder, PrimitiveType.Cube, "Gravestone", new Vector3(0, 0.75f, 0), new Vector3(1f, 1.5f, 0.25f), grave, face, true);
-                    Deco(holder, PrimitiveType.Cylinder, "GravestoneTop", new Vector3(0, 1.5f, 0), new Vector3(1f, 0.125f, 1f), grave, face * Quaternion.Euler(90f, 0, 0), false);
-                    Deco(holder, PrimitiveType.Cube, "GraveMound", new Vector3(0, 0.1f, 0) - (face * Vector3.forward) * 1.2f, new Vector3(1.1f, 0.2f, 2f), PMat("GraveDirt", new Color(0.35f, 0.3f, 0.28f), 1f), face, false);
+                    var slab = Solid(Model(holder, "Street/Headstone" + (hash > 0.5f ? 1 : 0), Vector3.zero, face, Vector3.one * 1.5f));
+                    Model(holder, "Sight/GraveMound", face * Vector3.back * 0.3f, face * Quaternion.Euler(0, 180f, 0), Vector3.one);
                     labelY = 2.4f;
                     return slab;
                 }
                 case ZonePointLook.StandingStone:
                 {
-                    var rock = Deco(holder, PrimitiveType.Cube, "StandingStone", new Vector3(0, 2.2f, 0), new Vector3(1.4f, 4.4f, 0.9f), stone,
-                        Quaternion.Euler((hash - 0.5f) * 8f, hash * 360f, (hash - 0.5f) * 6f), true);
-                    Shape(holder, "StoneCap", BlobMesh(), new Vector3(0, 4.4f, 0), new Vector3(1.3f, 0.6f, 0.9f), stone, false, Quaternion.Euler(0, hash * 360f, 0));
-                    if (p.kind == ZonePointKind.Interact)
-                    {
-                        // A carved sun-rune that lights up once the stone's woken.
-                        var rune = Shape(holder, "Rune", GemMesh(), new Vector3(0, 2.6f, 0), new Vector3(0.5f, 0.7f, 0.5f),
-                            PMat("WardenRune", new Color(1f, 0.75f, 0.35f), 1f, new Color(1f, 0.6f, 0.2f)), false, Quaternion.identity);
-                        rune.SetActive(true);
-                    }
+                    // (An Interact stone's carved spiral glows; the others' are only carved.)
+                    var rock = Solid(Model(holder, "Sight/StandingStone" + (hash > 0.5f ? 1 : 0), Vector3.zero, Quaternion.Euler((hash - 0.5f) * 8f, hash * 360f, (hash - 0.5f) * 6f), Vector3.one, "Rock", stone,
+                        "Glow", p.kind == ZonePointKind.Interact ? new Tint(new Color(1f, 0.7f, 0.3f), 1f) : new Tint(new Color(0.5f, 0.38f, 0.3f), 0f)), 0.85f);
                     labelY = 5.4f;
                     return rock;
                 }
                 case ZonePointLook.DrillRig:
                 {
-                    // A lattice derrick with a drill bit and a glowing light-ore boiler.
-                    const float h = 9f;
-                    foreach (float sx in new[] { -1f, 1f })
-                        foreach (float sz in new[] { -1f, 1f })
-                            Deco(holder, PrimitiveType.Cube, "DerrickLeg", new Vector3(sx * 1.2f, h / 2f, sz * 1.2f), new Vector3(0.25f, h, 0.25f), iron,
-                                Quaternion.Euler(-sz * 6f, 0, sx * 6f), false);
-                    for (int k = 1; k < 4; k++)
-                        Deco(holder, PrimitiveType.Cube, "DerrickBand", new Vector3(0, k * h / 4f, 0), new Vector3(2.6f - k * 0.3f, 0.15f, 2.6f - k * 0.3f), iron, Quaternion.identity, false);
-                    Deco(holder, PrimitiveType.Cylinder, "DrillShaft", new Vector3(0, h / 2f, 0), new Vector3(0.35f, h / 2f, 0.35f), steel, Quaternion.identity, false);
-                    Shape(holder, "DrillBit", ConeMesh(), new Vector3(0, 0.5f, 0), new Vector3(0.9f, -0.9f, 0.9f), steel, false, Quaternion.identity);
-                    var boiler = Deco(holder, PrimitiveType.Cylinder, "RigBoiler", new Vector3(1.9f, 1f, 0), new Vector3(1.4f, 1f, 1.4f), iron, Quaternion.identity, true);
-                    Shape(holder, "BoilerGlow", BlobMesh(), new Vector3(1.9f, 1.4f, 0.72f), new Vector3(0.6f, 0.5f, 0.1f),
-                        PMat("FireboxGlow", new Color(1f, 0.5f, 0.2f), 1f, new Color(1f, 0.4f, 0.1f)), false, Quaternion.identity);
-                    Deco(holder, PrimitiveType.Cube, "RigBase", new Vector3(0, 0.15f, 0), new Vector3(3f, 0.3f, 3f), timber, Quaternion.identity, true);
-                    labelY = h + 1f;
+                    // A derrick like a stork on four legs, its bit in the ground, a boiler on wheels beside it to click.
+                    Model(holder, "Sight/DrillRig", Vector3.zero);
+                    SolidBox(holder, "RigBox", new Vector3(0, 2f, 0), new Vector3(3f, 4f, 3f), Quaternion.identity);
+                    var boiler = SolidBox(holder, "RigBoiler", new Vector3(2.3f, 1.3f, 0), new Vector3(1.5f, 2.6f, 1.7f), Quaternion.identity);
+                    labelY = 10.4f;
                     return boiler;
                 }
                 case ZonePointLook.WaterPump:
                 {
-                    // A cast-iron hand pump on a stone pad, with a trough under its spout.
-                    Quaternion face = Quaternion.LookRotation(OpenFront(g, cell));
-                    var pad = PsxTexMat("PumpPad", new Color(0.6f, 0.52f, 0.45f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1f);
-                    Deco(holder, PrimitiveType.Cylinder, "PumpPad", new Vector3(0, 0.12f, 0), new Vector3(2.4f, 0.12f, 2.4f), pad, Quaternion.identity, false);
-                    var body = Deco(holder, PrimitiveType.Cylinder, "PumpBody", new Vector3(0, 1f, 0), new Vector3(0.45f, 0.9f, 0.45f), iron, Quaternion.identity, true);
-                    Deco(holder, PrimitiveType.Cylinder, "PumpSpout", face * new Vector3(0, 1.45f, 0.4f), new Vector3(0.14f, 0.35f, 0.14f), iron, face * Quaternion.Euler(70f, 0, 0), false);
-                    Deco(holder, PrimitiveType.Cube, "PumpHandle", face * new Vector3(0, 2.05f, -0.5f), new Vector3(0.1f, 0.1f, 1.2f), iron, face * Quaternion.Euler(-20f, 0, 0), false);
-                    Deco(holder, PrimitiveType.Cube, "PumpTrough", face * new Vector3(0, 0.35f, 1.1f), new Vector3(1.6f, 0.5f, 0.7f), timber, face, true);
+                    // A hand pump like a heron bent to drink, a hollow log under its beak.
+                    var body = Solid(Model(holder, "Sight/WaterPump", Vector3.zero, Quaternion.LookRotation(OpenFront(g, cell)), Vector3.one), 0.8f);
                     labelY = 2.9f;
                     return body;
                 }
@@ -237,49 +182,21 @@ namespace WizardsVRC.EditorTools
             return false;
         }
 
-        /// <summary>A length of track centred on the parent: ties (the RailTies texture) and two steel rails, flat on the ground.</summary>
-        private static void RailSegment(Transform parent, Vector3 dir, float length, Material timber, Material steel)
+        /// <summary>A length of narrow track centred on the parent: sleepers no two alike on a bed of stones, two spiked rails.</summary>
+        private static void RailSegment(Transform parent, Vector3 dir, float length)
         {
-            Quaternion rot = Quaternion.LookRotation(dir);
-            var ties = PsxTexMat("RailTieBed", new Color(0.62f, 0.5f, 0.4f), TileTexture(TerrainTexDir + "/RailTies.png"), 1f);
-            Deco(parent, PrimitiveType.Cube, "RailBed", new Vector3(0, 0.05f, 0), new Vector3(2.8f, 0.1f, length + 0.02f), ties, rot, false);
-            foreach (float s in new[] { -0.75f, 0.75f })
-                Deco(parent, PrimitiveType.Cube, "Rail", rot * new Vector3(s, 0.17f, 0), new Vector3(0.12f, 0.14f, length + 0.02f), steel, rot, false);
+            Model(parent, "Sight/Track", Vector3.zero, Quaternion.LookRotation(dir), new Vector3(1f, 1f, length / 4f));
         }
 
         /// <summary>
-        /// A steam engine pointing along rot's forward, 'length' long: boiler, smokestack, cab, cowcatcher, six wheels,
-        /// riveted armor plates and a headlamp. Returns its root (no colliders).
+        /// A steam engine pointing along rot's forward, 'length' long: armoured, with a catfish's whiskers and one eye of a lamp
+        /// (Models/Sight/Locomotive), in the iron, trim and glow given. Returns its root (no colliders).
         /// </summary>
-        private static GameObject LocomotiveShape(Transform parent, Quaternion rot, Material iron, Material trim, Material glow, float length)
+        private static GameObject LocomotiveShape(Transform parent, Quaternion rot, Color iron, Color trim, Tint glow, float length)
         {
             var t = Child(parent, "Locomotive", Vector3.zero);
             t.localRotation = rot;
-            float L = length;
-            Shape(t, "Boiler", CylMesh(), new Vector3(0, 1.9f, L * 0.08f), new Vector3(1.9f, L * 0.32f, 1.9f), iron, false, Quaternion.Euler(90f, 0, 0));
-            Shape(t, "BoilerFront", CylMesh(), new Vector3(0, 1.9f, L * 0.4f), new Vector3(2f, 0.08f, 2f), trim, false, Quaternion.Euler(90f, 0, 0));
-            Shape(t, "Headlamp", GemMesh(), new Vector3(0, 2.3f, L * 0.43f), new Vector3(0.5f, 0.5f, 0.3f), glow, false, Quaternion.identity);
-            Shape(t, "Smokestack", CylMesh(), new Vector3(0, 3.3f, L * 0.28f), new Vector3(0.6f, 0.6f, 0.6f), iron, false, Quaternion.identity);
-            Shape(t, "StackCrown", CylMesh(), new Vector3(0, 3.95f, L * 0.28f), new Vector3(0.95f, 0.12f, 0.95f), trim, false, Quaternion.identity);
-            Shape(t, "SteamDome", BlobMesh(), new Vector3(0, 2.95f, L * 0.02f), new Vector3(0.8f, 0.55f, 0.8f), trim, false, Quaternion.identity);
-            Block(t, "Cab", new Vector3(0, 2.3f, -L * 0.3f), new Vector3(2.4f, 2.6f, L * 0.26f), iron, Quaternion.identity);
-            Block(t, "CabRoof", new Vector3(0, 3.7f, -L * 0.3f), new Vector3(2.7f, 0.2f, L * 0.32f), trim, Quaternion.identity);
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Deco(t, PrimitiveType.Cube, "CabWindow", new Vector3(s * 1.21f, 2.7f, -L * 0.3f), new Vector3(0.04f, 0.8f, L * 0.12f), glow, Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cube, "ArmorPlate", new Vector3(s * 1.05f, 1.4f, L * 0.08f), new Vector3(0.12f, 1.2f, L * 0.62f), iron, Quaternion.identity, false);
-                for (int k = 0; k < 3; k++)
-                {
-                    float z = L * (0.3f - k * 0.27f);
-                    Shape(t, "DriveWheel", CylMesh(), new Vector3(s * 1.15f, 0.7f, z), new Vector3(1.3f, 0.1f, 1.3f), iron, false, Quaternion.Euler(0, 0, 90f));
-                    Shape(t, "WheelHub", CylMesh(), new Vector3(s * 1.22f, 0.7f, z), new Vector3(0.4f, 0.04f, 0.4f), trim, false, Quaternion.Euler(0, 0, 90f));
-                }
-                Deco(t, PrimitiveType.Cube, "ConnectingRod", new Vector3(s * 1.28f, 0.7f, L * 0.03f), new Vector3(0.06f, 0.12f, L * 0.55f), trim, Quaternion.identity, false);
-            }
-            Deco(t, PrimitiveType.Cube, "Frame", new Vector3(0, 0.6f, 0), new Vector3(2f, 0.3f, L), iron, Quaternion.identity, false);
-            // The cowcatcher: a wedge of slats at the front.
-            foreach (float s in new[] { -1f, 1f })
-                Deco(t, PrimitiveType.Cube, "Cowcatcher", new Vector3(s * 0.55f, 0.45f, L * 0.5f + 0.35f), new Vector3(1.3f, 0.6f, 0.12f), trim, Quaternion.Euler(-30f, s * 35f, 0), false);
+            Model(t, "Sight/Locomotive", Vector3.zero, Quaternion.identity, new Vector3(1f, 1f, length / 7.5f), "Paint", iron, "Trim", trim, "Glow", glow);
             return t.gameObject;
         }
 
@@ -306,7 +223,7 @@ namespace WizardsVRC.EditorTools
             float depth = (Mathf.Abs(front.x) > 0.5f ? fp.width : fp.height) * g.cell;
             float width = (Mathf.Abs(front.x) > 0.5f ? fp.height : fp.width) * g.cell;
             Vector3 face = c + front * (depth / 2f);
-            ShopCounter(root, face + front * 0.3f, front, l.label, wood, gold, index);
+            ShopCounter(root, face + front * 0.3f, front, l.label, index);
             if (!string.IsNullOrEmpty(l.label))
             {
                 var sign = WorldText(root, "ShopName", face + front * 0.4f + new Vector3(0, 7.2f, 0), Quaternion.LookRotation(-front), new Vector2(Mathf.Max(600f, width * 120f), 160), 0.006f,

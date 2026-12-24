@@ -252,7 +252,6 @@ namespace WizardsVRC.EditorTools
             StreetMats(z, k, out bld, out roof, out low, out leaves, out trunk);
             Material glow = PMat(k + "_Glow", z.accentColor, 1f, z.accentColor);
             Material window = PMat(k + "_Window", z.accentColor * 0.8f, 1f, z.accentColor * 0.6f);
-            Material deadLamp = PMat(k + "_DeadLamp", new Color(0.12f, 0.12f, 0.14f), 1f);
             Material wood = PMat(k + "_Wood", new Color(0.32f, 0.21f, 0.14f), 2f);
             Material door = PMat(k + "_Door", new Color(0.35f, 0.2f, 0.12f), 2f);
 
@@ -457,7 +456,7 @@ namespace WizardsVRC.EditorTools
 
             // ---- NPCs, points, encounters
             foreach (var npc in z.npcs) if (npc != null) BuildNpc(root, g, z, npc, qm, wb);
-            foreach (var p in z.points) if (p != null) BuildPoints(root, g, p, qm, wb, glow, deadLamp, wood);
+            foreach (var p in z.points) if (p != null) BuildPoints(root, g, p, qm, wb, glow);
             // Treasure caches at the ends of side alleys (WizardsVRCSceneBuilder.Caches.cs).
             BuildCaches(root, g, z, playerState, wb, wood, glow);
             // Duel rings aren't tied to one monster group: the street is filled with as many ring spots as fit, and a fight
@@ -863,7 +862,7 @@ namespace WizardsVRC.EditorTools
             wb.behaviours.Add(cs);
         }
 
-        private static void BuildPoints(Transform root, ZoneGrid g, ZonePoint p, QuestManager qm, WorldBuild wb, Material glow, Material deadLamp, Material wood)
+        private static void BuildPoints(Transform root, ZoneGrid g, ZonePoint p, QuestManager qm, WorldBuild wb, Material glow)
         {
             var cells = g.Find(p.Symbol);
             if (cells.Count == 0) return;
@@ -883,29 +882,32 @@ namespace WizardsVRC.EditorTools
                 switch (p.look)
                 {
                     case ZonePointLook.StreetLamp:
-                        Deco(holder, PrimitiveType.Cylinder, "Post", new Vector3(0, 2f, 0), new Vector3(0.25f, 2f, 0.25f), wood, Quaternion.identity, true);
-                        click = Deco(holder, PrimitiveType.Cube, "LampHead", new Vector3(0, 4.3f, 0), new Vector3(0.8f, 0.9f, 0.8f), deadLamp, Quaternion.identity, true);
-                        used = Deco(click.transform, PrimitiveType.Sphere, "Flame", Vector3.zero, Vector3.one * 0.9f, glow, Quaternion.identity, false);
-                        used.SetActive(false);
-                        labelY = 5.4f;
+                        // A lamp that has gone out: clicking it brings the flame back into its cage.
+                    click = Solid(Model(holder, "Sight/QuestLamp", Vector3.zero), 0.6f);
+                    used = FxAt(click.transform, "Flame", "Flame0", new Vector3(0, 3.86f, 0), new Vector3(0.62f, 0.8f, 0.62f), glow, Quaternion.identity);
+                    used.SetActive(false);
+                    labelY = 5.4f;
                         break;
                     case ZonePointLook.GlowingItem:
-                        Deco(holder, PrimitiveType.Cylinder, "Pedestal", new Vector3(0, 0.3f, 0), new Vector3(0.7f, 0.3f, 0.7f), wood, Quaternion.identity, true);
-                        click = Deco(holder, PrimitiveType.Cube, "Item", new Vector3(0, 1.05f, 0), Vector3.one * 0.5f, glow, Quaternion.Euler(45f, 0f, 45f), true);
-                        hide = click;
+                        Model(holder, "Sight/Pedestal", Vector3.zero, holder.localPosition.x * 7f);
+                    TrunkCollider(holder, Vector3.zero, 0.36f, 0.65f);
+                    click = Model(holder, "Sight/Relic", new Vector3(0, 1.06f, 0), 20f, 1f, "Glow", glow);
+                    click.name = "Item";
+                    click.isStatic = false;
+                    click.AddComponent<BoxCollider>().size = Vector3.one * 0.85f;
+                    hide = click;
                         break;
                     case ZonePointLook.Crate:
-                        click = Deco(holder, PrimitiveType.Cube, "Crate", new Vector3(0, 0.6f, 0), Vector3.one * 1.2f, wood, Quaternion.Euler(0, 20f, 0), true);
+                        click = Solid(Model(holder, "Street/Crate" + n % 2, Vector3.zero, 20f, 1.15f));
                         break;
                     case ZonePointLook.Signpost:
-                        Deco(holder, PrimitiveType.Cylinder, "Post", new Vector3(0, 1.1f, 0), new Vector3(0.18f, 1.1f, 0.18f), wood, Quaternion.identity, true);
-                        click = Deco(holder, PrimitiveType.Cube, "Board", new Vector3(0, 2f, 0), new Vector3(1.6f, 0.6f, 0.1f), wood, Quaternion.identity, true);
-                        labelY = 2.9f;
+                        click = Solid(Model(holder, "Sight/SignPost", Vector3.zero, 180f), 0.9f);
+                    labelY = 3.3f;
                         break;
                     default:
                         // Bigdig's props (WizardsVRCSceneBuilder.Undercity.cs), then Dustwind's (WizardsVRCSceneBuilder.Dustwind.cs).
-                        if (p.look >= ZonePointLook.NeonSign) click = UndercityPointLook(holder, g, cells[n], p, wood, ref labelY);
-                        else click = DustwindLook(holder, g, cells[n], p, wood, ref labelY);
+                        if (p.look >= ZonePointLook.NeonSign) click = UndercityPointLook(holder, g, cells[n], p, ref labelY);
+                        else click = DustwindLook(holder, g, cells[n], p, ref labelY);
                         break;
                 }
                 if (!string.IsNullOrEmpty(p.label))

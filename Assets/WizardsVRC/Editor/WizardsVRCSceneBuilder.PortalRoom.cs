@@ -27,7 +27,6 @@ namespace WizardsVRC.EditorTools
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             var dark = PMat("PortalDark", new Color(0.04f, 0.03f, 0.07f), 1f);
             var veil = PMat("PortalVeil", new Color(0.7f, 0.6f, 1f), 1f, new Color(0.6f, 0.5f, 1f) * 1.6f);
-            var door = PMat("Door", new Color(0.35f, 0.2f, 0.12f), 2f);
             const float h = 8f;
 
             // ---- the round chamber
@@ -115,24 +114,20 @@ namespace WizardsVRC.EditorTools
             var hallSpawn = Child(hall, "PortalRoomSpawn", new Vector3(0, 0.05f, -PortalRoomRadius + 2.5f));
             var studySpot = Child(root, "PortalRoomReturn", new Vector3(-5.4f, 0.05f, -8f));
             studySpot.localRotation = Quaternion.Euler(0, 90f, 0);
-            behaviours.Add(TeleportDoor(root, "PortalRoomDoor", new Vector3(-6.85f, 1.8f, -8f), new Vector3(0.2f, 3.6f, 2.2f), door, hallSpawn,
+            behaviours.Add(TeleportDoor(root, "PortalRoomDoor", new Vector3(-6.8f, 0, -8f), 90f, gold, hallSpawn,
                 new Vector3(-6.6f, 4.1f, -8f), Quaternion.Euler(0, -90f, 0), "To the Portal Room (click door)"));
-            behaviours.Add(TeleportDoor(hall, "StudyDoor", new Vector3(0, 1.8f, -PortalRoomRadius + 0.45f), new Vector3(2.4f, 3.6f, 0.2f), door, studySpot,
+            behaviours.Add(TeleportDoor(hall, "StudyDoor", new Vector3(0, 0, -PortalRoomRadius + 0.35f), 0f, gold, studySpot,
                 new Vector3(0, 4.3f, -PortalRoomRadius + 0.6f), Quaternion.Euler(0, 180f, 0), "To the Headmaster's study (click door)"));
             return behaviours.ToArray();
         }
 
         /// <summary>A clickable door that moves you to 'to' (TeleportHelper), with a sign over it.</summary>
-        private static TeleportHelper TeleportDoor(Transform parent, string name, Vector3 pos, Vector3 size, Material mat, Transform to,
+        private static TeleportHelper TeleportDoor(Transform parent, string name, Vector3 floor, float yaw, Material gold, Transform to,
             Vector3 signPos, Quaternion signRot, string sign)
         {
-            var d = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            var d = WayOut(parent, floor, yaw, gold);
             d.name = name;
-            d.transform.SetParent(parent, false);
-            d.transform.localPosition = pos;
-            d.transform.localScale = size;
-            d.GetComponent<Renderer>().sharedMaterial = mat;
-            var t = UdonSharpUndo.AddComponent<TeleportHelper>(d);
+            var t = UdonSharpUndo.AddComponent<TeleportHelper>(d.gameObject);
             t.defaultTarget = to;
             WorldText(parent, name + "Sign", signPos, signRot, new Vector2(1100, 160), 0.004f, sign, 46).color = new Color(1f, 0.86f, 0.5f);
             return t;

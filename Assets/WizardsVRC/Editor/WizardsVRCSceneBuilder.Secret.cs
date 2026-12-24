@@ -65,20 +65,10 @@ namespace WizardsVRC.EditorTools
             if (desert) bell = StationBell(dock);
             else
             {
-            var metal = PMat("Brass", new Color(0.78f, 0.6f, 0.25f), 1f);
-            var timber = PMat("TimberBeam", new Color(0.3f, 0.19f, 0.12f), 1f);
-            var iron = PMat("Iron", new Color(0.25f, 0.22f, 0.22f), 1f);
-            Block(dock, "CranePost", new Vector3(-1.6f, 3f, 0.2f), new Vector3(0.5f, 6f, 0.5f), timber);
-            Block(dock, "CraneArm", new Vector3(-0.6f, 5.9f, 1.4f), new Vector3(0.35f, 0.35f, 3.6f), timber);
-            Block(dock, "CraneBrace", new Vector3(-1.1f, 4.9f, 0.8f), new Vector3(0.2f, 0.2f, 1.9f), timber, Quaternion.Euler(-40f, 0, 0));
-            Block(dock, "Chain", new Vector3(-0.6f, 4.5f, 2.9f), new Vector3(0.08f, 2.6f, 0.08f), iron);
-            bell = Child(dock, "DivingBell", new Vector3(-0.6f, 2.2f, 2.9f));
-            Shape(bell, "BellBody", CylMesh(), Vector3.zero, new Vector3(1.8f, 1f, 1.8f), metal, false, Quaternion.identity);
-            Shape(bell, "BellDome", BlobMesh(), new Vector3(0, 1f, 0), new Vector3(1.8f, 1.2f, 1.8f), metal, false, Quaternion.identity);
-            Shape(bell, "BellRim", CylMesh(), new Vector3(0, -0.95f, 0), new Vector3(2f, 0.1f, 2f), iron, false, Quaternion.identity);
-            foreach (float a in new[] { 0f, 120f, 240f })
-                Shape(bell, "Porthole", CylMesh(), Quaternion.Euler(0, a, 0) * new Vector3(0, 0.2f, -0.88f), new Vector3(0.55f, 0.04f, 0.55f),
-                    PMat("Porthole", new Color(0.55f, 0.85f, 1f), 1f, new Color(0.3f, 0.6f, 0.8f)), false, Quaternion.Euler(0, a, 0) * Quaternion.Euler(90f, 0, 0));
+            Model(dock, "Sight/BellCrane", Vector3.zero);
+            TrunkCollider(dock, new Vector3(-1.6f, 0, 0.2f), 0.35f, 6f);
+            bell = Child(dock, "DivingBell", new Vector3(-0.6f, 1.55f, 2.9f));
+            Model(bell, "Sight/DivingBell", Vector3.zero, 180f);
             var hit = bell.gameObject.AddComponent<BoxCollider>();
             hit.center = new Vector3(0, 0.3f, 0);
             hit.size = new Vector3(2.2f, 3f, 2.2f);
@@ -116,9 +106,8 @@ namespace WizardsVRC.EditorTools
 
             var bubble = Child(root, "AirBubble", new Vector3(-7f, 1.2f, -12.5f));
             bubble.localRotation = Quaternion.LookRotation(new Vector3(0.5f, 0, 1f));
-            Shape(bubble, "Bubble", BlobMesh(), new Vector3(0, 1.6f, 0), desert ? new Vector3(2.2f, 3.2f, 0.4f) : new Vector3(2.6f, 3.2f, 2.6f),
-                desert ? PMat("GhostDoor", new Color(0.6f, 1f, 0.9f), 1f, new Color(0.3f, 0.75f, 0.65f))
-                    : PMat("AirBubble", new Color(0.75f, 0.92f, 1f), 1f, new Color(0.45f, 0.7f, 0.85f)), false, Quaternion.identity);
+            if (desert) FxAt(bubble, "GhostDoor", "Veil", new Vector3(0, 1.6f, 0), new Vector3(2.2f, 3.3f, 1f), PMat("GhostDoor", new Color(0.6f, 1f, 0.9f), 1f, new Color(0.3f, 0.75f, 0.65f)), Quaternion.identity);
+            else FxAt(bubble, "Bubble", "Bubble", new Vector3(0, 1.6f, 0), new Vector3(2.6f, 3.2f, 2.6f), PMat("AirBubble", new Color(0.75f, 0.92f, 1f), 1f, new Color(0.45f, 0.7f, 0.85f)), Quaternion.identity);
             var bcol = bubble.gameObject.AddComponent<BoxCollider>();
             bcol.center = new Vector3(0, 1.6f, 0);
             bcol.size = new Vector3(2.4f, 3.2f, 2.4f);
@@ -245,9 +234,7 @@ namespace WizardsVRC.EditorTools
             var mossy = PsxTexMat("SunkenMoss", new Color(0.3f, 0.45f, 0.38f), TileTexture(TerrainTexDir + "/ForestFloor.png"), 2f);
             var deep = PMat("DeepWater", new Color(0.04f, 0.16f, 0.26f), 1f, new Color(0.03f, 0.11f, 0.19f));
             var surface = PMat("SurfaceFromBelow", new Color(0.4f, 0.65f, 0.75f), 1f, new Color(0.3f, 0.52f, 0.62f));
-            var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            var wreck = PsxTexMat("WreckWood", new Color(0.34f, 0.28f, 0.22f), TileTexture(StreetTexDir + "/Boards.png"), 2f);
-            var kelp = PMat("Kelp", new Color(0.2f, 0.45f, 0.25f), 3f, new Color(0.02f, 0.08f, 0.03f));
+            Color weed = new Color(0.25f, 0.5f, 0.3f);
             var coralCols = new[] { new Color(1f, 0.45f, 0.55f), new Color(1f, 0.6f, 0.25f), new Color(0.7f, 0.4f, 1f), new Color(0.35f, 0.9f, 0.85f) };
             var rng = new System.Random(7703);
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
@@ -273,13 +260,13 @@ namespace WizardsVRC.EditorTools
                 float a = i * 36f + 18f;
                 float h = i % 3 == 0 ? Rr(1.5f, 3f) : Rr(4f, 8f);
                 if (AngleGap(a, 270f) < 30f) continue;   // keep the arrival side open
-                Shape(root, "SunkenPillar", CylMesh(), TPolar(Vector3.zero, 15f, a, 1.2f + h / 2f), new Vector3(1.3f, h / 2f, 1.3f), stone, true, Quaternion.Euler(Rr(-6f, 6f), 0, Rr(-6f, 6f)));
+                Model(root, "Sight/SunkPillar" + i % 2, TPolar(Vector3.zero, 14.8f, a, 1.15f), Quaternion.Euler(Rr(-6f, 6f), Rr(0f, 360f), Rr(-6f, 6f)), new Vector3(1f, h / 5.6f, 1f), "Stone", stone, "Tuft", weed);
+                TrunkCollider(root, TPolar(Vector3.zero, 14.8f, a, 1.15f), 0.7f, h);
             }
             for (int i = 0; i < 3; i++)
             {
                 float a = Rr(0f, 360f);
-                Shape(root, "FallenPillar", CylMesh(), TPolar(Vector3.zero, Rr(22f, 34f), a, 0.6f), new Vector3(1.2f, Rr(2.5f, 4f), 1.2f), stone, true,
-                    Quaternion.Euler(0, Rr(0, 180f), 90f));
+                Solid(Model(root, "Sight/FallenPillar", TPolar(Vector3.zero, Rr(22f, 34f), a, 0f), Rr(0, 180f), 1.3f, "Stone", stone), 0.8f);
             }
             // Kelp in clumps and coral on the sea floor round the platform.
             for (int c = 0; c < 22; c++)
@@ -287,40 +274,19 @@ namespace WizardsVRC.EditorTools
                 float a = Rr(0f, 360f), r = Rr(21f, 70f);
                 if (AngleGap(a, 270f) < 20f && r < 30f) continue;
                 Vector3 at = TPolar(Vector3.zero, r, a, 0f);
-                int blades = rng.Next(3, 7);
-                for (int k = 0; k < blades; k++)
-                {
-                    float h = Rr(4f, 13f);
-                    Block(root, "Kelp", at + new Vector3(Rr(-1.2f, 1.2f), h / 2f, Rr(-1.2f, 1.2f)), new Vector3(0.35f, h, 0.06f), kelp,
-                        Quaternion.Euler(Rr(-8f, 8f), Rr(0, 360f), Rr(-8f, 8f)));
-                }
+                Model(root, "Sight/Kelp" + c % 2, at, Rr(0, 360f), Rr(0.8f, 1.7f), "Leaf", weed);
             }
             for (int c = 0; c < 30; c++)
             {
                 float a = Rr(0f, 360f), r = Rr(18.5f, 60f);
                 Vector3 at = TPolar(Vector3.zero, r, a, 0f);
                 Color cc = coralCols[rng.Next(coralCols.Length)];
-                var mat = PMat("Coral_" + ColorUtility.ToHtmlStringRGB(cc), cc, 1f, cc * 0.25f);
-                if (c % 3 == 0) Shape(root, "CoralFan", BlobMesh(), at + new Vector3(0, 0.9f, 0), new Vector3(Rr(1.2f, 2.2f), Rr(1.4f, 2.4f), 0.2f), mat, false, Quaternion.Euler(0, Rr(0, 360f), 0));
-                else
-                    for (int k = 0; k < 4; k++)
-                        Shape(root, "CoralSpire", ConeMesh(), at + new Vector3(Rr(-0.7f, 0.7f), 0.6f, Rr(-0.7f, 0.7f)), new Vector3(0.35f, Rr(0.9f, 2.2f), 0.35f), mat, false,
-                            Quaternion.Euler(Rr(-12f, 12f), 0, Rr(-12f, 12f)));
+                Model(root, "Sight/Coral" + c % 3, at, Rr(0, 360f), Rr(0.8f, 1.5f), "Paint", new Tint(cc, 0.25f));
             }
             // A wrecked ship on its side to the north-east: keel, ribs, a broken mast, and its treasure spilled on the sand.
-            var ship = Child(root, "Wreck", new Vector3(30f, 0f, 30f));
-            ship.localRotation = Quaternion.Euler(0, -35f, 18f);
-            Block(ship, "Keel", new Vector3(0, 0.6f, 0), new Vector3(1.2f, 1.2f, 22f), wreck);
-            for (int k = 0; k < 9; k++)
-            {
-                float z = -9f + k * 2.25f;
-                foreach (float sx in new[] { -1f, 1f })
-                    Block(ship, "Rib", new Vector3(sx * 2.2f, 2.6f, z), new Vector3(0.35f, 4.4f, 0.4f), wreck, Quaternion.Euler(0, 0, sx * -24f));
-            }
-            Block(ship, "HullSide", new Vector3(-3f, 2.4f, -2f), new Vector3(0.3f, 3.6f, 14f), wreck, Quaternion.Euler(0, 0, 22f));
-            Shape(ship, "Mast", CylMesh(), new Vector3(6f, 1f, 4f), new Vector3(0.6f, 7f, 0.6f), wreck, false, Quaternion.Euler(0, 20f, 80f));
-            for (int k = 0; k < 7; k++)
-                Block(root, "SpilledGold", new Vector3(22f + Rr(-3f, 3f), 0.15f, 21f + Rr(-3f, 3f)), new Vector3(Rr(0.4f, 0.9f), 0.3f, Rr(0.3f, 0.6f)), gold, Quaternion.Euler(0, Rr(0, 360f), 0));
+            Solid(Model(root, "Sight/Wreck", new Vector3(32f, -0.4f, 32f), Quaternion.Euler(0, -35f, 16f), Vector3.one, "Stone", stone), 0.6f);
+            Solid(Model(root, "Sight/GoldPile", new Vector3(22f, 0f, 21f), 40f, 1.2f, "Crystal", new Tint(new Color(0.5f, 0.9f, 1f), 0.5f)), 0.7f);
+            Model(root, "Sight/ChestBox0", new Vector3(24.6f, -0.35f, 19.2f), Quaternion.Euler(0, 210f, -14f), Vector3.one * 1.2f, "Crystal", new Tint(new Color(1f, 0.4f, 0.5f), 0.4f));
 
             // Bubbles rising everywhere, and the cold sea light.
             for (int k = 0; k < 5; k++)

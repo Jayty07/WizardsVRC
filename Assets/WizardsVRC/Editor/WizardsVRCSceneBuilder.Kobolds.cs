@@ -304,70 +304,30 @@ namespace WizardsVRC.EditorTools
             return L;
         }
 
-        /// <summary>The claim's props in its own frame (+Z out into the street, the wall behind at -Z).</summary>
+        /// <summary>The claim's props in its own frame (+Z out into the street, the wall behind at -Z), all from Models/Sight.</summary>
         private static void KoboldClaim(Transform site, KoboldCrewInfo crew, int seed)
         {
-            var soil = PMat("KoboldSoil", new Color(0.36f, 0.26f, 0.18f), 2f);
-            var dark = PMat("KoboldHole", new Color(0.07f, 0.05f, 0.04f), 1f);
-            var wood = PMat("KoboldWood", new Color(0.5f, 0.34f, 0.2f), 1f);
-            var iron = PMat("KoboldIron", new Color(0.28f, 0.27f, 0.28f), 1f);
-            var gold = PMat("KoboldGold", new Color(1f, 0.8f, 0.25f), 1f, new Color(0.55f, 0.4f, 0.08f));
-            var canvas = PMat("KoboldCanvas", new Color(0.8f, 0.72f, 0.55f), 1f);
-            var glow = PMat("KoboldLantern", new Color(1f, 0.82f, 0.45f), 1f, new Color(1f, 0.7f, 0.3f));
             var rng = new System.Random(seed);
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-            // The hole, ringed with spoil, and a ladder poking out of it.
-            Shape(site, "DigHole", CylMesh(), new Vector3(0f, 0.025f, 0f), new Vector3(2.0f, 0.02f, 2.0f), dark, false, Quaternion.identity);
-            for (int k = 0; k < 9; k++)
-            {
-                float a = k * 40f * Mathf.Deg2Rad;
-                Shape(site, "Spoil", BlobMesh(), new Vector3(Mathf.Sin(a) * 1.15f, 0.08f, Mathf.Cos(a) * 1.15f), new Vector3(Rr(0.5f, 0.8f), Rr(0.18f, 0.3f), Rr(0.5f, 0.8f)), soil, false, Quaternion.Euler(0, Rr(0, 360), 0));
-            }
-            foreach (float x in new[] { -0.22f, 0.22f })
-                Deco(site, PrimitiveType.Cube, "HoleLadder", new Vector3(-0.3f + x, 0.55f, -0.35f), new Vector3(0.05f, 1.3f, 0.05f), wood, Quaternion.Euler(-18f, 0, 0), false);
-            for (int r = 0; r < 3; r++)
-                Deco(site, PrimitiveType.Cube, "HoleLadderRung", new Vector3(-0.3f, 0.3f + r * 0.35f, -0.35f + -0.1f - r * 0.11f), new Vector3(0.44f, 0.04f, 0.04f), wood, Quaternion.Euler(-18f, 0, 0), false);
-
-            // The spoil heap against the wall.
-            Shape(site, "DirtHeap", BlobMesh(), new Vector3(-1.9f, 0.35f, -1.3f), new Vector3(2.0f, 1.0f, 1.5f), soil, true, Quaternion.Euler(0, 20f, 0));
-            Shape(site, "DirtHeap", BlobMesh(), new Vector3(-1.2f, 0.25f, -1.7f), new Vector3(1.3f, 0.7f, 1.0f), soil, false, Quaternion.Euler(0, -15f, 0));
-            Deco(site, PrimitiveType.Cube, "Shovel", new Vector3(-1.5f, 0.85f, -1.1f), new Vector3(0.05f, 1.2f, 0.05f), wood, Quaternion.Euler(10f, 0, -20f), false);
-            Deco(site, PrimitiveType.Cube, "ShovelBlade", new Vector3(-1.32f, 0.33f, -1.2f), new Vector3(0.26f, 0.32f, 0.03f), iron, Quaternion.Euler(10f, 0, -20f), false);
-
-            // The ore cart, gold glinting in it.
-            var cart = Child(site, "OreCart", new Vector3(2.1f, 0f, -0.9f));
-            cart.localRotation = Quaternion.Euler(0, 12f, 0);
-            Block(cart, "CartBody", new Vector3(0, 0.62f, 0), new Vector3(1.3f, 0.6f, 0.85f), wood);
-            Deco(cart, PrimitiveType.Cube, "CartBand", new Vector3(0, 0.85f, 0), new Vector3(1.34f, 0.06f, 0.89f), iron, Quaternion.identity, false);
-            foreach (float x in new[] { -0.45f, 0.45f })
-                foreach (float zz in new[] { -0.44f, 0.44f })
-                    Shape(cart, "CartWheel", CylMesh(), new Vector3(x, 0.22f, zz), new Vector3(0.4f, 0.03f, 0.4f), iron, false, Quaternion.Euler(90f, 0, 0));
-            Shape(cart, "CartLoad", BlobMesh(), new Vector3(0, 0.92f, 0), new Vector3(1.15f, 0.3f, 0.72f), soil, false, Quaternion.identity);
-            for (int k = 0; k < 7; k++)
-                Shape(cart, "GoldNugget", GemMesh(), new Vector3(Rr(-0.45f, 0.45f), 1.02f + Rr(0f, 0.05f), Rr(-0.25f, 0.25f)), Vector3.one * Rr(0.07f, 0.13f), gold, false, Quaternion.Euler(Rr(0, 360), Rr(0, 360), 0));
-            Deco(cart, PrimitiveType.Cube, "Pickaxe", new Vector3(0.75f, 0.6f, 0.2f), new Vector3(0.05f, 1.0f, 0.05f), wood, Quaternion.Euler(0, 0, 18f), false);
-            Deco(cart, PrimitiveType.Cube, "PickaxeHead", new Vector3(0.6f, 1.08f, 0.2f), new Vector3(0.6f, 0.06f, 0.06f), iron, Quaternion.Euler(0, 0, 18f), false);
-
-            // A crate with a gold pan on it, another crate, a sack.
-            Block(site, "Crate", new Vector3(1.05f, 0.3f, 1.6f), new Vector3(0.6f, 0.6f, 0.6f), wood);
-            Shape(site, "GoldPan", CylMesh(), new Vector3(1.05f, 0.63f, 1.6f), new Vector3(0.5f, 0.025f, 0.5f), iron, false, Quaternion.identity);
-            for (int k = 0; k < 3; k++)
-                Shape(site, "PanNugget", GemMesh(), new Vector3(1.05f + Rr(-0.12f, 0.12f), 0.67f, 1.6f + Rr(-0.12f, 0.12f)), Vector3.one * 0.05f, gold, false, Quaternion.Euler(0, Rr(0, 360), 0));
-            Block(site, "Crate", new Vector3(2.6f, 0.25f, 0.5f), new Vector3(0.5f, 0.5f, 0.5f), wood);
-            Shape(site, "Sack", BlobMesh(), new Vector3(2.55f, 0.75f, 0.5f), new Vector3(0.45f, 0.55f, 0.4f), canvas, false, Quaternion.identity);
-
+            // The hole, ringed with spoil, a ladder poking out of it; the heap against the wall with a shovel stuck in it.
+            Model(site, "Sight/DigHole", Vector3.zero, Rr(-20f, 20f));
+            Solid(Model(site, "Sight/DirtHeap", new Vector3(-1.7f, 0, -1.35f), Rr(-10f, 25f)), 0.7f);
+            // The ore cart, gold glinting in it; a crate with a pan of colour on it, another crate, sacks.
+            Solid(Model(site, "Sight/KoboldCart", new Vector3(2.1f, 0f, -0.9f), 12f), 0.9f);
+            Solid(Model(site, "Sight/PanCrate", new Vector3(1.05f, 0, 1.6f), Rr(-20f, 20f)));
+            Model(site, "Street/Crate0", new Vector3(2.6f, 0, 0.55f), Rr(-20f, 20f), 0.5f);
+            Model(site, "Street/Sacks" + seed % 2, new Vector3(2.55f, 0.5f, 0.55f), Rr(0f, 90f), 0.55f);
             // A lantern on a post, and the company's sign facing the street.
-            Deco(site, PrimitiveType.Cube, "LanternPost", new Vector3(-2.6f, 1.1f, 0.6f), new Vector3(0.1f, 2.2f, 0.1f), wood, Quaternion.identity, true);
-            Deco(site, PrimitiveType.Cube, "LanternArm", new Vector3(-2.38f, 2.12f, 0.6f), new Vector3(0.5f, 0.06f, 0.06f), wood, Quaternion.identity, false);
-            Shape(site, "Lantern", BlobMesh(), new Vector3(-2.18f, 1.88f, 0.6f), new Vector3(0.2f, 0.26f, 0.2f), glow, false, Quaternion.identity);
-            Deco(site, PrimitiveType.Cube, "SignPost", new Vector3(0.2f, 0.75f, -1.9f), new Vector3(0.1f, 1.5f, 0.1f), wood, Quaternion.identity, false);
-            Deco(site, PrimitiveType.Cube, "SignBoard", new Vector3(0.2f, 1.5f, -1.86f), new Vector3(1.7f, 0.7f, 0.06f), wood, Quaternion.identity, false);
+            Model(site, "Sight/ClaimLamp", new Vector3(-2.6f, 0, 0.6f), 0f, 1f, "Glow", new Tint(new Color(1f, 0.82f, 0.45f), 0.5f));
+            TrunkCollider(site, new Vector3(-2.6f, 0, 0.6f), 0.1f, 2.2f);
+            Model(site, "Sight/ClaimSign", new Vector3(0.2f, 0, -1.92f));
             // (A label is read looking along its +Z: from the street, towards the wall.)
-            var label = WorldText(site, "ClaimSign", new Vector3(0.2f, 1.5f, -1.82f), Quaternion.Euler(0f, 180f, 0f), new Vector2(820, 320), 0.002f,
+            var label = WorldText(site, "ClaimSign", new Vector3(0.2f, 1.5f, -1.83f), Quaternion.Euler(0f, 180f, 0f), new Vector2(820, 320), 0.002f,
                 "BIGDIG PROSPECTING CO.\n" + crew.claim + "\nKeep out of the hole", 52);
-            label.color = new Color(1f, 0.9f, 0.6f);
+            label.color = new Color(1f, 0.92f, 0.66f);
             label.alignment = UnityEngine.TextAnchor.MiddleCenter;
         }
+
     }
 }

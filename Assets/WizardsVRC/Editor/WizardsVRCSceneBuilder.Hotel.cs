@@ -94,24 +94,18 @@ namespace WizardsVRC.EditorTools
             Transform t = Child(root, "Hotel_" + l.symbol, c);
             t.localRotation = Quaternion.LookRotation(front);
             float hw = W / 2f, hd = D / 2f;
+            var warm = new Tint(new Color(1f, 0.8f, 0.45f), 0.4f);
+            var lit = new Tint(new Color(1f, 0.85f, 0.5f), 0.3f);
+            var red = new Color(0.68f, 0.13f, 0.17f);
 
             var outside = PsxTexMat("HotelOutside", new Color(0.55f, 0.42f, 0.36f), TileTexture(StreetTexDir + "/Corrugated.png"), 2.6f);
             var plate = PsxTexMat("HotelPlate", new Color(0.42f, 0.38f, 0.38f), TileTexture(StreetTexDir + "/Metal.png"), 2.2f);
             var wallpaper = PsxTexMat("HotelWallpaper", new Color(0.16f, 0.42f, 0.4f), TileTexture(StreetTexDir + "/Velvet.png"), 2f);
             var carpet = PsxTexMat("HotelCarpet", new Color(0.55f, 0.1f, 0.14f), TileTexture(StreetTexDir + "/Velvet.png"), 1.6f);
             var floorTex = PsxTexMat("HotelFloor", new Color(0.5f, 0.44f, 0.4f), TileTexture(TerrainTexDir + "/DeckPlate.png"), 2.4f);
-            var darkWood = PsxTexMat("SaloonDarkWood", new Color(0.34f, 0.2f, 0.12f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 1.6f);
             var planks = PsxTexMat("HotelPlanks", new Color(0.6f, 0.42f, 0.3f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2.4f);
             var brass = UnderBrass();
-            var gold = UnderGold();
             var iron = UnderIron();
-            var glow = PMat("TavernLantern", new Color(1f, 0.78f, 0.4f), 1f, new Color(1f, 0.65f, 0.25f));
-            var leather = PMat("HotelLeather", new Color(0.45f, 0.16f, 0.12f), 1f);
-            var pewter = PMat("Pewter", new Color(0.6f, 0.62f, 0.66f), 1f);
-            var foam = PMat("MugFoam", new Color(0.98f, 0.95f, 0.85f), 1f);
-            var bottleG = PMat("BottleGreen", new Color(0.2f, 0.5f, 0.3f), 1f, new Color(0.02f, 0.1f, 0.04f));
-            var bottleB = PMat("BottleAmber", new Color(0.7f, 0.4f, 0.12f), 1f, new Color(0.15f, 0.06f, 0f));
-            var crystal = PMat("Crystal", new Color(1f, 0.95f, 0.8f), 1f, new Color(1f, 0.9f, 0.6f));
 
             // ---- floor, walls (a door gap in the front), ceiling, roof
             Block(t, "HotelFloor", new Vector3(0, HotelFloorY - 0.1f, 0), new Vector3(W, 0.2f, D), floorTex);
@@ -145,20 +139,10 @@ namespace WizardsVRC.EditorTools
                 Deco(t, PrimitiveType.Cube, "Parapet", new Vector3(s * (hw + th / 2f), HotelWallH + 0.9f, 0), new Vector3(th, 1.2f, D + th * 2f), plate, Quaternion.identity, false);
                 Deco(t, PrimitiveType.Cube, "Parapet", new Vector3(0, HotelWallH + 0.9f, s * (hd + th / 2f)), new Vector3(W + th * 2f, 1.2f, th), plate, Quaternion.identity, false);
             }
-            Deco(t, PrimitiveType.Cube, "Penthouse", new Vector3(-hw * 0.35f, HotelWallH + 3.2f, -hd * 0.3f), new Vector3(W * 0.4f, 5.6f, D * 0.42f), outside,
-                Quaternion.Euler(0, 6f, 2.5f), false);
-            Deco(t, PrimitiveType.Cube, "PenthouseRoof", new Vector3(-hw * 0.35f, HotelWallH + 6.2f, -hd * 0.3f), new Vector3(W * 0.44f, 0.35f, D * 0.46f), plate,
-                Quaternion.Euler(0, 6f, 2.5f), false);
-            for (int k = 0; k < 4; k++)
-                Deco(t, PrimitiveType.Cube, "PenthouseWindow", new Vector3(-hw * 0.35f - W * 0.15f + k * W * 0.1f, HotelWallH + 3.5f, -hd * 0.3f + D * 0.21f + 0.05f),
-                    new Vector3(1.4f, 1.6f, 0.08f), window, Quaternion.Euler(0, 6f, 2.5f), false);
-            Vector3 tank = new Vector3(hw * 0.55f, HotelWallH, -hd * 0.45f);
-            foreach (float lx in new[] { -1f, 1f })
-                foreach (float lz in new[] { -1f, 1f })
-                    Deco(t, PrimitiveType.Cube, "TankLeg", tank + new Vector3(lx, 1.2f, lz), new Vector3(0.2f, 2.4f, 0.2f), iron, Quaternion.identity, false);
-            Shape(t, "WaterTank", CylMesh(), tank + new Vector3(0, 4.2f, 0), new Vector3(3.6f, 1.8f, 3.6f), plate, false, Quaternion.identity);
-            Shape(t, "TankCap", ConeMesh(), tank + new Vector3(0, 6.5f, 0), new Vector3(3.9f, 1.2f, 3.9f), brass, false, Quaternion.identity);
-            Shape(t, "Smokestack", CylMesh(), new Vector3(hw * 0.2f, HotelWallH + 4f, -hd + 1.5f), new Vector3(1.3f, 4f, 1.3f), iron, false, Quaternion.identity);
+            Model(t, "Sight/HotelPenthouse", new Vector3(-hw * 0.3f, HotelWallH + 0.3f, -hd * 0.25f), Quaternion.Euler(0, 6f, 2f), new Vector3(W * 0.42f / 8f, 1f, D * 0.42f / 7f), "Wall", outside,
+                "Roof", plate, "Glass", lit, "Neon", new Tint(new Color(1f, 0.4f, 0.8f), 0.8f));
+            Model(t, "Far/WaterTower", new Vector3(hw * 0.55f, HotelWallH + 0.3f, -hd * 0.45f), 30f, 0.62f, "Wall", planks, "Roof", plate, "Trim", iron, "Metal", plate);
+            Model(t, "Far/Smokestack", new Vector3(hw * 0.2f, HotelWallH, -hd + 1.8f), Quaternion.identity, new Vector3(0.42f, 0.42f, 0.42f), "Wall", outside, "Metal", iron);
 
             // ---- outside: lit windows, the name in lights, the HOTEL blade sign, the marquee canopy and the red carpet
             for (int floor = 0; floor < 3; floor++)
@@ -170,98 +154,49 @@ namespace WizardsVRC.EditorTools
                     {
                         float x = s * (doorW / 2f + (k + 0.5f) / cols * sideFront);
                         if (floor == 0 && Mathf.Abs(x) < doorW / 2f + 1.2f) continue;
-                        Deco(t, PrimitiveType.Cube, "Window", new Vector3(x, y, hd + th + 0.03f), new Vector3(1.6f, 2f, 0.08f), window, Quaternion.identity, false);
-                        Deco(t, PrimitiveType.Cube, "WindowSill", new Vector3(x, y - 1.1f, hd + th + 0.12f), new Vector3(2f, 0.15f, 0.25f), brass, Quaternion.identity, false);
+                        Model(t, "Sight/HotelWindow" + (k + floor) % 2, new Vector3(x, y, hd + th), 0f, 1f, "Glass", lit, "Paint", red);
                     }
                 // Along the sides too.
                 foreach (float s in new[] { -1f, 1f })
                     for (float zz = -hd + 3f; zz < hd - 2f; zz += 4.5f)
-                        Deco(t, PrimitiveType.Cube, "Window", new Vector3(s * (hw + th + 0.03f), y, zz), new Vector3(0.08f, 2f, 1.6f), window, Quaternion.identity, false);
+                        Model(t, "Sight/HotelWindow1", new Vector3(s * (hw + th), y, zz), s * 90f, 1f, "Glass", lit, "Paint", red);
             }
             // The name across the front, in lights on an iron board above the canopy.
-            Block(t, "NameBoard", new Vector3(0, 9.2f, hd + th + 0.3f), new Vector3(Mathf.Min(W - 2f, 26f), 2.6f, 0.3f), iron);
-            Deco(t, PrimitiveType.Cube, "NameBoardNeon", new Vector3(0, 10.55f, hd + th + 0.48f), new Vector3(Mathf.Min(W - 2f, 26f), 0.14f, 0.06f), NeonMat(2), Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "NameBoardNeon", new Vector3(0, 7.85f, hd + th + 0.48f), new Vector3(Mathf.Min(W - 2f, 26f), 0.14f, 0.06f), NeonMat(2), Quaternion.identity, false);
-            var sign = WorldText(t, "HotelName", new Vector3(0, 9.2f, hd + th + 0.5f), Quaternion.Euler(0, 180f, 0), new Vector2(3200, 300), 0.0075f, name.ToUpperInvariant(), 96);
-            sign.color = new Color(1f, 0.82f, 0.35f);
+            var sign = WorldText(t, "HotelName", new Vector3(0, 9.2f, hd + th + 0.55f), Quaternion.Euler(0, 180f, 0), new Vector2(3200, 300), 0.0075f, name.ToUpperInvariant(), 96);
+            DressSign(sign, 0f, 300f);
             // The tall HOTEL blade sign up the front corner, standing out from the wall.
             float bladeX = hw - 1.2f;
-            Block(t, "BladeSign", new Vector3(bladeX, 9.5f, hd + th + 1.6f), new Vector3(0.4f, 9f, 2.2f), iron);
+            Model(t, "Sight/BladeSign", new Vector3(bladeX, 5f, hd + th), 0f, 1f, "Neon", new Tint(new Color(1f, 0.35f, 0.8f), 0.9f), "Glow", warm);
             foreach (float s in new[] { -1f, 1f })
             {
-                Deco(t, PrimitiveType.Cube, "BladeNeonEdge", new Vector3(bladeX + s * 0.22f, 9.5f, hd + th + 2.65f), new Vector3(0.06f, 9f, 0.12f), NeonMat(0), Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cube, "BladeNeonEdge", new Vector3(bladeX + s * 0.22f, 9.5f, hd + th + 0.55f), new Vector3(0.06f, 9f, 0.12f), NeonMat(0), Quaternion.identity, false);
-                var blade = WorldText(t, "BladeLetters", new Vector3(bladeX + s * 0.23f, 9.5f, hd + th + 1.6f), Quaternion.Euler(0, s > 0 ? -90f : 90f, 0), new Vector2(260, 1200),
+                var blade = WorldText(t, "BladeLetters", new Vector3(bladeX + s * 0.24f, 9.3f, hd + th + 1.53f), Quaternion.Euler(0, s > 0 ? -90f : 90f, 0), new Vector2(260, 1200),
                     0.0072f, "H\nO\nT\nE\nL", 200);
                 blade.color = new Color(1f, 0.35f, 0.8f);
                 blade.lineSpacing = 0.85f;
             }
-            Block(t, "BladeBracket", new Vector3(bladeX, 13.6f, hd + th + 0.8f), new Vector3(0.2f, 0.2f, 1.6f), brass);
-            Block(t, "BladeBracket", new Vector3(bladeX, 5.4f, hd + th + 0.8f), new Vector3(0.2f, 0.2f, 1.6f), brass);
-            // The marquee canopy over the door: a deep box on brass posts, ringed with chase lights.
-            const float canopyD = 3.4f, canopyW = 8f;
-            Vector3 cc = new Vector3(0, 5.2f, hd + th + canopyD / 2f);
-            Deco(t, PrimitiveType.Cube, "Canopy", cc, new Vector3(canopyW, 0.8f, canopyD), plate, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "CanopyTrim", cc + new Vector3(0, 0.45f, 0), new Vector3(canopyW + 0.2f, 0.12f, canopyD + 0.2f), gold, Quaternion.identity, false);
-            foreach (float s in new[] { -1f, 1f })
-                Block(t, "CanopyPost", new Vector3(s * (canopyW / 2f - 0.3f), 2.5f, hd + th + canopyD - 0.3f), new Vector3(0.22f, 5f, 0.22f), brass);
-            for (int k = 0; k < 14; k++)
-            {
-                float x = (k + 0.5f) / 14f * canopyW - canopyW / 2f;
-                Shape(t, "ChaseLight", GemMesh(), new Vector3(x, 4.75f, hd + th + canopyD + 0.02f), new Vector3(0.22f, 0.26f, 0.22f), k % 2 == 0 ? NeonMat(2) : glow, false, Quaternion.identity);
-            }
-            for (int k = 0; k < 6; k++)
-            {
-                float zz = hd + th + (k + 0.5f) / 6f * canopyD;
-                foreach (float s in new[] { -1f, 1f })
-                    Shape(t, "ChaseLight", GemMesh(), new Vector3(s * (canopyW / 2f + 0.02f), 4.75f, zz), new Vector3(0.22f, 0.26f, 0.22f), k % 2 == 0 ? glow : NeonMat(2), false, Quaternion.identity);
-            }
-            Deco(t, PrimitiveType.Cube, "RedCarpet", new Vector3(0, 0.03f, hd + th + canopyD / 2f + 0.2f), new Vector3(2.6f, 0.05f, canopyD + 1.6f), carpet, Quaternion.identity, false);
-            // A brass door frame, revolving doors parked open either side.
-            Deco(t, PrimitiveType.Cube, "DoorFrame", new Vector3(0, doorH + 0.15f, hd + th + 0.05f), new Vector3(doorW + 0.5f, 0.3f, 0.4f), brass, Quaternion.identity, false);
+            // The marquee over the door: a scallop shell of brass and red glass on two seahorses, ringed with chase lights.
+            Model(t, "Sight/Marquee", new Vector3(0, 0, hd + th), 0f, 1f, "Paint", red, "Neon", new Tint(new Color(1f, 0.4f, 0.8f), 0.9f), "Glow", warm);
+            foreach (float s in new[] { -1f, 1f }) TrunkCollider(t, new Vector3(s * 3.3f, 0, hd + th + 2.25f), 0.22f, 4.8f);
+            Model(t, "Room/HearthRug0", new Vector3(0, 0, hd + th + 2f), Quaternion.identity, new Vector3(1.4f, 1f, 1.7f));
+            Model(t, "Room/Doorway", new Vector3(0, 0, hd + th / 2f), Quaternion.identity, new Vector3(doorW / 1.26f, doorH / 2.48f, 1.5f));
+            // Glowing cave mushrooms in brass urns by the door.
             foreach (float s in new[] { -1f, 1f })
             {
-                Block(t, "DoorJamb", new Vector3(s * (doorW / 2f + 0.12f), doorH / 2f, hd + th + 0.05f), new Vector3(0.25f, doorH, 0.4f), brass);
-                Deco(t, PrimitiveType.Cube, "DoorLeaf", new Vector3(s * (doorW / 2f - 0.15f), 2.2f, hd + 0.3f), new Vector3(0.08f, 4f, 1.6f), PMat("HotelGlass", new Color(0.6f, 0.8f, 0.8f), 1f,
-                    new Color(0.1f, 0.18f, 0.18f)), Quaternion.Euler(0, s * 20f, 0), false);
-            }
-            // Glowing cave mushrooms in brass planters by the door.
-            foreach (float s in new[] { -1f, 1f })
-            {
-                Vector3 pot = new Vector3(s * (canopyW / 2f + 1.2f), 0f, hd + th + 1.2f);
-                Shape(t, "Planter", CylMesh(), pot + new Vector3(0, 0.45f, 0), new Vector3(1.1f, 0.45f, 1.1f), brass, true, Quaternion.identity);
-                for (int k = 0; k < 3; k++)
-                {
-                    Vector3 sp = pot + Quaternion.Euler(0, k * 120f, 0) * new Vector3(0.25f, 0, 0);
-                    Deco(t, PrimitiveType.Cylinder, "ShroomStem", sp + new Vector3(0, 1.2f + k * 0.15f, 0), new Vector3(0.1f, 0.35f + k * 0.08f, 0.1f),
-                        PMat("ShroomStem", new Color(0.8f, 0.78f, 0.7f), 1f), Quaternion.identity, false);
-                    Deco(t, PrimitiveType.Sphere, "ShroomCap", sp + new Vector3(0, 1.6f + k * 0.3f, 0), new Vector3(0.55f, 0.22f, 0.55f), NeonMat(1), Quaternion.identity, false);
-                }
+                Vector3 pot = new Vector3(s * 5.2f, 0f, hd + th + 1.2f);
+                Model(t, "Sight/ShroomPot", pot, s * 50f, 1f, "Neon", new Tint(new Color(0.4f, 1f, 0.8f), 0.7f));
+                TrunkCollider(t, pot, 0.55f, 1f);
             }
 
             // ---- the front desk facing the door, the key cubbies behind it and the desk bell (it brings fresh mugs)
             float deskZ = HotelDeskZ(D), deskX = HotelDeskX(), deskLen = 8f;
-            Block(t, "FrontDesk", new Vector3(deskX, 0.6f + HotelFloorY, deskZ), new Vector3(deskLen, 1.2f, 1f), darkWood);
-            Deco(t, PrimitiveType.Cube, "DeskTop", new Vector3(deskX, 1.24f + HotelFloorY, deskZ), new Vector3(deskLen + 0.3f, 0.08f, 1.3f), plate, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "DeskTrim", new Vector3(deskX, 0.9f + HotelFloorY, deskZ + 0.52f), new Vector3(deskLen, 0.12f, 0.04f), gold, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "DeskNeon", new Vector3(deskX, 0.35f + HotelFloorY, deskZ + 0.52f), new Vector3(deskLen - 0.4f, 0.08f, 0.04f), NeonMat(1), Quaternion.identity, false);
+            Model(t, "Sight/FrontDesk", new Vector3(deskX, HotelFloorY, deskZ), Quaternion.identity, new Vector3(deskLen / 8f, 1f, 0.8f), "Metal", plate, "Neon", new Tint(new Color(0.4f, 1f, 0.8f), 0.9f));
+            SolidBox(t, "FrontDeskBox", new Vector3(deskX, 0.65f + HotelFloorY, deskZ + 0.1f), new Vector3(deskLen, 1.3f, 1.2f), Quaternion.identity);
             var deskSign = WorldText(t, "DeskSign", new Vector3(deskX, 1.65f + HotelFloorY, deskZ + 0.1f), Quaternion.Euler(0, 180f, 0), new Vector2(700, 110), 0.0035f, "FRONT DESK", 70);
             deskSign.color = new Color(1f, 0.85f, 0.45f);
             // Key cubbies on the back wall, a brass key in most of them.
-            const int cubCols = 8, cubRows = 4;
-            for (int r = 0; r < cubRows; r++)
-                for (int k = 0; k < cubCols; k++)
-                {
-                    Vector3 at = new Vector3(deskX - 3.2f + k * 0.92f, 1.6f + r * 0.7f, -hd + 0.3f);
-                    Deco(t, PrimitiveType.Cube, "Cubby", at, new Vector3(0.84f, 0.62f, 0.5f), darkWood, Quaternion.identity, false);
-                    if ((r * 5 + k * 3) % 4 != 0)
-                        Deco(t, PrimitiveType.Cube, "RoomKey", at + new Vector3(0, -0.1f, 0.27f), new Vector3(0.12f, 0.3f, 0.03f), brass, Quaternion.identity, false);
-                }
+            Model(t, "Sight/KeyRack", new Vector3(deskX, 1.3f, -hd + 0.05f));
             var mugs = new List<GameObject>();
-            var bellGo = Shape(t, "DeskBell", BlobMesh(), new Vector3(deskX + deskLen / 2f - 0.6f, 1.42f + HotelFloorY, deskZ + 0.2f), new Vector3(0.36f, 0.3f, 0.36f), brass, false,
-                Quaternion.identity);
-            bellGo.isStatic = false;
-            bellGo.AddComponent<SphereCollider>().radius = 0.6f;
+            var bellGo = ServiceBell(t, new Vector3(deskX + deskLen / 2f - 0.6f, 1.3f + HotelFloorY, deskZ + 0.1f), 60f);
             var bellAudio = bellGo.AddComponent<AudioSource>();
             bellAudio.playOnAwake = false;
             bellAudio.spatialBlend = 1f;
@@ -275,52 +210,33 @@ namespace WizardsVRC.EditorTools
             foreach (float s in new[] { -1f, 1f })
             {
                 Vector3 cart = new Vector3(deskX + s * (deskLen / 2f + 2f), HotelFloorY, deskZ + 1.6f);
-                Deco(t, PrimitiveType.Cube, "CartBase", cart + new Vector3(0, 0.3f, 0), new Vector3(1.2f, 0.08f, 0.8f), plate, Quaternion.identity, false);
-                foreach (float px in new[] { -0.55f, 0.55f })
-                    Deco(t, PrimitiveType.Cylinder, "CartPost", cart + new Vector3(px, 1.2f, 0), new Vector3(0.05f, 0.9f, 0.05f), brass, Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cylinder, "CartBar", cart + new Vector3(0, 2.1f, 0), new Vector3(0.05f, 0.6f, 0.05f), brass, Quaternion.Euler(0, 0, 90f), false);
-                Block(t, "Suitcase", cart + new Vector3(0, 0.62f, 0), new Vector3(0.9f, 0.55f, 0.6f), leather);
-                Deco(t, PrimitiveType.Cube, "Suitcase", cart + new Vector3(0.1f, 1.1f, 0), new Vector3(0.7f, 0.42f, 0.5f), PMat("HotelCase", new Color(0.3f, 0.35f, 0.3f), 1f),
-                    Quaternion.Euler(0, 12f, 0), false);
+                Solid(Model(t, "Sight/LuggageCart", cart, s * 12f, 1f, "Paint", new Color(0.72f, 0.3f, 0.5f)));
             }
 
             // ---- the jukebox: its screen high on the back wall over the desk, its lectern by the lounge
             var centre = Child(t, "JukeboxCentre", new Vector3(0, HotelFloorY, 0));
             BuildJukeboxAt(t, centre, new Vector3(deskX, 7.4f, -hd + 0.15f), Quaternion.Euler(0, 180f, 0), new Vector3(0, 3.5f, -hd + 1.5f),
                 new Vector3(0, 5.2f, -hd + 0.9f), new Vector3(hw * 0.3f, HotelFloorY, -hd + 7f), Quaternion.Euler(0, 180f, 0), 0f,
-                new Vector2(hw + 0.4f, hd + 0.4f), HotelWallH, "Hotel Jukebox", darkWood, darkWood, behaviours);
+                new Vector2(hw + 0.4f, hd + 0.4f), HotelWallH, "Hotel Jukebox", behaviours);
 
             // ---- the lounge bar down the right side, with stools, bottles, mugs and the mirror
             float barX = hw - HotelGalleryW - 1.4f, barLen = Mathf.Min(D * 0.45f, 11f), barZ = -hd + 7f + barLen / 2f;
-            Block(t, "BarCounter", new Vector3(barX, 0.6f + HotelFloorY, barZ), new Vector3(0.9f, 1.2f, barLen), darkWood);
-            Deco(t, PrimitiveType.Cube, "BarTop", new Vector3(barX, 1.24f + HotelFloorY, barZ), new Vector3(1.2f, 0.08f, barLen + 0.2f), plate, Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cylinder, "FootRail", new Vector3(barX - 0.65f, 0.25f + HotelFloorY, barZ), new Vector3(0.07f, barLen / 2f, 0.07f), brass, Quaternion.Euler(90f, 0, 0), false);
+            LongBar(t, new Vector3(barX, HotelFloorY, barZ), barLen, -1f);
             int stools = Mathf.Max(4, Mathf.FloorToInt(barLen / 1.6f));
             for (int i = 0; i < stools; i++)
             {
                 float zz = barZ - barLen / 2f + (i + 0.5f) / stools * barLen;
-                MakeSeat(t, "BarStool", new Vector3(barX - 1.5f, HotelFloorY, zz), Vector3.right, 0.78f, darkWood, brass, behaviours);
-                if (i % 2 == 0) mugs.Add(MakeMug(t, new Vector3(barX - 0.2f, 1.29f + HotelFloorY, zz + 0.3f), pewter, foam));
+                MakeSeat(t, "BarStool", new Vector3(barX - 1.5f, HotelFloorY, zz), Vector3.right, 0.78f, behaviours);
+                if (i % 2 == 0) mugs.Add(MakeMug(t, new Vector3(barX - 0.2f, 1.29f + HotelFloorY, zz + 0.3f)));
             }
-            float shelfX = hw - 0.35f;
-            for (int shelf = 0; shelf < 3; shelf++)
-            {
-                float y = 1.6f + shelf * 0.75f;
-                Deco(t, PrimitiveType.Cube, "BottleShelf", new Vector3(shelfX, y, barZ), new Vector3(0.6f, 0.08f, barLen), darkWood, Quaternion.identity, false);
-                for (int b = 0; b < Mathf.FloorToInt(barLen / 0.7f); b++)
-                {
-                    if ((b + shelf) % 4 == 3) continue;
-                    float zz = barZ - barLen / 2f + 0.4f + b * 0.7f;
-                    Shape(t, "Bottle", CylMesh(), new Vector3(shelfX, y + 0.3f, zz), new Vector3(0.18f, 0.25f, 0.18f), (b + shelf) % 2 == 0 ? bottleG : bottleB, false, Quaternion.identity);
-                }
-            }
+            BackBar(t, new Vector3(hw - 0.05f, HotelFloorY, barZ), barLen, -1f);
             var mirror = PictureCard();
             mirror.name = "Mirror";
             mirror.transform.SetParent(t, false);
-            mirror.transform.localPosition = new Vector3(hw - 0.08f, 3.5f, barZ);
+            mirror.transform.localPosition = new Vector3(hw - 0.17f, 3.75f, barZ);
             mirror.transform.localRotation = Quaternion.Euler(0, 90f, 0);
             mirror.transform.localScale = new Vector3(Mathf.Min(barLen, 9f), 1.4f, 1f);
-            Block(t, "MirrorFrame", new Vector3(hw - 0.05f, 3.5f, barZ), new Vector3(0.06f, 1.7f, Mathf.Min(barLen, 9f) + 0.3f), brass);
+            Model(t, "Room/PictureFrame", new Vector3(hw - 0.13f, 3.75f, barZ), Quaternion.Euler(0, -90f, 0), new Vector3(Mathf.Min(barLen, 9f) / 6f, 1.4f / 3.375f, 0.4f), "Crystal", warm);
             var mirrorShader = Shader.Find("FX/MirrorReflection");
             if (mirrorShader != null)
             {
@@ -334,10 +250,7 @@ namespace WizardsVRC.EditorTools
             }
             mirror.AddComponent<VRCMirrorReflection>();
             mirror.SetActive(false);
-            var mirrorButton = Shape(t, "MirrorToggle", GemMesh(), new Vector3(barX - 0.1f, 1.55f + HotelFloorY, barZ - barLen / 2f + 0.4f), new Vector3(0.3f, 0.45f, 0.3f),
-                PMat("MirrorGem", new Color(0.6f, 0.9f, 1f), 1f, new Color(0.3f, 0.55f, 0.7f)), false, Quaternion.identity);
-            mirrorButton.isStatic = false;
-            mirrorButton.AddComponent<SphereCollider>().radius = 0.5f;
+            var mirrorButton = MirrorGem(t, new Vector3(barX - 0.1f, 1.7f + HotelFloorY, barZ - barLen / 2f + 0.4f));
             var mirrorToggle = UdonSharpUndo.AddComponent<LocalToggle>(mirrorButton);
             mirrorToggle.targets = new[] { mirror };
             SetInteractText(mirrorToggle, "Mirror on/off (just for you)");
@@ -345,29 +258,26 @@ namespace WizardsVRC.EditorTools
 
             // ---- the fireplace on the left wall, armchairs round it, and more armchairs round low tables
             Vector3 fire = new Vector3(-hw + HotelGalleryW + 0.6f, HotelFloorY, 1f);
-            Block(t, "Fireplace", fire + new Vector3(-0.5f, 1.4f, 0), new Vector3(1.2f, 2.8f, 3.6f), plate);
-            Deco(t, PrimitiveType.Cube, "FireplaceMouth", fire + new Vector3(0.11f, 0.8f, 0), new Vector3(0.05f, 1.3f, 2f), PMat("TunnelDark", new Color(0.04f, 0.04f, 0.06f), 1f),
-                Quaternion.identity, false);
-            Deco(t, PrimitiveType.Cube, "Mantel", fire + new Vector3(0.05f, 2.9f, 0), new Vector3(1.5f, 0.2f, 4f), brass, Quaternion.identity, false);
+            Block(t, "FireplaceBack", fire + new Vector3(-1.05f, 1.35f, 0), new Vector3(0.16f, 2.7f, 3.6f), plate);
+            Solid(Model(t, "Room/Hearth", fire + new Vector3(-0.97f, 0, 0), Quaternion.Euler(0, 90f, 0), Vector3.one, "Crystal", new Tint(new Color(0.4f, 1f, 0.8f), 0.5f)), 0.9f);
             PointLight(t, fire + new Vector3(1f, 1.2f, 0), new Color(1f, 0.55f, 0.2f), 10f, 1.6f);
             Light fireLight = t.GetChild(t.childCount - 1).GetComponent<Light>();
             fireLight.gameObject.name = "HearthLight";
-            var flames = HearthFire(t, fire + new Vector3(0.2f, 0.25f, 0), Vector3.forward, Quaternion.LookRotation(Vector3.right), fireLight);
+            var flames = HearthFire(t, fire + new Vector3(-0.45f, 0.3f, 0), Vector3.forward, Quaternion.LookRotation(Vector3.right), fireLight);
             flames.transform.localScale = Vector3.one * 0.55f;
             behaviours.Add(flames);
             foreach (float a in new[] { 45f, 90f, 135f })
             {
                 Vector3 d = Quaternion.Euler(0, a, 0) * Vector3.forward;
-                MakeSeat(t, "Armchair", fire + d * 3f, -d, 0.55f, leather, brass, behaviours);
+                MakeSeat(t, "Armchair", fire + d * 3f, -d, 0.55f, behaviours);
             }
             for (int k = 0; k < 2; k++)
             {
                 Vector3 tp = new Vector3(k == 0 ? -hw * 0.42f : hw * 0.3f, HotelFloorY, hd - 5f);
-                Block(t, "LowTable", tp + new Vector3(0, 0.45f, 0), new Vector3(1.4f, 0.1f, 1.4f), darkWood);
-                Deco(t, PrimitiveType.Cylinder, "LowTableLeg", tp + new Vector3(0, 0.22f, 0), new Vector3(0.2f, 0.22f, 0.2f), brass, Quaternion.identity, false);
-                mugs.Add(MakeMug(t, tp + new Vector3(0.3f, 0.55f, 0.3f), pewter, foam));
+                Solid(Model(t, "Room/RoundTable", tp, Quaternion.identity, new Vector3(1.05f, 0.63f, 1.05f)), 0.9f);
+                mugs.Add(MakeMug(t, tp + new Vector3(0.3f, 0.55f, 0.3f)));
                 foreach (var d in new[] { Vector3.left, Vector3.right })
-                    MakeSeat(t, "Armchair", tp + d * 1.5f, -d, 0.55f, leather, brass, behaviours);
+                    MakeSeat(t, "Armchair", tp + d * 1.5f, -d, 0.55f, behaviours);
             }
             reset.mugs = mugs.ToArray();
 
@@ -376,10 +286,9 @@ namespace WizardsVRC.EditorTools
             foreach (float s in new[] { -1f, 1f })
             {
                 Block(t, "Gallery", new Vector3(s * (hw - gw / 2f), HotelGalleryY, gMid), new Vector3(gw, 0.3f, gLen), planks);
-                Block(t, "GalleryRail", new Vector3(s * (hw - gw), HotelGalleryY + 0.6f, gMid), new Vector3(0.12f, 1.1f, gLen), brass);
-                Block(t, "GalleryRailBack", new Vector3(s * (hw - gw / 2f), HotelGalleryY + 0.6f, -hd + 0.1f), new Vector3(gw, 1.1f, 0.12f), brass);
-                for (float zz = -hd + gw; zz <= gMid + gLen / 2f + 0.01f; zz += 4f)
-                    Block(t, "GalleryPost", new Vector3(s * (hw - gw), HotelGalleryY / 2f, zz), new Vector3(0.25f, HotelGalleryY, 0.25f), brass);
+                RailRun(t, new Vector3(s * (hw - gw), HotelGalleryY + 0.15f, gMid - gLen / 2f), new Vector3(s * (hw - gw), HotelGalleryY + 0.15f, gMid + gLen / 2f), true);
+                                for (float zz = -hd + gw; zz <= gMid + gLen / 2f + 0.01f; zz += 4f)
+                    PostUnder(t, new Vector3(s * (hw - gw), HotelFloorY, zz), HotelGalleryY - HotelFloorY - 0.15f);
                 // The stairs: a ramp from the floor by the front up to the gallery's open end.
                 float stairZ0 = gMid + gLen / 2f, stairLen = Mathf.Min(6.5f, hd - 0.6f - stairZ0);
                 float stairAngle = Mathf.Atan2(HotelGalleryY, stairLen) * Mathf.Rad2Deg;
@@ -391,10 +300,10 @@ namespace WizardsVRC.EditorTools
                     Deco(t, PrimitiveType.Cube, "Step", new Vector3(s * (hw - gw / 2f), f * HotelGalleryY + 0.1f, stairZ0 + stairLen * (1f - f)), new Vector3(gw - 0.4f, 0.06f, stairLen / 14f * 0.6f),
                         brass, Quaternion.identity, false);
                 }
-                Block(t, "StairRail", new Vector3(s * (hw - gw + 0.1f), HotelGalleryY / 2f + 1f, stairZ0 + stairLen / 2f), new Vector3(0.1f, 0.9f, rampLen), brass, Quaternion.Euler(stairAngle, 0, 0));
+                StairRailing(t, new Vector3(s * (hw - gw + 0.1f), 0.1f, stairZ0 + stairLen), new Vector3(s * (hw - gw + 0.1f), HotelGalleryY + 0.1f, stairZ0), brass);
                 // The balconies a floor up (a ledge and a rail: rooms you can see but not reach).
                 Deco(t, PrimitiveType.Cube, "Balcony", new Vector3(s * (hw - 0.9f), HotelBalconyY, gMid), new Vector3(1.8f, 0.25f, gLen), planks, Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cube, "BalconyRail", new Vector3(s * (hw - 1.8f), HotelBalconyY + 0.6f, gMid), new Vector3(0.1f, 1f, gLen), brass, Quaternion.identity, false);
+                RailRun(t, new Vector3(s * (hw - 1.75f), HotelBalconyY + 0.12f, gMid - gLen / 2f), new Vector3(s * (hw - 1.75f), HotelBalconyY + 0.12f, gMid + gLen / 2f), false);
                 // Room doors along each floor, numbered.
                 int doors = Mathf.Max(2, Mathf.FloorToInt(gLen / 4.5f));
                 for (int floor = 0; floor < 2; floor++)
@@ -403,13 +312,10 @@ namespace WizardsVRC.EditorTools
                     for (int k = 0; k < doors; k++)
                     {
                         float zz = -hd + 2.5f + (k + 0.5f) / doors * (gLen - 3f);
-                        Vector3 door = new Vector3(s * (hw - 0.06f), fy + 1.3f, zz);
-                        Deco(t, PrimitiveType.Cube, "RoomDoor", door, new Vector3(0.08f, 2.4f, 1.2f), darkWood, Quaternion.identity, false);
-                        Deco(t, PrimitiveType.Cube, "RoomDoorFrame", door + new Vector3(0, 1.3f, 0), new Vector3(0.1f, 0.12f, 1.4f), brass, Quaternion.identity, false);
-                        Deco(t, PrimitiveType.Sphere, "RoomDoorKnob", door + new Vector3(-s * 0.08f, -0.1f, 0.4f), Vector3.one * 0.1f, brass, Quaternion.identity, false);
-                        Shape(t, "RoomLamp", GemMesh(), door + new Vector3(-s * 0.15f, 1.6f, 0.9f), new Vector3(0.18f, 0.26f, 0.18f), glow, false, Quaternion.identity);
+                        Vector3 door = new Vector3(s * (hw - 0.05f), fy + 0.14f, zz);
+                        Model(t, "Sight/RoomDoor", door, s * -90f, 1f, "Glow", warm);
                         int number = (floor + 1) * 100 + (s < 0f ? 0 : doors) + k + 1;
-                        var plateText = WorldText(t, "RoomNumber", door + new Vector3(-s * 0.06f, 0.75f, 0), Quaternion.Euler(0, s > 0 ? 90f : -90f, 0), new Vector2(200, 80), 0.0028f,
+                        var plateText = WorldText(t, "RoomNumber", door + new Vector3(-s * 0.13f, 2.05f, 0), Quaternion.Euler(0, s > 0 ? 90f : -90f, 0), new Vector2(200, 80), 0.0028f,
                             number.ToString(), 60);
                         plateText.color = new Color(1f, 0.85f, 0.45f);
                     }
@@ -418,18 +324,8 @@ namespace WizardsVRC.EditorTools
 
             // ---- a brass cage lift in the back left corner (it doesn't go anywhere: the lift kobold is on strike)
             Vector3 lift = new Vector3(-hw + gw + 1.8f, HotelFloorY, -hd + 1.8f);
-            foreach (float lx in new[] { -1.2f, 1.2f })
-                foreach (float lz in new[] { -1.2f, 1.2f })
-                    Block(t, "LiftPost", lift + new Vector3(lx, HotelWallH / 2f, lz), new Vector3(0.12f, HotelWallH, 0.12f), brass);
-            for (float y = 0.5f; y < HotelWallH; y += 1.2f)
-                foreach (float s in new[] { -1f, 1f })
-                {
-                    Deco(t, PrimitiveType.Cube, "LiftBar", lift + new Vector3(s * 1.2f, y, 0), new Vector3(0.06f, 0.06f, 2.4f), brass, Quaternion.identity, false);
-                    Deco(t, PrimitiveType.Cube, "LiftBar", lift + new Vector3(0, y, s * 1.2f), new Vector3(2.4f, 0.06f, 0.06f), brass, Quaternion.identity, false);
-                }
-            Block(t, "LiftCar", lift + new Vector3(0, 7.5f, 0), new Vector3(2f, 2.6f, 2f), darkWood);
-            Shape(t, "LiftLamp", GemMesh(), lift + new Vector3(0, 9f, 1.05f), new Vector3(0.25f, 0.3f, 0.25f), NeonMat(4), false, Quaternion.identity);
-            Deco(t, PrimitiveType.Cylinder, "LiftCable", lift + new Vector3(0, 11.4f, 0), new Vector3(0.06f, 2.6f, 0.06f), iron, Quaternion.identity, false);
+            Model(t, "Sight/CageLift", lift, Quaternion.identity, new Vector3(1f, (HotelWallH - HotelFloorY) / 14f, 1f), "Neon", new Tint(new Color(1f, 0.6f, 0.3f), 0.8f));
+            SolidBox(t, "LiftBox", lift + new Vector3(0, 4f, 0), new Vector3(2.6f, 8f, 2.6f), Quaternion.identity);
             var liftSign = WorldText(t, "LiftSign", lift + new Vector3(0, 2.6f, 1.3f), Quaternion.Euler(0, 180f, 0), new Vector2(800, 120), 0.0028f, "LIFT OUT OF ORDER\n(operator on strike)", 46);
             liftSign.color = new Color(1f, 0.6f, 0.4f);
 
@@ -437,20 +333,15 @@ namespace WizardsVRC.EditorTools
             for (int k = 0; k < 2; k++)
             {
                 Vector3 ch = new Vector3(0, 10.4f, -hd * 0.35f + k * hd * 0.8f);
-                Deco(t, PrimitiveType.Cylinder, "ChandelierChain", ch + new Vector3(0, (HotelWallH - 10.4f) / 2f, 0), new Vector3(0.06f, (HotelWallH - 10.4f) / 2f, 0.06f), iron,
-                    Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cylinder, "ChandelierRing", ch, new Vector3(3.2f, 0.08f, 3.2f), gold, Quaternion.identity, false);
-                Deco(t, PrimitiveType.Cylinder, "ChandelierRing", ch - new Vector3(0, 0.8f, 0), new Vector3(2f, 0.06f, 2f), gold, Quaternion.identity, false);
-                Shape(t, "ChandelierCrystal", GemMesh(), ch - new Vector3(0, 1.5f, 0), new Vector3(0.8f, 1.4f, 0.8f), crystal, false, Quaternion.identity);
-                for (int sp = 0; sp < 8; sp++)
-                    Shape(t, "ChandelierCandle", GemMesh(), ch + Quaternion.Euler(0, sp * 45f, 0) * new Vector3(1.55f, 0.25f, 0), new Vector3(0.22f, 0.32f, 0.22f), glow, false, Quaternion.identity);
+                Model(t, "Sight/CrystalChandelier", ch, k * 18f, 1f, "Glow", warm, "Crystal", new Tint(new Color(0.85f, 0.95f, 1f), 0.4f));
+                ChainFrom(t, new Vector3(ch.x, HotelWallH, ch.z), HotelWallH - ch.y - 1f);
                 PointLight(t, ch - new Vector3(0, 1.2f, 0), new Color(1f, 0.85f, 0.65f), 16f, 1.3f);
             }
             PointLight(t, new Vector3(barX - 1.5f, 3.5f, barZ), new Color(1f, 0.7f, 0.45f), 10f, 1f);
             PointLight(t, new Vector3(deskX, 3.4f, deskZ + 2f), new Color(1f, 0.8f, 0.55f), 10f, 1f);
             for (float zz = -hd + 3f; zz < hd - 2f; zz += 6f)
                 foreach (float s in new[] { -1f, 1f })
-                    Shape(t, "WallLamp", GemMesh(), new Vector3(s * (hw - 0.3f), 3.2f, zz), new Vector3(0.28f, 0.4f, 0.28f), glow, false, Quaternion.identity);
+                    Model(t, "Street/WallLantern", new Vector3(s * (hw - 0.05f), 3.5f, zz), Quaternion.Euler(0, s * -90f, 0), Vector3.one * 1.3f, "Globe", warm);
         }
     }
 }

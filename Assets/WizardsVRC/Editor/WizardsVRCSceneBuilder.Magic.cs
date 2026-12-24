@@ -232,13 +232,13 @@ namespace WizardsVRC.EditorTools
                     Motes(magic, "Embers", new Vector3(0, 0.3f, 0), new Vector3(W - 2f, 0.2f, D - 2f), new Color(1f, 0.55f, 0.15f), 18f, 3.5f, 6f,
                         new Vector2(0.06f, 0.12f), new Vector3(0, 0.9f, 0), new Vector3(0.25f, 0.4f, 0.25f), -0.03f);
                     var fg = PMat("FlameGem", new Color(1f, 0.5f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
-                    foreach (var p in spots) Shape(magic, "FlameGem", GemMesh(), p, new Vector3(0.4f, 0.7f, 0.4f), fg, false, Quaternion.identity);
+                    foreach (var p in spots) FxAt(magic, "FlameGem", "Rune0", p, Vector3.one * 0.6f, fg, Quaternion.identity);
                     break;
                 case 1: // Ice: snow drifting down, ice shards
                     Motes(magic, "Snow", new Vector3(0, h - 0.6f, 0), new Vector3(W - 2f, 0.2f, D - 2f), new Color(0.92f, 0.97f, 1f), 22f, 7f, 9f,
                         new Vector2(0.05f, 0.1f), new Vector3(0, -0.55f, 0), new Vector3(0.25f, 0.1f, 0.25f), 0f);
                     var ice = PMat("IceShard", new Color(0.62f, 0.85f, 1f), 1f, new Color(0.35f, 0.55f, 0.75f));
-                    foreach (var p in spots) Shape(magic, "IceShard", GemMesh(), p, new Vector3(0.3f, 0.9f, 0.3f), ice, false, Quaternion.Euler(0, 0, Rr(-15f, 15f)));
+                    foreach (var p in spots) FxAt(magic, "IceShard", "Shard", p, new Vector3(0.36f, 1f, 0.36f), ice, Quaternion.Euler(0, 0, Rr(-15f, 15f)));
                     break;
                 case 2: // Storm: crackling sparks, spark orbs
                     Motes(magic, "Sparks", mid, box, new Color(1f, 0.95f, 0.45f), 14f, 0.6f, 1.2f,
@@ -246,70 +246,45 @@ namespace WizardsVRC.EditorTools
                     Motes(magic, "StormMist", mid, box, new Color(0.62f, 0.55f, 0.95f), 6f, 4f, 6f,
                         new Vector2(0.18f, 0.3f), Vector3.zero, new Vector3(0.15f, 0.08f, 0.15f), 0f);
                     var spark = PMat("SparkOrb", new Color(0.8f, 0.85f, 1f), 1f, new Color(0.6f, 0.7f, 1f));
-                    foreach (var p in spots) Shape(magic, "SparkOrb", GemMesh(), p, new Vector3(0.45f, 0.45f, 0.45f), spark, false, Quaternion.identity);
+                    foreach (var p in spots) FxAt(magic, "SparkOrb", "Rune2", p, Vector3.one * 0.55f, spark, Quaternion.identity);
                     break;
                 case 3: // Life: pollen motes, drifting leaves
                     Motes(magic, "Pollen", mid, box, new Color(1f, 0.95f, 0.5f), 12f, 6f, 9f,
                         new Vector2(0.05f, 0.09f), new Vector3(0, 0.08f, 0), new Vector3(0.2f, 0.12f, 0.2f), 0f);
                     Motes(magic, "Petals", new Vector3(0, h - 0.6f, 0), new Vector3(W - 2f, 0.2f, D - 2f), new Color(1f, 0.6f, 0.75f), 6f, 8f, 10f,
                         new Vector2(0.1f, 0.16f), new Vector3(0, -0.4f, 0), new Vector3(0.3f, 0.1f, 0.3f), 0f);
-                    var leaf = PMat("FloatLeaf", new Color(0.4f, 0.85f, 0.35f), 1f, new Color(0.15f, 0.4f, 0.1f));
-                    foreach (var p in spots) Shape(magic, "Leaf", BlobMesh(), p, new Vector3(0.7f, 0.08f, 0.4f), leaf, false, Quaternion.Euler(Rr(-20f, 20f), 0, Rr(-20f, 20f)));
+                    foreach (var p in spots) Loose(Model(magic, "Room/DriftLeaf", p, Quaternion.Euler(Rr(-20f, 20f), 0, Rr(-20f, 20f)), Vector3.one, "Leaf", new Tint(new Color(0.45f, 0.9f, 0.38f), 0.15f)), "Leaf");
                     break;
                 case 4: // Death: green wisps rising slowly, floating skulls
                     Motes(magic, "Wisps", new Vector3(0, 0.4f, 0), new Vector3(W - 2f, 0.2f, D - 2f), new Color(0.5f, 1f, 0.7f), 8f, 5f, 8f,
                         new Vector2(0.12f, 0.22f), new Vector3(0, 0.45f, 0), new Vector3(0.2f, 0.1f, 0.2f), 0f);
-                    var bone = PMat("FloatSkull", new Color(0.9f, 0.9f, 0.82f), 1f, new Color(0.2f, 0.35f, 0.25f));
-                    var socket = PMat("SkullEye", new Color(0.4f, 1f, 0.6f), 1f, new Color(0.3f, 0.9f, 0.5f));
-                    foreach (var p in spots)
-                    {
-                        // A little skull: a head, a jaw and two glowing eye sockets facing the door (local -Z).
-                        var skull = Child(magic, "Skull", p);
-                        Shape(skull, "Head", BlobMesh(), Vector3.zero, new Vector3(0.5f, 0.45f, 0.5f), bone, false, Quaternion.identity);
-                        Shape(skull, "Jaw", BlobMesh(), new Vector3(0, -0.2f, -0.06f), new Vector3(0.32f, 0.18f, 0.32f), bone, false, Quaternion.identity);
-                        foreach (float ex in new[] { -0.1f, 0.1f })
-                            Shape(skull, "Eye", BlobMesh(), new Vector3(ex, 0.02f, -0.22f), new Vector3(0.1f, 0.1f, 0.06f), socket, false, Quaternion.identity);
-                    }
+                    // (They face the door, local -Z.)
+                    foreach (var p in spots) Loose(Model(magic, "Room/BeastSkull", p, 0f, 1f, "Glow", new Tint(new Color(0.4f, 1f, 0.6f), 0.9f)), "Skull");
                     break;
                 case 5: // Myth: gold glitter, open tomes
                     Motes(magic, "Glitter", mid, box, new Color(1f, 0.85f, 0.35f), 14f, 3f, 5f,
                         new Vector2(0.04f, 0.08f), new Vector3(0, -0.1f, 0), new Vector3(0.15f, 0.15f, 0.15f), 0f);
-                    var cover = PMat("TomeCover", new Color(0.55f, 0.2f, 0.65f), 1f);
-                    var pages = PMat("TomePages", new Color(0.96f, 0.92f, 0.8f), 1f, new Color(0.25f, 0.2f, 0.1f));
-                    foreach (var p in spots)
-                    {
-                        // An open book: two covers tilted up like a V, pages on top.
-                        var tome = Child(magic, "Tome", p);
-                        foreach (float sx in new[] { -1f, 1f })
-                        {
-                            Quaternion tilt = Quaternion.Euler(0, 0, sx * -14f);
-                            Shape(tome, "Cover", CylMesh(), tilt * new Vector3(sx * 0.2f, 0, 0), new Vector3(0.4f, 0.02f, 0.5f), cover, false, tilt);
-                            Shape(tome, "Pages", CylMesh(), tilt * new Vector3(sx * 0.19f, 0.03f, 0), new Vector3(0.36f, 0.02f, 0.46f), pages, false, tilt);
-                        }
-                    }
+                    foreach (var p in spots) Loose(Model(magic, "Room/Tome", p, 0f, 1f, "Paint", new Color(0.6f, 0.28f, 0.72f)), "Tome");
                     break;
                 default: // Balance: sand drifting sideways, sand pyramids and rings
                     Motes(magic, "Sand", mid, box, new Color(0.95f, 0.82f, 0.55f), 16f, 4f, 6f,
                         new Vector2(0.04f, 0.08f), new Vector3(0.35f, 0f, 0f), new Vector3(0.1f, 0.12f, 0.1f), 0f);
-                    var sand = PMat("SandPyramid", new Color(0.9f, 0.78f, 0.52f), 1f, new Color(0.25f, 0.2f, 0.1f));
-                    var ringMat = PMat("BalanceRing", col, 1f, col * 0.6f);
                     for (int i = 0; i < spots.Count; i++)
                     {
-                        if (i % 2 == 0) Shape(magic, "SandPyramid", ConeMesh(), spots[i], new Vector3(0.6f, 0.55f, 0.6f), sand, false, Quaternion.Euler(180f, 45f, 0));
-                        else
-                        {
-                            // A ring of four gems (one per element it balances) round a gold bead.
-                            var ring = Child(magic, "BalanceRing", spots[i]);
-                            for (int g = 0; g < 4; g++)
-                            {
-                                float a = g * 90f * Mathf.Deg2Rad;
-                                Shape(ring, "Gem", GemMesh(), new Vector3(Mathf.Cos(a) * 0.4f, 0, Mathf.Sin(a) * 0.4f), new Vector3(0.18f, 0.28f, 0.18f), ringMat, false, Quaternion.identity);
-                            }
-                            Shape(ring, "Bead", GemMesh(), Vector3.zero, Vector3.one * 0.2f, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)), false, Quaternion.identity);
-                        }
+                        if (i % 2 == 0) Loose(Model(magic, "Room/SandTemple", spots[i], 45f, 0.36f), "SandPyramid");
+                        else Loose(Model(magic, "Room/BalanceRing", spots[i], 0f, 1f, "Crystal", new Tint(Color.Lerp(col, Color.white, 0.2f), 0.6f)), "BalanceRing");
                     }
                     break;
             }
+        }
+
+
+        /// <summary>Names a model for the script or the clip that moves it, and lets it move.</summary>
+        private static GameObject Loose(GameObject go, string name)
+        {
+            go.name = name;
+            go.isStatic = false;
+            return go;
         }
 
         /// <summary>
@@ -447,7 +422,6 @@ namespace WizardsVRC.EditorTools
             var outer = PMat("FlameOuter", new Color(0.95f, 0.32f, 0.06f), 1f, new Color(0.9f, 0.25f, 0.02f));
             var middle = PMat("FlameMiddle", new Color(1f, 0.7f, 0.15f), 1f, new Color(1f, 0.6f, 0.1f));
             var core = PMat("FlameCore", new Color(1f, 0.97f, 0.8f), 1f, new Color(1f, 0.92f, 0.65f));
-            var coal = PMat("Coals", new Color(0.55f, 0.12f, 0.04f), 1f, new Color(0.6f, 0.12f, 0.02f));
             var flames = new List<Transform>();
             float[] xs = { -0.62f, 0f, 0.6f, -0.3f, 0.32f };
             float[] hs = { 0.85f, 1.35f, 0.9f, 1.05f, 1.0f };
@@ -455,16 +429,14 @@ namespace WizardsVRC.EditorTools
             {
                 // Each tongue is its own pivot at the base, so it stretches upwards from the logs.
                 var tongue = Child(holder, "Flame" + i, new Vector3(xs[i], 0.3f, i >= 3 ? 0.18f : -0.02f));
-                Shape(tongue, "Outer", ConeMesh(), new Vector3(0, hs[i] * 0.5f, 0), new Vector3(0.62f, hs[i], 0.62f), outer, false, Quaternion.identity);
-                Shape(tongue, "Middle", ConeMesh(), new Vector3(0, hs[i] * 0.4f, 0), new Vector3(0.42f, hs[i] * 0.78f, 0.42f), middle, false, Quaternion.Euler(0, 22f, 0));
-                Shape(tongue, "Core", ConeMesh(), new Vector3(0, hs[i] * 0.28f, 0), new Vector3(0.22f, hs[i] * 0.5f, 0.22f), core, false, Quaternion.Euler(0, 45f, 0));
+                Quaternion turn = Quaternion.Euler(0, i * 67f, 0);
+                Shape(tongue, "Outer", Fx("Flame" + i % 3), Vector3.zero, new Vector3(0.95f, hs[i], 0.95f), outer, false, turn);
+                Shape(tongue, "Middle", Fx("Flame" + (i + 1) % 3), new Vector3(0, 0.01f, 0.02f), new Vector3(0.68f, hs[i] * 0.74f, 0.68f), middle, false, turn * Quaternion.Euler(0, 40f, 0));
+                Shape(tongue, "Core", Fx("Flame" + (i + 2) % 3), new Vector3(0, 0.02f, 0.04f), new Vector3(0.4f, hs[i] * 0.46f, 0.4f), core, false, turn * Quaternion.Euler(0, 85f, 0));
                 flames.Add(tongue);
             }
             // The coal bed and the logs crossed on it.
-            Shape(holder, "Coals", BlobMesh(), new Vector3(0, 0.12f, 0.05f), new Vector3(2f, 0.22f, 0.9f), coal, false, Quaternion.identity);
-            var bark = PsxTexMat("HearthLog", new Color(0.4f, 0.26f, 0.16f), TileTexture(StreetTexDir + "/Bark.png"), 1f);
-            Shape(holder, "Log", CylMesh(), new Vector3(0, 0.22f, -0.15f), new Vector3(0.3f, 0.95f, 0.3f), bark, false, Quaternion.Euler(0, 12f, 90f));
-            Shape(holder, "Log", CylMesh(), new Vector3(0, 0.26f, 0.22f), new Vector3(0.28f, 0.9f, 0.28f), bark, false, Quaternion.Euler(0, -14f, 90f));
+            Model(holder, "Room/HearthFuel", Vector3.zero);
 
             // Embers rising out of the fire and up the chimney.
             var embers = Motes(holder, "Embers", new Vector3(0, 0.6f, 0.1f), new Vector3(1.6f, 0.2f, 0.6f), new Color(1f, 0.6f, 0.2f), 0f, 1.2f, 2.2f,

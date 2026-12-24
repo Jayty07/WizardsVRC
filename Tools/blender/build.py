@@ -111,9 +111,15 @@ def family_props(names, sheet, part):
             s.hewn = .026
             make(s)
             s.bones = {}
-            if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx'):
-                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
-            done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach')))
+            if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works'):
+                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
+            while True:                 # (a picture as big as asked for, or twice that if its pieces won't fit)
+                try:
+                    done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach'))); break
+                except ValueError as e:
+                    if 'do not fit' not in str(e) or texels >= 512:
+                        raise
+                    texels *= 2; print('  %s: a bigger picture, %d' % (name, texels))
         if not done:
             continue
         if sheet:

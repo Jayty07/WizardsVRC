@@ -514,15 +514,12 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A shop counter in front of a hub shop: a wooden counter with goods on it; click it to shop.</summary>
-        private static void ShopCounter(Transform root, Vector3 face, Vector3 front, string label, Material wood, Material gold, int kind)
+        private static void ShopCounter(Transform root, Vector3 face, Vector3 front, string label, int kind)
         {
             Vector3 side = Vector3.Cross(Vector3.up, front);
             Quaternion rot = Quaternion.LookRotation(front);
             Vector3 at = face + front * 2.6f + side * 2.3f;
-            Block(root, "ShopCounter", at + new Vector3(0, 0.55f, 0), new Vector3(2.2f, 1.1f, 0.8f), wood, rot);
-            Block(root, "ShopCounterTop", at + new Vector3(0, 1.14f, 0), new Vector3(2.4f, 0.08f, 1f), gold, rot);
-            Shape(root, "ShopGoods", BlobMesh(), at + new Vector3(-0.5f, 1.35f, 0) , new Vector3(0.4f, 0.35f, 0.4f), PMat("PotionRed", new Color(0.85f, 0.2f, 0.25f), 1f, new Color(0.5f, 0.05f, 0.1f)), false, Quaternion.identity);
-            Shape(root, "ShopGoods", GemMesh(), at + new Vector3(0.5f, 1.4f, 0), new Vector3(0.3f, 0.45f, 0.3f), gold, false, Quaternion.identity);
+            Solid(Model(root, "Sight/ShopCounter", at, rot, Vector3.one, "Paint", ShopRoofs[Mathf.Abs(kind) % ShopRoofs.Length], "Crystal", new Tint(new Color(0.5f, 0.85f, 1f), 0.4f)), 0.96f);
             var click = Child(root, "ShopClick", at + new Vector3(0, 1f, 0));
             click.localRotation = rot;
             var box = click.gameObject.AddComponent<BoxCollider>();
@@ -545,19 +542,7 @@ namespace WizardsVRC.EditorTools
             Vector3 side = Vector3.Cross(Vector3.up, front);
             Quaternion rot = Quaternion.LookRotation(front);
             Vector3 at = npcPos + front * 1.9f - side * 2.1f;
-            Material wood = PMat("TreasureCounterWood", new Color(0.42f, 0.27f, 0.16f), 1f);
-            Material gold = PMat("TreasureCounterGold", new Color(0.95f, 0.75f, 0.3f), 1f, new Color(0.25f, 0.18f, 0.04f));
-            Material card = PMat("TreasureCounterCard", new Color(0.95f, 0.88f, 0.7f), 1f);
-            Material cover = PMat("TreasureCounterBook", new Color(0.35f, 0.2f, 0.5f), 1f);
-            Block(root, "TreasureCounter", at + new Vector3(0, 0.55f, 0), new Vector3(2f, 1.1f, 0.8f), wood, rot);
-            Block(root, "TreasureCounterTop", at + new Vector3(0, 1.14f, 0), new Vector3(2.2f, 0.08f, 1f), gold, rot);
-            for (int k = 0; k < 3; k++)
-            {
-                Vector3 p = at + side * (-0.6f + k * 0.35f) + new Vector3(0, 1.2f + k * 0.02f, 0);
-                Block(root, "CardStack" + k, p, new Vector3(0.22f, 0.06f + k * 0.04f, 0.32f), card, rot * Quaternion.Euler(0, k * 12f - 10f, 0));
-                Block(root, "CardStackEdge" + k, p + new Vector3(0, 0.035f + k * 0.02f, 0), new Vector3(0.23f, 0.012f, 0.33f), gold, rot * Quaternion.Euler(0, k * 12f - 10f, 0));
-            }
-            Block(root, "Spellbook", at + side * 0.5f + new Vector3(0, 1.22f, 0), new Vector3(0.7f, 0.08f, 0.5f), cover, rot * Quaternion.Euler(-12f, 0, 0));
+            Solid(Model(root, "Sight/CardCounter", at, rot, Vector3.one), 0.96f);
             var click = Child(root, "TreasureClick", at + new Vector3(0, 1f, 0));
             click.localRotation = rot;
             var box = click.gameObject.AddComponent<BoxCollider>();

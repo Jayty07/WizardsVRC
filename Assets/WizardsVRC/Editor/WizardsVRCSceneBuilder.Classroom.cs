@@ -86,12 +86,7 @@ namespace WizardsVRC.EditorTools
         private static void ClassroomDesks(Transform room, int s, float W, float D)
         {
             float back = D / 2f;
-            Material desk = PsxTexMat("ClassDesk", Color.white, TileTexture(SchoolTexDir + "/Desk.png"), 1.4f);
-            Material dark = PsxTexMat("ClassDeskDark", new Color(0.55f, 0.5f, 0.5f), TileTexture(SchoolTexDir + "/Desk.png"), 1.4f);
-            Color col = SchoolColors[s];
-            Material book = PMat("ClassBook" + SchoolLabels[s], Color.Lerp(col, Color.black, 0.25f), 1f);
-            Material ink = PMat("Inkwell", new Color(0.12f, 0.12f, 0.18f), 1f);
-            Material paper = PMat("Parchment", new Color(0.93f, 0.88f, 0.74f), 1f);
+            Color book = Color.Lerp(SchoolColors[s], Color.white, 0.08f);
             var holder = Child(room, "Desks", Vector3.zero);
             int cols = Mathf.Clamp(Mathf.FloorToInt((W - 4f) / 2.8f), 2, 6);
             if (cols % 2 == 1) cols--;
@@ -103,20 +98,12 @@ namespace WizardsVRC.EditorTools
                     float x = (c < half ? c - half : c - half + 1) * 2.8f - (c < half ? -0.6f : 0.6f);
                     float z = back - 6.6f - r * 2.4f;
                     var d = Child(holder, "Desk", new Vector3(x, 0f, z));
-                    // Desk: a top on two side panels with a modesty panel on the board side; a book, parchment and ink.
-                    Block(d, "DeskTop", new Vector3(0, 0.8f, 0), new Vector3(1.9f, 0.08f, 0.85f), desk);
-                    foreach (float sx in new[] { -0.86f, 0.86f })
-                        Block(d, "DeskSide", new Vector3(sx, 0.38f, 0), new Vector3(0.08f, 0.76f, 0.8f), dark);
-                    Deco(d, PrimitiveType.Cube, "DeskFront", new Vector3(0, 0.5f, 0.36f), new Vector3(1.64f, 0.5f, 0.05f), dark, Quaternion.identity, false);
-                    float h = Hash01(r * 7 + c);
-                    Deco(d, PrimitiveType.Cube, "Book", new Vector3(-0.45f + h * 0.2f, 0.88f, 0.05f), new Vector3(0.42f, 0.08f, 0.3f), book, Quaternion.Euler(0, -12f + h * 24f, 0), false);
-                    Deco(d, PrimitiveType.Cube, "Parchment", new Vector3(0.2f, 0.845f, -0.1f), new Vector3(0.36f, 0.01f, 0.26f), paper, Quaternion.Euler(0, 8f - h * 16f, 0), false);
-                    Shape(d, "Inkwell", CylMesh(), new Vector3(0.62f, 0.9f, 0.18f), new Vector3(0.1f, 0.06f, 0.1f), ink, false, Quaternion.identity);
-                    // Chair behind it: seat, back and two leg panels.
-                    Block(d, "ChairSeat", new Vector3(0, 0.46f, -0.85f), new Vector3(0.6f, 0.07f, 0.5f), desk);
-                    Deco(d, PrimitiveType.Cube, "ChairBack", new Vector3(0, 0.82f, -1.08f), new Vector3(0.6f, 0.55f, 0.06f), desk, Quaternion.identity, false);
-                    foreach (float sx in new[] { -0.26f, 0.26f })
-                        Deco(d, PrimitiveType.Cube, "ChairLegs", new Vector3(sx, 0.22f, -0.85f), new Vector3(0.06f, 0.44f, 0.46f), dark, Quaternion.identity, false);
+                    // A desk for two with its books and quill, and a chair behind it (Models/Room).
+                    int jar = Hash01(r * 7 + c + s * 31) > 0.8f ? 1 : 0;
+                    Model(d, "Room/ClassDesk" + jar, Vector3.zero, 0f, 1f, "Paint", book);
+                    SolidBox(d, "DeskBox", new Vector3(0, 0.42f, 0), new Vector3(1.9f, 0.84f, 0.85f), Quaternion.identity);
+                    Model(d, "Room/ClassChair", new Vector3(0, 0, -0.85f), Hash01(r * 13 + c * 5 + s) * 24f - 12f);
+                    SolidBox(d, "ChairBox", new Vector3(0, 0.25f, -0.85f), new Vector3(0.58f, 0.5f, 0.5f), Quaternion.identity);
                 }
             // One mesh per material for the whole room's desks (the colliders stay on the pieces).
             MergeRenderers(holder, "DesksMesh");
@@ -126,7 +113,6 @@ namespace WizardsVRC.EditorTools
         {
             string sn = SchoolLabels[s];
             Material cloth = ClassMat("ClassBanner" + sn, "Banner" + sn + ".png", Vector2.one, 0.5f);
-            Material gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             // Between the windows (one every 5 m from 3 m in), up to four a side.
             var zs = new List<float>();
             for (float z = -D / 2f + 5.5f; z < D / 2f - 3f && zs.Count < 4; z += 5f) zs.Add(z);
@@ -134,22 +120,8 @@ namespace WizardsVRC.EditorTools
             foreach (float side in new[] { -1f, 1f })
                 foreach (float z in zs)
                 {
-                    // On the wall: the cloth 4 cm off it, its rod just in front. (W is the clear width between the
-                    // walls; the banners used to hang 14 cm out in the room, or 6 cm inside the wall in the old hall.)
-                    float x = side * (W / 2f - 0.04f);
-                    // A quad shows its face to -Z: turn it so that faces into the room.
-                    var q = PictureCard();
-                    q.name = "Banner";
-                    q.transform.SetParent(room, false);
-                    q.transform.localPosition = new Vector3(x, 4.3f, z);
-                    q.transform.localRotation = Quaternion.LookRotation(new Vector3(side, 0f, 0f));
-                    q.transform.localScale = new Vector3(1.4f, 2.8f, 1f);
-                    q.GetComponent<Renderer>().sharedMaterial = cloth;
-                    // Gold rod across the top with a knob at each end.
-                    float rodX = side * (W / 2f - 0.07f);
-                    Shape(room, "BannerRod", CylMesh(), new Vector3(rodX, 5.78f, z), new Vector3(0.07f, 0.85f, 0.07f), gold, false, Quaternion.Euler(90f, 0, 0));
-                    foreach (float e in new[] { -0.9f, 0.9f })
-                        Shape(room, "BannerKnob", GemMesh(), new Vector3(rodX - side * 0.03f, 5.78f, z + e), new Vector3(0.18f, 0.22f, 0.18f), gold, false, Quaternion.identity);
+                    // On its rod on the wall, facing into the room, 5.78 m up.
+                    Model(room, "Castle/BannerPicture", new Vector3(side * W / 2f, 5.78f, z), Quaternion.LookRotation(new Vector3(-side, 0f, 0f)), new Vector3(0.88f, 0.86f, 1f), "Cloth", cloth);
                 }
         }
 

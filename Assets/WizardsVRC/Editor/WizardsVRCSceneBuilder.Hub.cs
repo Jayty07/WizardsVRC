@@ -595,7 +595,7 @@ namespace WizardsVRC.EditorTools
             // Glowing windows down both side walls (the carpet, runner and banners are FurnishClassroom's).
             for (float zz = -inD / 2f + 3f; zz < inD / 2f - 2f; zz += 5f)
                 foreach (float x in new[] { -inW / 2f + 0.04f, inW / 2f - 0.04f })
-                    Block(room, "InnerWindow", new Vector3(x, 4.6f, zz), new Vector3(0.08f, 2.4f, 1.3f), bright);
+                    Model(room, "Room/Window", new Vector3(x < 0f ? -inW / 2f : inW / 2f, 4.6f, zz), Quaternion.Euler(0, x < 0f ? 90f : -90f, 0), new Vector3(1.1f, 1.35f, 1f), "Glass", bright);
         }
 
         private static readonly Color[] ShopWalls =
@@ -639,7 +639,7 @@ namespace WizardsVRC.EditorTools
             SolidBox(root, "ShopWalls", c + new Vector3(0, h / 2f, 0), new Vector3(across, h, depth), Quaternion.LookRotation(front));
 
             // A counter out front where you buy from the shop (GoldShop, WizardsVRCSceneBuilder.Cosmetics.cs).
-            ShopCounter(root, face, front, l.label, wood, gold, index);
+            ShopCounter(root, face, front, l.label, index);
             if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, face + front * 0.7f + new Vector3(0, 4.35f, 0), front, l.label, new Color(1f, 0.92f, 0.65f));
             // Crates and a barrel by the door.
             Quaternion rot = Quaternion.LookRotation(front);
@@ -1010,11 +1010,10 @@ namespace WizardsVRC.EditorTools
             var g = hub.grid;
             string k = z.zoneKey;
             Material glow = PMat(k + "_Glow", z.accentColor, 1f, z.accentColor);
-            Material deadLamp = PMat(k + "_DeadLamp", new Color(0.12f, 0.12f, 0.14f), 1f);
             Material wood = PMat(k + "_Wood", new Color(0.32f, 0.21f, 0.14f), 2f);
             Vector2Int start = g.Find('S')[0];
             foreach (var npc in z.npcs) if (npc != null) BuildNpc(hub.root, g, z, npc, qm, wb);
-            foreach (var p in z.points) if (p != null) BuildPoints(hub.root, g, p, qm, wb, glow, deadLamp, wood);
+            foreach (var p in z.points) if (p != null) BuildPoints(hub.root, g, p, qm, wb, glow);
             foreach (var e in z.encounters)
                 if (e != null && ZoneGrid.IsRingDigit(e.Symbol))
                 {
