@@ -36,12 +36,18 @@ def size(model):
 
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
 SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
+SKIN2 = ('Shell', 'Floor', 'Canyon', 'Desert', 'Arch', 'Falls', 'Steam', 'Well', 'CliffFront', 'CliffNook', 'Chimney', 'HangWalk', 'Crown', 'RopeBridge', 'Gangway', 'BowStage', 'Platform', 'FlagLine', 'PepperLights', 'PaperLine', 'HangLamps', 'LongBanner', 'Carriage', 'RailRun', 'GhostFall', 'Ramada', 'WheelFrame', 'Culvert')          # (Archrock's)
+
+
+def turned(q):
+    from hublay import rot
+    return rot(q['turn'])
 
 
 class Space:
     """A floor to fill, in the frame it's asked for in. y(x, z): the floor's height there, or None where there isn't one."""
     def __init__(self, L, y, lo, hi, wall=None, step=.45, group=None, reach=1e9):
-        self.L, self.y, self.O, self.keep, self.wall = L, y, [], [], wall; m, o = L._at[-1]
+        self.L, self.y, self.O, self.keep, self.wall, self.flat = L, y, [], [], wall, .03; m, o = L._at[-1]          # (flat: how uneven the ground may be under something)
         X, Z = np.meshgrid(np.arange(lo[0], hi[0] + .01, step), np.arange(lo[1], hi[1] + .01, step)); P = np.stack([X.ravel(), Z.ravel()], 1); h = [y(x, z) for x, z in P]; ok = np.array([q is not None for q in h]); self.P, self.h = P[ok], np.array([q for q in h if q is not None], float)
         lo3 = np.array([lo[0] - 3, lo[1] - 3]); hi3 = np.array([hi[0] + 3, hi[1] + 3])
         for q in L.items:
@@ -60,7 +66,7 @@ class Space:
         if q['k'] == 'b':
             self.O.append((p[0], p[2], 0, 1, .4, .4, p[1] - 1, p[1] + 2)); return
         name = q['model'].split('/')[1]
-        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') and not name.startswith('FloorCushion') or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
+        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') and not name.startswith('FloorCushion') or q['model'].startswith('Archrock') and (name.startswith(SKIN2) or 'l' in q['flags']) or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
             return
         a, b = (np.array(v) * q['scale'] for v in size(q['model'])); r = m.T @ rot(q['turn']); c = p + r @ ((a + b) / 2); ax = r @ np.array([1.0, 0, 0]); n = math.hypot(ax[0], ax[2])
         if n < .3:
@@ -87,7 +93,7 @@ class Space:
 
     def level(self, x, z, r):
         """Is the floor flat for r round here?"""
-        h = self.y(x, z); return h is not None and all((lambda q: q is not None and abs(q - h) < .03)(self.y(x + r * math.cos(a), z + r * math.sin(a))) for a in np.linspace(0, math.tau, 9)[:-1])
+        h = self.y(x, z); return h is not None and all((lambda q: q is not None and abs(q - h) < self.flat)(self.y(x + r * math.cos(a), z + r * math.sin(a))) for a in np.linspace(0, math.tau, 9)[:-1])
 
     def run(self, put, gap=1.6, most=60, seed=0):
         """put(x, z, room, k): stands something at (x, z), where there's 'room' metres to the nearest thing, and says how far it reaches (0 = nothing suited)."""
@@ -108,3 +114,29 @@ class Space:
             else:
                 dead |= np.hypot(self.P[:, 0] - x, self.P[:, 1] - z) < .5
         return n
+
+
+_slots = {}
+
+
+def slots(model):
+    """The names of the slots a model has ('Paint', '@Cloth'...), kept in slots.json so that a layout needn't build them all to ask."""
+    global _reg
+    f = os.path.join(HERE, 'slots.json')
+    if not _slots and os.path.exists(f):
+        _slots.update(json.load(open(f)))
+    if model not in _slots:
+        import bpy  # noqa: F401 (some models are cut with its mathutils)
+        import props
+        from psxkit.sculpt import Sculpt
+        if _reg is None:
+            _reg = props.load()
+        fam, name = model.split('/')
+        for n, make, *_ in _reg[fam]:
+            if n == name:
+                s = Sculpt(name); s.hewn = 0; make(s); used = set(s.fmat); _slots[model] = sorted({v for k, v in s.slots.items() if k in used}); break
+        else:
+            raise KeyError(model)
+        with open(f, 'w') as o:
+            json.dump(dict(sorted(_slots.items())), o, indent=0)
+    return _slots[model]

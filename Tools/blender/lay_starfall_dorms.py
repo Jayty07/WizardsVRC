@@ -4,6 +4,7 @@ What a room looks like inside is its owner's business (props_dorm.py has the fur
 each room a mark that says where it is: mark 'dorm' at the middle of the room's front wall on its floor, +z into the room."""
 import numpy as np
 
+import dorms
 import lay_starfall as ls
 from props_starfall import DORMS, GATE_AT, HALL, R_SEA, pt
 from props_starfall4 import DOOR, FLOOR2, STAIR, WALL_T, X, Z0, Z1, SEA
@@ -13,16 +14,9 @@ CAPS = ('#e8604c', '#b06ad0', '#3a9ad0', '#e8a04c', '#5cb85c')
 
 
 def insides(L, y):
-    """What you bump into in a room, whichever furniture its owner has in it (props_dorm.py keeps every style of a thing to the same place)."""
+    """What you bump into in a room (dorms.py)."""
     with L.at((0, y, Z0 + WALL_T)):
-        d, w, h = DOOR
-        for p, size in (((0, -.125, 2.8), (10.9, .25, 5.7)), ((0, .125, 7.35), (10.9, .75, 3.7)),                                   # the floor and the raised end
-                        ((-5.35, 2.4, 4.5), (.3, 5.0, 9.3)), ((5.35, 2.4, 4.5), (.3, 5.0, 9.3)), ((0, 2.4, 9.15), (10.9, 5.0, .3)), ((0, 4.80, 4.5), (10.9, .2, 9.3)),
-                        (((-5.2 + d - w / 2) / 2, 2.35, -.15), (d - w / 2 + 5.2, 4.7, .3)), (((d + w / 2 + 5.2) / 2, 2.35, -.15), (5.2 - d - w / 2, 4.7, .3)), ((d, (h + 4.7) / 2, -.15), (w, 4.7 - h, .3)),
-                        ((-4.0, .78, 7.4), (2.5, .56, 2.1)), ((4.85, .90, 7.3), (.75, .80, 1.7)), ((-4.85, 1.5, 2.95), (.7, 3.0, 3.4)), ((4.72, 2.35, 2.9), (1.0, 4.7, 2.5)),          # bed, desk, shelves, hearth
-                        ((-.02, .35, 2.9), (.85, .70, 2.1)), ((1.6, .35, 1.2), (.90, .70, .85)), ((0, .74, 8.68), (5.4, .48, .7))):                                       # settee, armchair, window seat
-            L.box(p, size, name='Room')
-        L.box((0, .20, 5.18), (3.8, .16, .92), turn=(-32.5, 0, 0), name='StairWalk')
+        dorms.insides(L)
 
 
 def rim(L):

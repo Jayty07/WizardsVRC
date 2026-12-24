@@ -177,6 +177,16 @@ def Cot(s):
     mats(s, 99); [s.box((a * .95, .30, b * .36), (.07, .60 if a < 0 else .46, .07), 'iron') for a in (-1, 1) for b in (-1, 1)]; [s.box((0, .32, b * .36), (1.9, .06, .05), 'iron') for b in (-1, 1)]; s.box((0, .40, 0), (1.86, .14, .72), 'page'); cushion(s, (-.70, .54, 0), .36, .16, .54, 'white'); s.sheet(lambda u, v: vec(-.45 + 1.36 * u, .50 + .02 * math.sin(u * 11) if .1 < v < .86 else .30, -.42 + .86 * v), 6, 6, .03, 'tcloth')
 
 
+@prop(F, 64, n=3)
+def WovenRug(s, i):
+    """A rug: 0 a fringed one 3 x 2, 1 a round one 2.6 across, 2 a runner 5 x 1.3. @Cloth."""
+    mats(s, 99)
+    if i == 1:
+        s.slab([(1.3 * math.cos(a), 1.3 * math.sin(a)) for a in np.linspace(0, TAU, 19)[:-1]], .022, 'tcloth', c=(0, .012, 0), rot=(90, 0, 0), edge='rope'); s.ringtube((0, .018, 0), 1.29, .022, 'rope', n=18, k=3, rot=(90, 0, 0))
+    else:
+        w, d = ((3.0, 2.0), None, (5.0, 1.3))[i]; s.box((0, .012, 0), (w, .024, d), 'tcloth'); [s.box((q * (w / 2 + .06), .010, -d / 2 + d * (k + .5) / 9), (.12, .012, d / 22), 'rope') for q in (-1, 1) for k in range(9)]
+
+
 # ------------------------------------------------------------------ light
 @prop(F, 64)
 def LampCrook(s):

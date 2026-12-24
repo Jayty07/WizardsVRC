@@ -46,7 +46,7 @@ def back(line):
 RIVER_W = [(-15.5, -82.5), (-18.0, -74), (-18.8, -64), (-17.8, -53), (-16.4, -42), (-16.6, -30), (-17.0, -16), (-16.7, -2), (-17.1, 12), (-17.6, 24), (-19.2, 36), (-20.2, 47), (-19.2, 57), (-16.8, 65)]          # the banks' edges
 RIVER_E = [(15.5, -82.5), (18.2, -73), (18.6, -63), (17.4, -52), (16.6, -41), (17.0, -29), (16.7, -15), (17.0, -1), (16.7, 13), (17.8, 25), (19.6, 37), (20.0, 48), (18.8, 58), (16.8, 65)]
 OUTLINE = [(66 * math.copysign(abs(math.cos(a)) ** .5, math.cos(a)), 4 + 128 * math.copysign(abs(math.sin(a)) ** .5, math.sin(a))) for a in np.linspace(0, TAU, 73)[:-1]]
-RIM_W = [(-26, -104), (-27.5, -96), (-37, -88), (-46, -80), (-46, -62), (-46, 44), (-46, 68)]
+RIM_W = [(-5, -104), (-22, -104), (-26, -104), (-27.5, -96), (-37, -88), (-46, -80), (-46, -62), (-46, 44), (-46, 68)]
 RIM_E = flip(RIM_W)
 SLOT = 5.6                                      # a stairwell between two houses
 FRONT = {1: 27.0, 2: 36.0, 3: 45.0}             # how far from the river's middle each storey's fronts stand
@@ -58,14 +58,17 @@ ROOMS = dict(
     Kitchen=(-1, 2, -62, -44, 14), Press=(-1, 2, -44, -28, 14), Lodge=(-1, 2, -22.4, -8, 20), Music=(-1, 2, 20, 38, 16),
     Barn=(1, 1, -62, -36, 14), Games=(1, 1, -30.4, -8.4, 14), Fossil=(1, 1, -8.4, 19.6, 14), Wardrobe=(1, 1, 25.2, 44.2, 14),
     Bath=(1, 2, -62, -36, 20), Depot=(1, 2, -30.4, -8, 14), Garden=(1, 2, 20, 38, 14))
+# Two rooms let into the south cliff, either side of where you arrive: (from x, to x, how deep), their fronts at z -104, looking north
+SOUTH = dict(Welcome=(-22, -5, 12), Glass=(5, 22, 12)); SOUTH_Z = -104.0
 WELLS = [(-1, 1, -29), (-1, 1, 19.6), (-1, 2, -28), (-1, 2, 38), (1, 1, -36), (1, 1, 19.6), (1, 2, -36), (1, 2, 38)]          # stairs up to the next storey: side, storey, from z
+OPEN = (19.6, 38)                               # ... and the ones a rope bridge leaves from
 CELL = 12.0
-CLIFF = [(q, z) for q in (-1, 1) for z in (-62, -50, -38, -26, 22, 34, 46)]          # the cliff rooms on the roost, from z to z + CELL
+CLIFF = [(q, z) for q in (-1, 1) for z in (-62, -50, -38, -26, 21, 33)] + [(-1, 45)]          # the cliff rooms on the roost, from z to z + CELL
 
 
 # The tunnels' mouths: (street, place, the way in: a bearing). Each runs 15.6 m in and turns to its own right, 12.8 m that way and 2.8 the other, 5 high.
-GATES = [('TumbleweedRow', (-27, BANK, -76.5), 270), ('CoyoteGulch', (-27, BANK, 50), 270), ('CopperbottomMine', (-36, LEDGE, 48.5), 270), ('IronLineRailyard', (40.4, LEDGE, 44), 0), ('ThunderMesa', (46, ROOST, 58), 90), ('LonesomeBend', (27, BANK, -66), 90)]
-RAIL_X = 30.2                                   # where the railway comes out of the rock, on the east ledge
+GATES = [('TumbleweedRow', (-27, BANK, -76.5), 270), ('CoyoteGulch', (-27, BANK, 50), 270), ('CopperbottomMine', (-36, LEDGE, 48.5), 270), ('IronLineRailyard', (30.2, LEDGE, 44), 0), ('ThunderMesa', (46, ROOST, 58), 90), ('LonesomeBend', (27, BANK, -66), 90)]
+RAIL_X = 30.2                                   # the railway on the east ledge: it goes into the rock by the way to the railyard, and so do you
 
 
 def beds():
@@ -77,6 +80,8 @@ def beds():
 # the falls: an alcove like half a bowl, its mouth in the north wall
 FALLS_Z, FALLS_R, FALLS_N, SCREEN_Z = 68.0, (35.0, 25.0, 44.0), 2.6, 105.0
 ROWS = [(14 + 2.9 * k, .55 * k) for k in range(10)]          # (from this far from the screen, this high)
+AISLES = (-42, -16, 16, 42)                     # bearings of the ways down between the seats, from the middle one
+IN_Z, IN_Z1, IN_Y, STEPS_IN = 61.0, SCREEN_Z - 37.2, 3.45, 15          # the way in: its foot, its head (the eighth row), how far it climbs
 
 
 def mouth(n=26, grow=1.0):
@@ -93,13 +98,13 @@ def land():
         return _land
     L = Land(OUTLINE, RIM, 'tsand', 'trock', beds())
     L.shelf = {'tsand': lambda x, z: 1.5 * (noise(x * .09, z * .09, 0, 2) - .5) + .5 * (noise(x * .31, z * .31, 0, 9) - .5), 'tbed': lambda x, z: .55 * (noise(x * .22, z * .22, 0, 4) - .5)}
-    rw, re = (lambda q: rough(q, .9, 3.2, 11))(RIM_W[:4]) + RIM_W[4:], (lambda q: rough(q, .9, 3.2, 12))(RIM_E[:4]) + RIM_E[4:]
+    rw, re = (lambda q: rough(q, .9, 3.2, 11))(RIM_W[2:6]) + RIM_W[6:], (lambda q: rough(q, .9, 3.2, 12))(RIM_E[2:6]) + RIM_E[6:]; rw, re = RIM_W[:2] + rw, RIM_E[:2] + re
     L.area(LEDGE, rw + back(re), 'tpave')
     # rock the storeys stand between: the south end's shoulders, and the north end's over the tunnels
     sw = lambda k: [(-26.5, -104), (-46, -104), (-46, -62), (-36, -62)] + rough([(-36, -62), (-36.5, -74), (-34, -84), (-26.5, -93), (-25.5, -104)], .8, 3, k)[1:-1]
     L.area(ROOST, sw(21), 'tsand'); L.area(ROOST, back(flip(sw(23))), 'tsand')
     L.area(ROOST, [(-46, 43.6), (-46, 68), (-36, 68), (-36, 60), (-36, 51.3), (-36, 45.7), (-36, 43.6)], 'tpave')
-    L.area(ROOST, [(46, 68), (46, 60.8), (46, 55.2), (46, 43.6), (43.2, 44), (37.6, 44), (32.9, 44), (27.5, 44), (27, 44.2), (27, 56), (27.6, 68)], 'tpave')
+    L.area(ROOST, [(46, 68), (46, 60.8), (46, 55.2), (46, 43.6), (36, 44), (32.95, 44), (27.45, 44), (27, 44.2), (27, 56), (27.6, 68)], 'tpave')
     # the banks
     nw, ne = rough([(-27, 52.8), (-27.8, 60), (-28, 68)], .5, 3, 31)[1:], rough([(28, 68), (27.4, 58), (27, 44.2)], .5, 3, 32)[:-1]
     se, s2 = [(27, -62), (27, -63.2), (27, -68.8)] + rough([(27, -68.8), (27.3, -76), (26.5, -82.5)], .6, 3, 33)[1:], [(-26.5, -82.5), (-27, -79.3), (-27, -73.7)] + rough([(-27, -73.7), (-27.4, -68), (-27, -62)], .6, 3, 34)[1:]
@@ -108,19 +113,24 @@ def land():
     L.area(BED, RIVER_W + back(RIVER_E), 'tbed')
     for _, (x, y, z), b in GATES:               # the tunnels' mouths are cut through the face
         dx, dz = math.sin(math.radians(b)), math.cos(math.radians(b)); hx, hz = 2.75 * abs(dz) + 1.2 * abs(dx), 2.75 * abs(dx) + 1.2 * abs(dz); L.skip(x - hx, x + hx, y - .1, y + 4.95, z - hz, z + hz); L.calm.append((x, z, 3.4))
-    L.skip(RAIL_X - 2.65, RAIL_X + 2.65, LEDGE - .1, LEDGE + 4.95, 43.4, 44.6); L.calm.append((RAIL_X, 44, 3.4))
     # the picture house's rows, down to the pool the falls once had
     r1 = ROWS[-1][0] + 3.4; L.area(BANK, sector(0, SCREEN_Z, 10, r1, 128, 232, 16), 'tpave', 'tstone')
     for r, y in ROWS[::-1]:
         L.area(y - .4, sector(0, SCREEN_Z, 6, r + 2.9, 128, 232, 16), 'tstep', 'tstone')
+    for r, y in ROWS[1:]:                       # half steps, where the aisles go down
+        [L.area(y - .4 - .275, sector(0, SCREEN_Z, r - .5, r + .02, 180 + b - 58 / r, 180 + b + 58 / r, 2), 'tpave', 'tstone') for b in AISLES]
+    for k in range(STEPS_IN):                   # and the way in from the river bed, up through the back rows
+        L.area(IN_Y * k / STEPS_IN, [(-2.1, IN_Z + (IN_Z1 - IN_Z) * k / STEPS_IN), (2.1, IN_Z + (IN_Z1 - IN_Z) * k / STEPS_IN), (2.1, IN_Z1 + .02), (-2.1, IN_Z1 + .02)], 'tpave', 'tstone')
     L.area(-.4, sector(0, SCREEN_Z, -4, 14, 128, 232, 16)[:17] + [(-9, SCREEN_Z + 1), (9, SCREEN_Z + 1)], 'tpave', 'tstone')
     # nothing to see where there's a house against it
     for n, (q, st, z0, z1, d) in ROOMS.items():
-        L.skip(q * (FRONT[st] - .2), q * (FRONT[st] + d + 4), FLOOR[st] - .1, FLOOR[st] + 7.5, z0, z1)
+        L.skip(q * (FRONT[st] - .2), q * (FRONT[st] + d + 4), FLOOR[st] - .1, FLOOR[st] + 7.5, z0 - 1.2, z1 + 1.2)
     for q, z in CLIFF:
-        L.skip(q * 44, q * 58, ROOST, ROOST + 7.3, z, z + CELL)
+        L.skip(q * 44, q * 58, ROOST - .1, ROOST + 7.3, z, z + CELL)
+    for x0, x1, d in SOUTH.values():
+        L.skip(x0, x1, LEDGE - .1, LEDGE + 7.5, SOUTH_Z - 1.5, SOUTH_Z + 1.5)
     for q, st, z in WELLS:
-        L.skip(q * (FRONT[st] - .2), q * (FRONT[st] + 16), FLOOR[st] - .1, FLOOR[st] + 7.5, z, z + SLOT)
+        L.skip(q * (FRONT[st] - .2), q * (FRONT[st] + 16), FLOOR[st] - .1, FLOOR[st] + 7.5, z - 1.2, z + SLOT + 1.2)
     L.skip(-70, -40, LEDGE, RIM, -8, 20); L.skip(40, 70, LEDGE, RIM, -8, 20)          # the arch stands here
     L.skip(-47, 47, BANK, RIM, FALLS_Z - .1, FALLS_Z + .1, RIM); L.skip(-60, 60, BANK, RIM, FALLS_Z + .3, 130, RIM)          # the falls' own wall, and its bowl
     L.bare(-45.9, -27.2, -61.9, 44); L.bare(27.2, 45.9, -61.9, 44)

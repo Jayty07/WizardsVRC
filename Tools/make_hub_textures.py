@@ -105,6 +105,11 @@ def Damask():
     im = blank((.52, .22, .36)); u = np.abs(X % 32 - 16) / 16; v = ((Y + (X // 32) * 32) % 64) / 64; w = .62 * np.sin(v * math.pi) ** .8; m = (np.abs(u - w * (.55 + .45 * np.cos(v * math.tau * 3))) < .12) | ((u < .16) & (np.abs(v - .5) < .30)) | ((u - .0) ** 2 + ((v - .5) * 3) ** 2 < .05); mix(im, (.80, .46, .44), m * .85); shade(im, np.where(X % 32 < 1, .86, 1)); shade(im, .92 + .16 * noise(8, 11)); grain(im, .03); return im
 
 
+def PaleDamask():
+    """Damask in greys, for tinting: walls and carpets of any colour."""
+    im = blank((.70, .68, .67)); u = np.abs(X % 32 - 16) / 16; v = ((Y + (X // 32) * 32) % 64) / 64; w = .62 * np.sin(v * math.pi) ** .8; m = (np.abs(u - w * (.55 + .45 * np.cos(v * math.tau * 3))) < .12) | ((u < .16) & (np.abs(v - .5) < .30)) | ((u - .0) ** 2 + ((v - .5) * 3) ** 2 < .05); mix(im, (1.0, .97, .90), m * .80); shade(im, np.where(X % 32 < 1, .88, 1)); shade(im, .93 + .14 * noise(8, 11)); grain(im, .03); return im
+
+
 def CastleStone():
     im = blank((.95, .89, .88)); row = (Y // 16).astype(int); r = np.random.default_rng(3); ids = np.zeros((N, N)); j = np.zeros((N, N), bool); l = j.copy()
     for k in range(4):
@@ -159,7 +164,9 @@ def Strata():
 
 
 def Hull():
-    im = blank((.92, .92, .90)); row = (Y // 8).astype(int); ids = row * 3 + ((X + row * 23) % 64 // 32); u = (X + row * 23) % 32; j = (Y % 8 < 1) | (u < 1); blocks(im, ids, (j, (Y % 8 < 2) & ~j), .08, .56, 1.08); shade(im, 1 + .06 * np.sin(X * .7 + ids * 2 + noise(8, 27) * 6)); mix(im, (.48, .32, .22), ((u > 2) & (u < 4.5) & (Y % 8 > 3) & (Y % 8 < 5.5)) * .7); mix(im, (.62, .46, .34), (noise(12, 28) > .74) * .7); grain(im, .04); return im
+    """A steamer's white side: long planks, paint going along the grain, a nail here and there."""
+    im = blank((.95, .93, .90)); row = (Y // 8).astype(int); v = Y % 8; blocks(im, row, (v < 1, (v >= 1) & (v < 2)), .04, .54, 1.05, 31); shade(im, np.where(v > 6, .86, 1)); shade(im, 1 + .03 * np.sin(X * .2 + row * 2.3 + noise(16, 33) * 3)); mix(im, (.36, .30, .30), (((row == 1) & (X == 12)) | ((row == 4) & (X == 41)) | ((row == 7) & (X == 27))) * (v > 0) * .7)
+    mix(im, (.62, .46, .36), (np.repeat(noise(8, 34)[:, ::4], 4, 1) * .55 + noise(16, 35) * .45 > .72) * (v > 0) * .8); mix(im, (.40, .34, .32), ((X % 16 == 3) & (v == 4)) * .55); shade(im, .94 + .11 * noise(8, 36)); grain(im, .025); return im
 
 
 def Woven():
@@ -178,7 +185,9 @@ def Reed():
 
 
 def PaintBoard():
-    im = blank((.93, .92, .90)); row = (Y // 8).astype(int); v = Y % 8; ids = row * 3 + ((X + row * 29) % 64 // 32); u = (X + row * 29) % 32; blocks(im, ids, ((v < 1) | (u < 1), (v >= 1) & (v < 2)), .05, .52, 1.06, 41); shade(im, np.where(v > 6, .84, 1)); shade(im, 1 + .045 * np.sin(X * .6 + ids * 2 + noise(8, 51) * 7)); mix(im, (.55, .40, .29), (noise(16, 52) * .6 + noise(32, 53) * .4 > .71) * .8); mix(im, (.36, .30, .28), ((u > 2) & (u < 4) & (v > 3) & (v < 5)) * .8); shade(im, .93 + .12 * noise(8, 54)); grain(im, .03); return im
+    """Painted clapboard, pale enough to tint: long boards, each lapping the one below, hardly a joint to be seen."""
+    im = blank((.93, .92, .90)); row = (Y // 8).astype(int); v = Y % 8; w = noise(32, 47) * 3; ids = row; blocks(im, ids, (v < 1, (v >= 1) & (v < 2)), .05, .50, 1.06, 41); shade(im, np.where(v > 6, .82, np.where(v > 5, .93, 1))); shade(im, 1 + .035 * np.sin(X * .22 + ids * 2 + w)); mix(im, (.36, .30, .28), (((row == 2) & (X == 21)) | ((row == 6) & (X == 50))) * (v > 0) * .7)
+    mix(im, (.55, .40, .29), (np.roll(noise(16, 52), 5, 1) * .5 + np.repeat(noise(8, 53)[:, ::4], 4, 1) * .5 > .74) * (v > 0) * .75); shade(im, .94 + .10 * noise(8, 54)); grain(im, .025); return im
 
 
 def PaintPlank():
@@ -262,7 +271,7 @@ def CopperShingle():
     im = blank((.86, .50, .34)); ids, e = bricks(16, 16, .5); u = (X + ((Y // 16) % 2) * 8) % 16; v = Y % 16; blocks(im, ids, e, .16, .44, 1.2, 8); shade(im, 1.12 - .36 * v / 16); shade(im, np.where(v > 14, .6, 1)); mix(im, (.34, .66, .56), (noise(8, 44) + v / 40 > .70) * .75); shade(im, np.where(np.hypot(u - 8, v - 3) < 1.4, .5, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle]
+ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle]
 
 
 def quant(im, levels=26):

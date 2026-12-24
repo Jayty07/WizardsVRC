@@ -8,7 +8,9 @@ from floors import Floor, rect
 from land import cdt, hole, noise, panel, reveal
 from people import dk, lt
 from props import prop
-from props_archrock import BANK, CELL, DEEP, F, FLOOR, FRONT, LEDGE, ROOMS, ROOST, SLOT, TAU, _band, mats
+from props_green import flower
+from props_archrock import BANK, CELL, DEEP, F, FLOOR, FRONT, LEDGE, ROOMS, ROOST, SLOT, SOUTH, TAU, _band, mats
+from props_starfall4 import DOOR, SEA, WALL_T
 from props_archrock2 import star, wainscot
 from psxkit.paint import C
 from psxkit.sculpt import bend, curve, euler, lerp, vec
@@ -20,7 +22,29 @@ STREET = 9.0                                    # how wide that street is
 
 
 def size(name):
+    if name in SOUTH:
+        x0, x1, d = SOUTH[name]; return x1 - x0, d, 2
     q, st, z0, z1, d = ROOMS[name]; return z1 - z0, d, st
+
+
+def notch(line, x0, x1, y):
+    """A gap in a false front, for a way through on the roof behind it."""
+    out, P = [], list(line)
+    for (ax, ay), (bx, by) in zip(P, P[1:]):
+        f = lambda x: ay + (by - ay) * (x - ax) / (bx - ax) if abs(bx - ax) > 1e-9 else by
+        if not x0 < ax < x1:
+            out.append((ax, ay))
+        if ax <= x0 < bx:
+            out += [(x0, f(x0)), (x0, y)]
+        if ax < x1 <= bx:
+            out += [(x1, y), (x1, f(x1))]
+    if not x0 < P[-1][0] < x1:
+        out.append(P[-1])
+    else:
+        out.append((P[-1][0], y))
+    if x0 < P[0][0]:
+        out = [(P[0][0], y)] + out
+    return out
 
 
 def prof(kind, w, y0, y1, n=7):
@@ -259,7 +283,7 @@ def ShellPress(s):
 @prop(F, 64, ground=None)
 def ShellLodge(s):
     """The Story Well: the town's library, a hall the water hollowed out long ago. Its front is carved, and the carvings glow. Slot Glow."""
-    mats(s, 8); w, d, st = size('Lodge'); front(s, w, st, [H_('gap', 0, 0, 3.4, 4.3, 1.7, b=.3), H_('win', -5.0, 1.2, 1.7, 2.6, .85, grid=(2, 3)), H_('win', 5.0, 1.2, 1.7, 2.6, .85, grid=(2, 3))], prof('crag', w, 8.5, 9.8, 5), out='trock', frame='ttrim', cap='trock2', inn='trock', plinth=None)
+    mats(s, 8); w, d, st = size('Lodge'); front(s, w, st, [H_('gap', 0, 0, 3.4, 4.3, 1.7, b=.3), H_('win', -5.0, 1.2, 1.7, 2.6, .85, grid=(2, 3)), H_('win', 5.0, 1.2, 1.7, 2.6, .85, grid=(2, 3))], notch(prof('crag', w, 8.5, 9.8, 5), w / 2 - 2.3, w, NEXT[2]), out='trock', frame='ttrim', cap='trock2', inn='trock', plinth=None)
     cave(s, w - .3, d, 7.1, 3.4, .5, 1); roof(s, w, st, sides='w'); glyphs(s, [(-3.0, 5.6, 0), (-1.0, 6.2, 1), (1.0, 6.2, 2), (3.0, 5.6, 3), (-3.1, 3.4, 4), (3.1, 3.4, 5)], -.06, .8)
 
 
@@ -285,7 +309,7 @@ def glyphs(s, places, z, k=1.0, mat='spirit'):
 @prop(F, 64, ground=None)
 def ShellMusic(s):
     """The Singing Cave: the wind plays it, and so can you. A wide mouth, organ pipes of rock beside it. Slots Glow, Fabric."""
-    mats(s, 8); w, d, st = size('Music'); front(s, w, st, [H_('gap', 0, 0, 6.4, 4.8, 2.4, b=.3), H_('win', -6.6, 1.4, 1.8, 2.8, .9, grid=(2, 3)), H_('win', 6.6, 1.4, 1.8, 2.8, .9, grid=(2, 3))], prof('crag', w, 8.5, 9.9, 6), out='trock', frame='ttrim', cap='trock2', inn='trock', plinth=None)
+    mats(s, 8); w, d, st = size('Music'); front(s, w, st, [H_('gap', 0, 0, 6.4, 4.8, 2.4, b=.3), H_('win', -6.6, 1.4, 1.8, 2.8, .9, grid=(2, 3)), H_('win', 6.6, 1.4, 1.8, 2.8, .9, grid=(2, 3))], notch(prof('crag', w, 8.5, 9.9, 6), -w, -w / 2 + 2.3, NEXT[2]), out='trock', frame='ttrim', cap='trock2', inn='trock', plinth=None)
     cave(s, w - .3, d, 7.1, 3.2, .5, 4); roof(s, w, st, sides='e'); glyphs(s, [(-3.9, 5.7, 1), (0, 6.3, 0), (3.9, 5.7, 1)], -.06, .8)
     for q in (-1, 1):
         for k in range(5):
@@ -307,8 +331,8 @@ def ShellBath(s):
 @prop(F, 64, ground=None)
 def ShellDepot(s):
     """Archrock's depot: green and cream boards, a long canopy over the platform, a clock turret that's always two minutes behind. Slots Paint, Glass, Glow."""
-    mats(s, 8); w, d, st = size('Depot'); front(s, w, st, [H_('gap', 0, 0, 3.0, 3.6, 0, b=.2), H_('big', -5.6, .9, 3.6, 2.5, .7), H_('big', 5.6, .9, 3.6, 2.5, .7), door(-9.6, 1.3, 2.7), win(9.6, 1.0, 1.2, 1.9)] + [win(x, 5.1, 1.2, 1.2, .5) for x in (-8.2, -4.2, 4.2, 8.2)], prof('gable', w, 8.6, 10.6), frame='twood')
-    inner(s, w, d); roof(s, w, st, sides='w'); porch(s, -w / 2 + .2, w / 2 - .2, 4.25, 3.4, posts=7, mat='tcopper', slope=.4, scallop='paint', post_=.20); signboard(s, 0, 7.4, 6.0, 1.0, -.16); beams(s, -w / 2 + .15, w / 2 - .15, 7.1, .8, d - .4, 6, .26, .34)
+    mats(s, 8); w, d, st = size('Depot'); front(s, w, st, [H_('gap', 0, 0, 3.0, 3.6, 0, b=.2), H_('big', -5.6, .9, 3.6, 2.5, .7), H_('big', 5.6, .9, 3.6, 2.5, .7), door(-9.6, 1.3, 2.7), win(9.6, 1.0, 1.2, 1.9)] + [win(x, 5.1, 1.2, 1.2, .5) for x in (-8.2, -4.2, 4.2, 8.2)], notch(prof('gable', w, 8.6, 10.6), -w, -w / 2 + 2.3, NEXT[2]), frame='twood')
+    inner(s, w, d); roof(s, w, st, sides='e'); porch(s, -w / 2 + .2, w / 2 - .2, 4.25, 3.4, posts=7, mat='tcopper', slope=.4, scallop='paint', post_=.20); signboard(s, 0, 7.4, 6.0, 1.0, -.16); beams(s, -w / 2 + .15, w / 2 - .15, 7.1, .8, d - .4, 6, .26, .34)
     y = 9.8; s.box((0, y + .9, .5), (3.0, 3.0, 2.2), 'twall'); [s.box((q * 1.5, y + .9, .5 + e * 1.1), (.24, 3.1, .24), 'twood') for q in (-1, 1) for e in (-1, 1)]; s.box((0, y + 2.45, .5), (3.6, .24, 2.8), 'twood')
     s.rings([[(q * a, y + h, .5 + e * b) for q, e in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for a, b, h in ((1.8, 1.4, 2.5), (1.1, .85, 3.5), (.12, .10, 5.0))], 'tcopper', crease=20); s.tube([(0, y + 4.9, .5), (0, y + 6.1, .5)], .05, 'gold', n=4); s.slab([(0, .2), (.6, .05), (.6, -.05), (0, -.2), (-.5, -.25), (-.35, 0), (-.5, .25)], .05, 'gold', c=(0, y + 5.7, .5))
     s.tube([(0, y + .95, -.64), (0, y + .95, -.74)], [1.02, 1.02], 'gold', n=16); s.tube([(0, y + .95, -.70), (0, y + .95, -.78)], [.90, .90], 'glass', n=16); [s.box((.72 * math.sin(a), y + .95 + .72 * math.cos(a), -.80), (.06, .16, .03), 'night', rot=(0, 0, -math.degrees(a))) for a in np.linspace(0, TAU, 13)[:-1]]; s.box((-.12, y + 1.15, -.81), (.09, .56, .03), 'night', rot=(0, 0, 32)); s.box((.22, y + 1.2, -.82), (.06, .78, .03), 'night', rot=(0, 0, -42))
@@ -317,7 +341,7 @@ def ShellDepot(s):
 @prop(F, 64, ground=None)
 def ShellGarden(s):
     """The glass garden: iron ribs, panes, and a roof you can look down through from the street above. Slots Glass, Paint."""
-    mats(s, 8); w, d, st = size('Garden'); front(s, w, st, [H_('gap', 0, 0, 3.0, 3.8, 1.5, b=.14)] + [H_('win', x, .8, 2.6, 5.4, 1.3, grid=(3, 6), b=.10) for x in (-7.2, -4.1, 4.1, 7.2)] + [H_('win', 0, 4.5, 3.0, 2.1, .9, grid=(4, 2), b=.10)], prof('arch', w, 8.5, 9.9), out='tmetal', frame='iron', cap='iron', inn='tmetal', plinth='tstone')
+    mats(s, 8); w, d, st = size('Garden'); front(s, w, st, [H_('gap', 0, 0, 3.0, 3.8, 1.5, b=.14)] + [H_('win', x, .8, 2.6, 5.4, 1.3, grid=(3, 6), b=.10) for x in (-7.2, -4.1, 4.1, 7.2)] + [H_('win', 0, 4.5, 3.0, 2.1, .9, grid=(4, 2), b=.10)], notch(prof('arch', w, 8.5, 9.9), w / 2 - 2.3, w, NEXT[2]), out='tmetal', frame='iron', cap='iron', inn='tmetal', plinth='tstone')
     X = rect(-6.6, 6.6, 1.6, 7.4); box_in(s, -w / 2 + .15, w / 2 - .15, .3, d, 0, 7.1, 'tpaper', 'tceil', 'sc'); panel(s, [(-w / 2 + .15, .3), (w / 2 - .15, .3), (w / 2 - .15, d), (-w / 2 + .15, d)], [X], lambda u, v: (u, 7.1, v), 'tceil', (3, 3)); y = NEXT[st]
     panel(s, [(-w / 2, .28), (w / 2, .28), (w / 2, STREET + .1), (-w / 2, STREET + .1)], [X], lambda u, v: (u, y, v), 'tdeck', (3.2, 3.2), flip=True)
     for a, b in zip(X, X[1:] + X[:1]):
@@ -330,50 +354,91 @@ def ShellGarden(s):
 
 
 # ------------------------------------------------------------------ the stairs between
-@prop(F, 64, n=3, ground=None)
+@prop(F, 64, n=4, ground=None)
 def Well(s, i):
-    """A stairwell between two houses: up, a landing, and back up to the next street. 0 boards, 1 adobe, 2 in the rock. y 0 is the street below, as a room's floor would be."""
-    mats(s, 8); st = 1 if i == 0 else 2; f = WELLS_[st]; f.build(s); y = NEXT[st]; h = SLOT / 2; m = ('twall', 'tadobe', 'trock')[i]
-    box_in(s, -h, h, 0, 11.0, -.1, y + (.0), m, 'tceil', 'sc'); panel(s, [(-h, 0), (h, 0), (h, 2.2), (-h, 2.2)], [], lambda u, v: (u, y - .3, v), 'tceil', (3, 3)); s.box((0, y - .15, 2.2), (SLOT, .3, .12), 'twood'); s.box((0, y - .15, .02), (SLOT, .3, .14), 'twood')
+    """A stairwell between two houses: up, a landing, and back up to the next street. 0 boards, 1 the same with a gap in its upper rail for a rope bridge, 2 adobe, 3 the same with a gap. y 0 is the street below, as a room's floor would be."""
+    mats(s, 8); st = 1 + i // 2; f = WELLS_[i]; f.build(s); y = NEXT[st]; h = SLOT / 2; m = ('twall', 'tadobe')[i // 2]
+    box_in(s, -h, h, 0, 11.0, -.1, y, m, 'tceil', 'sc'); panel(s, [(-h, 0), (h, 0), (h, 2.2), (-h, 2.2)], [], lambda u, v: (u, y - .3, v), 'tceil', (3, 3)); [s.box((0, y - .15, z), (SLOT, .3, .13), 'twood') for z in (2.2, -.33)]
     for q in (-1, 1):
         s.box((q * (h - .10), y / 2, .10), (.22, y, .22), 'twood'); s.box((q * (h - .6), y - .65, .10), (.14, 1.1, .14), 'twood', rot=(0, 0, q * 45))
 
 
-def _well(st):
+def _well(st, open_):
     y = NEXT[st]; m = y / 2; f = Floor(rect(-SLOT / 2, SLOT / 2, -.35, 11.0), 'tdeck' if st == 1 else 'tpave', 'tside'); h = SLOT / 2
     f.area(m, rect(-h, h, 8.4, 11.0), 'tdeck', 'tside'); f.flight((-1.42, 2.6), (-1.42, 8.4), 2.5, 0, m, rail=(0, 1)); f.flight((1.42, 8.4), (1.42, 2.2), 2.5, m, y, rail=(1, 0))
-    f.deck(y, rect(-h, h, -.35, 2.2), .3, 'tdeck', 'tceil', 'twood'); f.rail([(-h + .05, 2.12), (.1, 2.12)], y); f.rail([(-h, -.28), (h, -.28)], y)
-    return f
+    f.deck(y, rect(-h, h, -.35, 2.2), .3, 'tdeck', 'tceil', 'twood'); f.rail([(-h + .05, 2.12), (.1, 2.12)], y)
+    [f.rail(p, y) for p in (([(-h, -.28), (-.95, -.28)], [(.95, -.28), (h, -.28)]) if open_ else ([(-h, -.28), (h, -.28)],))]; return f
 
 
-WELLS_ = {1: _well(1), 2: _well(2)}
+WELLS_ = [_well(1, 0), _well(1, 1), _well(2, 0), _well(2, 1)]
+
+
+# ------------------------------------------------------------------ where you arrive
+@prop(F, 64, ground=None)
+def ShellWelcome(s):
+    """The Visitors' Rest: a front of logs and stone under the south cliff, a wide door, its porch hung with lanterns. Slots Paint, Fabric."""
+    mats(s, 8); w, d, st = size('Welcome'); front(s, w, st, [H_('gap', 0, 0, 3.6, 3.8, 0, b=.24), H_('big', -5.4, .8, 3.8, 2.6), H_('big', 5.4, .8, 3.8, 2.6)] + [win(x, 5.0, 1.2, 1.3) for x in (-5.4, 0, 5.4)], prof('gable', w, 7.4, 9.6), frame='twood', cap='twood')
+    inner(s, w, d); porch(s, -w / 2 + .3, w / 2 - .3, 4.2, 3.0, gap=((-2.2, 2.2),), scallop='cloth', post_=.24); signboard(s, 0, 6.9, 7.4, 1.1, -.18); beams(s, -w / 2 + .15, w / 2 - .15, 7.1, .8, d - .4, 4, .30, .36); [s.tube([(x, 0, -.10), (x, 7.0, -.10)], .24, 'pole', n=8) for x in (-w / 2 + .3, -2.6, 2.6, w / 2 - .3)]
+
+
+@prop(F, 64, ground=None)
+def ShellGlass(s):
+    """The Hall of Mirages: mirrors, for anyone who has just arrived in a new skin. White adobe, a door like a keyhole. Slots Paint, Glow."""
+    mats(s, 8); w, d, st = size('Glass'); front(s, w, st, [H_('gap', 0, 0, 3.6, 4.4, 1.8, b=.24)] + [H_('win', x, 1.0, 1.9, 3.0, .95, grid=(2, 3)) for x in (-6.2, -3.6, 3.6, 6.2)], prof('mission', w, 7.6, 10.2), out='tadobe', frame='ttile', cap='ttile')
+    inner(s, w, d, paper='tpaper'); signboard(s, 0, 6.3, 6.6, 1.0, -.18); logs(s, -w / 2 + .1, w / 2 - .1, 7.1, .6, d - .3, 8); s.ringtube((0, 8.6, -.12), .62, .10, 'gold', n=12, k=4); s.blob((0, 8.6, -.10), (.46, .46, .08), 'spirit', n=12, k=3); [s.tube([(.76 * math.cos(a), 8.6 + .76 * math.sin(a), -.12), (1.05 * math.cos(a), 8.6 + 1.05 * math.sin(a), -.12)], .05, 'gold', n=4) for a in np.linspace(0, TAU, 13)[:-1]]
 
 
 # ------------------------------------------------------------------ the cliff rooms, on the roost
 @prop(F, 64, n=4, ground=None)
 def CliffFront(s, i):
-    """The front of a room dug in the cliff: a house of stones and clay built out under the overhang, a door, a window, a roof of poles. Its door's hole is x -1.2 to 1.2 (the room's own business). Slots Paint, Glow."""
-    mats(s, 8); w, h = CELL, 7.25; q = (1, -1, 1, -1)[i]; D = hole(0, 0, 1.70, 2.72); W_ = hole(q * -3.6, 1.05, 1.7, 1.6)
-    panel(s, [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], [D], lambda u, v: (-u, v, 0 if v < 5.2 else -.0), 'trock', (3, 2.4))
+    """The front of a private room dug in the cliff, 12 m wide: stones and clay fitted under the overhang, a porch of poles over the door and its plate, a lit window, a ladder. The door's hole is where the room's own door hangs (props_starfall4.DOOR). Slots Paint, Glow, Glass."""
+    mats(s, 8); w, h = CELL, 7.25; dx, dw, dh = DOOR; D = hole(dx, 0, dw, dh); m = ('tadobe', 'tstone', 'tadobe', 'tstone')[i]; top = 4.7
+    line = [(-w / 2 + .2, 0), (w / 2 - .2, 0), (w / 2 - .2, 3.2)] + [(w / 2 - .5 - (w - 1.0) * k / 9, top + .55 * noise(k * .9 + 5 * i, 2.2, 0, 31) - .3) for k in range(10)] + [(-w / 2 + .2, 3.4)]
+    win_ = hole(3.1, 1.05, 1.9, 1.7, .5 if i % 2 == 0 else 0)
+    panel(s, line, [D, win_], lambda u, v: (u, v, 0), m, (3, 2.4), flip=True); panel(s, [(-w / 2, 0), (w / 2, 0), (w / 2, h), (-w / 2, h)], [D], lambda u, v: (u, v, .16), 'trock', (3, 2.4), flip=True)
+    for k in range(len(line)):                  # the masonry's thickness against the rock
+        a_, b_ = line[k], line[(k + 1) % len(line)]
+        if a_[1] > 0 or b_[1] > 0:
+            s.mesh(np.array([(*a_, 0), (*b_, 0), (*b_, .3), (*a_, .3)]), [(0, 1, 2, 3)], m, orient=False)
+    reveal(s, D, lambda u, v, d_: (u, v, d_), WALL_T, 'ttrim', sill=False, flip=True); reveal(s, win_, lambda u, v, d_: (u, v, d_), .14, 'ttrim', flip=True); panel(s, win_, [], lambda u, v: (u, v, .13), 'glass', (0, 0), flip=True)
+    [s.box((3.1 + x, 1.05 + .85, .06), (.06, 1.7, .06), 'twood') for x in (-.32, .32)]; s.box((3.1, 1.95, .06), (1.9, .06, .06), 'twood'); s.box((3.1, 1.0, -.08), (2.3, .10, .30), 'twood'); s.box((3.1, 2.86, -.03), (2.4, .20, .16), 'twood')
+    [s.box((dx + q * (dw / 2 + .11), dh / 2, -.04), (.24, dh, .16), 'twood') for q in (-1, 1)]; s.box((dx, dh + .13, -.05), (dw + .8, .28, .20), 'twood')
     for x in (-w / 2, w / 2):                   # it stands a metre out from the cliff
-        s.mesh(np.array([(x, 0, 0), (x, h, 0), (x, h, 1.4), (x, 0, 1.4)]), [(3, 2, 1, 0) if x < 0 else (0, 1, 2, 3)], 'trock', orient=False)
-    s.mesh(np.array([(-w / 2, h, 0), (w / 2, h, 0), (w / 2, h, 1.4), (-w / 2, h, 1.4)]), [(3, 2, 1, 0)], 'trock2', orient=False)
-    # the house in front of it
-    x0, x1, z, hh = (-5.6, 1.9, -1.5, 4.3 + .4 * (i % 2)) if q > 0 else (-1.9, 5.6, -1.5, 4.3 + .4 * (i % 2)); out = ('tadobe', 'tstone', 'tadobe', 'tstone')[i]
-    H = [Hole('gap', x1, 0, 1.5, 2.6, 0 if i % 2 else .5, b=.14), Hole('win', x1 + q * 3.6, 1.05, 1.5, 1.5, 0 if i % 2 else .5, grid=(2, 2), b=.12)]
-    for a_, b_, o in (((x0, z), (x0, .02), ()), ((x1, .02), (x1, z), ()), ((x1, z), (x0, z), H)):
-        wall(s, a_, b_, hh, 0, .24, o, out=out, inn='tpaper' if o else None, trim='twood', frame='twood', ends=(0, 0))
-    [s.mesh(np.array([(x, 0, z + .24), (x, hh, z + .24), (x, hh, 0), (x, 0, 0)]), [(0, 1, 2, 3) if x < (x0 + x1) / 2 else (3, 2, 1, 0)], 'tpaper', orient=False) for x in (x0 + .2, x1 - .2)]
-    s.mesh(np.array([(x0 - .3, hh, z - .5), (x1 + .3, hh, z - .5), (x1 + .3, hh + .12, .02), (x0 - .3, hh + .12, .02)]), [(3, 2, 1, 0)], 'troof', orient=False); s.mesh(np.array([(x0, hh - .02, z), (x1, hh - .02, z), (x1, hh - .02, .02), (x0, hh - .02, .02)]), [(0, 1, 2, 3)], 'tceil', orient=False)
-    n = 7
-    for k in range(n):
-        x = x0 + (x1 - x0) * (k + .5) / n; s.tube([(x, hh - .10, .0), (x, hh - .14, z - .75)], .10, 'pole', n=6)
-    s.box(((x0 + x1) / 2, hh + .02, z - .5), (x1 - x0 + .6, .14, .12), 'twood')
-    # beside it: a ladder to its roof, or shelves cut in the rock
-    x = q * 3.4
+        s.mesh(np.array([(x, 0, .16), (x, h, .16), (x, h, 1.5), (x, 0, 1.5)]), [(3, 2, 1, 0) if x < 0 else (0, 1, 2, 3)], 'trock', orient=False)
+    s.mesh(np.array([(-w / 2, h, .16), (w / 2, h, .16), (w / 2, h, 1.5), (-w / 2, h, 1.5)]), [(3, 2, 1, 0)], 'trock2', orient=False)
+    # the porch
+    x0, x1 = -5.4, 1.3; [s.tube([(x, -.02, -2.1), (x, 3.32, -2.1)], [.12, .09], 'pole', n=6) for x in (x0 + .1, (x0 + x1) / 2 + .55, x1 - .1)]; s.tube([(x0 - .3, 3.36, -2.1), (x1 + .3, 3.36, -2.1)], .10, 'pole', n=6); n = 8
+    [s.tube([(x0 + (x1 - x0) * (k + .5) / n, 3.62, .1), (x0 + (x1 - x0) * (k + .5) / n, 3.44, -2.6)], .07, 'pole', n=5) for k in range(n)]
+    W = np.array([(x0 - .2, 3.74, .02), (x1 + .2, 3.74, .02), (x1 + .2, 3.54, -2.7), (x0 - .2, 3.54, -2.7)]); s.mesh(W, [(0, 1, 2, 3)] if np.cross(W[1] - W[0], W[2] - W[0])[1] > 0 else [(3, 2, 1, 0)], 'troof', orient=False); W = W - [0, .07, 0]; s.mesh(W, [(3, 2, 1, 0)] if np.cross(W[1] - W[0], W[2] - W[0])[1] > 0 else [(0, 1, 2, 3)], 'troof', orient=False)
+    # beside it: a ladder to a ledge that goes nowhere, or a shelf with a lamp on it
+    x = 5.1
     if i % 2 == 0:
-        [s.tube([(x + d, 0, -1.0), (x + d, 5.4, -.12)], .055, 'pole', n=5) for d in (-.32, .32)]; [s.tube([(x - .36, .5 + .55 * k, -.93 + .09 * k), (x + .36, .5 + .55 * k, -.93 + .09 * k)], .04, 'pole', n=4) for k in range(9)]
+        [s.tube([(x + d, 0, -.9), (x + d, 5.6, -.12)], .055, 'pole', n=5) for d in (-.32, .32)]; [s.tube([(x - .36, .5 + .55 * k, -.83 + .077 * k), (x + .36, .5 + .55 * k, -.83 + .077 * k)], .04, 'pole', n=4) for k in range(9)]
     else:
-        for y, l in ((1.2, 2.4), (2.6, 1.8)):
-            s.box((x + q * .6, y, -.10), (l, .10, .44), 'ttrim')
-    glyphs(s, [(x + q * .7, 5.2, i + 1), (-q * 3.4, 6.0, i + 3)], -.05, .72)
+        s.box((x, 1.3, -.10), (1.2, .10, .44), 'ttrim'); s.box((x - .1, 1.52, -.14), (.24, .36, .24), 'spirit'); s.tube([(x + .32, 1.35, -.12), (x + .32, 1.62, -.12)], [.12, .08], 'clay', n=7)
+    vigas(s, 9.0, 4.15, 7, .55, .10, skip=((-9, 1.6),)); glyphs(s, [(-3.0, 5.9, i), (0, 6.2, i + 2), (3.0, 5.9, i + 4)], .10, .72)
+
+
+@prop(F, 64, n=2, ground=None)
+def CliffNook(s, i):
+    """What a cliff room's window looks out on: a crack in the canyon nobody's found from above, with a ghost of water in it, crystals, ferns that don't know it's a desert. 10 x 3.4 behind the room's end wall (the wall's face at z 0 here), from its floor up. Slots Leaf, Petal, Glow, Crystal."""
+    mats(s, 99); W, H, D = 5.6, 5.4, 3.6; r = np.random.default_rng(3 + i); A = np.linspace(0, math.pi, 13); rows = []
+    for t in (0, .25, .55, .8, 1.0):
+        rows.append([(W * (1 - .30 * t ** 2) * math.cos(a) * (1 + .10 * noise(a * 3, t * 4, 0, 5 + i)), -.1 + H * (1 - .22 * t ** 2) * math.sin(a) ** .7 * (1 + .10 * noise(a * 3, t * 4, 2, 6 + i)), .3 + D * t) for a in A])
+    n = len(A); V = np.array(rows).reshape(-1, 3); by = {}; mid = np.array([0, 1.8, 1.6])
+    for a in range(4):
+        for b in range(n - 1):
+            f = (a * n + b, a * n + b + 1, (a + 1) * n + b + 1, (a + 1) * n + b); q = np.cross(V[f[2]] - V[f[0]], V[f[3]] - V[f[1]]); f = f if q @ (mid - V[list(f)].mean(0)) > 0 else f[::-1]; by.setdefault(('trock', 'trock3', 'trock2')[(a + b) % 3], []).append(f)
+    back_ = list(range(4 * n, 5 * n)); c = len(V); V = np.concatenate([V, [[0, 1.6, D + .3]]])
+    for b in range(n - 1):
+        f = (4 * n + b, 4 * n + b + 1, c); q = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); by.setdefault('trock', []).append(f if q[2] < 0 else f[::-1])
+    for m, fs in by.items():
+        s.mesh(V, fs, m, orient=False)
+    s.mesh(np.array([(-W - .4, .3, .2), (W + .4, .3, .2), (W + .4, .3, D + .3), (-W - .4, .3, D + .3)]), [(3, 2, 1, 0)] if np.cross(np.array([1, 0, 0]), np.array([0, 0, 1]))[1] < 0 else [(0, 1, 2, 3)], 'tsand', orient=False)
+    x = -1.2 if i else 1.1
+    for k in range(5):
+        s.sheet(lambda u, v, k=k: vec(x - .5 + .25 * k + (u - .5) * .16 + .05 * math.sin(v * 8 + k), 4.6 * (1 - v) + .3, D - .1 - .5 * v ** 2), 1, 6, .02, 'spirit')
+    [s.blob((x + r.uniform(-.7, .7), .36, D - .9 + r.uniform(-.4, .3)), (.34, .10, .28), 'spirit', n=8, k=3) for _ in range(5)]; [s.gem((q * r.uniform(2.0, 4.2), .7, r.uniform(1.4, 2.9)), .16 + .10 * r.random(), 1.0 + .7 * r.random(), 'crystal', n=6, rot=(r.uniform(-18, 18), 0, q * -14)) for q in (-1, 1) for _ in range(3)]
+    for k in range(6):
+        p = (r.uniform(-3.6, 3.6), .3, r.uniform(.8, 2.4)); [s.tube(bend([p, (p[0] + .30 * math.cos(a), .3 + .55, p[2] + .30 * math.sin(a)), (p[0] + .62 * math.cos(a), .3 + .42, p[2] + .62 * math.sin(a))], 4), [.03, .05, .06, .045, .01], 'leafy', n=3, flat=(1.8, .3)) for a in np.linspace(0, TAU, 7)[:-1]]
+    [flower(s, (r.uniform(-3.4, 3.4), .3, r.uniform(.6, 1.8)), .35 + .2 * r.random(), .11, k % 3) for k in range(7)]

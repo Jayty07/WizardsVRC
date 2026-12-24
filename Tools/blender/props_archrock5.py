@@ -71,22 +71,22 @@ def BankStair(s):
     P = [(1.16, H * t + .0, L * t) for t in np.linspace(0, 1, 6)] + [(1.16, H, L + 1.6)]; [s.tube([p, (p[0], p[1] + 1.02, p[2])], .06, 'pole', n=5) for p in P]; [s.tube([(a[0], a[1] + .98, a[2]), (b[0], b[1] + .98, b[2])], .035, 'rope', n=4) for a, b in zip(P, P[1:])]
 
 
-@prop(F, 64, ground=None)
-def ArrivalStair(s):
-    """The way down from where you arrive: 7.5 m, turning once, down towards -x. From the ledge's edge at the origin: a landing, a flight along -x, another landing and on. 3.2 wide, the ledge on -z."""
-    mats(s, 99); w = 3.2; f = STAIRS['Arrival']; f.build(s)
+@prop(F, 64, n=2, ground=None)
+def ArrivalStair(s, i):
+    """The way down from where you arrive: 7.5 m along the ledge's front, resting once; 0 goes down towards -x, 1 towards +x. y 0 is the bank, the ledge is on -z, the top landing at the origin."""
+    mats(s, 99); STAIRS['Arrival%d' % i].build(s)
 
 
-def _arrival():
-    f = Floor(rect(-17.4, 1.6, 0, 3.3), 'tpave', 'trock2'); f.base = False; f.deck(7.5, rect(-1.6, 1.6, 0, 3.3), 7.4, 'tpave', 'trock', 'trock2')
-    f.deck(3.75, rect(-9.6, -7.4, 0, 3.3), 3.7, 'tpave', 'trock', 'trock2'); f.flight((-7.4, 1.62), (-1.6, 1.62), 3.1, 3.75, 7.5, top='tstep', side='trock2', rail=(0, 0)); f.flight((-15.4, 1.62), (-9.6, 1.62), 3.1, 0, 3.75, top='tstep', side='trock2', rail=(0, 0))
-    f.rail([(1.55, 3.2), (-1.6, 3.2)], 7.5); f.rail([(-7.4, 3.2), (-9.6, 3.2)], 3.75); f.rail([(1.55, .3), (1.55, 3.2)], 7.5); return f
+def _arrival(q):
+    R = lambda x0, x1, z0, z1: rect(min(q * x0, q * x1), max(q * x0, q * x1), z0, z1); f = Floor(R(-17.4, 1.6, 0, 3.3), 'tpave', 'trock2'); f.base = False; f.deck(7.5, R(-1.6, 1.6, 0, 3.3), 12.6, 'tpave', 'trock', 'trock2'); f.deck(3.75, R(-9.6, -7.4, 0, 3.3), 4.2, 'tpave', 'trock', 'trock2')
+    out, in_ = ((0, 1), (1, 0)) if q > 0 else ((1, 0), (0, 1)); f.flight((q * -7.4, 1.62), (q * -1.6, 1.62), 3.1, 3.75, 7.5, top='tstep', side='trock2', rail=in_); f.flight((q * -15.4, 1.62), (q * -9.6, 1.62), 3.1, 0, 3.75, top='tstep', side='trock2', rail=in_)
+    f.rail([(q * 1.55, .2), (q * 1.55, 3.2), (q * -1.6, 3.2)], 7.5); f.rail([(q * -7.4, 3.2), (q * -9.6, 3.2)], 3.75); return f
 
 
 CR, CX = 4.7, -54.0                             # the chimney in the arch's west leg: its middle and how wide it is
 
 
-STAIRS = {'Arrival': _arrival()}
+STAIRS = {'Arrival0': _arrival(1), 'Arrival1': _arrival(-1)}
 SPIN0, SPIN1, SPIN_Y = 90.0, 90.0 + 630.0, 24.2          # the stair's bearings (it starts at the way in, facing the river) and how far it climbs
 
 
@@ -142,8 +142,8 @@ def Chimney(s):
 
 @prop(F, 64, ground=None)
 def HangWalk(s):
-    """The way round the arch's foot on the roost: a gallery of planks hung off the rock, 28 m along x, 3.3 wide (the rock's on +z). Level with the origin."""
-    mats(s, 6); L = 28.4; panel(s, rect(-L / 2, L / 2, 0, 3.6), [], lambda u, v: (u, 0, v), 'tdeck', (3.2, 0), flip=True); panel(s, rect(-L / 2, L / 2, 0, 3.6), [], lambda u, v: (u, -.24, v), 'tceil', (3.2, 0)); s.box((0, -.12, .04), (L, .28, .10), 'wood')
+    """The way round the arch's foot on the roost: a gallery of planks hung off the rock, 33 m along x, 3.6 wide (the rock's on +z), reaching back on to the roofs at both ends. Level with the origin."""
+    mats(s, 6); L = 33.0; panel(s, rect(-L / 2, L / 2, 0, 3.6), [], lambda u, v: (u, 0, v), 'tdeck', (3.2, 0), flip=True); [panel(s, rect(x, x + 2.2, 3.6, 4.75), [], lambda u, v: (u, 0, v), 'tdeck', (0, 0), flip=True) or panel(s, rect(x, x + 2.2, 3.6, 4.75), [], lambda u, v: (u, -.24, v), 'tceil', (0, 0)) for x in (-L / 2, L / 2 - 2.2)]; [s.box((q * L / 2, -.12, 1.8), (.10, .28, 3.6), 'wood') or s.tube([(q * (L / 2 - .05), 1.0, .1), (q * (L / 2 - .05), .92, 1.8), (q * (L / 2 - .05), 1.0, 3.5)], .032, 'rope', n=4) or s.tube([(q * (L / 2 - .05), 0, 3.5), (q * (L / 2 - .05), 1.05, 3.5)], .07, 'wood', n=5) for q in (-1, 1)]; panel(s, rect(-L / 2, L / 2, 0, 3.6), [], lambda u, v: (u, -.24, v), 'tceil', (3.2, 0)); s.box((0, -.12, .04), (L, .28, .10), 'wood')
     for k in range(9):
         x = -L / 2 + .3 + (L - .6) * k / 8; s.box((x, -.40, 1.8), (.22, .30, 3.6), 'wood'); s.tube([(x, -.5, .5), (x, -3.2, 3.2)], .11, 'wood', n=5); s.tube([(x, 0, .10), (x, 1.05, .10)], .07, 'wood', n=5)
         if k:
@@ -632,3 +632,35 @@ def GhostReed(s, i):
     else:
         for x, z, q in ((-.4, .1, .30), (.3, -.25, .36), (.15, .45, .24)):
             s.slab([(q * math.cos(a), q * math.sin(a)) for a in np.linspace(.3, TAU - .1, 10)] + [(0, 0)], .02, 'spirit', c=(x, .02, z), rot=(90, 40 * x, 0)); [s.spike((x, .04, z), (x + .14 * math.cos(a), .20, z + .14 * math.sin(a)), .05, 'white', n=4, steps=1, flat=(1, .4)) for a in np.linspace(0, TAU, 7)[:-1]] if q > .28 else None
+
+
+def _platform():
+    """The station's platform: a metre up from the street, steps at both ends and in the middle."""
+    f = Floor(rect(-12, 12, 0, 1.9), 'tdeck', 'twood'); f.rim = True; f.area(1.0, rect(-10.8, 10.8, 0, 1.9)); f.stair((-12, .95), (-10.8, .95), 1.9, 0, 1.0); f.stair((12, .95), (10.8, .95), 1.9, 0, 1.0); f.stair((0, .0), (0, 1.0), 2.4, 0, 1.0); return f
+
+
+STAIRS['Platform'] = _platform()
+
+
+@prop(F, 64, ground=None)
+def Platform(s):
+    """The platform, 24 m along x: the steps down to the street are on the -z side, the train on +z."""
+    mats(s, 99); STAIRS['Platform'].build(s); s.box((0, 1.012, 1.72), (21.4, .02, .16), 'gold')
+
+
+@prop(F, 64, ground=None)
+def BridgeTower(s):
+    """What the long bridge rests on: four legs of timber 20 m tall, braced, a platform on top 7.3 x 3 with rails and a lantern. From the river bed, y 0; the bridges come in at either end along x."""
+    mats(s, 6); H = ROOST - .04
+    for a in (-1, 1):
+        for b in (-1, 1):
+            s.tube([(a * 4.3, -.6, b * 2.0), (a * 3.3, H, b * 1.35)], [.26, .19], 'pole', n=6)
+        for k in range(4):
+            y0, y1 = .4 + 4.8 * k, .4 + 4.8 * (k + 1); w = lambda y: 4.3 - y / H; d = lambda y: 2.0 - .65 * y / H; s.box((0, y1, a * d(y1)), (2 * w(y1) + .3, .22, .18), 'twood'); s.box((a * w(y1), y1, 0), (.18, .22, 2 * d(y1) + .3), 'twood')
+            for e in (-1, 1):
+                p, q = np.array([-e * w(y0), y0, a * d(y0)]), np.array([e * w(y1), y1, a * d(y1)]); s.tube([p, q], .085, 'pole', n=4)
+            p, q = np.array([a * w(y0), y0, -a * (-1) ** k * d(y0)]), np.array([a * w(y1), y1, a * (-1) ** k * d(y1)]); s.tube([p, q], .085, 'pole', n=4)
+    s.box((0, H - .10, 0), (7.3, .24, 3.0), 'tdeck'); [s.box((0, H - .30, q * 1.3), (7.3, .24, .2), 'twood') for q in (-1, 1)]
+    for q in (-1, 1):
+        [s.tube([(x, H, q * 1.42), (x, H + 1.08, q * 1.42)], .06, 'pole', n=5) for x in (-3.6, -1.2, 1.2, 3.6)]; [s.tube([(-3.6, H + h, q * 1.42), (3.6, H + h, q * 1.42)], .035, 'rope', n=4) for h in (1.02, .55)]
+    s.tube([(0, H, 1.42), (0, H + 3.1, 1.42), (0, H + 3.3, 1.1)], .07, 'pole', n=5); lantern(s, (0, H + 2.6, 1.05), .56); s.slab(star(.4), .06, 'gold', c=(0, H + 3.5, 1.42))

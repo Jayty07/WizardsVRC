@@ -50,8 +50,12 @@ f.rail([(-5.2, 9.5), (-5.2, 7.5), (-3.75, 7.5), (-3.7, 3.5), (3.7, 3.5), (3.7, 1
 # ================================================================== the town's rooms
 def room(name):
     """An empty floor the size of a room (props_archrock.ROOMS)."""
-    from props_archrock import ROOMS
-    q, st, z0, z1, d = ROOMS[name]; w = (z1 - z0) / 2 - .1; f = FLOORS[name] = Floor(rect(-w, w, .02, d + .05)); f.w = w; f.d = d; return f
+    from props_archrock import ROOMS, SOUTH
+    if name in SOUTH:
+        z0, z1, d = SOUTH[name]
+    else:
+        q, st, z0, z1, d = ROOMS[name]
+    w = (z1 - z0) / 2 - .1; f = FLOORS[name] = Floor(rect(-w, w, .02, d + .05)); f.w = w; f.d = d; return f
 
 
 def pole(f, pts, y0, y1, w=.24, m='twood'):
@@ -163,3 +167,11 @@ f = room('Garden'); w = f.w
 f.area(.45, [(-w, 4.0), (-5.0, 4.4), (-4.2, 8.0), (-5.0, 11.6), (-2.6, 14.05), (-w, 14.05)], 'tgrass', 'tstone'); f.area(.90, [(-w, 5.6), (-6.4, 6.0), (-5.8, 9.4), (-6.4, 14.05), (-w, 14.05)], 'tgrass', 'tstone'); f.area(.45, [(w, 3.4), (5.4, 3.8), (4.8, 6.6), (5.6, 9.0), (w, 9.0)], 'tgrass', 'tstone')
 f.area(.45, rect(-1.6, w, 11.0, 14.05), 'tfloor2', 'tstone'); f.stair((2.8, 9.9), (2.8, 11.2), 2.2, 0, .45, 'tstep', 'tstone'); f.area(-.5, disc(.4, 6.8, 2.2, 14), 'tbed', 'tstone')
 f.deck(3.4, [(3.6, 9.4), (w, 9.4), (w, 14), (3.6, 14)], .26); f.flight((-2.0, 13.2), (3.6, 13.2), 1.4, .45, 3.4, rail=(1, 0)); f.rail([(3.65, 12.4), (3.65, 9.45), (w, 9.45)], 3.4, .95, 'iron'); pole(f, [(3.75, 9.6)], 0, 3.14)
+
+# ---- the Visitors' Rest: a hearth in a pit, the boards up a step at the back, a loft with a view of the way out
+f = room('Welcome'); w = f.w
+f.area(-.36, rect(-7.0, -1.4, 4.0, 8.0), 'tfloor2'); f.area(.24, rect(-w, w, 9.0, 12.05)); f.area(.24, rect(3.6, w, 2.4, 9.0)); f.deck(3.5, rect(3.4, w, .3, 7.0), .28); f.flight((7.4, 11.6), (7.4, 7.0), 1.5, .24, 3.5, rail=(1, 1)); f.rail([(3.45, .35), (3.45, 6.95), (6.6, 6.95)], 3.5); pole(f, [(3.5, 6.8)], .24, 3.22); pole(f, [(3.5, .6)], 0, 3.22)
+
+# ---- the Hall of Mirages: a round floor to turn on, a step up to the great glass, curtained corners
+f = room('Glass'); w = f.w
+f.area(-.24, disc(0, 5.4, 3.4, 16)); f.area(-.48, disc(0, 5.4, 2.6, 16), 'tfloor2'); f.area(.30, rect(-5.6, 5.6, 9.6, 12.05), 'tfloor2'); [f.area(.24, rect(min(q * 5.4, q * w), max(q * 5.4, q * w), 1.6, 8.4)) for q in (-1, 1)]; [f.wall((q * 5.5, 5.0), (q * w, 5.0), .24, 2.3, .16, 'tpaper', 'twood') for q in (-1, 1)]
