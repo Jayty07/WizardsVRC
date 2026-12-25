@@ -24,7 +24,7 @@ namespace WizardsVRC.EditorTools
     {
         private static readonly Vector3 TowerOrigin = new Vector3(-3200f, 700f, 3200f);
         private const int TowerWaves = 0;                     // floors of waves before the boss floor (none: just the boss behind the door)
-        private const float TowerFloorH = 14f, TowerRoomR = 15f, TowerWallH = 10f;
+        private const float TowerFloorH = 14f, TowerRoomR = 15f;
         private static int _towerCount;
         private static readonly List<string> TowerNames = new List<string>();
 

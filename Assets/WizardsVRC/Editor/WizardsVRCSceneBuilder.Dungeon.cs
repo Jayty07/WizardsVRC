@@ -84,17 +84,19 @@ namespace WizardsVRC.EditorTools
             {
                 Vector3 p = g.Local(c);
                 // The bars run across the way through: along X if the passage runs north-south, along Z otherwise.
-                bool ns = g.Walkable(c.x, c.y - 1) || g.Walkable(c.x, c.y + 1);
+                // (By the ground either side of the gate, not by the gate's own cells; where that doesn't say, by which way the gate runs.)
+                System.Func<int, int, bool> ground = (x, y) => g.Walkable(x, y) && !gates.Contains(new Vector2Int(x, y));
+                bool alongZ = ground(c.x, c.y - 1) || ground(c.x, c.y + 1), alongX = ground(c.x - 1, c.y) || ground(c.x + 1, c.y);
+                bool ns = alongZ != alongX ? alongZ : gates.Contains(new Vector2Int(c.x - 1, c.y)) || gates.Contains(new Vector2Int(c.x + 1, c.y)) || alongZ;
                 Quaternion rot = Quaternion.Euler(0, ns ? 0f : 90f, 0);
                 Transform bar = Child(root, "DungeonGate", p);
                 bar.localRotation = rot;
                 var wall = bar.gameObject.AddComponent<BoxCollider>();
                 wall.center = new Vector3(0, 2.5f, 0);
                 wall.size = new Vector3(cs + 0.2f, 5f, 0.6f);
-                for (float x = -cs / 2f + 0.3f; x < cs / 2f; x += 0.45f)
-                    Deco(bar, PrimitiveType.Cube, "Bar", new Vector3(x, 2.4f, 0), new Vector3(0.09f, 4.8f, 0.09f), iron, Quaternion.identity, false);
-                foreach (float y in new[] { 0.9f, 2.6f, 4.4f })
-                    Deco(bar, PrimitiveType.Cube, "Rail", new Vector3(0, y, 0), new Vector3(cs, 0.12f, 0.12f), iron, Quaternion.identity, false);
+                int grilles = Mathf.Max(1, Mathf.RoundToInt(cs / 5f));
+                for (int k = 0; k < grilles; k++)
+                    Model(bar, "Castle/Grille", new Vector3(((k + 0.5f) / grilles - 0.5f) * cs, 2.55f, 0), Quaternion.identity, new Vector3(cs / grilles / 5f, 1f, 1f), "Metal", iron);
             }
 
             // ---- the start inside, facing away from the gate

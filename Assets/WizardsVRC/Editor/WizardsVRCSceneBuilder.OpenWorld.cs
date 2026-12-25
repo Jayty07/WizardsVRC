@@ -65,8 +65,7 @@ namespace WizardsVRC.EditorTools
                     if (sz == null || _openPlan.ContainsKey(sz.zoneKey) || plan.rootPos.ContainsKey(sz.zoneKey)) continue;
                     var cells = tg.Find(l.Symbol);
                     if (cells.Count == 0) continue;
-                    Vector3 mouth, outward;
-                    TunnelMouth(tg, town, cells[0], out mouth, out outward);
+                    Vector3 outward = -OpenFront(tg, cells[0]), mouth = tg.Local(cells[0]) + outward * (tg.cell * 0.5f);
                     var sg = new ZoneGrid(sz);
                     var ss = sg.Find('S');
                     if (sg.height == 0 || ss.Count == 0) continue;

@@ -47,11 +47,7 @@ namespace WizardsVRC.EditorTools
         private static SceneFade BuildSceneFade(Transform systems)
         {
             var fade = UdonSharpUndo.AddComponent<SceneFade>(Child(systems, "SceneFade", Vector3.zero).gameObject);
-            var veil = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            veil.name = "SceneFadeVeil";
-            veil.transform.SetParent(systems, false);
-            veil.transform.localScale = Vector3.one * 0.3f;
-            Object.DestroyImmediate(veil.GetComponent<Collider>());
+            var veil = HeadBall(systems, "SceneFadeVeil", 0.3f);
             var r = veil.GetComponent<Renderer>();
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;

@@ -36,10 +36,6 @@ namespace WizardsVRC.EditorTools
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        /// <summary>How far from a wall a standing thing may reach (see the rules above).</summary>
-        private const float ArtWallReach = 2.4f;
-        /// <summary>The lowest anything may hang over open floor.</summary>
-        private const float ArtHeadroom = 9.6f;
 
         private class DungeonArtPlan
         {

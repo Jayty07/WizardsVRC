@@ -61,19 +61,15 @@ namespace WizardsVRC.EditorTools
         /// to 'stairCells' so callers can keep lamps off them. Geometry is merged into a few meshes per 8x8-cell chunk.
         /// </summary>
         /// <summary>
-        /// Cells the next BuildTerrain leaves out (under a tunnel, which has its own floor), and cells it fills with a plain
-        /// paved block up to a given level instead (between a gate and its tunnel, so the way in is level). Edges next to
-        /// left-out cells get no kerb, coping or railing. Set just before BuildTerrain; it clears them.
+        /// Cells the next BuildTerrain leaves out (under a tunnel, which has its own floor). Edges next to them get no kerb,
+        /// coping or railing. Set just before BuildTerrain; it clears them.
         /// </summary>
         private static HashSet<Vector2Int> _terrainSkip;
-        private static Dictionary<Vector2Int, int> _terrainFill;
 
         private static void BuildTerrain(Transform parent, ZoneGrid g, TerrainMats m, float baseY, HashSet<Vector2Int> stairCells)
         {
             var skip = _terrainSkip ?? new HashSet<Vector2Int>();
-            var fill = _terrainFill ?? new Dictionary<Vector2Int, int>();
             _terrainSkip = null;
-            _terrainFill = null;
             _skipNow = skip;
             float cs = g.cell;
             Transform t = Child(parent, "Terrain", Vector3.zero);
@@ -87,15 +83,6 @@ namespace WizardsVRC.EditorTools
                 for (int x = 0; x < g.width; x++)
                     if (!g.IsVoid(x, y) && !skip.Contains(new Vector2Int(x, y))) BuildCell(tc, x, y, piles, colliders, mode);
             _skipNow = null;
-            // Filled cells: a stone block up to the fill level, paved on top (flush with paving at that level).
-            foreach (var kv in fill)
-            {
-                Vector3 c = g.Local(kv.Key);
-                float top = kv.Value * g.step + Lift;
-                float bottom = Mathf.Min(g.Elevation(kv.Key.x, kv.Key.y), top) - 0.4f;
-                Block(t, "GateFill", new Vector3(c.x, (bottom + top - 0.12f) / 2f, c.z), new Vector3(cs, top - 0.12f - bottom, cs), m.wall);
-                Block(t, "GateFillPaving", new Vector3(c.x, top - 0.06f, c.z), new Vector3(cs, 0.12f, cs), m.paving);
-            }
 
             // ---- stairs where paved cells change height: steps, sloped stone stringers and handrails
             foreach (var run in stairs)
@@ -975,7 +962,7 @@ namespace WizardsVRC.EditorTools
             }
             Model(wf, "Sight/SpringRock1", new Vector3(0, 0, -depth + 0.6f), Quaternion.identity, new Vector3((sheetW + 2.6f) / 4.4f, 0.95f, 1f), rocks);
             SolidBox(wf, "SpringBack", new Vector3(0, 1.3f, -depth + 0.5f), new Vector3(sheetW + 2.4f, 2.6f, 1f), Quaternion.identity);
-            Block(wf, "ChannelBed", new Vector3(0, 0.15f, -depth / 2f + 0.5f), new Vector3(sheetW, 0.3f, depth - 1f), rock);
+            Model(wf, "Sight/SpringRock1", new Vector3(0, -0.82f, -depth / 2f + 0.5f), Quaternion.identity, new Vector3(sheetW / 4.4f, 0.31f, (depth - 1f) / 2f), rocks).name = "ChannelBed";
             Mesh channel = GridMesh(4, Mathf.Clamp(Mathf.CeilToInt(depth / 2f), 2, 8), false);
             Shape(wf, "ChannelWater", channel, new Vector3(0, 0.38f, -depth / 2f + 0.5f), new Vector3(sheetW, 1f, depth - 1f), PsxWaterMat(), false, Quaternion.identity);
 

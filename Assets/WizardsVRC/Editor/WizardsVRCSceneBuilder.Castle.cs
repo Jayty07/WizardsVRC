@@ -100,9 +100,9 @@ namespace WizardsVRC.EditorTools
                 foreach (float s in new[] { -1f, 1f })
                     Model(t, "Way/Cheek", p + rot * new Vector3(s * width / 2f, 0, 0), rot * Quaternion.Euler(0, s > 0f ? 0f : 180f, 0), new Vector3(1f, h, run / n), "Wall", mat);
             }
-            Ramp(t, "StairCollider", bottom, top, width, mat);
-            var col = t.Find("StairCollider");
-            Object.DestroyImmediate(col.GetComponent<MeshRenderer>());
+            Vector3 slope = top - bottom;
+            Quaternion lean = Quaternion.LookRotation(slope.normalized, Vector3.up);
+            SolidBox(t, "StairCollider", (bottom + top) / 2f - lean * Vector3.up * 0.15f, new Vector3(width, 0.3f, slope.magnitude), lean);
         }
 
         /// <summary>A forked pennant on a gold pole whose tip is at 'top'.</summary>
@@ -113,12 +113,6 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>A material's plain colour (for a model's slot).</summary>
         private static Color ColorOf(Material m) { Color c = m.color; return new Color(Mathf.Clamp01(c.r), Mathf.Clamp01(c.g), Mathf.Clamp01(c.b)); }
-
-        /// <summary>The castle's banner on a wall, 'center' its middle, facing the way of 'yaw' backwards (as signs do).</summary>
-        private static void StarBanner(Transform root, Vector3 center, float yaw, Material cloth, Material gold)
-        {
-            Model(root, "Castle/BannerStar", center + new Vector3(0, 1.75f, 0), yaw + 180f, 1f, "Paint", ColorOf(cloth));
-        }
 
         private static void Stall(Transform root, Vector3 p, float yaw, int kind, Color awning)
         {
@@ -207,47 +201,15 @@ namespace WizardsVRC.EditorTools
             new Color(1f, 0.3f, 0.4f), new Color(1f, 0.85f, 0.2f), new Color(0.6f, 0.4f, 1f), new Color(1f, 0.6f, 0.9f), new Color(0.3f, 0.8f, 1f)
         };
 
-        /// <summary>A bed of flowers 'size' metres each way, ringed with stones.</summary>
-        private static void FlowerBed(Transform root, Vector3 p, Vector2 size)
-        {
-            Model(root, "Castle/FlowerBed" + _rng.Next(0, 2), p, Quaternion.Euler(0f, 90f * _rng.Next(0, 4), 0f), new Vector3(size.x / 2f, Mathf.Min(size.x, size.y) / 2f, size.y / 2f),
-                "Petal", PetalColors[_rng.Next(0, PetalColors.Length)], "Leaf", LeafColors[_rng.Next(0, 3)], "Tuft", new Color(0.3f, 0.65f, 0.25f));
-        }
-
-        /// <summary>A toadstool as big as a tree (s = 1 is 3.2 m).</summary>
-        private static void Mushroom(Transform root, Vector3 p, float s)
-        {
-            Model(root, "Castle/GiantShroom" + _rng.Next(0, 2), p, R(0f, 360f), s, "Cap", _rng.Next(0, 3) == 0 ? new Color(0.3f, 0.5f, 1f) : new Color(0.95f, 0.2f, 0.25f));
-            TrunkCollider(root, p, 0.45f * s, 2.4f * s);
-        }
-
         /// <summary>A planter with a clipped bush and flowers, 1.4 m each way.</summary>
         private static void Planter(Transform root, Vector3 p)
         {
             Solid(Model(root, "Castle/Planter", p, 90f * _rng.Next(0, 4), 1f, "Leaf", LeafColors[_rng.Next(0, 3)], "Petal", PetalColors[_rng.Next(0, PetalColors.Length)], "Tuft", new Color(0.3f, 0.65f, 0.25f)), 0.9f);
         }
 
-        /// <summary>A creeper hanging from 'top', 'length' metres down, against a wall behind it.</summary>
-        private static void Vine(Transform root, Vector3 top, float length)
-        {
-            Model(root, "Castle/VineStrand", top, Quaternion.identity, new Vector3(1.4f, length / 2.5f, 1.4f), "Leaf", LeafColors[_rng.Next(0, 3)]);
-        }
-
-        private static void Crystal(Transform root, Vector3 p, float s, Color c, bool floating = false)
-        {
-            Model(root, "Castle/Crystal" + (floating ? 1 : 0), p, R(0f, 90f), s, "Crystal", new Tint(c, 0.45f)).name = "Crystal";
-        }
-
         // ------------------------------------------------------------ helpers
 
         private static float R(float min, float max) { return min + (float)_rng.NextDouble() * (max - min); }
-
-        private static void Ramp(Transform parent, string name, Vector3 bottom, Vector3 top, float width, Material mat)
-        {
-            Vector3 dir = top - bottom;
-            var rot = Quaternion.LookRotation(dir.normalized, Vector3.up);
-            Hewn(parent, name, (bottom + top) / 2f - rot * Vector3.up * 0.15f, new Vector3(width, 0.3f, dir.magnitude), mat, rot, true);
-        }
 
         private static GameObject Shape(Transform parent, string name, Mesh mesh, Vector3 pos, Vector3 scale, Material mat, bool collide, Quaternion rot)
         {
@@ -437,28 +399,6 @@ namespace WizardsVRC.EditorTools
         {
             float a = i / (float)sides * Mathf.PI * 2f;
             return new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
-        }
-
-        // radius 0.5, y -0.5..0.5, 7 sides x 4 bands
-        private static Mesh BlobMesh()
-        {
-            var t = new List<Vector3>();
-            const int sides = 7, bands = 4;
-            for (int b = 0; b < bands; b++)
-            {
-                float p0 = Mathf.PI * b / bands, p1 = Mathf.PI * (b + 1) / bands;
-                for (int s = 0; s < sides; s++)
-                {
-                    Vector3 a = Ring(s, sides, Mathf.Sin(p0) * 0.5f, Mathf.Cos(p0) * 0.5f);
-                    Vector3 c = Ring(s + 1, sides, Mathf.Sin(p0) * 0.5f, Mathf.Cos(p0) * 0.5f);
-                    Vector3 d = Ring(s, sides, Mathf.Sin(p1) * 0.5f, Mathf.Cos(p1) * 0.5f);
-                    Vector3 e = Ring(s + 1, sides, Mathf.Sin(p1) * 0.5f, Mathf.Cos(p1) * 0.5f);
-                    if (b == 0) { t.Add(a); t.Add(d); t.Add(e); }
-                    else if (b == bands - 1) { t.Add(a); t.Add(c); t.Add(d); }
-                    else Quad(t, a, c, e, d);
-                }
-            }
-            return SaveMesh("PSX_Blob", t, Vector3.zero);
         }
     }
 }

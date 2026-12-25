@@ -36,23 +36,6 @@ namespace WizardsVRC.EditorTools
             Shape(parent, "Flame", Fx("Flame1"), p + new Vector3(0, 0.02f, 0), new Vector3(1.2f, 0.72f, 1.2f) * s, PMat("FlameMiddle_" + k, mid, 1f, mid), false, turn * Quaternion.Euler(0, 70f, 0));
         }
 
-        /// <summary>
-        /// The duelling circle's stage: a round mosaic floor, a low kerb with gaps, Blue and Red team banners on the two
-        /// halves, braziers and a sign. The fight itself (BattleManager in PvP mode, its duel circle and the zone that
-        /// starts the countdown) is added by <see cref="BuildDuelCircles"/> once the battle system exists.
-        /// </summary>
-        private static void DuelCircleLandmark(Transform root, ZoneGrid g, ZoneLandmark l, HubLayout hub, Material stone, Material gold, Material wood)
-        {
-            var fp = g.Footprint(l.Symbol);
-            var cells = g.Find(l.Symbol);
-            Vector3 c = RectCenter(g, fp);
-            c.y = g.Elevation(cells[0].x, cells[0].y);
-            float rr = Mathf.Max(DuelCircleRadius + 1f, Mathf.Min(fp.width, fp.height) * g.cell * 0.5f);
-            Vector3 toCentre = new Vector3(-c.x, 0f, -c.z);
-            Vector3 fwd = toCentre.sqrMagnitude > 1f ? toCentre.normalized : Vector3.forward;
-            DuelCircleAt(root, l, hub, c, fwd, rr, stone, gold);
-        }
-
         /// <summary>A duelling circle's stage at 'c', its sign and its way out on the 'fwd' side.</summary>
         private static void DuelCircleAt(Transform root, ZoneLandmark l, HubLayout hub, Vector3 c, Vector3 fwd, float rr, Material stone, Material gold)
         {

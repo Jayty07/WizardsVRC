@@ -9,10 +9,9 @@ using WizardsVRC.EditorTools.WorldData;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// The castle hub built from the hub zone's text map (a Zone with Is Hub ticked): castle walls round the island, a
-    /// quarter for every school with its professor at the hall door, the Headmaster's tower (door to the office), the
-    /// fountain, library, bazaar, training grounds and quest-locked gates to the streets. Without a hub zone the old
-    /// hand-placed castle is built instead.
+    /// What the hubs' own builders share (HubStarfall.cs, HubArchrock.cs, HubBigdig.cs lay out and furnish each hub): the plan
+    /// of the first hub, its tunnels out to the streets, and its people, quest things, duelling circles and orbs, put in once
+    /// the quest system exists. And the landmarks painted on a street's map: shops, stalls, towers, fountains, depots.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -37,15 +36,13 @@ namespace WizardsVRC.EditorTools
         /// <summary>Orb landmarks painted in the street being built (each becomes a wandering orb starting there).</summary>
         private static readonly List<HubOrb> _zoneOrbSeeds = new List<HubOrb>();
 
-        /// <summary>Where the hub's fixed pieces go. The defaults are the old hand-placed castle's spots.</summary>
+        /// <summary>Where the hub's fixed pieces go (its builder puts each where its paper has it: HubStarfall.cs).</summary>
         private class HubLayout
         {
             public ZoneDefinition zone;
             public ZoneGrid grid;
             public Transform root;
             public Transform spawn;
-            /// <summary>Every school has a hall in the hub, so professors stand outdoors and the keep is just the office.</summary>
-            public bool outdoorSchools;
             public Vector3 spawnPos = new Vector3(0, 0.15f, 0);
             public float spawnYaw;
             public Vector3 canvasPos = new Vector3(-4f, 1.6f, 4f);
@@ -58,9 +55,9 @@ namespace WizardsVRC.EditorTools
             /// <summary>Direction the keep door faces (out of the keep).</summary>
             public Vector3 keepOut = Vector3.back;
             public Vector3 keepFrontPos = new Vector3(0, 6.1f, 42.5f);
-            public string keepLabel = "Hall of Schools (click door)";
+            public string keepLabel = "Headmaster's Tower (click door)";
             public readonly Dictionary<string, HubGate> gates = new Dictionary<string, HubGate>();
-            /// <summary>World bounds of the hub for the AreaCuller (the classic castle's by default).</summary>
+            /// <summary>World bounds of the hub for the AreaCuller.</summary>
             public Bounds cullBounds = new Bounds(new Vector3(0, 45f, -5f), new Vector3(240f, 210f, 260f));
             public readonly List<UdonSharpBehaviour> behaviours = new List<UdonSharpBehaviour>();
             /// <summary>A hub built from its paper: exactly where its people and quest things are (null = the middle of their map cells).</summary>
@@ -74,7 +71,7 @@ namespace WizardsVRC.EditorTools
             public readonly List<RestoreOrb> orbBehaviours = new List<RestoreOrb>();
         }
 
-        /// <summary>Finds the hub zone (if any) and decides whether the schools move outdoors.</summary>
+        /// <summary>Finds the hub zone (if any).</summary>
         private static HubLayout PlanHub(WorldDataStore.Data data)
         {
             var plan = new HubLayout();
@@ -84,24 +81,13 @@ namespace WizardsVRC.EditorTools
                 var g = new ZoneGrid(z);
                 if (g.height == 0 || g.Find('S').Count == 0)
                 {
-                    Debug.LogError("[WizardsVRC World] Hub zone '" + z.zoneKey + "' has no map or no S; the classic castle is built instead.");
+                    Debug.LogError("[WizardsVRC World] Hub zone '" + z.zoneKey + "' has no map or no S, so there's no hub to build.");
                     continue;
                 }
                 plan.zone = z;
                 plan.grid = g;
                 break;
             }
-            if (plan.zone == null) return plan;
-            var halls = new HashSet<School>();
-            if (plan.zone.landmarks != null)
-                foreach (var l in plan.zone.landmarks)
-                    if (l != null && l.kind == LandmarkKind.SchoolHall && plan.grid.Find(l.Symbol).Count > 0 &&
-                        plan.grid.DoorDirection(l) != Vector2Int.zero)
-                        halls.Add(l.school);
-            plan.outdoorSchools = halls.Count == 7;
-            if (!plan.outdoorSchools && halls.Count > 0)
-                Debug.LogWarning("[WizardsVRC World] The hub has School Halls for " + halls.Count + " of the 7 schools, so the professors stay in the " +
-                                 "keep's Hall of Schools. Add a hall for every school to move them outdoors.");
             return plan;
         }
 
@@ -115,91 +101,69 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// Landmark buildings and fixtures from a zone's landmark list. Hub-only pieces (keep, gates, arena pad, chest,
-        /// pedestal, notice board) are skipped when hub is null (a street zone).
+        /// What's painted on a street's map as a landmark: shops, a library, stalls, towers, statues, fountains, waterfalls, a
+        /// depot, a bounty board, a dungeon's way in. The great rooms and gates of the hubs aren't among them: a hub is laid
+        /// out on paper and modelled whole (HubStarfall.cs, HubTowns.cs), and only reads its map for who and what stands where.
         /// </summary>
-        private static void BuildLandmarks(Transform root, ZoneGrid g, ZoneDefinition z, HubLayout hub, Interior interior, WorldDataStore.Data data,
-            Material stone, Material roof, Material gold, Material banner, Material door, Material window, Material wood, List<UdonSharpBehaviour> behaviours)
+        private static void BuildLandmarks(Transform root, ZoneGrid g, ZoneDefinition z, WorldDataStore.Data data, Material stone, Material roof, Material gold,
+            Material banner, Material wood, List<UdonSharpBehaviour> behaviours)
         {
             float cs = g.cell;
             int stall = 0, shop = 0;
-            if (z.landmarks != null)
-                foreach (var l in z.landmarks)
+            foreach (var l in z.landmarks)
+            {
+                if (l == null) continue;
+                var cells = g.Find(l.Symbol);
+                if (cells.Count == 0) continue;
+                Vector2Int cell = cells[0];
+                Vector3 p = g.Local(cell);
+                Vector3 open = OpenFront(g, cell);
+                switch (l.kind)
                 {
-                    if (l == null) continue;
-                    var cells = g.Find(l.Symbol);
-                    if (cells.Count == 0) continue;
-                    Vector2Int cell = cells[0];
-                    Vector3 p = g.Local(cell);
-                    Vector3 open = OpenFront(g, cell);
-                    switch (l.kind)
+                    case LandmarkKind.Library: Library(root, g, l, shop++); break;
+                    case LandmarkKind.Fountain: Fountain(root, g, l, stone, gold); break;
+                    case LandmarkKind.ShopStall:
+                        Color[] awnings = { new Color(0.85f, 0.2f, 0.2f), new Color(0.2f, 0.4f, 0.85f), new Color(0.9f, 0.6f, 0.15f), new Color(0.2f, 0.65f, 0.3f), new Color(0.6f, 0.25f, 0.75f) };
+                        foreach (var sc in cells)
+                        {
+                            Vector3 so = OpenFront(g, sc);
+                            Stall(root, g.Local(sc), Mathf.Atan2(so.x, so.z) * Mathf.Rad2Deg, stall, awnings[stall % 5]);
+                            stall++;
+                        }
+                        if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, p + open * 2f + Vector3.up * 3.6f, open, l.label, new Color(1f, 0.9f, 0.6f));
+                        break;
+                    case LandmarkKind.Tower:
                     {
-                        case LandmarkKind.SchoolHall: SchoolHall(root, g, z, l, hub, interior, gold, door); break;
-                        case LandmarkKind.Keep: if (hub != null) Keep(root, g, l, hub, stone, roof, gold, banner, door, window); break;
-                        case LandmarkKind.Library: Library(root, g, l, stone, roof, gold, door, window); break;
-                        case LandmarkKind.Fountain: HubFountain(root, g, l, stone, gold, FountainUnderTavern(g, z, l)); break;
-                        case LandmarkKind.ShopStall:
-                            Color[] awnings = { new Color(0.85f, 0.2f, 0.2f), new Color(0.2f, 0.4f, 0.85f), new Color(0.9f, 0.6f, 0.15f), new Color(0.2f, 0.65f, 0.3f), new Color(0.6f, 0.25f, 0.75f) };
-                            foreach (var sc in cells)
-                            {
-                                Vector3 so = OpenFront(g, sc);
-                                Stall(root, g.Local(sc), Mathf.Atan2(so.x, so.z) * Mathf.Rad2Deg, stall, awnings[stall % 5]);
-                                stall++;
-                            }
-                            if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, p + open * 2f + Vector3.up * 3.6f, open, l.label, new Color(1f, 0.9f, 0.6f));
-                            break;
-                        case LandmarkKind.Tower:
-                        {
-                            var fp = g.Footprint(l.Symbol);
-                            Vector3 c = RectCenter(g, fp);
-                            float rad = Mathf.Max(1.5f, Mathf.Min(fp.width, fp.height) * cs * 0.42f);
-                            Tower(root, c, rad, 16f, 7f, roof, stone, gold);
-                            Pennant(root, c + new Vector3(0, 23.5f, 0), gold, banner);
-                            if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, c + open * (rad + 0.4f) + Vector3.up * 4f, open, l.label, new Color(1f, 0.85f, 0.4f));
-                            break;
-                        }
-                        case LandmarkKind.Statue: Statue(root, p, open, stone, gold, l.label); break;
-                        case LandmarkKind.Gazebo: Gazebo(root, p, wood, roof, gold); break;
-                        case LandmarkKind.Shop: Shop(root, g, l, shop++, gold, door, window, wood); break;
-                        case LandmarkKind.Waterfall: WaterfallLandmark(root, g, l, PMat("WaterfallRock", new Color(0.5f, 0.47f, 0.45f), 3f)); break;
-                        case LandmarkKind.Tavern: TavernLandmark(root, g, z, l, behaviours, stone, roof, gold, window, wood); break;
-                        case LandmarkKind.Saloon: SaloonLandmark(root, g, z, l, behaviours, gold, window); break;
-                        case LandmarkKind.Hotel: HotelLandmark(root, g, z, l, behaviours, window); break;
-                        case LandmarkKind.TrainDepot: TrainDepotLandmark(root, g, z, l, data); break;
-                        case LandmarkKind.BountyBoard: BountyBoardLandmark(root, g, l); break;
-                        case LandmarkKind.StreetGate: if (hub != null) HubTunnelLandmark(root, g, z, l, cell, hub, data, stone, gold); break;
-                        case LandmarkKind.ArenaPad:
-                            if (hub == null) break;
-                            hub.padPos = p + new Vector3(0, 0.06f, 0);
-                            hub.padRequiredQuest = l.requiredQuest;
-                            hub.padLockedHint = l.lockedHint ?? "";
-                            break;
-                        case LandmarkKind.Cache: break;   // built with the zone's points (WizardsVRCSceneBuilder.Caches.cs)
-                        case LandmarkKind.HealthOrb:
-                        case LandmarkKind.ManaOrb:
-                            foreach (var oc in cells)
-                                (hub != null ? hub.orbs : _zoneOrbSeeds).Add(new HubOrb { pos = g.Local(oc), cell = oc, mana = l.kind == LandmarkKind.ManaOrb });
-                            break;
-                        case LandmarkKind.DuelCircle: if (hub != null) DuelCircleLandmark(root, g, l, hub, stone, gold, wood); break;
-                        // A dungeon zone's sigil stands in the area before it, not here (WizardsVRCSceneBuilder.Dungeon.cs: DungeonZone).
-                        case LandmarkKind.DungeonSigil: if (hub == null && !z.dungeonZone) DungeonLandmark(root, g, z, l, behaviours, stone, gold); break;
-                        case LandmarkKind.BackpackPedestal: if (hub != null) hub.pedestalPos = p; break;
-                        case LandmarkKind.NoticeBoard:
-                        {
-                            // The board only carried the testing panel (Change Character / Backpack), which is hidden now.
-                            if (hub == null || !HubTestProps) break;
-                            Quaternion rot = Quaternion.LookRotation(open);
-                            Vector3 side = Vector3.Cross(Vector3.up, open);
-                            foreach (float sx in new[] { -1.3f, 1.3f })
-                                Block(root, "BoardPost", p + side * sx + new Vector3(0, 1.4f, 0), new Vector3(0.2f, 2.8f, 0.2f), wood);
-                            Block(root, "NoticeBoard", p + new Vector3(0, 1.9f, 0) - open * 0.1f, new Vector3(2.8f, 1.7f, 0.15f), wood, rot);
-                            Block(root, "BoardRoof", p + new Vector3(0, 2.95f, 0) - open * 0.1f, new Vector3(3.2f, 0.15f, 0.6f), roof, rot);
-                            hub.canvasPos = p + new Vector3(0, 1.9f, 0) + open * 0.02f;
-                            hub.canvasRot = Quaternion.LookRotation(-open);
-                            break;
-                        }
+                        var fp = g.Footprint(l.Symbol);
+                        Vector3 c = RectCenter(g, fp);
+                        float rad = Mathf.Max(1.5f, Mathf.Min(fp.width, fp.height) * cs * 0.42f);
+                        Tower(root, c, rad, 16f, 7f, roof, stone, gold);
+                        Pennant(root, c + new Vector3(0, 23.5f, 0), gold, banner);
+                        if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, c + open * (rad + 0.4f) + Vector3.up * 4f, open, l.label, new Color(1f, 0.85f, 0.4f));
+                        break;
                     }
+                    case LandmarkKind.Statue: Statue(root, p, open, stone, gold, l.label); break;
+                    case LandmarkKind.Gazebo: Gazebo(root, p, wood, roof, gold); break;
+                    case LandmarkKind.Shop: Shop(root, g, l, shop++); break;
+                    case LandmarkKind.Waterfall: WaterfallLandmark(root, g, l, PMat("WaterfallRock", new Color(0.5f, 0.47f, 0.45f), 3f)); break;
+                    case LandmarkKind.TrainDepot: TrainDepotLandmark(root, g, z, l, data); break;
+                    case LandmarkKind.BountyBoard: BountyBoardLandmark(root, g, l); break;
+                    case LandmarkKind.HealthOrb:
+                    case LandmarkKind.ManaOrb:
+                        foreach (var oc in cells) _zoneOrbSeeds.Add(new HubOrb { pos = g.Local(oc), cell = oc, mana = l.kind == LandmarkKind.ManaOrb });
+                        break;
+                    // A dungeon zone's sigil stands in the area before it, not here (WizardsVRCSceneBuilder.Dungeon.cs: DungeonZone).
+                    case LandmarkKind.DungeonSigil: if (!z.dungeonZone) DungeonLandmark(root, g, z, l, behaviours, stone, gold); break;
+                    // Built with that sigil, and with the zone's points (WizardsVRCSceneBuilder.Caches.cs).
+                    case LandmarkKind.DungeonStart:
+                    case LandmarkKind.DungeonExit:
+                    case LandmarkKind.DungeonGate:
+                    case LandmarkKind.Cache: break;
+                    default:
+                        Debug.LogWarning("[WizardsVRC World] " + z.displayName + ": its " + l.kind + " ('" + l.symbol + "') belongs in a hub, which has a paper of its own; it isn't built in a street.");
+                        break;
                 }
+            }
         }
 
         /// <summary>Unit direction a one-cell fixture faces: its open side nearest the map centre.</summary>
@@ -220,9 +184,8 @@ namespace WizardsVRC.EditorTools
             return t;
         }
 
-        private const float HallWallThick = 0.6f;
-        /// <summary>Width : depth of buildings that turn to face the centre (Door Side Centre).</summary>
-        private const float HallAspect = 1.12f, ShopAspect = 1.36f, KeepAspect = 1.5f;
+        /// <summary>Width : depth of a shop that turns to face the centre (Door Side Centre).</summary>
+        private const float ShopAspect = 1.36f;
 
         /// <summary>
         /// Where a building stands in its block: centre (at the height of its cells), the way out of its door, and its
@@ -254,115 +217,6 @@ namespace WizardsVRC.EditorTools
             across = d.x != 0 ? sz : sx;
         }
 
-        /// <summary>
-        /// A building in its map block (see <see cref="BuildingFrame"/>), with its door on its front. Returns the door's
-        /// centre on the front face (at ground level) and the outward direction. Hollow: real walls, ceiling and floor
-        /// with an open doorway you can walk through (the inside is the building minus the walls).
-        /// </summary>
-        private static Vector3 HubBuilding(Transform parent, ZoneGrid g, ZoneLandmark l, float height, float roofH, Material wall, Material roofMat,
-            Material gold, Material doorMat, out Vector3 front, out float across, bool hollow = false, bool turrets = true, float doorH = 5.2f,
-            Material floorMat = null, float aspect = HallAspect, int roofKind = 7, Color? glass = null)
-        {
-            Vector3 c;
-            float depth;
-            BuildingFrame(g, l, aspect, out c, out front, out across, out depth);
-            Quaternion rot = Quaternion.LookRotation(front);
-            float doorW = doorH * 0.7f;
-            if (hollow)
-            {
-                // Walls in the building's own frame (+Z = out of the door).
-                Transform b = Child(parent, "Building_" + l.symbol, c);
-                b.localRotation = rot;
-                float t = HallWallThick, gapW = doorW + 0.6f, gapH = doorH + 0.4f;
-                float seg = (across - gapW) / 2f;
-                foreach (float sgn in new[] { -1f, 1f })
-                {
-                    Block(b, "FrontWall", new Vector3(sgn * (gapW / 2f + seg / 2f), height / 2f, depth / 2f - t / 2f), new Vector3(seg, height, t), wall);
-                    Block(b, "SideWall", new Vector3(sgn * (across / 2f - t / 2f), height / 2f, 0), new Vector3(t, height, depth - 2f * t), wall);
-                }
-                Block(b, "Lintel", new Vector3(0, (gapH + height) / 2f, depth / 2f - t / 2f), new Vector3(gapW, height - gapH, t), wall);
-                Block(b, "BackWall", new Vector3(0, height / 2f, -depth / 2f + t / 2f), new Vector3(across, height, t), wall);
-                Block(b, "Ceiling", new Vector3(0, height - 0.25f, 0), new Vector3(across - 0.1f, 0.5f, depth - 0.1f), wall);
-                if (floorMat != null)
-                    Deco(b, PrimitiveType.Cube, "Floor", new Vector3(0, 0.1f, 0), new Vector3(across - 2f * t, 0.08f, depth - 2f * t), floorMat, Quaternion.identity, false);
-                // The doors stand open, swung inwards against the wall.
-                foreach (float sgn in new[] { -1f, 1f })
-                {
-                    Transform hinge = Child(b, "DoorHinge", new Vector3(sgn * gapW / 2f, 0, depth / 2f - t));
-                    hinge.localRotation = Quaternion.Euler(0, sgn * -100f, 0);
-                    Solid(Model(hinge, "Castle/DoorLeaf", new Vector3(0, 0, -0.08f), Quaternion.Euler(0f, sgn > 0f ? 0f : 180f, 0f), Vector3.one * (doorH / 5.2f)));
-                }
-            }
-            else Block(parent, "Building_" + l.symbol, c + new Vector3(0, height / 2f, 0), new Vector3(across, height, depth), wall, rot);
-            // Over the plain walls: buttresses, windows, a carved foot and eaves, and the roof (Tools/blender/props_castle.py).
-            Material trim = PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f);
-            Tint light = new Tint(glass ?? new Color(1f, 0.84f, 0.5f), 0.15f);
-            object[] slots = { "Wall", wall, "Stone", trim, "Gold", gold, "Roof", roofMat, "Glass", light, "Crystal", new Tint(Color.Lerp(light.color, Color.white, 0.3f), 0.3f),
-                "Bark", BarkMat(), "Leaf", PsxTexMat("Leaf1", LeafColors[1], TileTexture(StreetTexDir + "/Leaves.png"), 2.2f) };
-            float high = height / 10f, half = (across - doorW - 0.6f) / 2f;
-            Transform shell = Child(parent, "Shell_" + l.symbol, c);
-            shell.localRotation = rot;
-            foreach (float sgn in new[] { -1f, 1f })
-                Model(shell, "Castle/HallFront" + (sgn > 0f ? 0 : 1), new Vector3(sgn * (across / 2f - half / 2f), 0, depth / 2f), Quaternion.identity, new Vector3(half / 7f, high, 1f), slots);
-            foreach (float yaw in new[] { 90f, 180f, 270f })
-            {
-                float wide = yaw == 180f ? across : depth, deep = yaw == 180f ? depth : across;
-                int bays = Mathf.Max(1, Mathf.RoundToInt(wide / 8f));
-                Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
-                for (int i = 0; i < bays; i++)
-                    Model(shell, "Castle/HallSide" + (i + (yaw == 180f ? 1 : 0)) % 2, turn * new Vector3(((i + 0.5f) / bays - 0.5f) * wide, 0, deep / 2f), turn, new Vector3(wide / bays / 8f, high, 1f), slots);
-            }
-            Model(shell, "Castle/HallRoof" + roofKind, new Vector3(0, height, 0), Quaternion.identity, new Vector3((across + 1f) / 14f, roofH / 6f, (depth + 1f) / 12f), slots);
-            Vector3 face = c + front * (depth / 2f);
-            if (!hollow) Solid(Model(shell, "Castle/DoorShut", new Vector3(0, 0, depth / 2f), Quaternion.identity, new Vector3(doorW / 3.64f, doorH / 5.2f, 1f), slots));
-            if (turrets)
-            {
-                Vector3 side = Vector3.Cross(Vector3.up, front);
-                foreach (float s2 in new[] { -1f, 1f })
-                    Tower(parent, face + side * (s2 * across / 2f), 1.4f, height + 3f, 4f, roofMat, wall, gold);
-            }
-            return face;
-        }
-
-        private static void SchoolHall(Transform root, ZoneGrid g, ZoneDefinition z, ZoneLandmark l, HubLayout hub, Interior interior, Material gold, Material door)
-        {
-            int s = Mathf.Clamp((int)l.school, 0, 6);
-            Color col = SchoolColors[s];
-            string sn = SchoolLabels[s];
-            var wall = PsxTexMat("HallWall" + sn, Color.Lerp(z.buildingColor, col, 0.3f), TileTexture(TerrainTexDir + "/StoneWall.png"), 3.4f);
-            var roofMat = PsxTexMat("HallRoof" + sn, Color.Lerp(col, Color.black, 0.3f), TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
-            var bright = PMat("School" + sn + "Glow", col, 1f, col * 0.6f);
-            // With every school in the hub, each hall is a walk-in classroom with its professor inside.
-            bool walkIn = hub != null && hub.outdoorSchools && interior != null;
-            const float hallH = 10f;
-            var floorMat = PsxTexMat("ClassFloor" + sn, Color.Lerp(new Color(0.62f, 0.5f, 0.38f), col, 0.12f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f);
-            Vector3 front;
-            float across;
-            Vector3 face = HubBuilding(root, g, l, hallH, 6f, wall, roofMat, gold, door, out front, out across, walkIn, true, 5.2f, floorMat, HallAspect, s, Color.Lerp(new Color(1f, 0.92f, 0.7f), col, 0.55f));
-            // The front: a pillared porch with a gable bearing the school's symbol, framed windows, lanterns, carved bands
-            // and the school's banners (WizardsVRCSceneBuilder.SchoolFront.cs). No lettering: the symbol says which school.
-            SchoolFront(root, g, l, s, face, front, across, hallH, wall, gold, bright);
-            SchoolPorch(root, s, face + front * 2.4f, front, col);
-            if (!walkIn) return;
-
-            // ---- the classroom inside: local +Z is the back wall, the door is behind you as you face the professor
-            Vector3 c, f2;
-            float a2, depth;
-            BuildingFrame(g, l, HallAspect, out c, out f2, out a2, out depth);
-            float inW = across - 2f * HallWallThick, inD = depth - 2f * HallWallThick;
-            // The room stands on the hall's floor (its top is 14 cm up, clear of the paving under it).
-            var room = Child(root, "Classroom_" + sn, c + new Vector3(0, 0.14f, 0));
-            room.localRotation = Quaternion.LookRotation(-front);
-            interior.classrooms[s] = room;
-            var trim = PMat("HallTrim", new Color(0.45f, 0.38f, 0.55f), 2f);
-            var wood = PMat("Wood", new Color(0.55f, 0.34f, 0.18f), 2f);
-            interior.professors[s] = FurnishClassroom(room, s, inW, inD, hallH - 0.5f, trim, wood);
-            // Glowing windows down both side walls (the carpet, runner and banners are FurnishClassroom's).
-            for (float zz = -inD / 2f + 3f; zz < inD / 2f - 2f; zz += 5f)
-                foreach (float x in new[] { -inW / 2f + 0.04f, inW / 2f - 0.04f })
-                    Model(room, "Room/Window", new Vector3(x < 0f ? -inW / 2f : inW / 2f, 4.6f, zz), Quaternion.Euler(0, x < 0f ? 90f : -90f, 0), new Vector3(1.1f, 1.35f, 1f), "Glass", bright);
-        }
-
         private static readonly Color[] ShopWalls =
         {
             new Color(0.93f, 0.88f, 0.76f), new Color(0.86f, 0.8f, 0.9f), new Color(0.82f, 0.9f, 0.86f), new Color(0.95f, 0.84f, 0.72f),
@@ -374,131 +228,78 @@ namespace WizardsVRC.EditorTools
         };
 
         /// <summary>
-        /// A little timber-framed shop or house filling its block: plaster walls, dark beams, a coloured roof and striped
-        /// awning over the door, shop windows and a hanging sign with the landmark's label. Scenery (the door stays shut).
+        /// A house of the street's own kind over its block (WizardsVRCSceneBuilder.Houses.cs), its roof, its trim and (where
+        /// they're plaster) its walls in colours of its own, its front on its door side. Returns the foot of its front, the way
+        /// out of it and how wide it is.
         /// </summary>
-        private static void Shop(Transform root, ZoneGrid g, ZoneLandmark l, int index, Material gold, Material door, Material window, Material wood)
+        private static Vector3 TownHouse(Transform root, ZoneGrid g, ZoneLandmark l, int index, int uppers, Color wallCol, Color roofCol, Color trimCol, out Vector3 front, out float across)
+        {
+            var mats = HouseMatsFor(g.zone);
+            if (mats.kit == "Crag") mats.kit = "Timber";
+            if (mats.kit == "Timber" || mats.kit == "Petal")
+                mats.wall = new[] { PsxTexMat("ShopWall" + ColorUtility.ToHtmlStringRGB(wallCol), wallCol * 0.92f, TileTexture(StreetTexDir + "/Stucco.png"), 4f) };
+            mats.roof = PsxTexMat("ShopRoof" + ColorUtility.ToHtmlStringRGB(roofCol), roofCol, TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
+            mats.paint = new[] { roofCol, Color.Lerp(roofCol, Color.white, 0.4f), trimCol };
+            Vector3 c;
+            float depth;
+            BuildingFrame(g, l, ShopAspect, out c, out front, out across, out depth);
+            Quaternion rot = Quaternion.LookRotation(front);
+            float h = HouseGround + uppers * HouseUpper;
+            SceneryHouse(root, mats, c, rot, across, depth, uppers, new System.Random(index * 31 + 7), true);
+            SolidBox(root, "HouseWalls", c + new Vector3(0, h / 2f, 0), new Vector3(across, h, depth), rot);
+            return c + front * (depth / 2f);
+        }
+
+        /// <summary>
+        /// A shop over its block: a townhouse in its own colours, a counter out front where you buy (GoldShop,
+        /// WizardsVRCSceneBuilder.Cosmetics.cs), the landmark's label on a board, crates and a barrel by the door.
+        /// </summary>
+        private static void Shop(Transform root, ZoneGrid g, ZoneLandmark l, int index)
         {
             // Dustwind's boomtowns build their shops in board and batten (WizardsVRCSceneBuilder.Dustwind.cs).
             if (IsFrontierStyle(g.zone))
             {
-                FrontierShop(root, g, l, index, gold, window, wood);
+                FrontierShop(root, g, l, index);
                 return;
             }
             var fp = g.Footprint(l.Symbol);
             float hash = g.Hash(fp.xMin, fp.yMin, 31);
-            Color wallCol = ShopWalls[index % ShopWalls.Length], roofCol = ShopRoofs[(index + Mathf.FloorToInt(hash * 3f)) % ShopRoofs.Length];
-            // A townhouse of one of the town kits, in its own colours (WizardsVRCSceneBuilder.Houses.cs).
-            var mats = HouseMatsFor(g.zone);
-            mats.kit = index % 3 == 2 ? "Petal" : "Timber";
-            mats.wall = new[] { PsxTexMat("ShopWall" + index % ShopWalls.Length, wallCol * 0.92f, TileTexture(StreetTexDir + "/Stucco.png"), 4f) };
-            mats.roof = PsxTexMat("ShopRoof" + ColorUtility.ToHtmlStringRGB(roofCol), roofCol, TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
-            mats.paint = new[] { roofCol, Color.Lerp(roofCol, Color.white, 0.4f), ShopRoofs[(index + 2) % ShopRoofs.Length] };
-            Vector3 c, front;
-            float across, depth;
-            BuildingFrame(g, l, ShopAspect, out c, out front, out across, out depth);
-            Vector3 face = c + front * (depth / 2f);
-            int uppers = hash > 0.55f ? 1 : 0;
-            float h = HouseGround + uppers * HouseUpper;
-            SceneryHouse(root, mats, c, Quaternion.LookRotation(front), across, depth, uppers, new System.Random(index * 31 + 7), true);
-            SolidBox(root, "ShopWalls", c + new Vector3(0, h / 2f, 0), new Vector3(across, h, depth), Quaternion.LookRotation(front));
-
-            // A counter out front where you buy from the shop (GoldShop, WizardsVRCSceneBuilder.Cosmetics.cs).
+            Vector3 front;
+            float across;
+            Vector3 face = TownHouse(root, g, l, index, hash > 0.55f ? 1 : 0, ShopWalls[index % ShopWalls.Length],
+                ShopRoofs[(index + Mathf.FloorToInt(hash * 3f)) % ShopRoofs.Length], ShopRoofs[(index + 2) % ShopRoofs.Length], out front, out across);
             ShopCounter(root, face, front, l.label, index);
             if (!string.IsNullOrEmpty(l.label)) LandmarkSign(root, face + front * 0.7f + new Vector3(0, 4.35f, 0), front, l.label, new Color(1f, 0.92f, 0.65f));
-            // Crates and a barrel by the door.
             Quaternion rot = Quaternion.LookRotation(front);
             Vector3 side = Vector3.Cross(Vector3.up, front);
             Solid(Model(root, "Street/Crate" + index % 2, face + front * 1.2f - side * (across / 2f - 1f), rot * Quaternion.Euler(0, 15f, 0), Vector3.one));
             Solid(Model(root, "Street/Barrel", face + front * 1.1f + side * (across / 2f - 1.2f), rot, Vector3.one));
         }
 
-        /// <summary>What flanks a hall's door: a salamander on a fire bowl, frozen shards, a storm coil, a stump in flower, a headstone with a
-        /// raven, a horned lion, an hourglass.</summary>
-        private static void SchoolPorch(Transform root, int s, Vector3 at, Vector3 front, Color col)
+        /// <summary>A library over its block: a tall townhouse with a great open book over the door, and more books than it will hold.</summary>
+        private static void Library(Transform root, ZoneGrid g, ZoneLandmark l, int index)
         {
-            Vector3 side = Vector3.Cross(Vector3.up, front);
-            foreach (float t in new[] { -4.9f, 4.9f })
-                Solid(Model(root, "Castle/SchoolGuard" + s, at + side * t, Quaternion.LookRotation(front), Vector3.one, "Stone", PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f),
-                    "Crystal", new Tint(new Color(0.62f, 0.85f, 1f), 0.3f), "Glass", new Tint(Color.Lerp(col, Color.white, 0.4f), 0.4f), "Leaf", new Color(0.35f, 0.75f, 0.3f), "Petal", PetalColors[t < 0f ? 0 : 3],
-                    "Tuft", new Color(0.35f, 0.7f, 0.3f)), 0.7f);
-        }
-
-        private static void Keep(Transform root, ZoneGrid g, ZoneLandmark l, HubLayout hub, Material stone, Material roof, Material gold, Material banner,
-            Material door, Material window)
-        {
-            const float h = 16f;
             Vector3 front;
             float across;
-            Vector3 face = HubBuilding(root, g, l, h, 8f, stone, roof, gold, door, out front, out across, false, true, 5.2f, null, KeepAspect);
-            Vector3 c, f2;
-            float a2, depth;
-            BuildingFrame(g, l, KeepAspect, out c, out f2, out a2, out depth);
-            Vector3 kSide = Vector3.Cross(Vector3.up, front);
-            foreach (var corner in new[] { kSide * (-across / 2f) - front * (depth / 2f), kSide * (across / 2f) - front * (depth / 2f),
-                                           kSide * (-across / 2f) + front * (depth / 2f), kSide * (across / 2f) + front * (depth / 2f) })
-            {
-                Tower(root, c + corner, 3.2f, h + 8f, 7f, roof, stone, gold);
-                Pennant(root, c + corner + new Vector3(0, h + 15.5f, 0), gold, banner);
-            }
-            Tower(root, c + new Vector3(0, h, 0), 4f, 12f, 10f, roof, stone, gold);
-            Pennant(root, c + new Vector3(0, h + 23f, 0), gold, banner);
-            Vector3 side = Vector3.Cross(Vector3.up, front);
+            Vector3 face = TownHouse(root, g, l, index, 2, new Color(0.86f, 0.8f, 0.9f), new Color(0.2f, 0.36f, 0.72f), new Color(0.75f, 0.6f, 0.25f), out front, out across);
             Quaternion rot = Quaternion.LookRotation(front);
-            Model(root, "Castle/RoseWindow", face + front * 0.05f + new Vector3(0, 10f, 0), rot, Vector3.one * 1.1f, "Stone", PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f), "Glass", new Tint(new Color(0.75f, 0.8f, 1f), 0.25f));
-            float outYaw = Mathf.Atan2(-front.x, -front.z) * Mathf.Rad2Deg;
-            foreach (float t in new[] { -4.5f, 4.5f }) StarBanner(root, face + front * 0.15f + side * t + new Vector3(0, 7f, 0), outYaw, banner, gold);
-            Planter(root, face + front * 2f + side * 4.2f);
-            Planter(root, face + front * 2f - side * 4.2f);
-            hub.keepOut = front;
-            hub.keepDoorPos = face + front * 0.2f + new Vector3(0, 2.5f, 0);
-            hub.keepFrontPos = face + front * 4f + new Vector3(0, 0.1f, 0);
-            hub.keepLabel = string.IsNullOrEmpty(l.label) ? "Headmaster's Tower (click door)" : l.label;
-        }
-
-        private static void Library(Transform root, ZoneGrid g, ZoneLandmark l, Material stone, Material roof, Material gold, Material door, Material window)
-        {
-            Vector3 front;
-            float across;
-            Vector3 face = HubBuilding(root, g, l, 11f, 6f, stone, roof, gold, door, out front, out across, false, true, 5.2f, null, HallAspect, 8, new Color(0.85f, 0.75f, 1f));
-            Vector3 c, f2;
-            float a2, depth;
-            BuildingFrame(g, l, HallAspect, out c, out f2, out a2, out depth);
             Vector3 side = Vector3.Cross(Vector3.up, front);
-            Vector3 towerAt = c - front * (depth / 2f - 3f) + side * (across / 2f - 3f);
-            Tower(root, towerAt, 3.6f, 18f, 7f, roof, stone, gold);
-            Crystal(root, towerAt + new Vector3(0, 26.8f, 0), 1f, new Color(0.8f, 0.5f, 1f), true);
-            Model(root, "Castle/BookSign", face + new Vector3(0, 6.6f, 0), Quaternion.LookRotation(front), Vector3.one);
-            LandmarkSign(root, face + front * 0.4f + new Vector3(0, 9.4f, 0), front, string.IsNullOrEmpty(l.label) ? "Library" : l.label, new Color(1f, 0.85f, 0.4f));
+            Model(root, "Castle/BookSign", face + front * 0.35f + new Vector3(0, 6.6f, 0), rot, Vector3.one);
+            LandmarkSign(root, face + front * 0.7f + new Vector3(0, 4.35f, 0), front, string.IsNullOrEmpty(l.label) ? "Library" : l.label, new Color(1f, 0.85f, 0.4f));
+            for (int k = 0; k < 4; k++)
+                Solid(Model(root, "Room/BookPile" + k % 2, face + front * (1f + 0.45f * (k / 2)) + side * ((k % 2 == 0 ? 1f : -1f) * (across / 2f - 1.1f - 0.6f * (k / 2))), rot * Quaternion.Euler(0, 40f * k, 0), Vector3.one * (1.3f - 0.2f * (k / 2))));
         }
 
-        /// <summary>The fountain stands in the middle of a tavern (the Crystal Tap is built round the Starfall Crystal).</summary>
-        private static bool FountainUnderTavern(ZoneGrid g, ZoneDefinition z, ZoneLandmark l)
-        {
-            if (z == null || z.landmarks == null) return false;
-            var fp = g.Footprint(l.Symbol);
-            var mid = new Vector2Int(fp.x + fp.width / 2, fp.y + fp.height / 2);
-            foreach (var t in z.landmarks)
-            {
-                if (t == null || t.kind != LandmarkKind.Tavern) continue;
-                var tf = g.Footprint(t.Symbol);
-                if (tf.width > 0 && tf.Contains(mid)) return true;
-            }
-            return false;
-        }
-
-        /// <param name="grand">Under the Crystal Tap's open roof: the crystal floats high over the theatre's screens, much
-        /// bigger, with two rings of shards, and a beam of light shoots from it up through the roof into the sky.</param>
-        private static void HubFountain(Transform root, ZoneGrid g, ZoneLandmark l, Material stone, Material gold, bool grand = false)
+        /// <summary>
+        /// A fountain as big as its block: an eight-lobed basin round three carp standing on their tails (Models/Castle/Fountain),
+        /// water in it below the lip, jets leaping in from the rim, and a crystal hung over it with shards going round.
+        /// </summary>
+        private static void Fountain(Transform root, ZoneGrid g, ZoneLandmark l, Material stone, Material gold)
         {
             var fp = g.Footprint(l.Symbol);
             Vector3 c = RectCenter(g, fp);
             float rad = Mathf.Max(2f, Mathf.Min(fp.width, fp.height) * g.cell * 0.5f - 0.4f);
-            float f = Mathf.Clamp(rad / 4.5f, 1f, 2.2f);
-            // An eight-lobed basin round three carp standing on their tails (Models/Castle/Fountain), PSX water inside it below
-            // the lip (so no water pokes through the stone), and jets leaping in from the rim.
-            var waterBright = PsxWaterfallMat();
-            float wide = rad / 4.5f;
+            float f = Mathf.Clamp(rad / 4.5f, 1f, 2.2f), wide = rad / 4.5f;
             Model(root, "Castle/Fountain", c, Quaternion.identity, new Vector3(wide, f * 0.85f, wide), "Stone", stone, "Gold", gold);
             for (int i = 0; i < 8; i++)
             {
@@ -506,39 +307,18 @@ namespace WizardsVRC.EditorTools
                 SolidBox(root, "FountainRim", c + n * (rad * 0.94f) + new Vector3(0, 0.5f, 0), new Vector3(rad * 0.8f, 1f, 0.7f), Quaternion.LookRotation(n));
             }
             TrunkCollider(root, c, 1.2f * f, 3f * f);
-            Mesh disc = OctagonDisc();
             float waterR = rad * 0.93f;
-            Shape(root, "FountainWater", disc, c + new Vector3(0, 0.62f * f, 0), new Vector3(waterR * 2f, 1f, waterR * 2f), PsxWaterMat(), false, Quaternion.identity);
-            float crystalY = grand ? 12.6f : 5f * f;
-            float cs = grand ? f * 1.45f : f;
-            Model(root, "Castle/StarCrystal", c + new Vector3(0, crystalY, 0), Quaternion.Euler(0, 15, 0), Vector3.one * cs, "Crystal", new Tint(new Color(0.4f, 0.65f, 1f), 0.6f)).name = "StarfallCrystal";
-            // Shards circling the crystal (they and the crystal float: WizardsVRCSceneBuilder.Magic.cs).
-            CrystalHalo(root, c + new Vector3(0, crystalY, 0), 2.2f * cs, cs, PMat("Crystal_9FD8FF", new Color(0.62f, 0.85f, 1f), 1f, new Color(0.62f, 0.85f, 1f) * 0.6f));
-            if (grand)
-            {
-                // A second, wider ring of violet shards, the beam up through the open roof into the sky (a bright core in
-                // a wide glow), and a softer glow down onto the fountain.
-                CrystalHalo(root, c + new Vector3(0, crystalY - 0.6f, 0), 3.6f * f, f * 0.8f, PMat("Crystal_C9A6FF", new Color(0.8f, 0.66f, 1f), 1f, new Color(0.6f, 0.45f, 1f) * 0.6f));
-                var beamGlow = ShaftMat("CrystalBeamGlow", new Color(0.45f, 0.7f, 1f, 0.45f));
-                var beamCore = ShaftMat("CrystalBeamCore", new Color(0.8f, 0.92f, 1f, 0.9f));
-                Vector3 top = c + new Vector3(0, crystalY + 1.7f * cs - 0.3f, 0);
-                LightShaft(root, "CrystalSkyBeam", top, top + Vector3.up * 420f, 3.2f, beamGlow);
-                LightShaft(root, "CrystalSkyBeamCore", top, top + Vector3.up * 320f, 1.0f, beamCore);
-                Vector3 bottom = c + new Vector3(0, crystalY - 1.7f * cs + 0.3f, 0);
-                LightShaft(root, "CrystalDownGlow", bottom, c + new Vector3(0, 3.2f, 0), 2.4f, beamGlow);
-            }
+            Shape(root, "FountainWater", OctagonDisc(), c + new Vector3(0, 0.62f * f, 0), new Vector3(waterR * 2f, 1f, waterR * 2f), PsxWaterMat(), false, Quaternion.identity);
+            Vector3 hung = c + new Vector3(0, 5f * f, 0);
+            Model(root, "Castle/StarCrystal", hung, Quaternion.Euler(0, 15, 0), Vector3.one * f, "Crystal", new Tint(new Color(0.4f, 0.65f, 1f), 0.6f)).name = "FountainCrystal";
+            CrystalHalo(root, hung, 2.2f * f, f, PMat("Crystal_9FD8FF", new Color(0.62f, 0.85f, 1f), 1f, new Color(0.62f, 0.85f, 1f) * 0.6f));
             for (int i = 0; i < 8; i++)
             {
                 Vector3 n = Quaternion.Euler(0, (i + 0.5f) * 45f, 0) * Vector3.forward;
-                Model(root, "Castle/WaterJet", c + n * (rad * 0.86f) + new Vector3(0, 0.7f * f, 0), Quaternion.LookRotation(-n), new Vector3(1f, 0.8f * f, rad * 0.5f / 2.4f), "Water", waterBright);
+                Model(root, "Castle/WaterJet", c + n * (rad * 0.86f) + new Vector3(0, 0.7f * f, 0), Quaternion.LookRotation(-n), new Vector3(1f, 0.8f * f, rad * 0.5f / 2.4f), "Water", PsxWaterfallMat());
             }
-            var light = Child(root, "CrystalLight", c + new Vector3(0, crystalY, 0)).gameObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.renderMode = LightRenderMode.ForceVertex;
-            light.color = new Color(0.5f, 0.7f, 1f);
-            light.range = grand ? 26f : rad * 3f;
-            light.intensity = grand ? 2f : 1.2f;
-            if (!string.IsNullOrEmpty(l.label) && !grand)
+            PointLight(root, hung, new Color(0.5f, 0.7f, 1f), rad * 3f, 1.2f);
+            if (!string.IsNullOrEmpty(l.label))
                 WorldText(root, "FountainSign", c + new Vector3(0, 10f * f, 0), Quaternion.identity, new Vector2(1200, 220), 0.006f, l.label, 70).color = new Color(0.7f, 0.85f, 1f);
         }
 
@@ -588,92 +368,6 @@ namespace WizardsVRC.EditorTools
             return null;
         }
 
-        /// <summary>
-        /// The ground at each Street Gate, for the next BuildTerrain: none under the tunnel (it has its own floor), and a
-        /// level paved way from the gate to the tunnel's mouth where the ground between dips lower (a gate on a terrace
-        /// whose tunnel opens through the curtain wall's lower ring), with no kerbs or railings across it.
-        /// </summary>
-        private static void GateGround(ZoneGrid g, ZoneDefinition z, WorldDataStore.Data data)
-        {
-            var skip = new HashSet<Vector2Int>();
-            var fill = new Dictionary<Vector2Int, int>();
-            if (z.landmarks != null)
-                foreach (var l in z.landmarks)
-                {
-                    if (l == null || l.kind != LandmarkKind.StreetGate || GateTarget(l, data) == null) continue;
-                    var cells = g.Find(l.Symbol);
-                    if (cells.Count == 0) continue;
-                    Vector2Int cell = cells[0];
-                    Vector3 mouth, outward;
-                    TunnelMouth(g, z, cell, out mouth, out outward);
-                    float hw = TunW / 2f + TunT + 1f;
-                    foreach (var c in CellsBehind(g, mouth, outward, hw, TunL1 + TunL3 + 2f)) if (c != cell) skip.Add(c);
-                    // The way in, from the gate cell to the mouth.
-                    Vector3 right = Vector3.Cross(Vector3.up, outward);
-                    Vector3 gp = g.Local(cell) - mouth;
-                    float back = -(gp.x * outward.x + gp.z * outward.z);
-                    int lv = g.Level(cell);
-                    for (int y = 0; y < g.height; y++)
-                        for (int x = 0; x < g.width; x++)
-                        {
-                            var c = new Vector2Int(x, y);
-                            if (c == cell || skip.Contains(c) || g.IsVoid(x, y) || g.Level(x, y) >= lv) continue;
-                            float sMin, sMax, lMin, lMax;
-                            CellSpan(g, x, y, mouth, outward, right, out sMin, out sMax, out lMin, out lMax);
-                            if (sMax > -back && sMin < 0f && lMax > -hw && lMin < hw)
-                            {
-                                skip.Add(c);
-                                fill[c] = lv;
-                            }
-                        }
-                }
-            _terrainSkip = skip;
-            _terrainFill = fill;
-        }
-
-        /// <summary>Where a hub tunnel's mouth is and which way it runs: round castles bore through the curtain wall at the
-        /// gate's bearing; otherwise the tunnel starts at the back of the gate's cell (away from its open side).</summary>
-        private static void TunnelMouth(ZoneGrid g, ZoneDefinition z, Vector2Int cell, out Vector3 mouth, out Vector3 outward)
-        {
-            Vector3 p = g.Local(cell);
-            if (z.castleStyle && z.roundCastle)
-            {
-                outward = new Vector3(p.x, 0f, p.z).normalized;
-                mouth = outward * (g.RoundWallRadius() - 2f);
-                mouth.y = p.y;
-                return;
-            }
-            outward = -OpenFront(g, cell);
-            mouth = p + outward * (g.cell * 0.5f);
-        }
-
-        /// <summary>
-        /// A Street Gate becomes a tunnel into the mountains: a stone mouth with a portcullis that stays down until the
-        /// gate's quest is done, a sign with the street's name, the Z-shaped tunnel itself and the twin peaks over it.
-        /// The street pass builds the far end and links the two.
-        /// </summary>
-        private static void HubTunnelLandmark(Transform root, ZoneGrid g, ZoneDefinition z, ZoneLandmark l, Vector2Int cell, HubLayout hub,
-            WorldDataStore.Data data, Material stone, Material gold)
-        {
-            var target = GateTarget(l, data);
-            if (target == null) return;
-            string key = target.zoneKey;
-            if (hub.gates.ContainsKey(key))
-            {
-                Debug.LogWarning("[WizardsVRC World] Two hub gates lead to '" + key + "'; only the first is used.");
-                return;
-            }
-            Vector3 mouth, outward;
-            TunnelMouth(g, z, cell, out mouth, out outward);
-            HubGate made = HubGateway(root, z, l, mouth, outward, hub, data, gold);
-            if (made == null) return;
-            var tm = TunnelMats(z);
-            bool round = z.castleStyle && z.roundCastle;
-            // Big peaks round the castle (the streets' own are smaller).
-            made.tunnel.mountainCentre = InOpenWorld(z) ? Mountains(root, z.zoneKey + "_" + key, made.tunnel, 0f, root.position.y + mouth.y - OpenFloorY(z) + 2f, 0.42f, tm[5], tm[6])
-                : Mountains(root, z.zoneKey + "_" + key, made.tunnel, round ? 4.4f : 0f, mouth.y + 7.5f, HubMountainScale, tm[5], tm[6]);
-        }
-
         /// <summary>A Street Gate's tunnel, its stone mouth (unless the hub's own layout has drawn one), its portcullis (down until the gate's quest is done) and its sign, at 'mouth' running 'outward'. Null if its street isn't built.</summary>
         private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold, bool drawn = false, bool corner = true)
         {
@@ -696,8 +390,6 @@ namespace WizardsVRC.EditorTools
             hub.behaviours.Add(gate);
             return hub.gates[key] = new HubGate { landmark = l, tunnel = e, gate = gate, front = e.front };
         }
-
-        private const float HubMountainScale = 1.8f;
 
         /// <summary>Tunnel and mountain materials: stone, floor, dark, lantern glow, iron, rock, snow.</summary>
         private static Material[] TunnelMats(ZoneDefinition z)

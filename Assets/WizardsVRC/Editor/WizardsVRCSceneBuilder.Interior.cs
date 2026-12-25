@@ -8,9 +8,8 @@ using VRC.Udon;
 
 namespace WizardsVRC.EditorTools
 {
-    // Keep interior (a separate walkable set above the island): Headmaster's office (spawn), the Hall of Schools and one
-    // themed classroom + professor per school. Doors on the keep and in the hall teleport between it and the castle.
-    // When the hub map has a hall for every school, only the office is built and the professors stand outdoors.
+    // The Headmaster's tower inside (a set of its own, far off to the side): his study and the portal room under it, and the
+    // first quests with their cutscenes. The professors teach in their halls in the castle (HubStarfall.cs).
     public static partial class WizardsVRCSceneBuilder
     {
         // Far off to the side (well past the draw distance), so the Headmaster's office and the portal room never show
@@ -24,8 +23,6 @@ namespace WizardsVRC.EditorTools
             public Transform[] professors = new Transform[7];
             public Transform exitDoor;
             public Canvas selectCanvas;
-            /// <summary>Professors stand at their school halls in the hub; the keep interior is just the office.</summary>
-            public bool outdoorSchools;
         }
 
         private static readonly string[] ProfessorNames =
@@ -56,22 +53,14 @@ namespace WizardsVRC.EditorTools
         }
 
 
+        // (Lines that differ from the recorded voice clips play without voice: see Unvoice.)
         private static readonly string[] ReportLines =
         {
             "You found your professor. Good! The castle already feels a little brighter with you in it.",
             "Study hard. Morvane's shadow grows, and I fear something stands behind him. The Starfall Crystal needs a champion.",
-            "Take this for your journey. Explore the castle, and when you are ready, the Training Yard will test your spells.",
-        };
-        private static readonly string[] HintLines = { "Your professor awaits in the Hall of Schools, just beyond my door. Go on!" };
-
-        // Outdoor-schools versions (the hub map has a quarter for every school). Lines that differ from the recorded
-        // voice clips play without voice (see Unvoice).
-        private static readonly string[] ReportLinesOutdoor =
-        {
-            ReportLines[0], ReportLines[1],
             "Take this for your journey. Before you set foot outside the walls, find Gatekeeper Bramwell by the Starfall fountain. He will show you the castle.",
         };
-        private static readonly string[] HintLinesOutdoor = { "Your professor waits at their school's hall in the castle grounds. Follow the guide arrow outside!" };
+        private static readonly string[] HintLines = { "Your professor waits at their school's hall in the castle grounds. Follow the guide arrow outside!" };
 
         /// <summary>Drops the recorded voice from lines whose text no longer matches the recording.</summary>
         private static void Unvoice(Cutscene cs, params int[] lines)
@@ -86,7 +75,7 @@ namespace WizardsVRC.EditorTools
         private static Interior BuildInterior()
         {
             if (_rng == null) _rng = new System.Random(7);
-            var info = new Interior { outdoorSchools = true };
+            var info = new Interior();
             var root = new GameObject("KeepInterior").transform;
             root.position = InteriorOrigin;
             info.root = root;
@@ -166,109 +155,6 @@ namespace WizardsVRC.EditorTools
             return door.transform;
         }
 
-        /// <summary>
-        /// A school's classroom in a room W x D x h centred on 'room' (local +Z = the back wall, the way in at -Z; W and D
-        /// are the clear space between the walls' inner faces, which the board and the banners hang on): rug,
-        /// chalkboard, lectern, rows of desks sized to the room, banners, the school's theme props and the professor at
-        /// the front facing the door. Returns the professor.
-        /// </summary>
-        private static Transform FurnishClassroom(Transform room, int s, float W, float D, float h, Material trim, Material wood)
-        {
-            float back = D / 2f;
-            Color col = SchoolColors[s];
-            var bright = PMat("School" + SchoolLabels[s] + "Glow", col, 1f, col * 0.6f);
-
-            // The school's carpet and the aisle runner up to it from the door (WizardsVRCSceneBuilder.Classroom.cs).
-            ClassroomCarpet(room, s, W, D);
-            float boardW = Mathf.Clamp(W * 0.42f, 6f, 10f);
-            // The board hangs on the back wall in its carved frame, a ledge of chalk under it; a professor's desk stands before it.
-            Model(room, "Room/ChalkBoard", new Vector3(0, 3.5f, back), Quaternion.Euler(0f, 180f, 0f), new Vector3(boardW / 8f, 1f, 1f));
-            Solid(Model(room, "Room/TeachersDesk", new Vector3(0, 0, back - 3.4f)), 0.9f);
-            // Desks fill the middle of the room in rows facing the board, leaving an aisle down the middle to the door.
-            ClassroomDesks(room, s, W, D);
-            // School banners with the school's symbol down both side walls.
-            ClassroomBanners(room, s, W, D);
-            PointLight(room, new Vector3(0, h - 1.2f, 0), Color.Lerp(col, Color.white, 0.4f), Mathf.Max(14f, Mathf.Max(W, D) * 0.9f), 1.6f);
-            ThemeProps(room, s, W, D, h, col, bright, trim);
-            // Motes in the air and curios hovering over the desks (WizardsVRCSceneBuilder.Magic.cs).
-            ClassroomMagic(room, s, W, D, h, col);
-
-            float top, face;
-            return NpcModel(room, "Professor" + SchoolLabels[s], new Vector3(0, 0, back - 2.2f), 0f, ProfessorLook(s), ProfessorNames[s], "(click to talk or learn spells)", out top, out face);
-        }
-
-        private static void ThemeProps(Transform room, int s, float W, float D, float h, Color col, Material bright, Material trim)
-        {
-            float cx = W / 2f - 1.3f, back = D / 2f;
-            Vector3[] corners = { new Vector3(-cx, 0, back - 1.3f), new Vector3(cx, 0, back - 1.3f), new Vector3(-cx, 0, -back + 2.5f), new Vector3(cx, 0, -back + 2.5f) };
-            switch (s)
-            {
-                case 0: // Fire: braziers and a lava channel
-                    foreach (var p in corners) Brazier(room, p, 1.35f);
-                    Model(room, "Room/LavaTrough", new Vector3(0, 0, back - 1.2f), Quaternion.identity, new Vector3((W - 4f) / 4f, 1f, 1f));
-                    break;
-                case 1: // Ice: crystals, snow drifts, icicles
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Model(room, "Room/SnowDrift", corners[i], i * 95f, 1f);
-                        Crystal(room, corners[i] + new Vector3(0, 0.9f, 0), 1.3f, new Color(0.62f, 0.85f, 1f));
-                    }
-                    for (int i = 0; i < 10; i++)
-                        Model(room, "Room/Icicles" + i % 2, new Vector3(R(-W / 2f + 1, W / 2f - 1), h, R(-D / 2f + 1, D / 2f - 1)), R(0, 360), 1f, "Crystal", new Tint(new Color(0.75f, 0.92f, 1f), 0.25f));
-                    break;
-                case 2: // Storm: lightning rods and floating clouds
-                    foreach (var p in corners)
-                    {
-                        Model(room, "Room/StormRod", p, p.x * 20f);
-                        TrunkCollider(room, p, 0.35f, 3f);
-                        FxAt(room, "RodSpark", "Rune2", p + new Vector3(0, 3.1f, 0), Vector3.one * 0.55f, PMat("Spark", new Color(1f, 0.95f, 0.4f), 1f, new Color(0.9f, 0.85f, 0.3f)), Quaternion.identity);
-                    }
-                    for (int i = 0; i < 5; i++)
-                    {
-                        var cloud = Model(room, "Room/Cloud", new Vector3(R(-W / 2f + 2, W / 2f - 2), h - 1.4f, R(-D / 2f + 2, D / 2f - 2)), R(0, 360), 1f, "Paint", new Color(0.5f, 0.47f, 0.66f));
-                        cloud.name = "Cloud";
-                        cloud.isStatic = false;
-                    }
-                    break;
-                case 3: // Life: a little indoor garden
-                    Tree(room, corners[0], 0.6f);
-                    Tree(room, corners[1], 0.6f);
-                    FlowerBed(room, corners[2], new Vector2(2f, 2f));
-                    FlowerBed(room, corners[3], new Vector2(2f, 2f));
-                    Mushroom(room, new Vector3(-cx, 0, 0.5f), 0.4f);
-                    Mushroom(room, new Vector3(cx, 0, 0.5f), 0.4f);
-                    for (int i = 0; i < 6; i++) Vine(room, new Vector3(-W / 2f + 1f + i * (W - 2f) / 5f, h, back - 0.4f), R(1.5f, 3f));
-                    break;
-                case 4: // Death: gravestones, candles, ghostly glow
-                    var ghost = PMat("GhostGlow", new Color(0.5f, 1f, 0.7f), 1f, new Color(0.3f, 0.8f, 0.5f));
-                    for (int i = 0; i < 4; i++)
-                    {
-                        Solid(Model(room, "Street/Headstone" + i % 2, corners[i], corners[i].x > 0f ? -90f : 90f, 1.2f));
-                        FxAt(room, "Wisp", "Flame0", corners[i] + new Vector3(0.6f, 2.1f, 0), new Vector3(0.45f, 0.6f, 0.45f), ghost, Quaternion.identity);
-                    }
-                    for (int i = 0; i < 6; i++)
-                        Model(room, "Street/Candles" + i % 2, new Vector3(-W / 2f + 1.4f + i * (W - 2.8f) / 5f, 0, back - 0.7f), i * 67f, 1.4f, "Flame", new Tint(new Color(1f, 0.7f, 0.3f), 0.8f));
-                    break;
-                case 5: // Myth: beast statues on plinths and floating books
-                    foreach (var p in corners)
-                        Solid(Model(room, "Room/BeastStatue", p, p.x > 0f ? -90f : 90f, 1f, "Glow", new Tint(new Color(1f, 0.95f, 0.6f), 0.6f)));
-                    for (int i = 0; i < 6; i++)
-                    {
-                        var book = Model(room, "Room/Tome", new Vector3(R(-W / 2f + 2, W / 2f - 2), R(3.5f, 5.5f), R(-D / 2f + 2, D / 2f - 2)), Quaternion.Euler(R(-20, 20), R(0, 360), R(-20, 20)), Vector3.one * 0.8f,
-                            "Paint", new Color(0.3f, 0.42f, 0.9f));
-                        book.name = "FloatingBook";
-                        book.isStatic = false;
-                    }
-                    break;
-                default: // Balance: sand round the carpet, pyramids, hourglass
-                    var sand = PMat("Sand", new Color(0.9f, 0.78f, 0.52f), 8f);
-                    ClassroomSand(room, W, D, sand);
-                    foreach (var p in corners) Solid(Model(room, "Room/SandTemple", p, p.x > 0f ? -90f : 90f));
-                    Solid(Model(room, "Room/GiantHourglass", new Vector3(0, 0, back - 0.9f), 0f, 1f, "Glow", new Tint(Color.Lerp(col, Color.white, 0.2f), 0.3f)));
-                    break;
-            }
-        }
-
         // ------------------------------------------------------------ pieces
 
         private static void HallSign(Transform root, Vector3 pos, float yaw, string text, Material gold)
@@ -280,7 +166,6 @@ namespace WizardsVRC.EditorTools
             DressSign(t, 1050f, 220f);
         }
 
-        private const float WallThick = 0.4f;
 
         private static List<Vector2> Segments(float a, float b, float[] gaps, float gapW)
         {
@@ -317,7 +202,6 @@ namespace WizardsVRC.EditorTools
         private static List<UdonSharpBehaviour> BuildQuests(Transform systems, Interior info, CutscenePlayer player, PlayerState playerState,
             PlayerHUD hud, Transform hubRoot, SpellTrainer trainer, InteractionMenu menu, Transform arenaPad, HubLayout hub)
         {
-            bool outdoor = info.outdoorSchools;
             var list = new List<UdonSharpBehaviour>();
             var qm = UdonSharpUndo.AddComponent<QuestManager>(Child(systems, "QuestManager", Vector3.zero).gameObject);
             qm.playerState = playerState;
@@ -355,10 +239,10 @@ namespace WizardsVRC.EditorTools
             qm.stepTargets = new Transform[nq * MS];
             for (int i = 0; i < nq * MS; i++) { qm.stepCounts[i] = 1; qm.stepTexts[i] = ""; qm.stepTargetNames[i] = ""; }
             SetStep(qm, 0, 0, QuestManager.STEP_TALK, QuestManager.NPC_OWN_PROFESSOR, 1,
-                outdoor ? "Find {professor} at the School of {school} in the castle grounds" : "Find {professor} in the {school} classroom (Hall of Schools)", "{professor}", null);
+                "Find {professor} at the School of {school} in the castle grounds", "{professor}", null);
             SetStep(qm, 0, 1, QuestManager.STEP_TALK, QuestManager.NPC_HEADMASTER, 1, "Return to Headmaster Greymantle's office", "Headmaster Greymantle", null);
             SetStep(qm, 1, 0, QuestManager.STEP_TALK, QuestManager.NPC_OWN_PROFESSOR, 1, "Speak with {professor} about your trial", "{professor}", null);
-            SetStep(qm, 1, 1, QuestManager.STEP_BOSS, 1, 1, outdoor ? "Defeat Gloomfang the Warden in the arena (Training Grounds)" : "Defeat Gloomfang the Warden in the arena (Training Yard)",
+            SetStep(qm, 1, 1, QuestManager.STEP_BOSS, 1, 1, "Defeat Gloomfang the Warden in the arena (Training Grounds)",
                 "Arena teleporter", arenaPad);
             SetStep(qm, 1, 2, QuestManager.STEP_TALK, QuestManager.NPC_OWN_PROFESSOR, 1, "Return to {professor}", "{professor}", null);
             qm.professorTargets = (Transform[])info.professors.Clone();
@@ -393,20 +277,20 @@ namespace WizardsVRC.EditorTools
             Transform[] officeShots = OfficeShots(info);
             // New recordings of the current lines go in as hm_report_w1_00... / hm_hint_w1_00 (see the World 1 voice script);
             // until then the old recordings play for the lines that haven't changed.
-            bool newReport = outdoor && File.Exists(VoiceDir + "/hm_report_w1_00.wav");
-            qm.headmasterReport = MakeCutscene(sets, "HeadmasterReport", "Headmaster Greymantle", outdoor ? ReportLinesOutdoor : ReportLines,
+            bool newReport = File.Exists(VoiceDir + "/hm_report_w1_00.wav");
+            qm.headmasterReport = MakeCutscene(sets, "HeadmasterReport", "Headmaster Greymantle", ReportLines,
                 newReport ? "hm_report_w1" : "hm_report", officeShots);
             if (!newReport)
             {
-                if (outdoor) Unvoice(qm.headmasterReport, 2);
+                Unvoice(qm.headmasterReport, 2);
                 Unvoice(qm.headmasterReport, 1); // reworded for the Dominion (the recording has the old line)
             }
             qm.headmasterReport.onFinished = qm;
             qm.headmasterReport.onFinishedEvent = nameof(QuestManager.OnHeadmasterFinished);
-            bool newHint = outdoor && File.Exists(VoiceDir + "/hm_hint_w1_00.wav");
-            qm.headmasterHint = MakeCutscene(sets, "HeadmasterHint", "Headmaster Greymantle", outdoor ? HintLinesOutdoor : HintLines,
+            bool newHint = File.Exists(VoiceDir + "/hm_hint_w1_00.wav");
+            qm.headmasterHint = MakeCutscene(sets, "HeadmasterHint", "Headmaster Greymantle", HintLines,
                 newHint ? "hm_hint_w1" : "hm_hint", new[] { officeShots[1] });
-            if (outdoor && !newHint) Unvoice(qm.headmasterHint, 0);
+            if (!newHint) Unvoice(qm.headmasterHint, 0);
             qm.headmasterHint.onFinished = qm;
             qm.headmasterHint.onFinishedEvent = nameof(QuestManager.OnHeadmasterFinished);
             qm.headmasterIdle = MakeCutscene(sets, "HeadmasterIdle", "Headmaster Greymantle", IdleLines, "hm_idle", new[] { officeShots[2] });

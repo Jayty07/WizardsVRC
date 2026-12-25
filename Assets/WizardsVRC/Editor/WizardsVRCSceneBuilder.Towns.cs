@@ -94,32 +94,6 @@ namespace WizardsVRC.EditorTools
             return arch.gameObject;
         }
 
-        /// <summary>Plan rectangles (zone-local) taken by a town's gate tunnels, so its houses and edge walls keep clear of them.</summary>
-        private static List<UnityEngine.Rect> TownTunnelRects(ZoneGrid g, ZoneDefinition z, WorldDataStore.Data data)
-        {
-            var list = new List<UnityEngine.Rect>();
-            if (z.landmarks == null) return list;
-            foreach (var l in z.landmarks)
-            {
-                if (l == null || l.kind != LandmarkKind.StreetGate || GateTarget(l, data) == null) continue;
-                var cells = g.Find(l.Symbol);
-                if (cells.Count == 0) continue;
-                Vector3 mouth, outward;
-                TunnelMouth(g, z, cells[0], out mouth, out outward);
-                Vector3 right = Vector3.Cross(Vector3.up, outward);
-                float hwT = TunW / 2f + TunT + 1f;
-                float x0 = float.MaxValue, x1 = float.MinValue, z0 = float.MaxValue, z1 = float.MinValue;
-                foreach (float a in new[] { -hwT, TunL2 + hwT })
-                    foreach (float b in new[] { -1f, TunL1 + TunL3 + 1f })
-                    {
-                        Vector3 c = mouth + right * a + outward * b;
-                        x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); z0 = Mathf.Min(z0, c.z); z1 = Mathf.Max(z1, c.z);
-                    }
-                list.Add(UnityEngine.Rect.MinMaxRect(x0, z0, x1, z1));
-            }
-            return list;
-        }
-
         /// <summary>The town for a world (null if it has none in this build).</summary>
         private static TownLink TownOfWorld(int world)
         {

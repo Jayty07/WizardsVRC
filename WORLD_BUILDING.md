@@ -204,63 +204,41 @@ Several cells with the same symbol make several of them (3 lamps = 3 `L`s); a st
 
 ### Landmarks
 
-Buildings and fixtures, mostly for the hub. Add one to the zone's **Landmarks** list with a map symbol, then paint it.
-Buildings fill the block of cells you paint and put their door on the side facing the map's centre (at their own height),
-or on the side you pick with **Door Side**; fixtures take one cell. **Door Side Centre** turns the building to face the
-map's centre (for buildings round a circle): it is as big as fits in its block at that angle, so paint the cells it
-stands on (a rotated square) and the paths up to its door.
+Buildings and fixtures for a street. Add one to the zone's **Landmarks** list with a map symbol, then paint it. Buildings fill the
+block of cells you paint and put their door on the side facing the map's centre (at their own height), or on the side you pick with
+**Door Side**; fixtures take one cell. **Door Side Centre** turns the building to face the map's centre (for buildings round a
+circle): it is as big as fits in its block at that angle, so paint the cells it stands on (a rotated square) and the paths up to its
+door. All of them are models from Blender, in the street's own colours.
 
-| Kind | Where | What it builds |
-| --- | --- | --- |
-| School Hall | hub | a walk-in hall in the school's colours with a full **classroom** inside (desks, chalkboard, banners, the school's props) and its **professor** (Talk / Learn Spells) at the front. One per school. |
-| Keep | hub | the Headmaster's tower; its door leads to the Headmaster's office (where new characters start) |
-| Fountain | any | basin with the Starfall Crystal (solid) |
-| Library, Tower, Statue | any | scenery buildings (Library and halls are solid blocks with a door) |
-| Shop Stall | any | a market stall per cell |
-| Gazebo | any | a walk-in gazebo |
-| Shop | any | a timber-framed shop or house filling its block: door, striped awning, shop windows, a hanging sign and its **Label** over the door (scenery) |
-| Waterfall | any | paint it on the high side of a drop with water (`~`) below: a stone spring, a channel, the falling water (PSX waterfall shader), foam and spray |
-| Tavern | any | a **round, walk-in tavern** filling the circle inside the block you paint (about 8 x 8 cells; a fountain, NPCs and points may stand inside the block). Doors north, west and south; inside a curved bar to the east with stools, taps, bottle shelves, kegs and a **bell that brings every mug back**, round tables with stools and candles, a **stage** (curtains, coloured lights, instruments) with a **jukebox**: a synced video player whose screen hangs over the curtains and whose music is **only heard inside the tavern** (it fades as you walk out of a door). It starts the default song (`TavernDefaultSong` in `WizardsVRCSceneBuilder.Jukebox.cs`) when an instance opens; on the lectern at the stage's west end anyone can paste a YouTube link and press Play (it plays for everyone), go back to the default song or pause, and each player can mute it or change its volume for themselves, a **hearth** with log seats, a **mirror** each player switches on for themselves, hanging lanterns, and a conical roof open over the middle. Every seat is a VRCStation (click to sit); the mugs are pickups synced for everyone. Paint an NPC anywhere in the tavern's block and they stand behind the bar as its barkeep. |
-| Street Gate | hub, town | a **tunnel** to **Target Zone** (no portals): a stone mouth (on a round castle, a gatehouse in the curtain wall at the cell's bearing; otherwise at the back of the cell) leading into **mountains**, with a sign; with **Required Quest** its portcullis stays down (showing **Locked Hint**) until that quest is done. The street gets the matching tunnel behind its `S`. See *Travel and the sky* |
-| Arena Pad | hub | the boss arena teleporter (also lockable with Required Quest) |
-| Backpack Pedestal, Notice Board | hub | the book pedestal, and the Change Character / Backpack board (Bank Chest, the old testing chest, is no longer built) |
-| Duel Circle | hub, town | the **duelling circle** for PvP: paint a round block about 6-7 cells across, all at one height. A mosaic floor, Blue and Red team banners, braziers and a sign with the countdown. Stepping in starts a 15 s countdown; everyone inside when it ends duels in two teams (see the README) |
-| Saloon | town | Dustwind's **Western saloon** filling its block (about 4 x 5 cells of 6 m or more): a long two-storey timber hall with a painted false front, a porch with hitching rails and a trough, batwing doors, a long bar with a brass foot rail, stools, sarsaparilla mugs and the **mug bell**, bottle shelves and the **mirror** behind the bar, checker tables, a stage with a **player piano** (its keys move while the jukebox plays) and the **jukebox** screen on the back wall (Big screen drops it down; heard only inside), a pot-belly stove with the stylized **fire** and log seats, wagon-wheel chandeliers, and balcony galleries up a staircase with benches looking down on the stage. NPCs painted in its block stand behind the bar |
-| Train Depot | town | a platform and ticket booth with the station's sign: click the window for the railroad timetable (see the README). Streets of World 2 on get a **whistle stop** by their `S` automatically |
-| Bounty Board | town | the wanted-poster board (Dustwind's bounties, from level 17) |
-| Cache | streets | a **treasure cache**: a chest on a plinth with its back to the wall and a glint over it (one per painted cell). Click it for some gold (about two or three of the street's fights' worth); it's empty only for you and fills again after 20 minutes. Put one at the end of each side branch. **Label** = its name (blank = picked for the street's world) |
-| Health Orb, Mana Orb | any | a floating red / blue orb **starts** on every cell you paint and then drifts round the area on its own wandering loop (to a few random places within about 10 cells and back, along walkable ground). Streets also get about one of each kind per 110 walkable cells without painting any. Walking into one restores 25% of your health / mana (at least 10) if you need it; it vanishes for you only and comes back after 30 s, further along its loop |
+| Kind | What it builds |
+| --- | --- |
+| Shop | a house of the street's own kind in colours of its own, its **Label** on a board, a counter out front where you buy, crates and a barrel by the door |
+| Library | a tall townhouse with a great open book over the door and more books than it will hold (scenery) |
+| Shop Stall | a market stall per cell |
+| Tower, Statue, Gazebo | scenery (you can walk into the gazebo) |
+| Fountain | a basin as big as its block round three carp, with jets, and a crystal hung over it |
+| Waterfall | paint it on the high side of a drop with water (`~`) below: a stone spring, a channel, the falling water (PSX waterfall shader), foam and spray |
+| Train Depot | a platform and ticket booth with the station's sign: click the window for the railroad timetable (see the README). Streets of World 2 on get a **whistle stop** by their `S` automatically |
+| Bounty Board | the wanted-poster board (Dustwind's bounties, from level 17) |
+| Cache | a **treasure cache**: a chest on a plinth with its back to the wall and a glint over it (one per painted cell). Click it for some gold (about two or three of the street's fights' worth); it's empty only for you and fills again after 20 minutes. Put one at the end of each side branch. **Label** = its name (blank = picked for the street's world) |
+| Dungeon Sigil, Start, Exit, Gate | a dungeon inside the street: see the README |
+| Health Orb, Mana Orb | a floating red / blue orb **starts** on every cell you paint and then drifts round the area on its own wandering loop (to a few random places within about 10 cells and back, along walkable ground). Streets also get about one of each kind per 110 walkable cells without painting any. Walking into one restores 25% of your health / mana (at least 10) if you need it; it vanishes for you only and comes back after 30 s, further along its loop |
 
-### The castle hub
+The rest of the kinds in the list (School Hall, Keep, Tavern, Saloon, Hotel, Street Gate, Duel Circle, Arena Pad, Backpack Pedestal,
+Notice Board) belong to a **hub**. A hub's map only says where they are; in a street they aren't built, and the Console says so.
 
-Tick **Is Hub** on one zone and it becomes Starfall Castle: it's built at the castle's place (Height is ignored), `S` is
-where players arrive, and its **Street Gates** are the way into the other zones (so those zones need no door position).
-**Castle Style** turns the map's edge into castle walls with towers on an island in the sea; with **Round Castle** the
-island and the curtain wall are round (the wall runs a cell and a half inside the map edge: paint `#` from about there
-outwards; the map's corners past the circle are left out). When the hub has a School
-Hall for all seven schools, every hall is a walk-in classroom with its professor inside and the keep interior is just the
-Headmaster's office; otherwise the old indoor Hall of Schools is used. Without a hub zone the old hand-made castle is built.
+### The hubs
 
-The default hub (72 x 72 cells of 4 m) is laid out in rings round the middle, like Wizard101's Ravenwood:
+Tick **Is Hub** on one zone and it becomes Starfall Castle: it's built at the castle's place (Height is ignored), and its **Street
+Gates** are the way into the other zones (so those zones need no door position). Archrock and Bigdig are **towns** (Is Town): the
+same thing for their worlds.
 
-```
-                           OBSERVATORY HILL (+4)   HEADMASTER'S TOWER on the north terrace (+3, landing +2)
-                                                   X waterfall into the pond (0), cards and pets shops
-     Bazaar: stalls, Pell,           Library  |  Storm
-     hats / wands / potions    Death          |          Ice
-                         ======== inner ring road, gardens (+1) ========
-  R  west avenue (School Green)   SUNKEN ROUND PLAZA (0): the Crystal Tap   east avenue: Training Grounds
-                                  round the Starfall fountain, Mabel the     (H, ring 1, patrol a), Z arena pad
-                                  barkeep; S arrival, P, N and A outside
-     inn, bakery,              Fire           |          Life
-     GAZEBO GARDEN (+2)              Myth     |     Balance        DUELLING CIRCLE (+2, &)
-                         ===== outer ring road (+1), red + / blue * orbs on both ring roads =====
-                                       south avenue to G
-```
-R and G are the tunnels to Lantern Row (end of the west avenue, past the Bazaar) and Sunpetal Gardens (end of the
-south avenue), each through a gatehouse in the curtain wall into a pair of snowy peaks.
-Ground level is 1 (1.5 m); every hall, the library and every shop faces the centre (Door Side Centre). Corner Radius
-1.8 m, Railings *Drops And Paths*, Round Castle on.
+A hub isn't built from its map. It is modelled in Blender and laid out on **paper**: a plan in `WorldData/Hubs` (the zone's **Hub
+Paper** names it) written by `Tools/blender/lay_<hub>*.py`, which puts down its thousands of pieces, its lamps, and everything the game
+needs to know: where you arrive, who stands where, the gates, the private rooms, what can be sat on, rung or ridden. Its map still
+matters: it's what the book's map is drawn from, and where the quests' people and things have their symbols. Without a paper there is
+no hub to build, and the Console says so. To change one, change its `lay_` files and run `python3 build.py hubs <Hub>` in
+`Tools/blender`.
 
 The story order the defaults set up (nothing with real monsters until the castle tour is done):
 
@@ -278,9 +256,9 @@ The story order the defaults set up (nothing with real monsters until the castle
 ### Placement
 
 Each street zone is built at its own **Height** (600, 700, 800...; at least 100 apart) so zones never overlap the castle
-or each other. When the hub has a Street Gate for a zone, its tunnel is the way in. Otherwise (not recommended) a **door
-in the castle** is placed with *Hub Door Position / Yaw* (Hub-local coordinates; select `Hub` in the built scene to find
-a spot), and *Hub Return Position* is where you appear when you come back.
+or each other. When the hub has a Street Gate for a zone, its tunnel is the way in. Otherwise (not recommended) an **arch
+in the castle** with a veil to click is placed with *Hub Door Position / Yaw* (Hub-local coordinates; select `Hub` in the built scene to
+find a spot), and *Hub Return Position* is where you appear when you come back.
 
 ### Travel and the sky
 
@@ -354,11 +332,11 @@ Every zone is culled on each player's own client automatically, so you don't hav
 - **What's hidden behind buildings isn't drawn (hub).** The rebuild sets an Occlusion Area over the hub and bakes Unity's
   occlusion culling at the end (re-bake on its own with **WizardsVRC > Bake Hub Occlusion**; turn the automatic bake off
   with `BakeOcclusionOnRebuild` in `WizardsVRCSceneBuilder.Magic.cs`). Only big solid pieces (walls, roofs, rocks) hide
-  things; glass, leaves, curtains and small props are occludees only. Classrooms, the tavern and everything behind a hall
-  stop drawing when they're out of view.
-- **Floating decorations cost no script time.** The hub's hovering crystals, gems and classroom curios run on Unity's
-  own Animation component (shared clips in `Animations/Float`), set to stop while off screen; classroom motes pause off
-  screen too, and the hearth fire only flickers while you're within 35 m of it.
+  things; glass, leaves, curtains and small props are occludees only. Rooms and everything behind a hall stop drawing when
+  they're out of view.
+- **Floating decorations cost no script time.** The hubs' hovering, turning and flickering things are moved on the graphics
+  card (`Shaders/PSXHub.shader`); a street's crystals and gems run on Unity's own Animation component (shared clips in
+  `Animations/Float`), set to stop while off screen; the hearth fire only flickers while you're within 35 m of it.
 
 - **Street dressing merges and culls like everything else.** The foliage, props and particles the builder scatters
   along a street (see below) are static pieces on shared materials: merged per 32 m chunk, hidden beyond Detail
@@ -390,22 +368,14 @@ zone, your own edits to the world data included, but not objects in **My Changes
 
 | It finds | What it does | In the log |
 | --- | --- | --- |
-| **Z-fighting**: two blocks of different materials with a face each in the same plane, overlapping, so the surfaces flicker through each other | moves the smaller block 1 cm out along that face | `z-fight: <object> at (x, y, z) lay in one plane with <other> over N m2 (facing up); moved out.` |
-| **Buried signs**: an upright banner, flag, sign, poster, plaque, emblem, window or slit (a thin block or a quad) whose face is inside a solid block or an upright tower or pillar | moves it out through the nearer face onto the surface; deeper than 1.2 m it is left and reported | `buried: <object> had its face inside <solid>; moved N cm out to (x, y, z).` |
 | **Floating scenery**: a group of static pieces, one of them 8 m3 or more, that touches neither the ground, water, a floor nor anything standing on those | nothing: it lists them, largest first | `floating: <object> at (x, y, z), W x H x D m, with N other piece(s): its foot is at Y m...` |
 
-The first line gives the totals, including what it left alone on purpose: pairs of the same material (they shade
-alike), undersides (nearly always blocks standing side by side on the ground) and very large blocks. Each kind lists
-its first 40 objects by path (`Zone_X/Layout/House/Window`), which is enough to find them in the Hierarchy before the
-merge, or in the builder by name.
+The first line gives the totals. It lists the first 40 by path (`Zone_X/Layout/House/Window`), which is enough to find them in
+the Hierarchy before the merge, or in the builder by name.
 
-What to do with it: nothing, if the numbers are small, because the mends are already in the scene. If the same object
-turns up in every rebuild it is worth putting right where it is built (move the block or the sign by the distance
-the log gives). The floating list is for looking at: some things are meant to hang in the air and their names are not
-all known to the audit (it skips clouds, stars, chandeliers, beams of light and the like).
-
-What it cannot see: rounded shapes and terrain meshes (for the first two checks), and whether anyone can see the face
-at all. Sudden drops and water at the wrong height come from the maps: the height checks above cover those.
+The list is for looking at: some things are meant to hang in the air and their names are not all known to the audit (it skips
+clouds, stars, chandeliers, beams of light and the like). Sudden drops and water at the wrong height come from the maps: the
+height checks above cover those.
 
 ### Street dressing (foliage, props, particles)
 

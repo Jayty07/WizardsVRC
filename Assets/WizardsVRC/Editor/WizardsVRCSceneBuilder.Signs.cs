@@ -21,16 +21,23 @@ namespace WizardsVRC.EditorTools
             if (canvas == null) return;
             Font pixel = PixelFont();
             if (pixel != null) label.font = pixel;
+            float scale = canvas.localScale.x, rim = 9f * Mathf.Max(1f, 0.015f / scale);
             if (wPx <= 0f)
             {
-                // The pixel font's letters are about 0.62 em wide; take the longest line.
-                int longest = 0;
-                foreach (string line in (label.text ?? "").Split('\n')) longest = Mathf.Max(longest, line.Length);
-                wPx = Mathf.Max(longest * label.fontSize * 0.62f + label.fontSize * 1.6f, label.fontSize * 4f);
+                float longest = 0f;
+                foreach (string line in (label.text ?? "").Split('\n')) longest = Mathf.Max(longest, PixelWidth(line) * label.fontSize);
+                wPx = Mathf.Max(longest + label.fontSize * 0.8f + rim * 2f, label.fontSize * 4f);
             }
             wPx = Mathf.Min(wPx, canvas.sizeDelta.x);
             hPx = Mathf.Min(hPx, canvas.sizeDelta.y);
-            float scale = canvas.localScale.x;
+            // The words keep inside the carved border, and get smaller when there's more to say than the board has room for
+            // (a gate says one thing while it's locked and another once it's open).
+            label.rectTransform.sizeDelta = new Vector2(wPx - rim * 2f, hPx - rim * 1.4f);
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMaxSize = label.fontSize;
+            label.resizeTextMinSize = Mathf.Max(8, label.fontSize / 3);
             // On the canvas, behind the letters: the carved board, its pixels about 1.5 cm big in the world.
             Image board = UiImage(canvas, "SignBoard", Vector2.zero, new Vector2(wPx, hPx), "SignBoard", Color.white, Mathf.Max(1f, 0.015f / scale));
             board.raycastTarget = false;
@@ -59,6 +66,19 @@ namespace WizardsVRC.EditorTools
             foreach (float sx in new[] { -1f, 1f })
                 Shape(parent, "SignFinial", Fx("Scroll"), c + rot * new Vector3(sx * (w / 2f + 0.05f), 0, 0.07f), Vector3.one * Mathf.Clamp(h * 1.1f, 0.5f, 1.3f), gold, false, rot * Quaternion.Euler(0f, sx > 0f ? 0f : 180f, 0f));
             Shape(parent, "SignCrest", Fx("Crest"), c + rot * new Vector3(0, h / 2f + 0.05f, 0.07f), Vector3.one * Mathf.Clamp(h * 1.1f, 0.5f, 1.3f), gold, false, rot);
+        }
+
+        /// <summary>How wide a line is in the pixel font, in ems (Tools/make_pixel_font.py: a font pixel is a tenth of one).</summary>
+        private static float PixelWidth(string line)
+        {
+            var font = NameFont();
+            float w = 0f;
+            foreach (char c in line)
+            {
+                string[] g;
+                w += c != ' ' && font.TryGetValue(c, out g) ? g[0].Length + 1f : 4f;
+            }
+            return w / 10f;
         }
 
         /// <summary>

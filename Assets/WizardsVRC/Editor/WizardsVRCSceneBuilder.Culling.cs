@@ -22,7 +22,6 @@ namespace WizardsVRC.EditorTools
         private const float CullChunk = 32f;
         /// <summary>Props up to this size (metres, largest side) are "detail" and get distance culling.</summary>
         private const float DetailMaxSize = 3.5f;
-        private const float DefaultDetailDistance = 80f;
 
         /// <summary>How far off the haze hides everything in the clearest place (Haze End on its zone; 0 = none sets its own).</summary>
         private static float _clearest;

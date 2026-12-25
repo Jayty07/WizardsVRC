@@ -83,7 +83,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/MusicDirector.cs` | Local background music: picks the combat, character creation or hub track from what you're doing and where you are, crossfades between them, scales by the Music setting, and credits what's playing ("WildStar OST - Character Creation") over the HUD, on the map and on the title stage |
 | `Assets/WizardsVRC/Scripts/TavernJukebox.cs` | The tavern's synced video player: link, start time and pause are synced (anyone can change the song), everyone seeks to the same point, retries when VRChat rate-limits loads, and fades the speaker so it's only heard inside the tavern; mute and volume are per player. **Big screen** (synced) brings the screen down in front of the curtains at 2.2x the size for watching videos |
 | `Assets/WizardsVRC/Scripts/FireFlicker.cs` | The tavern hearth's stylised fire: layered flame tongues stretch and sway, embers rise and the light flickers (local; only while you're near) |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Magic.cs` | Hub atmosphere: crystals, gems, wisps and curios that hover and turn (native looping clips, a halo of shards round the Starfall Crystal), each classroom's motes and floating curios (embers, snow, sparks, pollen, wisps, glitter, sand), the tavern stage's finished front (nosing, velvet fascia, footlights, proscenium pillars, header and valance, backdrop), the hearth fire, and the hub's occlusion culling setup and bake |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Magic.cs` | Crystals, gems and curios that hover and turn (native looping clips, a halo of shards round a fountain's crystal), and the hub's occlusion culling setup and bake |
 | `Assets/WizardsVRC/Scripts/PlayerHUD.cs` | Head-following HUD: name, level, health, mana, gold, and a segmented XP bar (fills in steps; on level-up it fills, flashes and starts again). In VR it sits lower and nearer the middle of your view, 1.5x bigger and turned to face your eyes (`headOffsetVR`, `vrScale`), or floats over your left hand (Settings > **VR HUD**, remembered) |
 | `Assets/WizardsVRC/Scripts/EventRelay.cs` | Interact → `SendCustomEvent` on a target (backpack pedestal) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.cs` | Generates the scene and wires all references/buttons |
@@ -96,16 +96,17 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/InteractMuter.cs` | Keeps pop-up panels (dialogue, NPC menu, spell trainer, new-spell pop-up, book) clickable: while one is open, clickable colliders between your eyes and it are switched off, so an NPC or door you're standing against can't catch the pointer |
 | `Assets/WizardsVRC/Scripts/QuestNpc.cs` | Zone NPC: click to talk, floating ! / ? quest markers |
 | `Assets/WizardsVRC/Shaders/PSX.shader` | The world's main shader, styled on PS1 platformers like Spyro: Gouraud lighting per vertex (sun, sky/ground ambient and the four nearest point lights, which the builder makes per-vertex), shadowed sides tinted a cool purple-blue, "hand-painted" vertex colour variation, a little extra saturation, vertex snapping (**WizardsVRC > PSX Shake**: Off / Subtle / Classic PS1 / Strong; players can turn the wobble off for themselves in the book's Settings), partly affine textures, per-vertex fog and 15-bit colour with ordered dither. Each material's *PlayStation 1* and *Spyro style colour* settings can be tuned in the inspector |
-| `Tools/make_school_textures.py` | The classrooms' PS1 textures (`Textures/School`): a swallowtail banner and a medallion carpet with each school's symbol, an aisle runner per school, desk wood. The carpets and runners are 5 cm boxes on the floor, side by side, so nothing flickers |
 | `Tools/make_street_fx.py` | The sprites for the streets' drifting particles (`Textures/StreetFx`): leaf, petal, smoke puff, butterfly (two frames), bubble and drip, all white so each street tints them |
 | `Tools/make_street_textures.py` | The 64x64 PS1-style ground, wall, building, roof, hedge and tree textures (`Textures/Terrain`, `Textures/Street`), plus metal plates, sand, woven cloth, stage velvet and a chalkboard; each zone's *Texture Style* picks a set, its colours tint them. Plain PSX materials named for stone, wood, metal, cloth, sand, snow and so on wear these automatically (`AutoTexture` in `WizardsVRCSceneBuilder.Castle.cs`, laid out in world space); glowing ones keep the fine speckle |
 | `Assets/WizardsVRC/Scripts/CosmeticsDatabase.cs`, `PlayerCosmetics.cs`, `WardrobePages.cs`, `ShopPages.cs`, `StarshardStore.cs` | Titles, auras, spell skins and elixirs; showing what each player wears to everyone; the book's Wardrobe and Starshard Shop tabs; the optional VRChat Creator Economy products. See *Shops, Starshards, titles and auras* |
 | `Assets/WizardsVRC/Scripts/GoldShop.cs`, `ItemTooltip.cs` | The castle's gold shops (click a shop's counter) and the hover tooltips on items, gear slots, spell cards and shop rows (gear shows the worn piece beside it) |
 | `Assets/WizardsVRC/Scripts/NotificationCenter.cs` | The book's Notices tab, the unread badges and the toast |
 | `Assets/WizardsVRC/Scripts/TowerFloor.cs`, `Editor/WizardsVRCSceneBuilder.Towers.cs` | **Boss towers**: every street's boss waits behind a door at the far end of the street, in a tall tower you can see from the entrance. The four-pad sigil in front of it (click a pad to take it) stays sealed until a quest sends you to fight the boss; inside is a single chamber with the boss (no floors of minions first: a solo wizard fights it alone, and it brings one follower per extra wizard), who speaks as you arrive; beating it marks your wizard and pays Starshards. See *Boss towers* in [WORLD_BUILDING.md](WORLD_BUILDING.md) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.TowerRooms.cs`, `Tools/blender/props_spire*.py`, `Models/Spire` | **The bosses' rooms**: a shell for each world (Starfall's vaulted stone with a star let into its floor, Dustwind's mud brick and logs with a sun, Bigdig's riveted drum with a gearwheel), what each of the thirteen bosses keeps in theirs (`Set` + the encounter's key), the lamps that light it, and the roof you come out on, in a sea of cloud under the street's own sky |
 | `Assets/WizardsVRC/Scripts/TreasureCache.cs`, `Editor/WizardsVRCSceneBuilder.Caches.cs` | **Treasure caches** (the Cache landmark): a chest at the end of a side branch; click it for gold. It's empty only for you and fills again after 20 minutes |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Secret.cs` | **Secret bosses**: the Kraken beneath Tidewatch Docks (a diving bell at the water's edge, opened by Fenwick's level-8 side quest, down to a sunken platform with kelp, coral and a wreck), plus the Kraken's and its tentacles' bodies. See *Secret bosses* in [WORLD_BUILDING.md](WORLD_BUILDING.md) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Backdrop.cs` | What you see past a street's edge, matching the skylines (every place an isle in a sea): the street's rocky island and cliffs down to a rolling sea, its neighbourhood round the map in its own style (rooftops, chimneys and lamplit windows; hills, trees and giant flowers; forest; crags and ruins; smokestacks and slag; warehouses), climbing away in three rows of rock terraces sized from the street's own roofline so it shows over the edge buildings, with a skyline row of tall shapes (towers, spires, smokestacks, giant trees, crags, sandstone spires) behind, boats, buoys and a lighthouse off any shore the street meets, and islets out at sea, also round the castle. Merged into one mesh per material, nothing solid |
+| `Tools/blender/`, `Assets/WizardsVRC/Models/`, `Art/Blender/*.blend` | **Every model in the world.** See *The models* |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
@@ -113,11 +114,10 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
 | `Assets/WizardsVRC/Shaders/PSXCommon.cginc` | The PS1 tricks the PSX shaders share: vertex snap, 15-bit ordered dither in chunky virtual pixels (`PSX_DITHER_RES`, 480 across), steady per-vertex random |
 | `Assets/WizardsVRC/Shaders/PSXWater.shader`, `PSXWaterfall.shader` | Spyro-style PSX water (vertex waves with a brightness shimmer and optional whitecaps, two scrolling pixel ripple layers, sparkles, affine warp, 15-bit dithered colour) and waterfall (racing streaks, foamy lip and foot, sway). Materials `Materials/PSX_Water`, `PSX_SeaSwell` (the open sea), `PSX_WaterFoam`, `PSX_Waterfall` are made once and then yours to tune; put them on any subdivided plane / sheet |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Round.cs` | The round hub's curtain wall and towers, the **duelling circle** (PvP encounter + countdown zone) and the health / mana orbs |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Tavern.cs` | The round **Tavern** landmark (the hub's Crystal Tap, 45 m across): a tall stone drum with pilasters, a string course and cornice, the grand arched entrance on the south with steps, lanterns and the sign, school banners round the outside, a low roof ring up to a clerestory drum and a cone roof with an oculus over the Starfall Crystal, sit-able seats (`Seat`: VRCStation), synced mug pickups and the bell that resets them (`MugReset`) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Round.cs` | The **duelling circles** (PvP encounter + countdown zone), flames, and the health / mana orbs |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Hangout.cs` | The working parts every place to hang out has, wherever a hub puts it: chairs you can sit in (`Seat.cs`), mugs everyone sees moved and the bell that brings them back, a mirror's switch, a synced video player with its screen and controls (`TavernJukebox`), shafts of light |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellStyles.cs` | Each attack spell's recipe (how it travels, how it lands, its wind-up, film style, bolt count, shape, handedness and arc), checked so no two travel and land alike |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellCast.cs` | Builds the rune board and casting wand, the choreography rig (rune, rings, column, bolts, beam, portals, bursts, spikes, stamp, light) re-coloured per school at runtime, the battle aura (two flame-shaped shells wearing `Shaders/AuraFlame.shader`, its flames and wind streaks), and the fade sphere; ring art by `Tools/make_spell_ring.py`, sounds by `Tools/make_spell_cast_sounds.py` |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.TavernHall.cs` | The Crystal Tap's hall (after the Aureion Collegium concept), a radial tower round the crystal: the **core** (a round bar ring round the fountain with stools, taps, bottles and kegs; a lounge ring of couches, armchairs and tables on a round velvet rug; the **theatre**, a four-sided screen hung under the crystal with the tavern's `TavernJukebox` and its controls on a lectern in the entrance hall), open up to the oculus; **seven school wedges** behind stone arches with lanterns (Ice's crystal study, Fire's hearth lounge, Balance's concord with the mirror toggle `LocalToggle`, Myth's archive, Death's reliquary, Life's garden, Storm's arcane lounge), each with couches by its arch, and the entrance hall in the eighth; a **gallery** over the wedges reached by a **double stair** to a landing at the Balance arch, with a railing and the school banners on the wall over the rooms; **ten rooms** off it, each with a bed, a desk and chair, a window with sunlight streaming in and its **own screen and video player** (loads only while you're near, heard only in the room, Stop button); a ring chandelier, and **sunbeams** through the roof and windows (`Tools/make_light_shaft.py`) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Terrain.cs` | Zone ground from the map + **height map**, as merged per-chunk meshes: every cell a column to its height with stone walls down to lower neighbours, cobbles / lawns / pond beds, optional **rounded corners** (outer corners cut, inner corners filled, path-lawn corners curved), kerbs, copings, iron **railings** (drops, ponds, stair handrails, optional path edges), stairs with stringers, water, waterfalls |
 | `Assets/WizardsVRC/Shaders/PSXSkyline.shader` | Skybox: gradient sky plus a pixel-art skyline strip round the horizon (the other areas where they lie, far isles, sea, clouds), 15-bit dithered; in World 1 also the pixel-art sun and solar winds (`PSX_SUN`; builder `WizardsVRCSceneBuilder.Sun.cs`, numpy preview `Tools/preview_sun_sky.py`) |
 | `Tools/blender/make_cavern_sky.py`, `Textures/Sky/Cavern*.png`, `Editor/WizardsVRCSceneBuilder.CaveSky.cs` | World 3's sky: there is none. The whole inside of a cavern, chasm to crown, held up by riveted iron ribs and crowded with goblin machines and the goblins' city, modelled like the rest of the world and drawn to a pixel-art dome; the skyline shader (`PSX_DOME`) turns its gears and flickers its lamps, and each borough's painter stands the casino and the other boroughs' landmarks where they really lie. Re-draw it with `python3 Tools/blender/make_cavern_sky.py` |
@@ -147,10 +147,10 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
   shut; roof gardens; walks up in the treetops. **You arrive under the keep, on the north balcony, looking south over all of it
   into the sun**, the ward overhead, the **key desk** (a private room in the dorms) on your right, the settings on your left and
   the door of the Headmaster's Tower behind you. The six tunnels to the streets are out on the sea wall, between the dorms.
-  Without a Hub Paper the hub is built from its map instead, as it was before.
+  A hub needs its Hub Paper: without one there is no hub (the Console says so).
 - **The dorms** — 36 private rooms in 18 houses round the castle's rim (13 more in Archrock's cliffs, 32 on Bigdig's rim). See *Private rooms*.
-- `KeepInterior` (y = 200) — the Headmaster's office (new characters start here). With outdoor schools that's all;
-  otherwise also the Hall of Schools with a classroom per school.
+- `KeepInterior` (y = 200) — inside the Headmaster's tower: his study (new characters start here) and, under it, the portal room
+  with an arch for each world.
 - `Systems` — `SaveManager`, `PlayerState`, `TeleportHelper`, `ActiveCharacter` / `ScratchCharacter` (`CharacterData`),
   `ItemDatabase`, `InventoryBook` (book canvas opens in front of you: **B** on desktop, hub button, or pedestal),
   `PlayerHUD`.
@@ -465,8 +465,7 @@ Dustwind to drive its last spike into the **Heartstone** under Thunder Mesa. It'
 Starfall Isle (saves can't cross worlds); every Dustwind area is switched off for anyone not in it.
 
 **Archrock** is the town (it plays the castle's part): Marshal Ada Quickwater's office and the bounty board on High
-Street, the **Dusty Lantern Saloon** (a two-storey timber saloon with everything the Crystal Tap has: the jukebox, here a
-player piano whose keys move while it plays, the mug bell, seats, the mirror and a pot-belly stove), four shops selling
+Street, the **Dusty Lantern Saloon** (everything the Crystal Tap has: the jukebox, the mug bell, seats, a mirror), four shops selling
 Dustwind's gear (Lv 13+), the **High Noon Circle**, the corral's straw dummies, the depot and six trails out of town:
 
 | Street | Lv | Boss | Storyline (save ids) |
@@ -611,12 +610,36 @@ for an opponent. Duels use the normal combat (cards, pips, shields, blades, mini
 spells cost no mana, and nothing is won or lost: afterwards your health and mana are just as they were. Knocked-out
 wizards stay in their seat to watch; the duel ends when a team has nobody standing (or leaves). Fleeing is free.
 
+## The models
+
+Nothing you can see is a cube, a cylinder or a sphere from Unity, and no builder makes one: everything is a model made in Blender
+(about 2600 of them, `Assets/WizardsVRC/Models`), the ground of a map (`WizardsVRCSceneBuilder.Terrain.cs`, `Backdrop.cs`), water, light, or a
+picture on a card. The look is a PlayStation platformer's: few faces, strong silhouettes, small painted pictures shared by a family of
+models (256 pixels square), light and shade painted into the corners. The storm professor's model set the style.
+
+- **Where they're made.** `Tools/blender` has a file or a few for each family: `props_street.py` (what stands in a street), `props_town.py`
+  (house fronts and roofs, eight town kits), `props_land.py` and `props_green.py` (trees, rocks, plants), `props_castle.py`, `props_rooms.py`,
+  `props_sights.py` (quest points and set pieces), `props_quest.py` (quest items), `props_way.py` (tunnels, steps, sign boards),
+  `props_keep.py`, `props_pit*.py`, `props_fort*.py`, `props_siphon*.py`, `props_casino*.py` (the five dungeons), `props_chasm.py` (Bigdig's rock and
+  bridges), `props_spire*.py` (the bosses' towers), `props_dream.py` (the title and the visions), `props_place.py` (the portal room, the
+  study, the trains, the drowned ring, the trial arena, the kerb of a duelling ring), `props_fx.py` (what spells are made of),
+  `props_starfall*.py`, `props_archrock*.py`, `props_bigdig*.py`, `props_dorm.py` (the hubs and the private rooms), and `people.py`, `monsters.py`,
+  `beasts.py`, `fighters.py`, `critters.py`.
+- **Building them.** `python3 build.py props <Family>` (in `Tools/blender`, with Blender's `bpy` module installed) writes the family's FBX files,
+  its painted picture and `Art/Blender/<Family>.blend`, which you can open and change. A model named after a `@prop` function keeps its name
+  in the game: `Model(parent, "Spire/Room0", ...)`.
+- **Colours.** A part painted in a *slot* takes its colour or its tiles from the game (a boss's own magic, a street's own bricks), so one
+  model serves many places.
+- **Lamplight.** Inside dungeons, tunnels' ends and the bosses' rooms the light of every lamp and fire is worked out at each corner of the
+  scenery when the world is built, with its shade (`WizardsVRCSceneBuilder.LampLight.cs`), so it costs nothing to draw. The hubs do the
+  same for the sun and their lamps (`HubLight.cs`).
+- **Ways and veils.** Portals, dungeon ways out and the arches between worlds have a turning pixel spiral in them (`Shaders/PSXVeil.shader`).
+
 ## Monsters, spell animations and card art
 
-**Monsters** are animated rigs built from primitives: bipeds (with hats, helmets, crowns, horns, ears, bones or a glowing
-core by type), four-legged beasts (tusks, pincers, a scorpion's stinger), floaters (wisps, sprites, moths, hawks with
-wings and tails), walking plants, and the special bodies (the Kraken, the Juggernaut, the ghost train, tumbleweeds and
-cacti). Each kind has keyframed **Idle, Walk, Hit, Die and Cast** clips: patrols walk, and in the ring a monster rears up
+**Monsters** are modelled one by one in Blender (`Tools/blender/monsters.py`, `beasts.py`, `fighters.py`, `critters.py`;
+`Models/Monsters`), each with a silhouette of its own, on a skeleton the builder moves. People are animals who stand and dress as
+people do (`people.py`, `Models/People`). Each kind has keyframed **Idle, Walk, Hit, Die and Cast** clips: patrols walk, and in the ring a monster rears up
 or raises its arms as it casts, flinches when hit and falls when beaten, with a voice for each (`Tools/make_creature_sounds.py`:
 biped, beast, spirit, plant, construct, machine and deep voices, pitched by size). The rigs, clips and controllers are
 generated into `Assets/WizardsVRC/Generated/Rigs` on every rebuild (one prefab per monster).
@@ -730,8 +753,7 @@ Distance. See *Performance (culling)* in [WORLD_BUILDING.md](WORLD_BUILDING.md).
 
 ## Geometry checks
 
-Three things keep the built world free of flicker, buried signs, pointless drops, floating backdrop and water you can
-see under:
+Three things keep the built world free of pointless drops, floating backdrop and water you can see under:
 
 - **The maps (world data v37).** Coyote Gulch's height map is redrawn for its present layout (it was drawn for an
   older one, and left ledges one cell wide along walls and a step across a room); a sunken strip in the Deep Seams is
@@ -744,12 +766,10 @@ see under:
   under them. A skirt wall closes the map's outer edge. Backdrop pieces are fitted to the strip of land they stand on
   and only raised where a terrace can be built under them; crags and islet caps are grounded on their rocks. A street
   tower's door, banner and window slits sit on the flats of its eight-sided wall (the door in a doorway built out
-  through the base); classroom boards and banners hang on the walls.
+  through the base).
 - **The geometry audit** (`WizardsVRCSceneBuilder.Audit.cs`), the last step of **Rebuild Scene** before the scenery is
-  merged. It measures what was built: blocks whose faces lie in one plane and would flicker are moved 1 cm apart,
-  upright signs, banners and windows whose face is inside a wall or a tower are moved out onto its surface, and
-  scenery that touches neither ground, water nor floor is listed. It writes one Console entry starting
-  `[WizardsVRC Audit]`: see *The geometry audit* in [WORLD_BUILDING.md](WORLD_BUILDING.md) for how to read it.
+  merged. It measures what was built and lists scenery that touches neither ground, water nor floor, in one Console entry
+  starting `[WizardsVRC Audit]`: see *The geometry audit* in [WORLD_BUILDING.md](WORLD_BUILDING.md) for how to read it.
 
 ## How the streets are laid out
 

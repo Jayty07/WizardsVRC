@@ -142,9 +142,10 @@ namespace WizardsVRC.EditorTools
         {
             Transform t = e.root;
             float hw = TunW / 2f + TunT;
-            // Tower-footed jambs and a crown of long arch stones (Models/Castle/TunnelMouth), and boxes for the jambs.
-            if (stone != null) Model(t, "Castle/TunnelMouth", Vector3.zero, Quaternion.identity, new Vector3(hw / 2.5f, (TunH + 0.3f) / 4.6f, 1f), "Stone", stone, "Gold", gold);
-            foreach (float s in new[] { -1f, 1f }) SolidBox(t, "MouthPillar", new Vector3(s * (hw + 0.75f), 2.4f, -0.45f), new Vector3(1.4f, 5.4f, 1.1f), Quaternion.identity);
+            // Tower-footed jambs and a crown of long arch stones (Models/Castle/TunnelMouth), and boxes for the jambs. (A little
+            // out from the tunnel, clear of the rock it goes into.)
+            if (stone != null) Model(t, "Castle/TunnelMouth", new Vector3(0, 0, -0.3f), Quaternion.identity, new Vector3(hw / 2.5f, (TunH + 0.3f) / 4.6f, 1f), "Stone", stone, "Gold", gold);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(t, "MouthPillar", new Vector3(s * (hw + 0.75f), 2.4f, -0.6f), new Vector3(1.4f, 5.4f, 1.1f), Quaternion.identity);
             // Read from outside, looking in (+Z): the canvas faces the way the reader looks.
             var label = WorldText(t, "TunnelSign", new Vector3(0f, TunH + 3f, -1.2f), Quaternion.identity, new Vector2(1500, 300), 0.005f, text, 56);
             label.color = color;

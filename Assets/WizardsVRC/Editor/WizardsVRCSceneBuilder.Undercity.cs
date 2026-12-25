@@ -35,9 +35,6 @@ namespace WizardsVRC.EditorTools
             Color c = UnderNeon[k];
             return PMat("Neon" + k, c * 0.75f, 1f, c * 1.25f);
         }
-
-        private static Material UnderBrass() { return PMat("Brass", new Color(0.85f, 0.65f, 0.25f), 1f, new Color(0.2f, 0.14f, 0.02f)); }
-        private static Material UnderIron() { return PMat("StoveIron", new Color(0.14f, 0.13f, 0.14f), 1f); }
         // ------------------------------------------------------------------ past the map
 
         /// <summary>The chasm floor far below a Bigdig street: oily grit with pools of glowing sludge.</summary>

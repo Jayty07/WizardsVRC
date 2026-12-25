@@ -47,7 +47,7 @@ namespace WizardsVRC
         public Transform interiorExit;
         public string interiorExitName = "Door to the Courtyard";
         public Transform keepEntrance;
-        public string keepEntranceName = "Keep door (Hall of Schools)";
+        public string keepEntranceName = "Headmaster's Tower door";
 
         public bool guideEnabled = true;
         public float arriveDistance = 3f;

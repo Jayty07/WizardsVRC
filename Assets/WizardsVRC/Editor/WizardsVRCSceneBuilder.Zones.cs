@@ -242,6 +242,11 @@ namespace WizardsVRC.EditorTools
             }
             // A town laid out on paper and modelled in Blender instead (WizardsVRCSceneBuilder.HubTowns.cs).
             if (BuildPaperTown(z, g, systems, qm, cardDb, itemDb, playerState, encounters, wb)) return;
+            if (z.isTown)
+            {
+                Debug.LogError("[WizardsVRC World] The town '" + z.zoneKey + "' has no paper (its Hub Paper field), so there's no town to build.");
+                return;
+            }
             string k = z.zoneKey;
             var root = new GameObject("Zone_" + k).transform;
             root.position = ZoneRootPos(z);   // its own height, or its place in an open world
@@ -263,7 +268,8 @@ namespace WizardsVRC.EditorTools
             float W = g.width * cs, H = g.height * cs;
             float baseY = g.minLevel * g.step;
             // The terrain tops every cell 2 cm above baseY, so the slab under it sits well below (no z-fighting far off).
-            Block(root, "Ground", new Vector3(0, baseY - GroundDrop - 0.25f, 0), new Vector3(W, 0.5f, H), ground);
+            Shape(root, "Ground", GridMesh(8, 8, false), new Vector3(0, baseY - GroundDrop, 0), new Vector3(W, 1f, H), ground, false, Quaternion.identity);
+            SolidBox(root, "GroundBelow", new Vector3(0, baseY - GroundDrop - 0.25f, 0), new Vector3(W, 0.5f, H), Quaternion.identity);
 
             // The way home: a tunnel behind the entrance (S) into the mountains, if the castle has a gate (tunnel) for this
             // street. Houses keep clear of it and the map's edge has a gap for it.
@@ -276,8 +282,6 @@ namespace WizardsVRC.EditorTools
             ZoneDefinition homeTown = null;
             if (gate == null && _townGates.TryGetValue(k, out gate)) homeTown = _townOf[k];
             string homeName = homeTown != null ? homeTown.displayName : "Starfall Castle";
-            // A town: its Street Gates become tunnels out to its streets (built like the castle's), and duelling circles work.
-            HubLayout town = z.isTown ? new HubLayout { zone = z, grid = g, root = root } : null;
             _shopBand = z.world <= 1 ? new Vector2Int(1, 12) : z.world == 2 ? new Vector2Int(13, 24) : new Vector2Int(25, 50);
             Vector3 mouth = g.Local(start) - openDir * (cs * 0.5f);
             // Past the map's edge: the street's island, the sea and its neighbourhood (WizardsVRCSceneBuilder.Backdrop.cs).
@@ -298,19 +302,16 @@ namespace WizardsVRC.EditorTools
                 tunnelRect = UnityEngine.Rect.MinMaxRect(x0, z0, x1, z1);
                 gaps.Add(tunnelRect);
             }
-            var townTunnels = town != null ? TownTunnelRects(g, z, wb.data) : new List<UnityEngine.Rect>();
-            gaps.AddRange(townTunnels);
             EdgeWalls(root, W, H, gaps);
 
             Transform layout = Child(root, "Layout", Vector3.zero);
             var stairCells = new HashSet<Vector2Int>();
             // No ground (or kerbs) under the tunnel home: it has its own floor, and a kerb across its mouth would trip you.
             if (gate != null) _terrainSkip = CellsBehind(g, mouth, -openDir, TunW / 2f + TunT + 1f, TunL1 + TunL3 + 2f);
-            else if (town != null) GateGround(g, z, wb.data);
             BuildTerrain(layout, g, MakeTerrainMats(z, k), baseY, stairCells);
             OuterSea(layout, g);
             var noHouse = new HashSet<Vector2Int>();
-            var keepClear = new List<UnityEngine.Rect>(townTunnels);
+            var keepClear = new List<UnityEngine.Rect>();
             if (gate != null) keepClear.Add(tunnelRect);
             foreach (var rect in keepClear)
                 for (int y = 0; y < g.height; y++)
@@ -341,23 +342,13 @@ namespace WizardsVRC.EditorTools
             _dungeonInnerStart = null;
             _zoneOrbSeeds.Clear();
             if (z.landmarks != null && z.landmarks.Count > 0)
-                BuildLandmarks(root, g, z, town, null, wb.data, bld, roof, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
-                    PMat("BannerBlue", new Color(0.15f, 0.25f, 0.75f), 1f), door, window, wood, wb.behaviours);
-            if (town != null)
-            {
-                foreach (var kv in town.gates)
-                {
-                    kv.Value.gate.questManager = qm;
-                    _townGates[kv.Key] = kv.Value;
-                    _townOf[kv.Key] = z;
-                }
-                wb.behaviours.AddRange(town.behaviours);
-            }
+                BuildLandmarks(root, g, z, wb.data, bld, roof, PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
+                    PMat("BannerBlue", new Color(0.15f, 0.25f, 0.75f), 1f), wood, wb.behaviours);
 
             // ---- entrance: spawn, the tunnel home (or, without a castle gate, a door), and the way in from the castle
             Transform spawn = Child(root, "Spawn", g.Local(start) + new Vector3(0, 0.05f, 0));
             spawn.localRotation = Quaternion.LookRotation(openDir);
-            if (z.world == 2 && !z.isTown)
+            if (z.world == 2)
             {
                 // Dustwind: a whistle stop by the way in, and dust storms (not down the mine) (WizardsVRCSceneBuilder.Railroad.cs).
                 // (No stop in a dungeon zone: the train would carry a wizard in without their party.)
@@ -390,30 +381,14 @@ namespace WizardsVRC.EditorTools
                 sky.hubBearing = BearingOf(gate.tunnel.root.position);
                 sky.ownBearing = BearingOf(e.root.localPosition);
             }
-            else if (town != null)
-            {
-                // A town is reached through the portal room's arch for its world; the arch home stands at S.
-                Transform arrival = PortalArchFront(z.world);
-                outDoor = TownPortalArch(root, g.Local(start) - openDir * (cs * 0.3f), openDir, arrival, root.gameObject, wb.behaviours);
-                inDoor = arrival != null ? arrival.gameObject : outDoor;
-                _worldTowns[z.world] = new TownLink { zone = z, spawn = spawn, root = root.gameObject };
-                sky.town = true;
-                sky.hubBearing = 0f;
-                sky.ownBearing = 0f;
-                town.spawn = spawn;
-                int before = encounters.Count;
-                BuildDuelCircles(town, systems, cardDb, itemDb, playerState, qm, encounters, wb);
-                // Archrock's circle runs High Noon (WizardsVRCSceneBuilder.Railroad.cs).
-                if (z.world == 2) HighNoonCircles(root, g, z, encounters, before);
-            }
             else
             {
-                Debug.LogWarning("[WizardsVRC World] Zone '" + k + "' has no Street Gate in the hub, so it gets a door instead of a tunnel. " +
+                Debug.LogWarning("[WizardsVRC World] Zone '" + k + "' has no Street Gate in the hub, so it gets an arch instead of a tunnel. " +
                                  "Add a Street Gate landmark (Target Zone " + k + ") to the hub map for a tunnel.");
                 Transform hubReturn = Child(hubRoot, k + "Return", z.hubReturnPosition);
                 hubReturn.localRotation = Quaternion.Euler(0, z.hubReturnYaw, 0);
-                outDoor = ZoneDoor(root, "ExitDoor", g.Local(start) - openDir * (cs * 0.45f) + new Vector3(0, 2.5f, 0), Quaternion.LookRotation(openDir),
-                    Quaternion.LookRotation(-openDir), door, "Starfall Castle\n(click door)");
+                outDoor = ZoneArch(root, "ExitArch", g.Local(start) - openDir * (cs * 0.5f - 1.7f), Quaternion.LookRotation(openDir),
+                    Quaternion.LookRotation(-openDir), low, "Starfall Castle\n(click the arch)");
                 var toHub = UdonSharpUndo.AddComponent<TeleportHelper>(outDoor);
                 toHub.defaultTarget = hubReturn;
                 toHub.hideZones = new[] { root.gameObject };
@@ -421,7 +396,7 @@ namespace WizardsVRC.EditorTools
                 sky.hubBearing = BearingOf(z.hubDoorPosition);
                 sky.ownBearing = BearingOf(g.Local(start));
                 Quaternion hubRot = Quaternion.Euler(0, z.hubDoorYaw, 0);
-                inDoor = ZoneDoor(hubRoot, k + "Door", z.hubDoorPosition, hubRot, hubRot, door, z.displayName + "\n(click door)  " + z.levelRange);
+                inDoor = ZoneArch(hubRoot, k + "Arch", z.hubDoorPosition - new Vector3(0, 2.5f, 0), hubRot, hubRot, low, z.displayName + "\n(click the arch)  " + z.levelRange);
                 var toZone = UdonSharpUndo.AddComponent<TeleportHelper>(inDoor);
                 toZone.defaultTarget = spawn;
                 toZone.showZones = new[] { root.gameObject };
@@ -433,10 +408,8 @@ namespace WizardsVRC.EditorTools
             wb.skyAreas.Add(sky);
 
             sky.world = z.world;
-            if (town != null) _townArea[k] = wb.areaMin.Count + 1;
             int parentArea = -1;
-            if (town != null) parentArea = 0;
-            else if (homeTown != null && _townArea.ContainsKey(homeTown.zoneKey)) parentArea = _townArea[homeTown.zoneKey];
+            if (homeTown != null && _townArea.ContainsKey(homeTown.zoneKey)) parentArea = _townArea[homeTown.zoneKey];
             wb.areaMin.Add(root.position.y - 50f);
             wb.areaMax.Add(root.position.y + 60f);
             Vector2 gMin, gMax;
@@ -446,17 +419,9 @@ namespace WizardsVRC.EditorTools
             wb.areaIn.Add(inDoor.transform);
             wb.areaOut.Add(outDoor.transform);
             wb.areaParent.Add(parentArea);
-            if (town != null)
-            {
-                wb.areaInNames.Add("Arch to " + z.displayName + " (portal room)");
-                wb.areaOutNames.Add("Arch back to Starfall");
-            }
-            else
-            {
-                wb.areaInNames.Add(z.displayName + (gate != null ? (z.dungeonZone ? " sigil (" : " tunnel (") + (homeTown != null ? homeTown.displayName : "castle") + ")"
-                                                                 : " door (castle)"));
-                wb.areaOutNames.Add(gate != null ? "Tunnel back to " + homeName : "Door back to Starfall Castle");
-            }
+            wb.areaInNames.Add(z.displayName + (gate != null ? (z.dungeonZone ? " sigil (" : " tunnel (") + (homeTown != null ? homeTown.displayName : "castle") + ")"
+                                                             : " arch (castle)"));
+            wb.areaOutNames.Add(gate != null ? "Tunnel back to " + homeName : "Arch back to Starfall Castle");
 
             // ---- NPCs, points, encounters
             foreach (var npc in z.npcs) if (npc != null) BuildNpc(root, g, z, npc, qm, wb);
@@ -470,7 +435,7 @@ namespace WizardsVRC.EditorTools
             // The street's boss lives in its tower, not out here: its encounter isn't built, and its tower stands on its
             // old ring, so no fight forms there (WizardsVRCSceneBuilder.Towers.cs).
             var towerSkip = new HashSet<ZoneEncounter>();
-            Vector2Int towerSite = z.isTown ? new Vector2Int(-1, -1) : TowerSite(g, z, towerSkip);
+            Vector2Int towerSite = TowerSite(g, z, towerSkip);
             if (towerSite.x >= 0)
             {
                 Vector3 tp = g.Local(towerSite);
@@ -530,7 +495,7 @@ namespace WizardsVRC.EditorTools
                 foreach (var c in groups) c.manager.peers = peers;
             }
             // The street's boss tower: a four-pad sigil out here, the tower itself far away (WizardsVRCSceneBuilder.Towers.cs).
-            if (!z.isTown) BuildZoneTower(root, g, z, start, ringCells, systems, cardDb, itemDb, playerState, qm, encounters, wb, towerSite);
+            BuildZoneTower(root, g, z, start, ringCells, systems, cardDb, itemDb, playerState, qm, encounters, wb, towerSite);
             // A secret boss reached from here (the Kraken under Tidewatch Docks; WizardsVRCSceneBuilder.Secret.cs).
             BuildSecretBoss(root, g, z, start, ringCells, systems, cardDb, itemDb, playerState, qm, encounters, wb);
             if (ringCells.Count > 0)
@@ -541,7 +506,6 @@ namespace WizardsVRC.EditorTools
             // each kind per 110 walkable cells).
             int orbsPerKind = Mathf.Clamp(g.Reachable().Count / 110, 1, 5);
             var orbSeeds = new List<HubOrb>(_zoneOrbSeeds);
-            if (town != null) orbSeeds.AddRange(town.orbs);   // a town's painted orbs went to its layout, like the hub's
             BuildWanderingOrbs(root, g, z.zoneKey, orbSeeds, orbsPerKind, playerState, wb.orbs, wb);
 
             // The dungeon's own look: the keep's ribs and throne, the mine's roof and railway, the fortress's train and
@@ -628,22 +592,6 @@ namespace WizardsVRC.EditorTools
         private static Vector3 RectCenter(ZoneGrid g, RectInt r)
         {
             return (g.Local(r.xMin, r.yMin) + g.Local(r.xMax - 1, r.yMax - 1)) * 0.5f;
-        }
-
-        private static GameObject Deco(Transform parent, PrimitiveType type, string name, Vector3 localPos, Vector3 scale, Material mat, Quaternion rot, bool collider)
-        {
-            if (type == PrimitiveType.Cube) return Hewn(parent, name, localPos, scale, mat, rot, collider);
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.isStatic = true;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = localPos;
-            go.transform.localRotation = rot;
-            go.transform.localScale = scale;
-            var rend = go.GetComponent<Renderer>();
-            rend.sharedMaterial = mat;
-            if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
-            return go;
         }
 
         /// <summary>Cells lying wholly past 'mouth' in direction 'dir', within 'halfWidth' of its line and 'length' of it.</summary>
@@ -751,22 +699,27 @@ namespace WizardsVRC.EditorTools
                     size = new Vector3(Out, 1f, len);
                 }
                 Shape(parent, "OuterSea", GridMesh(24, 24, false), new Vector3(c.x, y, c.z), size, water, false, Quaternion.identity);
-                Block(parent, "OuterSeaBed", new Vector3(c.x, y - 3f, c.z), new Vector3(size.x, 0.5f, size.z), bed);
+                Shape(parent, "OuterSeaBed", GridMesh(8, 8, false), new Vector3(c.x, y - 2.75f, c.z), size, bed, false, Quaternion.identity);
+                SolidBox(parent, "OuterSeaBottom", new Vector3(c.x, y - 3f, c.z), new Vector3(size.x, 0.5f, size.z), Quaternion.identity);
             }
         }
 
-        /// <summary>A clickable door with a label readable from labelRot's side (canvas +Z = the way the viewer looks).</summary>
-        private static GameObject ZoneDoor(Transform parent, string name, Vector3 localPos, Quaternion doorRot, Quaternion labelRot, Material mat, string label)
+        /// <summary>
+        /// A way between two places that no tunnel joins: a stone arch standing at 'foot' with a veil turning in it, to be
+        /// clicked, and a label readable from labelRot's side (canvas +Z = the way the viewer looks).
+        /// </summary>
+        private static GameObject ZoneArch(Transform parent, string name, Vector3 foot, Quaternion face, Quaternion labelRot, Material stone, string label)
         {
-            var d = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            d.name = name;
-            d.transform.SetParent(parent, false);
-            d.transform.localPosition = localPos;
-            d.transform.localRotation = doorRot;
-            d.transform.localScale = new Vector3(3f, 5f, 0.3f);
-            d.GetComponent<Renderer>().sharedMaterial = mat;
-            DressSign(WorldText(parent, name + "Label", localPos + new Vector3(0, 3.3f, 0), labelRot, new Vector2(1000, 220), 0.004f, label, 64), 0f, 210f);
-            return d;
+            var arch = Child(parent, name, foot);
+            arch.localRotation = face;
+            Model(arch, "Castle/PortalArch", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)));
+            FxAt(arch, "Veil", "Veil", new Vector3(0, 2.3f, 0), new Vector3(3f, 4.7f, 1f), VeilMat("WayOut", new Color(0.65f, 0.4f, 1f), new Color(0.13f, 0.06f, 0.32f)), Quaternion.identity);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(arch, "Pillar", new Vector3(s * 1.62f, 2.2f, 0), new Vector3(0.8f, 4.4f, 0.9f), Quaternion.identity);
+            var click = arch.gameObject.AddComponent<BoxCollider>();
+            click.center = new Vector3(0, 2.4f, 0);
+            click.size = new Vector3(2.6f, 4.8f, 0.5f);
+            DressSign(WorldText(parent, name + "Label", foot + new Vector3(0, 6.9f, 0), labelRot, new Vector2(1000, 220), 0.004f, label, 64), 0f, 210f);
+            return arch.gameObject;
         }
 
         // ------------------------------------------------------------------ NPCs and points
@@ -796,14 +749,6 @@ namespace WizardsVRC.EditorTools
                 pos = g.Local(cells[0]);
                 if (npc.facing < 0f) front = ZoneGrid.ToLocalDir(g.OpenDirection(cells[0]));
                 else front = Quaternion.Euler(0, npc.facing, 0) * Vector3.forward;
-                // An NPC painted inside a tavern's block keeps the bar: behind the counter, facing the room.
-                Vector3 barSpot, barFront;
-                if (TavernBarkeepSpot(g, z, cells[0], out barSpot, out barFront) || SaloonBarkeepSpot(g, z, cells[0], out barSpot, out barFront) ||
-                    HotelDeskSpot(g, z, cells[0], out barSpot, out barFront))
-                {
-                    pos = barSpot;
-                    front = barFront;
-                }
             }
             // The wizard model faces its local -Z, so turn it until -Z points along 'front'.
             float yaw = Mathf.Atan2(-front.x, -front.z) * Mathf.Rad2Deg;
@@ -1536,15 +1481,15 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== guide areas
 
-        private static void ApplyGuideAreas(QuestGuide guide, WorldBuild wb, Transform interiorExit, Transform keepEntrance, bool outdoorSchools)
+        private static void ApplyGuideAreas(QuestGuide guide, WorldBuild wb, Transform interiorExit, Transform keepEntrance)
         {
             var min = new List<float> { InteriorOrigin.y * 0.5f };
             var max = new List<float> { InteriorOrigin.y + 100f };
             var into = new List<Transform> { keepEntrance };
             var outof = new List<Transform> { interiorExit };
             var parents = new List<int> { -1 };
-            var inNames = new List<string> { outdoorSchools ? "Headmaster's Tower door" : "Keep door (Hall of Schools)" };
-            var outNames = new List<string> { outdoorSchools ? "Door to the castle grounds" : "Door to the Courtyard" };
+            var inNames = new List<string> { "Headmaster's Tower door" };
+            var outNames = new List<string> { "Door to the castle grounds" };
             min.AddRange(wb.areaMin);
             max.AddRange(wb.areaMax);
             into.AddRange(wb.areaIn);

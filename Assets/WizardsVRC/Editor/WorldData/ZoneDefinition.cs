@@ -26,40 +26,41 @@ namespace WizardsVRC.EditorTools.WorldData
         NeonSign, BlastBarrel, GoldPile, SlotMachine, CardTable, Roulette,
     }
 
-    /// <summary>Buildings and fixtures a map can place (mostly for the hub). The first group are solid buildings.</summary>
+    /// <summary>
+    /// Buildings and fixtures a map can place. Those marked "Hub" only say where a thing stands in a hub: the hub itself is
+    /// laid out on paper and modelled whole in Blender (WizardsVRCSceneBuilder.HubStarfall.cs, HubTowns.cs), and its map is
+    /// read for the book's map, for signs and for quests. Painted in a street they aren't built (the Console says so).
+    /// </summary>
     public enum LandmarkKind
     {
-        /// <summary>A school's hall; its professor (Talk / Learn Spells) stands at the door. One per school.</summary>
+        /// <summary>Hub: a school's hall, with its professor (Talk / Learn Spells). One per school.</summary>
         SchoolHall,
-        /// <summary>The Headmaster's tower; its door leads to the Headmaster's office.</summary>
+        /// <summary>Hub: the Headmaster's tower; its door leads to his study.</summary>
         Keep,
-        /// <summary>A fountain with the Starfall Crystal.</summary>
+        /// <summary>A fountain as big as its block, a crystal hung over it.</summary>
         Fountain,
+        /// <summary>A tall townhouse with an open book over its door (fills its block). Scenery.</summary>
         Library,
         /// <summary>A market stall (one cell).</summary>
         ShopStall,
         Tower,
         Statue,
-        /// <summary>A gate to another zone (Target Zone), optionally locked until a quest is finished.</summary>
+        /// <summary>Hub: a gate to another zone (Target Zone), optionally locked until a quest is finished.</summary>
         StreetGate,
-        /// <summary>The Training Yard boss arena teleporter pad.</summary>
+        /// <summary>Hub: the pad that takes you to the trial arena.</summary>
         ArenaPad,
         /// <summary>No longer built (it was a testing chest); kept so older world data still loads.</summary>
         BankChest,
-        /// <summary>A pedestal that opens the book.</summary>
+        /// <summary>Hub: a pedestal that opens the book.</summary>
         BackpackPedestal,
-        /// <summary>Notice board with Change Character / Backpack buttons.</summary>
+        /// <summary>Hub: a notice board with Change Character / Backpack buttons (for testing).</summary>
         NoticeBoard,
         Gazebo,
-        /// <summary>A small shop or house (fills its block, door + awning + hanging sign with the label). Scenery.</summary>
+        /// <summary>A shop (fills its block): a house of the street's own kind in its own colours, a board with the label and a counter out front where you buy.</summary>
         Shop,
         /// <summary>A waterfall pouring off this cell (paint it on the high side, next to water '~' below).</summary>
         Waterfall,
-        /// <summary>
-        /// A round, walk-in tavern for hanging out, filling the circle inside its block (paint the whole block; NPCs and
-        /// a fountain may sit inside it): curved bar, round tables, stage, hearth, mirror, seats you can sit in and mugs
-        /// you can pick up. Doors on the north, west and south sides; the bar is to the east.
-        /// </summary>
+        /// <summary>Hub: the Crystal Tap, Starfall's tavern in the middle of the castle.</summary>
         Tavern,
         /// <summary>
         /// A floating red orb (one per cell): walking through it restores some health. Only you see it vanish; it comes
@@ -69,7 +70,7 @@ namespace WizardsVRC.EditorTools.WorldData
         /// <summary>A floating blue orb (one per cell): walking through it restores some mana.</summary>
         ManaOrb,
         /// <summary>
-        /// The duelling circle for PvP (paint a round block about 7 cells across, all at one height): step in and a 15
+        /// Hub: the duelling circle for PvP: step in and a 15
         /// second countdown starts; everyone inside when it ends duels, split into two teams. Nothing is won or lost.
         /// </summary>
         DuelCircle,
@@ -86,12 +87,7 @@ namespace WizardsVRC.EditorTools.WorldData
         DungeonExit,
         /// <summary>Paint right across a dungeon's way in: barred for good (the sigil is the only way in).</summary>
         DungeonGate,
-        /// <summary>
-        /// A Western saloon (Dustwind's towns), filling its block (paint the whole block; NPCs painted inside stand behind
-        /// the bar): a two-storey timber hall with a false front, a porch and batwing doors on its door side, a long bar
-        /// with stools and a mirror behind it, checker tables, a stage with a player piano and the jukebox, a pot-belly
-        /// stove with seats round it, and balcony galleries upstairs along both sides with benches. Works like the Tavern.
-        /// </summary>
+        /// <summary>Hub: the Dusty Lantern, Archrock's saloon.</summary>
         Saloon,
         /// <summary>
         /// A railroad depot (one cell, on a road): a platform, a station sign and a ticket window where you ride the
@@ -100,12 +96,7 @@ namespace WizardsVRC.EditorTools.WorldData
         TrainDepot,
         /// <summary>The bounty board (one cell): wanted posters for three bounties at a time (see BountyBoard).</summary>
         BountyBoard,
-        /// <summary>
-        /// A kobold hotel (Bigdig's), filling its block (paint the whole block; NPCs painted inside work the front desk): a
-        /// walk-in, three-storey lobby atrium with a marquee canopy, neon signs, the front desk and key cubbies, a lounge bar
-        /// with the mirror, a fireplace with armchairs, galleries of numbered room doors and a cage lift. Works like the
-        /// Tavern (jukebox, the desk bell for fresh mugs, seats). About 36 m by 30 m.
-        /// </summary>
+        /// <summary>Hub: the Gilded Rivet, Bigdig's hotel.</summary>
         Hotel,
         /// <summary>
         /// A treasure cache (one cell, best at the end of a side alley: the payoff for a dead end). Click it for some gold;

@@ -206,7 +206,7 @@ namespace WizardsVRC.EditorTools
         /// A boomtown shop over its block: the board building with its false front and porch (FrontierHouse), the shop's
         /// name across the false front, and the shop counter out on the boardwalk.
         /// </summary>
-        private static void FrontierShop(Transform root, ZoneGrid g, ZoneLandmark l, int index, Material gold, Material window, Material wood)
+        private static void FrontierShop(Transform root, ZoneGrid g, ZoneLandmark l, int index)
         {
             var fp = g.Footprint(l.Symbol);
             if (fp.width == 0) return;

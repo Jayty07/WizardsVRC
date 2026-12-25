@@ -80,12 +80,12 @@ namespace WizardsVRC.EditorTools
             Quaternion face = Quaternion.LookRotation(front);
             var t = Child(root, "TrainDepot", p);
             t.localRotation = face;
-            var planks = PsxTexMat("SaloonFloor", new Color(0.66f, 0.46f, 0.3f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2.4f);
             var paint = PsxTexMat("DepotPaint", new Color(0.62f, 0.66f, 0.55f), TileTexture(StreetTexDir + "/Clapboard.png"), 2f);
             var roof = PsxTexMat("ShopShingles", new Color(0.45f, 0.3f, 0.22f), TileTexture(StreetTexDir + "/Shingles.png"), 2.6f);
             var warm = new Tint(new Color(1f, 0.8f, 0.45f), 0.4f);
             float cs = g.cell;
-            Deco(t, PrimitiveType.Cube, "Platform", new Vector3(0, 0.15f, -cs * 0.15f), new Vector3(cs * 0.95f, 0.3f, cs * 0.6f), planks, Quaternion.identity, false);
+            // (The platform of Archrock's own depot, 24 m by 1 m by 2, cut down to fit the cell.)
+            Model(t, "Archrock/Platform", new Vector3(0, 0f, -cs * 0.45f), Quaternion.identity, new Vector3(cs * 0.95f / 24f, 0.3f, cs * 0.6f / 1.95f));
             // The ticket booth at the back of the platform, its window facing the road.
             var booth = Solid(Model(t, "Sight/TicketBooth", new Vector3(0, 0.28f, -cs * 0.35f), Quaternion.identity, Vector3.one, "Wall", paint, "Roof", roof, "Glass", warm));
             Solid(Model(t, "Castle/Bench", new Vector3(cs * 0.3f, 0.3f, -cs * 0.28f)));
@@ -151,34 +151,6 @@ namespace WizardsVRC.EditorTools
             sign.color = new Color(1f, 0.88f, 0.55f);
             DressSign(sign, 850f, 190f);
             _bountyClicks.Add(board);
-        }
-
-        /// <summary>A town's duelling circles run High Noon: a sign over each, and the duels it starts pay the noon bonus.</summary>
-        private static void HighNoonCircles(Transform root, ZoneGrid g, ZoneDefinition z, List<BattleClient> encounters, int before)
-        {
-            for (int i = before; i < encounters.Count; i++)
-                if (encounters[i] != null && encounters[i].manager != null && encounters[i].manager.pvpMode) _highNoonClients.Add(encounters[i]);
-            if (z.landmarks == null) return;
-            foreach (var l in z.landmarks)
-            {
-                if (l == null || l.kind != LandmarkKind.DuelCircle) continue;
-                var fp = g.Footprint(l.Symbol);
-                if (fp.width == 0) continue;
-                Vector3 c = RectCenter(g, fp);
-                var holder = Child(root, "HighNoon_" + l.symbol, c);
-                // A tall sign on a post at the circle's north edge, readable from the square.
-                Vector3 post = new Vector3(0, 0, DuelCircleRadius + 2.2f);
-                Deco(holder, PrimitiveType.Cylinder, "NoonPost", post + new Vector3(0, 2.6f, 0), new Vector3(0.25f, 2.6f, 0.25f), TimberMat(), Quaternion.identity, true);
-                var sign = WorldText(holder, "NoonSign", post + new Vector3(0, 6.2f, 0), Quaternion.identity, new Vector2(1400, 260), 0.005f, "High Noon Circle", 54);
-                sign.color = new Color(1f, 0.9f, 0.55f);
-                DressSign(sign, 1300f, 250f);
-                _highNoonSigns.Add(sign);
-                // The noon sun: a blazing disc over the circle, only while it's High Noon.
-                var sun = Shape(holder, "NoonSun", BlobMesh(), new Vector3(0, 16f, 0), new Vector3(3f, 3f, 3f), PMat("NoonSun", new Color(1f, 0.9f, 0.5f), 1f, new Color(1f, 0.85f, 0.35f) * 1.6f), false, Quaternion.identity);
-                sun.isStatic = false;
-                sun.SetActive(false);
-                _highNoonVisuals.Add(sun);
-            }
         }
 
         // ================================================================== the systems

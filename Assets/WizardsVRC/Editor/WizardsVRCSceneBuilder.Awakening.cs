@@ -62,7 +62,7 @@ namespace WizardsVRC.EditorTools
             }
         }
 
-        private static List<Beat> AwakeningScript(bool outdoorSchools, out int askName, out int outro)
+        private static List<Beat> AwakeningScript(out int askName, out int outro)
         {
             const int D = AwakeningSequence.PLACE_DREAM, O = AwakeningSequence.PLACE_STUDY;
             const int W = AwakeningSequence.STYLE_WHISPER, S = AwakeningSequence.STYLE_SPEECH, T = AwakeningSequence.STYLE_TITLE;
@@ -94,9 +94,7 @@ namespace WizardsVRC.EditorTools
                 new Beat(H, "The crystal is fading, and old enemies stir in the north. I will not pretend we are ready for what I have seen.", 6f, 1f, -1, O, S, 0),
                 new Beat(H, "You will see the Starfall Ward overhead: the dome of light the crystal raised over these isles long ago. Nothing from beyond it has ever reached us.", 7f, 1f, -1, O, S, 0),
                 new Beat(H, "But the ward drinks from the crystal. If one fails, so will the other.", 5f, 1f, -1, O, S, 0),
-                new Beat(H, outdoorSchools
-                    ? "Your professor waits at the School of {school}'s hall, out in the castle grounds. Go, and find them."
-                    : "Your professor waits in the Hall of Schools, beyond that door. Go, and find them.", 5.5f, 1f, -1, O, S, 0),
+                new Beat(H, "Your professor waits at the School of {school}'s hall, out in the castle grounds. Go, and find them.", 5.5f, 1f, -1, O, S, 0),
                 new Beat(H, "And {name}... what you saw while you slept, keep it to yourself. For now.", 5f, 1f, -1, O, S, 0),
             };
             askName = 17;
@@ -178,11 +176,7 @@ namespace WizardsVRC.EditorTools
             seq.heartbeatClip = Clip("Heartbeat");
 
             // ---------------- eyelids: an inside-out sphere on your head
-            var lids = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            lids.name = "AwakeningLids";
-            lids.transform.SetParent(systems, false);
-            lids.transform.localScale = Vector3.one * 0.36f;
-            Object.DestroyImmediate(lids.GetComponent<Collider>());
+            var lids = HeadBall(systems, "AwakeningLids", 0.36f);
             var lidR = lids.GetComponent<Renderer>();
             lidR.sharedMaterial = EyelidMat();
             lidR.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -223,7 +217,7 @@ namespace WizardsVRC.EditorTools
             BuildCreatorPanel(office, wake, creator);
 
             // ---------------- the script
-            var beats = AwakeningScript(interior.outdoorSchools, out int askName, out int outro);
+            var beats = AwakeningScript(out int askName, out int outro);
             int n = beats.Count;
             seq.beatSpeaker = new string[n];
             seq.beatText = new string[n];
@@ -454,8 +448,21 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== meshes and materials
 
+        /// <summary>A ball round the viewer's head for a veil or eyelids (their shaders draw its far side only): no collider, 'across' metres wide.</summary>
+        private static GameObject HeadBall(Transform parent, string name, float across)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = Vector3.one * across;
+            go.AddComponent<MeshFilter>().sharedMesh = SphereMesh(false);
+            go.AddComponent<MeshRenderer>();
+            return go;
+        }
+
         /// <summary>A low-poly sphere (radius 0.5) whose faces point inwards: the inside of the dream.</summary>
-        private static Mesh InsideSphereMesh()
+        private static Mesh InsideSphereMesh() { return SphereMesh(true); }
+
+        private static Mesh SphereMesh(bool inside)
         {
             var mb = new MeshBuilder();
             const int lon = 16, lat = 10;
@@ -465,9 +472,9 @@ namespace WizardsVRC.EditorTools
                     Vector3 a = SpherePoint(i, j, lon, lat), b = SpherePoint(i + 1, j, lon, lat);
                     Vector3 c = SpherePoint(i + 1, j + 1, lon, lat), d = SpherePoint(i, j + 1, lon, lat);
                     Vector3 mid = (a + b + c + d) * 0.25f;
-                    mb.Quad(a, b, c, d, -mid);
+                    mb.Quad(a, b, c, d, inside ? -mid : mid);
                 }
-            return SaveBuiltMesh("PSX_DreamInsideSphere", mb);
+            return SaveBuiltMesh(inside ? "PSX_DreamInsideSphere" : "PSX_HeadBall", mb);
         }
 
         private static Vector3 SpherePoint(int i, int j, int lon, int lat)

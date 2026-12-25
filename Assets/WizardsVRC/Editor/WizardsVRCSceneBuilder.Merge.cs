@@ -398,5 +398,48 @@ namespace WizardsVRC.EditorTools
                       (before - removed + made) + " after), and packed " + packed + " meshes of " + (corners / 1000) + "k corners.");
             return removed - made;
         }
+
+        /// <summary>
+        /// Combines every mesh renderer under 'holder' into one mesh per material (fewer draw calls for a wood
+        /// or a whole town of small pieces); the original pieces keep their colliders but lose their renderers.
+        /// </summary>
+        private static void MergeRenderers(Transform holder, string name)
+        {
+            var groups = new Dictionary<Material, List<CombineInstance>>();
+            var done = new List<MeshRenderer>();
+            Matrix4x4 toLocal = holder.worldToLocalMatrix;
+            foreach (var mr in holder.GetComponentsInChildren<MeshRenderer>())
+            {
+                var mf = mr.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null || mr.sharedMaterial == null) continue;
+                Material[] mats = mr.sharedMaterials;
+                for (int i = 0; i < mats.Length && i < mf.sharedMesh.subMeshCount; i++)
+                {
+                    List<CombineInstance> list;
+                    if (!groups.TryGetValue(mats[i], out list)) groups[mats[i]] = list = new List<CombineInstance>();
+                    list.Add(new CombineInstance { mesh = OneMaterialOf(mf.sharedMesh, i), subMeshIndex = 0, transform = toLocal * mr.transform.localToWorldMatrix });
+                }
+                done.Add(mr);
+            }
+            int k = 0;
+            foreach (var kv in groups)
+            {
+                var mesh = new Mesh { name = name + k };
+                mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+                mesh.CombineMeshes(kv.Value.ToArray(), true, true);
+                _combined.Add(mesh);        // (packed small at the very end: WizardsVRCSceneBuilder.Merge.cs)
+                var go = new GameObject(name + k++);
+                go.transform.SetParent(holder, false);
+                go.isStatic = true;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial = kv.Key;
+            }
+            foreach (var mr in done)
+            {
+                var mf = mr.GetComponent<MeshFilter>();
+                Object.DestroyImmediate(mr);
+                if (mf != null) Object.DestroyImmediate(mf);
+            }
+        }
     }
 }

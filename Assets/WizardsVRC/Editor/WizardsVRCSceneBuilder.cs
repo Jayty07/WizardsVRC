@@ -306,7 +306,7 @@ namespace WizardsVRC.EditorTools
             streets.AddRange(BuildPortalRoom(interior, questManager, playerState));
             var questGuide = BuildQuestGuide(systems.transform, playerState, questManager, (CutscenePlayer)cutscenes[0], encounters.ToArray(),
                 interior.exitDoor, hubRoot.Find("KeepEntrance"));
-            ApplyGuideAreas(questGuide, wb, interior.exitDoor, hubRoot.Find("KeepEntrance"), interior.outdoorSchools);
+            ApplyGuideAreas(questGuide, wb, interior.exitDoor, hubRoot.Find("KeepEntrance"));
             book.questGuide = questGuide;
             var homeTeleport = UdonSharpUndo.AddComponent<TeleportHelper>(Child(systems.transform, "HomeTeleport", Vector3.zero).gameObject);
             homeTeleport.defaultTarget = hubSpawn;
@@ -495,8 +495,7 @@ namespace WizardsVRC.EditorTools
             foreach (var root in wb.zoneRoots) names.Add(root.name);
             int quests = 0;
             foreach (var ql in data.questlines) if (ql != null && ql.includeInBuild) quests += ql.quests.Count;
-            string hubText = hub.zone == null ? "classic castle (no hub zone)" : "'" + hub.zone.zoneKey + "' map" +
-                             (hub.outdoorSchools ? ", schools outdoors" : ", schools in the keep") + ", " + hub.gates.Count + " gate(s)";
+            string hubText = hub.zone == null ? "none (no hub zone)" : "'" + hub.zone.zoneKey + "', " + hub.gates.Count + " gate(s)";
             string summary = "Hub: " + hubText + ". Zones built: " + (names.Count > 0 ? string.Join(", ", names) : "none") + ". Authored quests: " + quests +
                              ". World data folder: " + WorldDataStore.Folder + " (" + data.zones.Count + " zone asset(s), " + data.questlines.Count + " questline asset(s)).";
             if (names.Count > 0) { Debug.Log("[WizardsVRC] " + summary); return; }
@@ -1306,7 +1305,6 @@ namespace WizardsVRC.EditorTools
         private static readonly string[] FxKindNames = { "Shield", "Blade", "Trap" };
         // Shields at chest height, blades overhead, traps low (icons stand upright, so not on the ground).
         private static readonly float[] FxHeights = { 1.1f, 2.2f, 0.45f };
-        private static readonly float[] FxIconSizes = { 0.5f, 0.42f, 0.42f };
         /// <summary>Scale of the 3D shield, blade and trap models (each about a metre across at scale 1).</summary>
         private static readonly float[] Fx3DSizes = { 0.62f, 0.75f, 0.6f };
 

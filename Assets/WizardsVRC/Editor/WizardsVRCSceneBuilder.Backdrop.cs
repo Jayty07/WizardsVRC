@@ -148,7 +148,6 @@ namespace WizardsVRC.EditorTools
             // the street: every piece stands on a rock terrace high enough that it shows over the roofs of the street's
             // edge buildings (a player in the street sees the near row over the roofs, and the rows behind it higher still).
             float roofline = Mathf.Max(8f, EdgeRoofline(g, z) - top);
-            var mouths = TunnelMouths(g, z, mouth);
             float[] rowOut = { 9f, 26f, 39f };
             float[] rowGapMin = { 9f, 9f, 20f }, rowGapMax = { 15f, 15f, 32f };
             // How high each row's tops reach above the island (times the roofline, plus metres): enough that, from about
@@ -169,7 +168,7 @@ namespace WizardsVRC.EditorTools
                     {
                         Vector3 p = along * u + outward * (edge + rowOut[row] + Rr(-3f, 3f));
                         p.y = top;
-                        if (NearTunnel(p, mouths)) continue;   // keep clear of the tunnels' mountains
+                        if (NearTunnel(p, mouth)) continue;   // keep clear of the tunnel's mountain
                         if (p.x > hw + mE - 4f || p.x < -hw - mW + 4f || p.z > hh + mN - 4f || p.z < -hh - mS + 4f) continue;   // off the island
                         Quaternion face = Quaternion.LookRotation(-outward) * Quaternion.Euler(0, Rr(-12f, 12f), 0);
                         var piece = Child(holder, "Piece", Vector3.zero);
@@ -242,29 +241,8 @@ namespace WizardsVRC.EditorTools
             return ground + house;
         }
 
-        /// <summary>Every tunnel mouth on this map's edge: the way home, and a town's Street Gates (their mountains stand there).</summary>
-        private static List<Vector3> TunnelMouths(ZoneGrid g, ZoneDefinition z, Vector3 home)
-        {
-            var list = new List<Vector3> { home };
-            if (z.landmarks == null) return list;
-            foreach (var l in z.landmarks)
-            {
-                if (l == null || l.kind != LandmarkKind.StreetGate) continue;
-                var cells = g.Find(l.Symbol);
-                if (cells.Count == 0) continue;
-                Vector3 m, o;
-                TunnelMouth(g, z, cells[0], out m, out o);
-                list.Add(m);
-            }
-            return list;
-        }
-
-        private static bool NearTunnel(Vector3 p, List<Vector3> mouths)
-        {
-            foreach (var m in mouths)
-                if (new Vector2(p.x - m.x, p.z - m.z).magnitude < 80f) return true;
-            return false;
-        }
+        /// <summary>By the mouth of the tunnel home (its mountain stands there).</summary>
+        private static bool NearTunnel(Vector3 p, Vector3 mouth) { return new Vector2(p.x - mouth.x, p.z - mouth.z).magnitude < 80f; }
 
         /// <summary>
         /// Lifts a backdrop piece (built at ground level under 'piece') so its top reaches 'target' metres above the island,
