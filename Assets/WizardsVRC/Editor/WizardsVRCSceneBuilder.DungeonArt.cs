@@ -15,8 +15,8 @@ namespace WizardsVRC.EditorTools
     ///     mine railway follows the way from the mouth to every ring; timber sets with lanterns cross the galleries; a mole's
     ///     head stands over the mouth and a salamander of a furnace glows in the end wall. Laid out from the paths through it.
     ///   - Iron Fortress (DungeonArt.Fortress.cs): the buildings round it become armour-plate bastions under spikes;
-    ///     its longest wall is a war train on a raised track bed; watchtowers at the corners; a great drill in a derrick
-    ///     over the end wall. Laid out from its outline.
+    ///     its longest wall is a war train on a raised track bed, a boar's head on its engine; watchtowers at the corners;
+    ///     a drill the shape of a great iron heron over the end wall. Laid out from its outline.
     ///   - Siphon Works (DungeonArt.Siphon.cs): glowing channels in the floor run from vats along the walls to the last
     ///     boss's ring, where a great siphon hangs; mains fan out overhead from it back to every vat. Laid out from the
     ///     distance to that ring.
@@ -223,6 +223,7 @@ namespace WizardsVRC.EditorTools
             {
                 case DungeonLook.RuinedKeep: KeepThings(g, plan, stairCells); break;
                 case DungeonLook.TimberMine: MineThings(g, z, plan, stairCells); break;
+                case DungeonLook.IronFortress: FortressThings(g, plan, stairCells); break;
             }
             _dungeonArtThings = plan.things;
             return plan;
@@ -428,6 +429,7 @@ namespace WizardsVRC.EditorTools
             {
                 case DungeonLook.RuinedKeep: return new Color(0.82f, 0.76f, 0.94f);
                 case DungeonLook.TimberMine: return new Color(0.5f, 0.46f, 0.52f);
+                case DungeonLook.IronFortress: return new Color(0.78f, 0.74f, 0.84f);
                 default: return Color.white;
             }
         }

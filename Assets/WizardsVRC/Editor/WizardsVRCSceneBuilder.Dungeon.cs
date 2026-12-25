@@ -340,8 +340,15 @@ namespace WizardsVRC.EditorTools
         /// <summary>The stone in the middle of a dungeon's sigil, to click: made of what the place it leads to is made of.</summary>
         private static GameObject Waystone(Transform parent, ZoneDefinition z)
         {
-            bool mine = DungeonLookFor(z) == DungeonLook.TimberMine;
-            var go = Solid(Model(parent, mine ? "Pit/Waystone" : "Keep/Waystone", Vector3.zero, 0f, 1f, mine ? MineWear(z) : KeepWear()));
+            string family = "Keep";
+            object[] wear;
+            switch (DungeonLookFor(z))
+            {
+                case DungeonLook.TimberMine: family = "Pit"; wear = MineWear(z); break;
+                case DungeonLook.IronFortress: family = "Fort"; wear = FortWear(z); break;
+                default: wear = KeepWear(); break;
+            }
+            var go = Solid(Model(parent, family + "/Waystone", Vector3.zero, 0f, 1f, wear));
             go.name = "RuneStone";
             return go;
         }
