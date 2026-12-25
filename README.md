@@ -107,7 +107,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Secret.cs` | **Secret bosses**: the Kraken beneath Tidewatch Docks (a diving bell at the water's edge, opened by Fenwick's level-8 side quest, down to a sunken platform with kelp, coral and a wreck), plus the Kraken's and its tentacles' bodies. See *Secret bosses* in [WORLD_BUILDING.md](WORLD_BUILDING.md) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Backdrop.cs` | What you see past a street's edge, matching the skylines (every place an isle in a sea): the street's rocky island and cliffs down to a rolling sea, its neighbourhood round the map in its own style (rooftops, chimneys and lamplit windows; hills, trees and giant flowers; forest; crags and ruins; smokestacks and slag; warehouses), climbing away in three rows of rock terraces sized from the street's own roofline so it shows over the edge buildings, with a skyline row of tall shapes (towers, spires, smokestacks, giant trees, crags, sandstone spires) behind, boats, buoys and a lighthouse off any shore the street meets, and islets out at sea, also round the castle. Merged into one mesh per material, nothing solid |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
@@ -148,7 +148,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
   into the sun**, the ward overhead, the **key desk** (a private room in the dorms) on your right, the settings on your left and
   the door of the Headmaster's Tower behind you. The six tunnels to the streets are out on the sea wall, between the dorms.
   Without a Hub Paper the hub is built from its map instead, as it was before.
-- **The dorms** — 36 private rooms in 18 houses round the castle's rim (13 more in Archrock's cliffs). See *Private rooms*.
+- **The dorms** — 36 private rooms in 18 houses round the castle's rim (13 more in Archrock's cliffs, 32 on Bigdig's rim). See *Private rooms*.
 - `KeepInterior` (y = 200) — the Headmaster's office (new characters start here). With outdoor schools that's all;
   otherwise also the Hall of Schools with a classroom per school.
 - `Systems` — `SaveManager`, `PlayerState`, `TeleportHelper`, `ActiveCharacter` / `ScratchCharacter` (`CharacterData`),
@@ -385,7 +385,7 @@ where you are.
 ## Private rooms
 
 Every hub has rooms that players can have to themselves: 36 round Starfall Castle's rim, in eighteen dorm houses on the sea
-wall, and 13 in Archrock's cliffs.
+wall, 13 in Archrock's cliffs, and 32 in Bigdig, in a street of scrapyard houses round the shaft's lip.
 
 - **Getting one.** Press **Give me a room** at a key desk (beside you when you arrive; another in the common room at the far side of
   the castle): a free room is yours and you're taken to it. Or walk out to the rim and click the plate beside any free door. One
@@ -516,14 +516,27 @@ riveted plate and brass, lit by furnaces and neon. The Dominion is quietly sipho
 singing gold struck from the same star as the Starfall Crystal), while the kobold gangs are too busy feuding to notice.
 The portal room's third arch opens once you finish *Last Spike* (quest 77) and brings you to **Bigdig**, the town.
 
-**Bigdig** is laid out like a Wizard101 hub: a star of narrow, winding lanes lined with crooked buildings, all meeting
-at **Lodestone Square**, the market in the middle. The square has the Deep Bell, Deepwarden Bruma Stonehum, the
-assayer's stall and four shops selling Bigdig's gear (Lv 25+). The west lane runs to the portal arch. The **Gilded
-Rivet Hotel** stands on the west lane: a walk-in, three-storey lobby atrium with a marquee canopy and neon signs. Inside
-are the front desk (Mags, the manager) with its bell, a lounge bar with the mirror, a fireplace with armchairs, the
-jukebox, galleries of numbered room doors and a cage lift that's out of order (`LandmarkKind.Hotel`,
-`WizardsVRCSceneBuilder.Hotel.cs`). A short lane south-east leads to the **Brawl Pit** duelling circle and the training
-yard. Six lanes wind out to the boroughs' tunnels.
+**Bigdig** hangs in the shaft of its own mine: fourteen great cogs one over another in a hole 125 m across, round a drill
+that's still turning, over a lake of singing gold that lights it all from below. It's modelled in Blender and laid out by
+`Tools/blender/lay_bigdig*.py`; `WizardsVRCSceneBuilder.HubBigdig.cs` puts it in the scene and hangs the game on it.
+
+- **You arrive** among the trams, with a key desk for the private rooms on your left, a signpost and the settings on your right,
+  and the arch home behind you. East of there is **Lodestone Square**: the Deep Bell, Deepwarden Bruma Stonehum, the assayer, four
+  shops selling Bigdig's gear (Lv 25+), and **The Boiler**, a picture house in a boiler lying in the wall (nothing hangs or flies
+  between its seats and the screen).
+- **Going up:** the **Gilded Rivet** hotel and its lobby (Mags, a bar, a fish tank in the middle, a second key desk), the **Neon
+  Deck** (a dance floor with a screen of its own over the decks, a bar, machines to play), the walker's **Works**, a glasshouse of
+  toadstools you can climb, the **Clock Room** (a library), the **Crown** with its fire and hot tub, the airships' **Dock**, and the
+  **Crow's Nest** over the lot, with fireworks to send up.
+- **Going down:** the **Brawl Pit** duelling circle with stands to watch from, the practice yard, the forge and its canteen, the quay
+  (the Bilge, a pub, is behind it) and the **hot springs** on the gold's shore. Fall in and you're fished out.
+- **On the rim**, 53 m up, a street of thirty-two private rooms goes all the way round (see *Private rooms*).
+- **Ways about:** lifts from the trams to the rim, down to the quay, and up the drill to the Crown; a chair on a cable that comes
+  straight down from the rim to the trams; a bath under a balloon that goes out over the town from the Dock; tubs to paddle.
+- **Games and toys:** Bonk (`HubBonk.cs`: everybody sees the same moles), oracles, darts, four in a row, star pens, marshmallows, a
+  works' whistle the whole town hears.
+
+Six tunnels in the shaft's wall lead to the boroughs, each at about the height its borough lies at.
 
 **One open world.** Bigdig and its six boroughs stand together in one vast cavern (the town's **Open World** setting,
 `WizardsVRCSceneBuilder.OpenWorld.cs`). Each borough is placed just past its tunnel, its own entrance facing the town
@@ -532,7 +545,8 @@ south-west. Between the districts there's no sea: there's a chasm with glowing s
 linked tunnels, and the lower city of shanty towers on stilts. One cavern roof covers everything, with stalactites,
 lanterns and rock pillars. The tunnels are still the load zones: walk through one and you're carried to the far end.
 The districts round you stay switched on, so you see the rest of the city (`AreaCuller.viewMargin`; rings in the other
-districts sleep until you're in them). The quest arrow and the book's maps tell districts apart by where they lie
+districts sleep until you're in them). Down in the town's shaft you couldn't see them, so there they're off (`AreaCuller.wells`), and from the
+boroughs you see the town's mountain, roofs and derrick, but not the ninety metres of town inside. The quest arrow and the book's maps tell districts apart by where they lie
 (`QuestGuide.areaMinXZ`, `MapPages.mapMinXZ`). The Golden Seam Casino looks out over the whole city from Highroller's
 cliff: a gold facade with its name in lights, a tower on a rock buttress, and searchlights raking the roof.
 

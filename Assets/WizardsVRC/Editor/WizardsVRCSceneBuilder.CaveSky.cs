@@ -121,9 +121,19 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Gives a World 3 sky the cavern all round it (and takes it off any other).</summary>
-        private static void SetSkyCavern(Material mat, bool cave)
+        private static void SetSkyCavern(Material mat, SkyArea a, bool cave)
         {
             if (!cave) { mat.DisableKeyword("PSX_DOME"); return; }
+            // Where the haze over the chasm closes on it: just above the furthest roofs you can make out from up there. (From the casino's
+            // roof there's no chasm: the city below is all painted.)
+            float full = 91f, from = 90f;
+            if (!a.overlook && a.root != null)
+            {
+                float floor = OpenFloorY(a.zone), eye = a.root.transform.position.y + 1.6f + (a.paper != null ? DigRim : 0f);
+                full = Mathf.Max(3.5f, Mathf.Atan2((float.IsNaN(floor) ? 47f : eye - floor) - 50f, DrawDistance()) * Mathf.Rad2Deg);
+                from = full * 0.2f;
+            }
+            mat.SetVector("_Mist", new Vector4(-from, -full, 0f, 0f));
             mat.EnableKeyword("PSX_DOME");
             mat.SetTexture("_Dome", SkyPicture(CavernDomeTex));
             mat.SetTexture("_Gears", SkyPicture(CavernGearsTex));

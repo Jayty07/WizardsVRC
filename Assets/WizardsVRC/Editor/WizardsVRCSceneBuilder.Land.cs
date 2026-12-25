@@ -469,13 +469,5 @@ namespace WizardsVRC.EditorTools
                 Model(holder, "Far/Billboard", p + rot * new Vector3(0f, 0f, -6f), rot, new Vector3(1.1f, (h + 11f) / 9f, 1f), "Metal", m.roof, "Neon", new Tint(UnderNeon[rng.Next(6)], 0.5f), "Glow", FarGlow(glow));
             }
         }
-
-        /// <summary>One link of the brass mains round the cavern's walls, from a to b.</summary>
-        private static void BrassMain(Transform holder, Vector3 a, Vector3 b, Material brass, Material iron, bool flange)
-        {
-            Vector3 along = b - a;
-            Model(holder, "Far/Main", a, Quaternion.LookRotation(along.normalized), new Vector3(1f, 1f, (along.magnitude + 0.6f) / 10f), "Metal", iron, "Wall", brass);
-            if (flange) Model(holder, "Far/MainFlange", a, Quaternion.LookRotation(along.normalized), Vector3.one, "Metal", iron);
-        }
     }
 }

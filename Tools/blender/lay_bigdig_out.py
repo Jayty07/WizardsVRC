@@ -9,7 +9,7 @@ import numpy as np
 from floors import inside
 from lay_bigdig import GOLD, HUB, LAMP, PAINTS, PINK, TEAL, WARM, cog, row
 from lay_bigdig_rooms import CLOTH, GLOWCAP, PAINT, QUILTS, Spot, clutter, lamps
-from props_bigdig import COGS, GATES, HOUSES, LAKE, LIFTS, NAMES, RG, RIM, SHORE, WALK, WAYS, YARDS, ZIP, busy, off, pt, wall_r, zip_at
+from props_bigdig import COGS, GATES, HOUSES, LAKE, LIFTS, NAMES, RG, RIM, SHORE, WALK, WAYS, YARDS, ZIP, busy, ground, off, pt, slope, wall_r, zip_at
 from props_bigdig2 import nest_stair
 from props_bigdig6 import STAYED
 from rooms_bigdig import FLOORS, GALLERIES, POOLS, SHOPS, SILLS, STANDS, heads
@@ -237,8 +237,9 @@ def pit(L):
 
 
 def yard(L):
-    R = on(L, 'Yard', Paint='#3f9a90', Fabric='#ffd070'); R.mark('ring', 0, 0); h = heads('Yard')[0][0]
+    R = on(L, 'Yard', Paint='#3f9a90', Fabric='#ffd070'); R.mark('ring', 0, 0); h = heads('Yard')[0][0]; R.put('YardRing', 0, 0, h, solid=None, Paint='#3f9a90', Fabric='#ffd070', Glow='#90ffd0*1')
     [R.by('PitGear0', b, 10.5, Paint=PAINT[k % 6]) for k, b in enumerate(range(0, 360, 45)) if abs(off(b, h)) > 14]; [R.by(m, b, 10.3, Paint=p) for m, b, p in (('PitGear1', 68, '#c84a3a'), ('PitGear1', 158, '#e0a030'), ('Mannequin1', 112, '#4a70b0'), ('Mannequin0', 202, '#8a4a80'), ('Crate1', 248, '#c84a3a'), ('Pew1', 22, '#3f9a90'), ('Pew1', 292, '#3f9a90'))]
+    R.fill(clutter('works', 5), (-12, -12), (12, 12), ok=lambda x, z: 9.3 < math.hypot(x, z) < 11.3 and abs(off(math.degrees(math.atan2(x, z)), h)) > 15, gap=.8, most=16, seed=44)
     R.by('PipeArch1', h, 11.0, Paint='#3f9a90', Fabric='#ffd070', scale=(.60, .95, 1)); R.mark('sign', *c2(h, 11.3), h, dy=5.2, text='Practice Yard', size=.40); [R.lamp(*(lambda q: (q[0], 3.4, q[2]))(pt(b, 9)), LAMP, 10, 1.1) for b in (45, 165, 285)]; R.sparks(8, (-9, -9), (9, 9), (1.6, 5), seed=28); L.mark('sparks', R_(R, (0, 1.5, 0)), 0, r=9, colour='#90ffd0')
 
 
@@ -487,12 +488,40 @@ def orbs(L):
         x, z, y, *_ = COGS[n]; q = pt(b, r); L.group = 'Orbs'; L.mark('orb', (x + q[0], y + .05, z + q[2]), 0, mana=k % 2)
 
 
+HILLS = (dict(Wall='RivetWarm', Wall2='SootBrick', Roof='Copper', Copper='Patch', Glow='#ffd070*1', Neon='#40f0e0*1', Neon2='#ff50b0*1', Paint='#c84a3a'), dict(Wall='EnamelTeal', Wall2='SootBrick', Roof='RivetCool', Copper='Copper', Glow='#ffd070*1', Neon='#70ff70*1', Neon2='#ff9040*1', Paint='#e0a030'),
+         dict(Wall='EnamelPlum', Wall2='RivetWarm', Roof='Copper', Copper='RivetCool', Glow='#ffd070*1', Neon='#40f0e0*1', Neon2='#ff9040*1', Paint='#3f9a90'), dict(Wall='EnamelMustard', Wall2='SootBrick', Roof='Patch', Copper='Copper', Glow='#ffd070*1', Neon='#70ff70*1', Neon2='#ff50b0*1', Paint='#4a70b0'))
+
+
+def foothills(L):
+    """The lower city climbing the mountain's outside, under the windows of the rooms on the rim: two rows of hills of shacks on its slopes, and more of them hanging on beneath the lip.
+    (Out in the chasm the game carries on with them: WizardsVRCSceneBuilder.LowerCity.cs.)"""
+    r = np.random.default_rng(88); n = 0; taken = []; free = lambda b, q, half: all(abs(math.radians(off(b, g))) * q > half + 13 for _, g, _ in GATES)
+    wear = lambda k: dict(HILLS[k % 4], Rock='Rock3', Plate='Patch', Under='Patch', Plate2='RivetCool', Brick='SootBrick', Deck='Boards')
+    for row, (q, m, s) in enumerate(((131, 18, .98), (107, 16, .78))):
+        for j in range(m):
+            b = 360 * (j + .5 * row) / m + r.uniform(-3, 3)
+            if not free(b, q, 23 * s):
+                continue
+            foot = min(ground(b + e, q + 19 * s) for e in (-6, 0, 6)) - 1.5; tall = r.uniform(1.10, 1.34) if row == 0 else (ground(b, q) + r.uniform(5, 13) - foot) / 54; kind = (n * 5 + row) % 6; L.group = 'Far%d' % int(b % 360 // 60)
+            L.put('Chasm/Heap%d' % kind, tuple(pt(b, q, foot)), b + (180 if n % 3 else 0) + r.uniform(-30, 30), scale=(s, tall, s), **{**wear(n), **(dict(Neon='#70ff70*1') if kind == 4 else {})})
+            for e, h, c, w in ((-9, 26, LAMP, 1.2), (9, 41, WARM, 1.1), (0, 60, ('#ffb050', '#80ffa0', '#ff90c0')[n % 3], 1.3)):
+                L.lamp(tuple(pt(b + e, q - (0 if h == 60 else 4), foot + h * tall)), c, 24, w)
+            n += 1; taken.append((b, 21 * s, foot + 58 * tall))
+    j = 0
+    for y0, m in ((36, 26), (24, 24), (10, 22), (-5, 20)):          # what hangs on between them, up where it's too steep for anything else
+        for a in range(m):
+            b = 360 * (a + (y0 % 4) / 4) / m + r.uniform(-4, 4); y = y0 + r.uniform(-3, 3); P = slope(b); q = float(np.interp(-y, [-h for _, h in P], [a_ for a_, _ in P])); s = r.uniform(.70, .90); j += 1
+            if any(abs(math.radians(off(b, g))) * q < 21 and top + 16 > y - 8 for _, g, top in GATES) or any(abs(math.radians(off(b, h))) * q < w + 8 * s and y - 8 < top for h, w, top in taken):
+                continue
+            L.group = 'Far%d' % int(b % 360 // 60); L.put('Chasm/Cling%d' % (j * 3 % 4), tuple(pt(b, q - .4, y)), b, s, **wear(j + 1)); L.lamp(tuple(pt(b, q + 7, y + 6)), LAMP, 12, 1.2)
+
+
 def light(L):
     """The hour is whatever the gold says it is: it lights everything from below. A cool breath of the cavern comes down from above; nothing has a shadow to speak of but every lamp's lit."""
     L.say('sun', '0,-89'); L.say('peoplesun', '35,52'); L.say('sunlight', '#ffa840*0.95'); L.say('fill', '40,70'); L.say('filllight', '#8c86d0*0.40'); L.say('sky', '#8478a8'); L.say('horizon', '#9a7078'); L.say('ground', '#c07a40'); L.say('bounce', '#ff9a40*0.30'); L.say('warm', '1.05,0.98,0.90')
 
 
-OUT = [arrive, square, hotel, neon, works, garden, pit, yard, forge, library, quay, shore, crown, dock, stoop, nest, rimwalk, walls, air, orbs]
+OUT = [arrive, square, hotel, neon, works, garden, pit, yard, forge, library, quay, shore, crown, dock, stoop, nest, rimwalk, walls, foothills, air, orbs]
 
 
 def outdoors(L, only=None):

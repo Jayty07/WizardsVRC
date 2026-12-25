@@ -41,10 +41,12 @@ def lid(s, outline, y, mat, up=True):
     panel(s, [tuple(p) for p in outline][::-1], [], lambda u, v: (u, y, v), mat, (3.0, 3.0), flip=up)
 
 
-def cornice(s, outline, y, mat='brass', out=.18, h=.36, closed=True):
-    """A moulding round the top of a house."""
+def cornice(s, outline, y, mat='brass', out=.18, h=.36, roof=None):
+    """A moulding round the top of a house. (roof: how high the roof inside it is; then it has a back too, for whoever's looking down.)"""
     c = np.mean(outline, axis=0); P = [np.array(p) + (np.array(p) - c) / np.linalg.norm(np.array(p) - c) * out for p in outline]; Q = [np.array(p) - (np.array(p) - c) / np.linalg.norm(np.array(p) - c) * .10 for p in outline]
     s.rings([[(*p[:1], y + a, p[1]) for p in L] for L, a in ((Q, -h * .6), (P, -h * .3), (P, h * .4), (Q, h * .6))], mat, cap0=False, cap1=False, crease=25)
+    if roof is not None:
+        lining(s, [[(p[0], q, p[1]) for p in Q] for q in (y + h * .6, roof - .02)], mat, lambda p: (c[0], p[1], c[1]), closed=True, crease=25)
 
 
 def rivets(s, pts, r=.09, mat='brass'):
@@ -65,7 +67,7 @@ for _n, _p in FLOORS.items():
 # ------------------------------------------------------------------ the four shops on the square
 def box_shop(s, w, d, h, front, side=(), back=(), **k):
     """Four walls, a ceiling, a roof with a rim round it."""
-    O = [(-w, 0), (-w, d), (w, d), (w, 0)]; house(s, O, h, holes={0: list(side), 1: list(back), 2: [Hole(q.kind, d - q.u, q.v, q.w, q.h, q.arch, **q.kw) for q in side], 3: list(front)}, **{**KW, **k}); lid(s, [(-w + .2, .2), (-w + .2, d - .2), (w - .2, d - .2), (w - .2, .2)], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .16, h=.5, out=.16); return O
+    O = [(-w, 0), (-w, d), (w, d), (w, 0)]; house(s, O, h, holes={0: list(side), 1: list(back), 2: [Hole(q.kind, d - q.u, q.v, q.w, q.h, q.arch, **q.kw) for q in side], 3: list(front)}, **{**KW, **k}); lid(s, [(-w + .2, .2), (-w + .2, d - .2), (w - .2, d - .2), (w - .2, .2)], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .16, h=.5, out=.16, roof=h); return O
 
 
 @prop(F, 64, ground=None)
@@ -100,7 +102,7 @@ def ShopWands(s):
     for j in (1, 2, 3, 4):
         for q in (-1, 1):
             H[(k0 + q * j) % n] = [win(side / 2, 1.0 if j != 3 else 1.3, 1.25, 2.1, .6)] if j != 4 else []
-    house(s, O, h, holes=H, ends=turn(n), **KW); lid(s, [(x * .97, 5 + (z - 5) * .97) for x, z in O], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .1, h=.6, out=.22)
+    house(s, O, h, holes=H, ends=turn(n), **KW); lid(s, [(x * .97, 5 + (z - 5) * .97) for x, z in O], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .1, h=.6, out=.22, roof=h)
     with s.at((0, 0, 5.0)):
         s.lathe([(5.0, h + .1), (5.1, h + .8), (4.7, h + 1.1), (4.5, h + 1.0)], 'enam', n=n, cap0=False, cap1=False); s.lathe([(4.6, h + 1.0), (.4, h + 1.15)], 'tplate', n=n, cap0=False)
         G = lambda t: (curve([(0, 4.5), (.22, 5.15), (.5, 4.7), (.75, 3.0), (.92, 1.3), (1, .5)], t), h + 1.0 + 7.4 * t)          # the glass, drawn only by its light: hoops and ribs
@@ -122,7 +124,7 @@ def ShopWands(s):
 def ShopGlitter(s):
     """Glitter & Gold: a strongbox that's wearing a ring: claws at its corners, and a stone in them. Eight-sided. @Wall, Paper, Ceil, Trim; Paint, Crystal, Glow."""
     mats(s, 8); w, c, d, h = 5.4, 1.95, 10.0, 6.4; O = [(-w, 0), (-w, d - c), (-w + c, d), (w - c, d), (w, d - c), (w, 0)]; L = d - c
-    house(s, O, h, holes={0: [win(2.4, 1.4, 1.2, 1.2), win(5.4, 1.4, 1.2, 1.2)], 4: [win(L - 2.4, 1.4, 1.2, 1.2), win(L - 5.4, 1.4, 1.2, 1.2)], 5: [gap(w, 2.6, 3.4, 1.3), big(w - 3.4, .9, 2.4, 2.2), big(w + 3.4, .9, 2.4, 2.2)]}, ends=turn(8), **KW); lid(s, [(x * .96, .2 + z * .96) for x, z in O], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .1, h=.7, out=.26)
+    house(s, O, h, holes={0: [win(2.4, 1.4, 1.2, 1.2), win(5.4, 1.4, 1.2, 1.2)], 4: [win(L - 2.4, 1.4, 1.2, 1.2), win(L - 5.4, 1.4, 1.2, 1.2)], 5: [gap(w, 2.6, 3.4, 1.3), big(w - 3.4, .9, 2.4, 2.2), big(w + 3.4, .9, 2.4, 2.2)]}, ends=turn(8), **KW); lid(s, [(x * .96, .2 + z * .96) for x, z in O], h - .06, 'tceil', up=False); lid(s, O, h, 'troof'); cornice(s, O, h + .1, h=.7, out=.26, roof=h)
     for x, z in O:                              # corners thick enough to mean it
         s.box((x * 1.005, h / 2, z), (.62, h, .62), 'tplate2', bevel=.06); rivets(s, [(x * 1.005 + e * .16, y, z - .32) for y in np.arange(.6, h, 1.1) for e in (-1, 1)] if z < 1 else [])
     y = h + .5; m = d / 2
@@ -170,7 +172,7 @@ def HotelTower(s):
     for k in range(n):
         b = (360 * (k + 1) / n) % 360; door = [q for q in LOBBY_DOORS if abs((b - q[0] + 180) % 360 - 180) < 4]
         H[k] = [gap(side / 2, min(door[0][1], side - .7), door[0][2], 1.4 if door[0][1] > 4 else .8, b=.26)] if door else [win(side / 2, 1.0, 2.0, 2.5, .8, grid=(3, 3)), win(side / 2, 5.2, 2.0, 1.9, .6, grid=(3, 2))] if k % 2 else [win(side / 2, 5.2, 2.0, 1.9, .6, grid=(3, 2))]
-    house(s, O, h, holes=H, ends=turn(n), **KW); lid(s, rnd(R - .2, n, 7.5), HOTEL['hall'], 'tceil', up=False); lid(s, O, h, 'tgrate'); cornice(s, O, h - .2, out=.5, h=1.0); cornice(s, O, 4.35, out=.14, h=.5); C_ = HOTEL['hall']; [s.box(tuple(pt(a, 10.4, C_ - .16)), (.34, .34, 15.0), 'brass', rot=(0, a, 0)) for a in np.arange(12) * 30 + 15]; [s.rings([[(r * math.sin(TAU * k / 36), y, r * math.cos(TAU * k / 36)) for k in range(36)] for r, y in ((q - .3, C_), (q - .3, C_ - .30), (q + .3, C_ - .30), (q + .3, C_))], 'copper', cap0=False, cap1=False, crease=25) for q in (3.0, 9.0, 14.0)]
+    house(s, O, h, holes=H, ends=turn(n), **KW); lid(s, rnd(R - .2, n, 7.5), HOTEL['hall'], 'tceil', up=False); lid(s, O, h, 'tgrate'); cornice(s, O, h - .2, out=.5, h=1.0, roof=h); cornice(s, O, 4.35, out=.14, h=.5); C_ = HOTEL['hall']; [s.box(tuple(pt(a, 10.4, C_ - .16)), (.34, .34, 15.0), 'brass', rot=(0, a, 0)) for a in np.arange(12) * 30 + 15]; [s.rings([[(r * math.sin(TAU * k / 36), y, r * math.cos(TAU * k / 36)) for k in range(36)] for r, y in ((q - .3, C_), (q - .3, C_ - .30), (q + .3, C_ - .30), (q + .3, C_))], 'copper', cap0=False, cap1=False, crease=25) for q in (3.0, 9.0, 14.0)]
     for k in range(n):                          # pilasters, and a lamp on every other
         a = 360 * (k + .5) / n
         with s.at(tuple(pt(a, R + .06)), (0, a + 180, 0)):
@@ -179,7 +181,7 @@ def HotelTower(s):
                 lampy(s, (0, 3.0, -.17), .24)
     pipe_rail(s, rnd(R - .3, 24) + [rnd(R - .3, 24)[0]], h, gap=4.8)
     for (R1, y1), (_, y0), m in ((T_[1], T_[0], 'twall'), (T_[2], T_[1], 'tpaper')):          # the storeys nobody's let you into: walls, and lit windows
-        m_ = 20 if R1 > 12 else 16; O1 = rnd(R1, m_); s.rings([[(x, y, z) for x, z in O1] for y in (y0, (y0 + y1) / 2, y1)], 'twall', cap0=False, cap1=False, crease=25); lid(s, O1, y1, 'troof'); cornice(s, O1, y1 - .15, out=.4, h=.8); cornice(s, O1, (y0 + y1) / 2 - .1, out=.12, h=.4)
+        m_ = 20 if R1 > 12 else 16; O1 = rnd(R1, m_); s.rings([[(x, y, z) for x, z in O1] for y in (y0, (y0 + y1) / 2, y1)], 'twall', cap0=False, cap1=False, crease=25); lid(s, O1, y1, 'troof'); cornice(s, O1, y1 - .15, out=.4, h=.8, roof=y1); cornice(s, O1, (y0 + y1) / 2 - .1, out=.12, h=.4)
         for k in range(m_):
             a = 360 * (k + .5) / m_
             for j in range(2):

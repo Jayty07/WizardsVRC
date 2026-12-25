@@ -105,6 +105,13 @@ namespace WizardsVRC.EditorTools
                 : PsxTexMat(z.zoneKey + "_IsleGround", z.groundColor, TileTexture(TerrainTexDir + "/Dirt.png"), 3f);
             string key = z.zoneKey + "_" + Mathf.RoundToInt(W) + "x" + Mathf.RoundToInt(H) + "_" + Mathf.RoundToInt(seaY * 10f) + "_" + Mathf.RoundToInt(top * 10f) +
                          (wet[0] ? "n" : "") + (wet[1] ? "e" : "") + (wet[2] ? "s" : "") + (wet[3] ? "w" : "");
+            if (under && open)
+            {
+                // (The lower city hangs shacks on it, once every borough's up.)
+                var line = new Vector2[poly.Length];
+                for (int i = 0; i < line.Length; i++) line[i] = poly[i] + new Vector2(root.position.x, root.position.z);
+                _cityCliffs.Add(new CityCliff { outline = line, top = root.position.y + top });
+            }
             Shape(root, "IsleCliff", PrismMesh("PSX_Isle_" + key, poly, seaY - 4f, top - 0.2f), Vector3.zero, Vector3.one, rock, false, Quaternion.identity);
             Shape(root, "IsleTop", PrismMesh("PSX_IsleTop_" + key, poly, top - 0.2f, top), Vector3.zero, Vector3.one, isleTop, false, Quaternion.identity);
             Material sandFloor = PsxTexMat("DesertFloor", new Color(0.85f, 0.62f, 0.42f), TileTexture(TerrainTexDir + "/DesertSand.png"), 6f);
@@ -204,7 +211,11 @@ namespace WizardsVRC.EditorTools
             // Far islets (buttes, out on the desert) all round, inside the draw distance.
             // (Tall enough that their tops clear the street's roofline too, from the desert floor far below.)
             if (open) { }
-            else if (under) CavernShell(root, poly, seaY, top, roofline * 2.8f + 55f, rng, rock, mats, glow, key);
+            else if (under)
+            {
+                Transform chasm = Child(root, "Chasm", new Vector3(0f, seaY, 0f));
+                LowerCity(chasm, new List<UnityEngine.Rect> { new UnityEngine.Rect(-hw - mW, -hh - mS, W + mW + mE, H + mS + mN) }, null, new Vector2(hw + 330f, hh + 330f), top - seaY, rng);
+            }
             else if (desert) DesertButtes(holder, Mathf.Max(hw, hh) + BackdropMargin + 60f, Mathf.Max(hw, hh) + BackdropMargin + 170f, seaY, 9, rng, rock, tm[6],
                 top - seaY + roofline * 2.1f + 10f);
             // (Past a side that is on the sea they stand in the map's own sea, which runs out there at its own level: set

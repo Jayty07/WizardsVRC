@@ -434,22 +434,6 @@ def Butte(s, i):
         col(0, 0, ((-.1, 6.6), (1.4, 5.4), (1.6, 5.0), (4.2, 4.8), (4.4, 4.1), (4.6, 3.6), (7.2, 3.4), (7.4, 2.4), (9.7, 2.2), (10, 2.0)), 1.15, .8)
 
 
-@prop(F, 8, n=3, ground=None)
-def Stalactite(s, i):
-    """Hanging rock, its root at y 0, 10 m down, about 4 across."""
-    land(s); r = np.random.default_rng(90 + i)
-    for k in range(3):
-        x, z = (0, 0) if k == 0 else (r.uniform(1.2, 1.9) * (-1) ** k, r.uniform(-1, 1)); h = (10, 6, 4)[k]; w = (1.9, 1.1, .9)[k]; ln = r.uniform(-.5, .5)
-        s.rings([s.ring((x + ln * u * u, -h * u + .3, z), w * q * r.uniform(.88, 1.12), w * q, 7, phase=u) for u, q in ((0, 1.35), (.10, .95), (.26, .80), (.40, .52), (.62, .42), (.82, .20), (1, .02))], 'rock', cap0=False, crease=16)
-
-
-@prop(F, 8, n=2)
-def Pillar(s, i):
-    """A cavern pillar, waisted like an hourglass: 10 m tall and 4 across its middle (the game scales it)."""
-    land(s); r = np.random.default_rng(100 + i); n = 9; q = r.uniform(.84, 1.16, (9, n))
-    s.rings([[(2 * w * q[j][k] * math.cos(k * math.tau / n + j * .1), 10 * u, 2 * w * q[j][k] * math.sin(k * math.tau / n + j * .1)) for k in range(n)] for j, (u, w) in enumerate(((0, 1.7), (.08, 1.35), (.2, 1.05), (.34, .92), (.5, 1.0), (.64, .86), (.8, 1.0), (.92, 1.4), (1, 1.9)))], 'rock', cap0=False, cap1=False, crease=14)
-
-
 @prop(F, 8, n=2)
 def Islet(s, i):
     """An islet: 10 across, its shoulders of rock at 3 m and a cap of turf on top (4 m). Waterline at y 0."""
@@ -666,62 +650,3 @@ def Billboard(s):
         s.blob((-5.6 + 1.4 * k, 8.8, .5), .20, 'glow', n=6, k=4)
 
 
-@prop(F, 48, ground=None)
-def ChainLantern(s):
-    """A cavern lantern as big as a hut on 30 m of chain (the chain's top at y 0; the game scales it)."""
-    land(s)
-    for k in range(20):
-        with s.at((0, -.75 - 1.5 * k, 0), (0, 90 * (k % 2), 0)):
-            s.ringtube((0, 0, 0), .42, .11, 'iron', n=6, k=3, sy=1.95)
-    with s.at((0, -32.2, 0)):
-        s.lathe([(0, -2.1), (.5, -1.9), (1.05, -1.5)], 'brass', n=8, cap1=False); s.lathe([(1.0, -1.5), (1.45, -.6), (1.35, .8), (.9, 1.3)], 'glow', n=8); s.lathe([(1.75, 1.05), (1.2, 1.6), (.55, 2.1), (.2, 2.6), (0, 2.7)], 'brass', n=8, cap0='brass')
-        for k in range(8):
-            a = (k + .0) * math.tau / 8; s.tube([(1.05 * math.cos(a), -1.5, 1.05 * math.sin(a)), (1.52 * math.cos(a), -.6, 1.52 * math.sin(a)), (1.42 * math.cos(a), .8, 1.42 * math.sin(a)), (1.1 * math.cos(a), 1.2, 1.1 * math.sin(a))], .07, 'iron', n=3)
-
-
-@prop(F, 48, ground=None)
-def HangingSign(s):
-    """A neon board, 9 x 5 m, on two chains 30 m long (their tops at y 0), lit on both sides."""
-    land(s)
-    for x in (-3.4, 3.4):
-        for k in range(20):
-            with s.at((x, -.75 - 1.5 * k, 0), (0, 90 * (k % 2), 0)):
-                s.ringtube((0, 0, 0), .36, .09, 'iron', n=6, k=3, sy=2.2)
-    s.box((0, -32.4, 0), (9, 4.9, .4), 'metal')
-    for q in (-1, 1):
-        s.tube([(-3.6, -31, q * .34), (3.6, -31, q * .34), (3.6, -33.8, q * .34), (-3.6, -33.8, q * .34), (-3.6, -31, q * .34)], .13, 'neon', n=4); s.tube([(-2.6 * q, -33.1, q * .36), (-1.4 * q, -31.7, q * .36), (-.2 * q, -33.1, q * .36), (1.0 * q, -31.7, q * .36), (2.6 * q, -31.7, q * .36)], .15, 'glow', n=4)
-
-
-@prop(F, 16)
-def Stilt(s):
-    """A leg of rubble and timber for a hut to stand on: 10 m tall, 4 across (the game stretches it)."""
-    land(s, 5.0); r = np.random.default_rng(5); n = 7; q = r.uniform(.85, 1.15, (5, n))
-    s.rings([[(2 * w * q[j][k] * math.cos(k * math.tau / n), 10 * u, 2 * w * q[j][k] * math.sin(k * math.tau / n)) for k in range(n)] for j, (u, w) in enumerate(((0, 1.3), (.2, 1), (.55, .85), (.85, .9), (1, 1.25)))], 'rock', cap0=False, cap1=False, crease=14)
-    for a in (0, 2.1, 4.2):
-        d = vec(math.cos(a), 0, math.sin(a)); s.tube([d * 3.4, d * 2.1 + [0, 9.9, 0]], [.26, .22], 'trim', n=4)
-
-
-@prop(F, 16)
-def Deck(s):
-    """A hut's platform, 10 x 10 m and half a metre thick, boards every which way."""
-    land(s, 5.0); r = np.random.default_rng(3)
-    s.box((0, .22, 0), (10, .34, 10), 'metal', taper=(1.02, .98))
-    for k in range(9):
-        s.box((-4.6 + 1.15 * k, .44, r.uniform(-.3, .3)), (1.05, .12, 10.6 + r.uniform(-.5, .5)), 'trim', rot=(0, r.uniform(-2, 2), 0))
-
-
-@prop(F, 16, ground=None)
-def Main(s):
-    """Ten metres of brass main along +Z, 2.4 m thick, seamed and strapped (@Wall is its brass, @Metal its straps)."""
-    land(s)
-    s.tube([(0, 0, 0), (0, 0, 10)], 1.2, 'wall', n=9, cap0=False, cap1=False, crease=50)
-    for z in (2.5, 7.5):
-        s.tube([(0, 0, z - .2), (0, 0, z + .2)], 1.34, 'metal', n=9)
-    s.box((0, 1.25, 5.0), (.9, .5, 1.3), 'metal')
-
-
-@prop(F, 16, ground=None)
-def MainFlange(s):
-    land(s); s.tube([(0, 0, -.35), (0, 0, .35)], 1.65, 'metal', n=9)
-    for k in range(9):
-        a = (k + .5) * math.tau / 9; s.tube([(1.45 * math.cos(a), 1.45 * math.sin(a), -.5), (1.45 * math.cos(a), 1.45 * math.sin(a), .5)], .11, 'metal', n=4)

@@ -156,15 +156,26 @@ def Lake(s):
     s.mesh(V, f, 'twater', orient=False)
 
 
+def slope(b):
+    """The mountain's side along one bearing, from the shaft's lip to the chasm's floor: (how far out, how high), top first."""
+    P = [(63.3, 52.8), (70, 52.8), (78, 52.8), (81.5, 52.4), (84.5, 45), (90, 33), (99, 20), (109, 4), (118, -14), (126, -36), (131, -62), (136, -96)]; c, q = math.sin(math.radians(b)), math.cos(math.radians(b)); out = []
+    for k, (r, y) in enumerate(P):
+        t = k / (len(P) - 1); sq = 1 / (abs(c) ** 2.8 + abs(q) ** 2.8) ** (1 / 2.8); r = r * (1 + (sq - 1) * t) * (1 - .10 * t * abs(q)); r += (0 if k < 3 else 1.6 * noise(c * 9, .4, q * 9, 6) if k == 3 else 7 * (noise(c * 3.1 + 5, y * .05, q * 3.1, 4) - .5) + 2.5 * (noise(c * 9, y * .16, q * 9, 6) - .5)); out.append((r, y + (0 if k < 3 else 3.0 * (noise(c * 6, k * .7, q * 6, 9) - .5))))
+    return out
+
+
+def ground(b, r):
+    """How high the mountain's side is there."""
+    P = slope(b); return float(np.interp(r, [a for a, _ in P], [y for _, y in P]))
+
+
 @prop(F, 32, n=8, ground=None)
 def Massif(s, i):
     """An eighth of the mountain the shaft is in, as the boroughs see it: from its lip down to the chasm's floor. @Rock3."""
-    mats(s, 60); n = 12; P = [(63.3, 52.8), (70, 52.8), (78, 52.8), (81.5, 52.4), (84.5, 45), (90, 33), (99, 20), (109, 4), (118, -14), (126, -36), (131, -62), (136, -96)]; V = []
+    mats(s, 60); n = 12; V = []
     for j in range(n + 1):
-        b = 45 * (i + j / n); c, q = math.sin(math.radians(b)), math.cos(math.radians(b))
-        for k, (r, y) in enumerate(P):
-            t = k / (len(P) - 1); sq = 1 / (abs(c) ** 2.8 + abs(q) ** 2.8) ** (1 / 2.8); r = r * (1 + (sq - 1) * t) * (1 - .10 * t * abs(q)); r += (0 if k < 3 else 1.6 * noise(c * 9, .4, q * 9, 6) if k == 3 else 7 * (noise(c * 3.1 + 5, y * .05, q * 3.1, 4) - .5) + 2.5 * (noise(c * 9, y * .16, q * 9, 6) - .5)); V.append((r * c, y + (0 if k < 3 else 3.0 * (noise(c * 6, k * .7, q * 6, 9) - .5)), r * q))
-    m = len(P); f = [q for a in range(n) for b in range(m - 1) for q in ((a * m + b, a * m + m + b, a * m + b + 1), (a * m + b + 1, a * m + m + b, a * m + m + b + 1))]; V = np.array(V)
+        b = 45 * (i + j / n); c, q = math.sin(math.radians(b)), math.cos(math.radians(b)); V += [(r * c, y, r * q) for r, y in slope(b)]
+    m = len(slope(0)); f = [q for a in range(n) for b in range(m - 1) for q in ((a * m + b, a * m + m + b, a * m + b + 1), (a * m + b + 1, a * m + m + b, a * m + m + b + 1))]; V = np.array(V)
     f = [q if np.dot(np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]), V[q[0]] * [1, 0, 1] + [0, 60, 0]) > 0 else q[::-1] for q in f]; s.mesh(V, f, 'trock3', orient=False)
 
 

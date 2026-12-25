@@ -518,6 +518,26 @@ def PitGear(s, i):
         [s.tube([(q * 1.2, 0, 0), (q * 1.2, 3.0, 0)], .06, 'brass', n=6) for q in (-1, 1)]; s.box((0, 1.95, 0), (2.5, 1.9, .12), 'enam', bevel=.03); s.box((0, 1.90, .065), (2.24, 1.50, .02), 'night'); [s.box((-.55, 2.42 - .30 * k, .08), (.9 - .12 * (k % 3), .07, .012), ('cream', 'bulb', 'cream', 'neon')[k]) for k in range(4)]; [s.box((.62, 2.42 - .30 * k, .08), (.34, .10, .012), ('neon2', 'neon', 'bulb', 'neon2')[k]) for k in range(4)]; [s.blob((-1.1 + .275 * k, 2.94, .04), .06, 'bulb', n=5, k=3) for k in range(9)]
 
 
+@prop(F, 64, ground=None)
+def YardRing(s):
+    """The practice yard's ring, let into its floor: 17 across and as thick as a coin. A cog in the middle, a wheel of painted plates, a band of hazard stripes, lamps set in the brass. Paint, Fabric, Glow; @Hazard, Plate2."""
+    mats(s, 2.2); n = 48; P = lambda r, a, y=.03: (r * math.sin(a), y, r * math.cos(a))
+
+    def band(r0, r1, pick, y=.03):
+        """A flat ring of plates, painted by which one it is."""
+        Q = {}
+        for k in range(n):
+            a, b = TAU * k / n, TAU * (k + 1) / n; Q.setdefault(pick(k), []).append([P(r0, a, y), P(r1, a, y), P(r1, b, y), P(r0, b, y)])
+        for m, L in Q.items():
+            V = [p for q in L for p in q]; s.mesh(np.array(V), [(4 * k, 4 * k + 1, 4 * k + 2, 4 * k + 3) for k in range(len(L))], m, orient=False, crease=1)
+    band(1.9, 4.6, lambda k: ('enam', 'enam', 'cream', 'cream')[k % 4]); band(4.6, 4.95, lambda k: 'brass', .035); band(4.95, 7.7, lambda k: ('thazard', 'tplate2', 'tplate2', 'tplate2')[k // 3 % 4]); band(7.7, 8.4, lambda k: 'brass', .035)
+    gear(s, (0, .03, 0), 1.95, .05, 'brass', 14, spokes=6, rot=(90, 0, 0)); s.tube([(0, 0, 0), (0, .06, 0)], .62, 'enam2', n=12)
+    for k in range(16):
+        a = TAU * (k + .5) / 16; s.blob(P(8.05, a, .045), (.17, .06, .17), 'bulb', n=8, k=3)
+    for q in (-1, 1):                           # where the two of them stand: a chalked cross in a circle
+        [s.box((0, .045, q * 6.2), (1.1, .02, .16), 'cream', rot=(0, b, 0)) for b in (45, -45)]; s.mesh(np.array([(r * math.sin(a), .05, q * 6.2 + r * math.cos(a)) for a in np.linspace(0, TAU, 21)[:-1] for r in (.95, 1.10)]), [(2 * k, 2 * k + 1, (2 * k + 3) % 40, (2 * k + 2) % 40) for k in range(20)], 'cream', orient=False, crease=1)
+
+
 # ------------------------------------------------------------------ the crown, the dock, the nest
 @prop(F, 64)
 def Periscope(s):
@@ -556,7 +576,7 @@ def SkyTub(s):
 @prop(F, 64, ground=None)
 def NestTop(s):
     """What's over the crow's nest: a ring of poles round the drill, a tin umbrella with a beacon's cage, r 7.6, its floor at y 0. @Copper; Paint, Glow, Neon2."""
-    mats(s, 8); n = 12; [s.tube([(7.4 * math.sin(a), 0, 7.4 * math.cos(a)), (7.4 * math.sin(a), 3.6, 7.4 * math.cos(a))], .09, 'brass', n=5) for a in np.arange(n) * TAU / n]; R = lambda r, y: [(r * math.sin(TAU * k / 24), y, r * math.cos(TAU * k / 24)) for k in range(24)]; s.rings([R(8.6, 3.3), R(7.4, 3.75), R(4.6, 4.7), R(4.3, 4.72)], 'tcopper', cap0=False, cap1=False, crease=40); s.rings([R(8.6, 3.22), R(7.4, 3.65), R(4.6, 4.58), R(4.3, 4.6)][::-1], 'cloth', cap0=False, cap1=False, crease=40); s.rings([R(4.35, 4.6), R(4.5, 4.75), R(4.5, 5.2), R(4.3, 5.25)], 'brass', cap0=False, cap1=False, crease=25)
+    mats(s, 8); n = 12; [s.tube([(7.4 * math.sin(a), 0, 7.4 * math.cos(a)), (7.4 * math.sin(a), 3.6, 7.4 * math.cos(a))], .09, 'brass', n=5) for a in np.arange(n) * TAU / n]; R = lambda r, y: [(r * math.sin(TAU * k / 24), y, r * math.cos(TAU * k / 24)) for k in range(24)]; s.rings([R(8.6, 3.3), R(7.4, 3.75), R(4.6, 4.7), R(4.3, 4.72)], 'tcopper', cap0=False, cap1=False, crease=40); lining(s, [R(8.6, 3.22), R(7.4, 3.65), R(4.6, 4.58), R(4.3, 4.6)], 'cloth', lambda c: (c[0], c[1] - 1, c[2]), closed=True, crease=40); s.rings([R(4.35, 4.6), R(4.5, 4.75), R(4.5, 5.2), R(4.3, 5.25)], 'brass', cap0=False, cap1=False, crease=25)
     for k in range(24):
         a = TAU * k / 24; k % 2 == 0 and s.blob((8.6 * math.sin(a), 3.16, 8.6 * math.cos(a)), (.13, .17, .13), 'bulb', n=6, k=4)
     for k in range(4):

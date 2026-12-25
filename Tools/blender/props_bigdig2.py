@@ -8,7 +8,7 @@ import numpy as np
 
 from land import hole, noise, panel, reveal
 from props import prop
-from props_bigdig import F, TAU, LIFTS, RIM, WALK, gear, horn, mats, off, pipe_rail, pt, wall_r
+from props_bigdig import F, TAU, LIFTS, RIM, WALK, busy, gear, horn, mats, off, pipe_rail, pt, wall_r
 from props_starfall4 import DOOR, SEA
 from psxkit.sculpt import bend, lerp, vec
 
@@ -33,10 +33,12 @@ def RimWalk(s, i):
         if free(b, 1.2):
             q = lambda e, r, h: P(b + e, r, h); s.rings([[q(-1.15, r0 - .10, h), q(1.15, r0 - .10, h), q(.62, r0 - 1.15, h), q(-.62, r0 - 1.15, h)] for h in (-1.9, -.40)], ('brass', 'copper')[(k + i) % 2] if k % 3 else 'gold', crease=20)
     for k in range(3):                          # girders down to the wall, a lamp in each
-        b = b0 + 10 * (k + .5); w = wall_r(b, y - 6.5); s.tube([P(b, r0 + .2, -.8), P(b, w + .3, -6.8)], .20, 'iron', n=4); s.tube([P(b, r0 + .2, -.85), P(b, w + .6, -.95)], .17, 'iron', n=4)
-        for t in (.30, .62):
+        b = b0 + 10 * (k + .5); w = wall_r(b, y - 6.5); held = not busy(b, y - 7.4, y - 5.6, .4)          # (nothing to stand on over a tunnel's mouth)
+        held and s.tube([P(b, r0 + .2, -.8), P(b, w + .3, -6.8)], .20, 'iron', n=4); s.tube([P(b, r0 + .2, -.85), P(b, w + .6, -.95)], .17, 'iron', n=4)
+        for t in (.30, .62) if held else ():
             a = lerp(pt(b, r0 + .2, y - .8), pt(b, w + .3, y - 6.8), t); s.tube([a, (a[0], y - .95, a[2])], .09, 'rust', n=3)
-        s.tube([P(b, r0 + 1.0, -1.0), P(b, r0 + 1.0, -1.7)], [.10, .34], 'iron', n=6); s.blob(P(b, r0 + 1.0, -1.78), (.30, .18, .30), 'bulb', n=7, k=4)
+        if held:                                # (and no lamp in front of its name)
+            s.tube([P(b, r0 + 1.0, -1.0), P(b, r0 + 1.0, -1.7)], [.10, .34], 'iron', n=6); s.blob(P(b, r0 + 1.0, -1.78), (.30, .18, .30), 'bulb', n=7, k=4)
     run = []                                    # the railing
     for b in np.arange(b0, b0 + 30.01, .5):
         if free(b):
@@ -65,7 +67,7 @@ def front(s, top, m, z=FR, inn=False):
     reveal(s, D, lambda u, v, w: (u, v, FR + w), T, 'ttrim', sill=False, flip=True); reveal(s, W, lambda u, v, w: (u, v, BK - w), T, 'ttrim')
     # what's behind the window for whoever's outside: lamplight, curtains and bars, facing out only (from the room you look straight through them)
     f = lambda P, mat, d: s.mesh(np.array([(wx + x, wf + y, BK - d) for x, y in P]), [tuple(range(len(P)))], mat, orient=False); h = ww / 2; f([(-h, 0), (h, 0), (h, wh), (-h, wh)], 'glass', .20)
-    [f([(q * h, 0), (q * h * .70, 0), (q * h * .56, wh * .42), (q * h * .30, wh), (q * h, wh)][::q], 'enam2', .185) for q in (-1, 1)]; [f([(x - .05, 0), (x + .05, 0), (x + .05, wh), (x - .05, wh)], 'iron', .17) for x in (-h / 3, h / 3)]; f([(-h, wh * .62), (h, wh * .62), (h, wh * .62 + .09), (-h, wh * .62 + .09)], 'iron', .165)
+    [f([(q * h, 0), (q * h * .70, 0), (q * h * .56, wh * .42), (q * h * .30, wh), (q * h, wh)][::-q], 'enam2', .185) for q in (-1, 1)]; [f([(x - .05, 0), (x + .05, 0), (x + .05, wh), (x - .05, wh)], 'iron', .17) for x in (-h / 3, h / 3)]; f([(-h, wh * .62), (h, wh * .62), (h, wh * .62 + .09), (-h, wh * .62 + .09)], 'iron', .165)
     [s.box((wx + q * (ww / 2 + .13), wf + wh / 2, BK + .04), (.26, wh + .4, .20), 'brass') for q in (-1, 1)]; s.box((wx, wf + wh + .13, BK + .05), (ww + .7, .26, .24), 'brass'); s.box((wx, wf - .12, BK + .12), (ww + .7, .20, .42), 'brass')
 
 

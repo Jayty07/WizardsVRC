@@ -12,9 +12,9 @@ namespace WizardsVRC.EditorTools
     ///     The tunnels still carry you between them (TunnelPassage), so each district stays its own area.
     ///   - Each district keeps only its rock shelf (no sea, no neighbourhood of its own, smaller rock heads over its
     ///     tunnels); the culler keeps the districts round you switched on (AreaCuller.viewMargin), so you see the others.
-    ///   - Shared by the whole open world (BuildOpenWorlds, after the zones): one chasm floor with glowing sludge, one cavern
-    ///     round everything (walls, roof, stalactites, lanterns, rock pillars with shanties), a rock bridge over each pair of
-    ///     linked tunnels, and the lower city: shanty towers on stilts rising out of the chasm between the districts.
+    ///   - Shared by the whole open world (BuildOpenWorlds, after the zones): one chasm floor with glowing sludge, a rock
+    ///     ridge between each pair of linked tunnels, and the lower city, hills of shacks filling the chasm between the
+    ///     districts and out into the haze (WizardsVRCSceneBuilder.LowerCity.cs). The cavern round it is the sky's.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -42,6 +42,7 @@ namespace WizardsVRC.EditorTools
         {
             _openPlan.Clear();
             _openPlans.Clear();
+            _cityCliffs.Clear();
             if (data == null || data.zones == null) return;
             foreach (var town in data.zones)
             {
@@ -149,7 +150,7 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== the shared world
 
-        /// <summary>Builds each open world's shared pieces (after its zones): chasm floor, cavern, rock bridges, lower city.</summary>
+        /// <summary>Builds each open world's shared pieces (after its zones): chasm floor, rock ridges, lower city.</summary>
         private static void BuildOpenWorlds(WorldBuild wb)
         {
             foreach (var plan in _openPlans)
@@ -159,72 +160,33 @@ namespace WizardsVRC.EditorTools
                 var root = new GameObject("OpenWorld_" + z.zoneKey).transform;
                 root.position = new Vector3(reg.center.x, plan.floorY, reg.center.y);
                 var rng = new System.Random(StableSeed(z.zoneKey) ^ 0x0be7);
-                float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-                var tm = TunnelMats(z);
-                Material rock = tm[5];
-                Material bld, roof, low, leaves, trunk;
-                StreetMats(z, z.zoneKey + "_Open", out bld, out roof, out low, out leaves, out trunk);
-                HouseMats mats = HouseMatsFor(z);
-                Material glow = PMat(z.zoneKey + "_Glow", z.accentColor, 1f, z.accentColor);
+                Material rock = TunnelMats(z)[5];
                 float shelf = plan.shelfY - plan.floorY;   // the town's ground, above the chasm floor
 
-                // ---- the chasm floor, and the cavern round the whole open world
+                // ---- the chasm floor (what's over it all is the sky's: WizardsVRCSceneBuilder.CaveSky.cs)
                 ChasmFloor(root, reg.width, reg.height, 0f, rng, z.zoneKey + "_Open");
-                float hw = reg.width / 2f + 40f, hh = reg.height / 2f + 40f, c = 60f;
-                var poly = new[]
-                {
-                    new Vector2(-hw + c, -hh), new Vector2(hw - c, -hh), new Vector2(hw, -hh + c), new Vector2(hw, hh - c),
-                    new Vector2(hw - c, hh), new Vector2(-hw + c, hh), new Vector2(-hw, hh - c), new Vector2(-hw, -hh + c),
-                };
-                CavernShell(root, poly, 0f, shelf, 190f, rng, rock, mats, glow, z.zoneKey + "_Open");
 
                 // ---- a rock bridge over each pair of linked tunnels, from one district's rock head to the other's
-                var spines = new List<Vector2[]>();
+                var spines = new List<Vector3[]>();
                 var holder = Child(root, "Bridges", Vector3.zero);
                 foreach (var link in plan.links)
                 {
                     Vector3 a = link[0] - root.position, b = link[2] - root.position;
                     OpenSpine(holder, a, link[1], b, link[3], rock, rng);
-                    spines.Add(new[] { new Vector2(a.x, a.z), new Vector2(b.x, b.z) });
+                    spines.Add(new[] { a, b });
                 }
                 foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
                 MergeRenderers(holder, "BridgeMesh");
                 NoShadows(holder.gameObject);
 
-                // ---- the lower city: shanty towers on stilts rising out of the chasm, between and round the districts
-                var city = Child(root, "LowerCity", Vector3.zero);
-                const float step = 30f;
-                for (float x = -hw + 20f; x < hw - 20f; x += step)
-                    for (float zz = -hh + 20f; zz < hh - 20f; zz += step)
-                    {
-                        Vector2 p = new Vector2(x + Rr(-8f, 8f), zz + Rr(-8f, 8f));
-                        Vector2 world = p + reg.center;
-                        bool clear = true;
-                        foreach (var r in plan.rects)
-                        {
-                            var big = new UnityEngine.Rect(r.xMin - 16f, r.yMin - 16f, r.width + 32f, r.height + 32f);
-                            if (big.Contains(world)) { clear = false; break; }
-                        }
-                        if (!clear) continue;
-                        foreach (var s in spines) if (DistToSegment(p, s[0], s[1]) < 22f) { clear = false; break; }
-                        if (!clear || rng.NextDouble() < 0.25) continue;
-                        float top = shelf + Rr(-14f, 10f);
-                        float hut = Rr(9f, 18f);
-                        float stilt = Mathf.Max(4f, top - hut);
-                        Vector3 at = new Vector3(p.x, 0f, p.y);
-                        float wide = Rr(3f, 5f) / 4f;
-                        Quaternion face = Quaternion.Euler(0, Rr(0f, 360f), 0);
-                        Model(city, "Far/Stilt", at, face, new Vector3(wide, stilt / 10f, wide), "Rock", rock, "Trim", mats.trim);
-                        Model(city, "Far/Deck", at + new Vector3(0, stilt - 0.2f, 0), face, new Vector3(Rr(0.95f, 1.3f), 1f, Rr(0.95f, 1.3f)), "Metal", mats.roof, "Trim", mats.trim);
-                        ShantyStack(city, mats, at + new Vector3(0, stilt + 0.3f, 0), face, Rr(6.5f, 10f), Rr(5.5f, 8f), hut, rng);
-                    }
-                foreach (var t in city.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
-                MergeRenderers(city, "LowerCityMesh");
-                NoShadows(city.gameObject);
+                // ---- the lower city, between the districts and out past them as far as the haze lets you see
+                var keep = new List<UnityEngine.Rect>();
+                foreach (var r in plan.rects) keep.Add(new UnityEngine.Rect(r.x - reg.center.x, r.y - reg.center.y, r.width, r.height));
+                LowerCity(root, keep, spines, new Vector2(reg.width / 2f + 215f, reg.height / 2f + 215f), shelf, rng, string.IsNullOrEmpty(z.hubPaper) ? -1 : 0);   // (a paper town stands in a mountain)
 
                 // ---- its own area: on wherever you are in the open world
                 wb.cullRoots.Add(root.gameObject);
-                var area = new Bounds(new Vector3(root.position.x, plan.floorY + 150f, root.position.z), new Vector3(reg.width + 360f, 340f, reg.height + 360f));
+                var area = new Bounds(new Vector3(root.position.x, plan.floorY + 150f, root.position.z), new Vector3(reg.width + 480f, 340f, reg.height + 480f));
                 wb.cullBounds.Add(area);
                 root.gameObject.SetActive(false);
             }

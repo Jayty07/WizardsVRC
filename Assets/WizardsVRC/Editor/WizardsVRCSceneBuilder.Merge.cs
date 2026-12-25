@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using VRC.Udon;
 
@@ -22,6 +24,7 @@ namespace WizardsVRC.EditorTools
     ///   - see-through materials (their draw order matters) and anything not using the PSX shader.
     /// Small props in a distance-culling chunk (LODGroup, WizardsVRCSceneBuilder.Culling.cs) are merged per chunk and the
     /// chunk is pointed at the merged meshes, so they still disappear beyond the zone's detail distance.
+    /// Last of all, what's been combined (here, and by the rooms and districts themselves with MergeRenderers) is packed small.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -146,6 +149,57 @@ namespace WizardsVRC.EditorTools
 
         private static readonly Dictionary<KeyValuePair<Mesh, int>, Mesh> _meshParts = new Dictionary<KeyValuePair<Mesh, int>, Mesh>();
 
+        // ---- packed small: what the PSX shader reads of a corner, in 24 bytes instead of 48 (28 where its picture's spot needs the room)
+
+        [StructLayout(LayoutKind.Sequential)] private struct SceneCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public ushort u, v; }
+        [StructLayout(LayoutKind.Sequential)] private struct WideCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public Vector2 uv; }
+
+        private static VertexAttributeDescriptor[] SceneLayout(VertexAttributeFormat spot)
+        {
+            return new[]
+            {
+                new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
+                new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, spot, 2),
+            };
+        }
+
+        /// <summary>The meshes made by combining scenery in this rebuild (nothing but a renderer uses them).</summary>
+        private static readonly HashSet<Mesh> _combined = new HashSet<Mesh>();
+
+        /// <summary>
+        /// The same mesh, packed. The world's streets, dungeons and districts are millions of corners: this halves what a
+        /// player downloads and keeps of them. It can't be read back afterwards, so it's the last thing done.
+        /// </summary>
+        private static Mesh Slim(Mesh mesh)
+        {
+            Vector3[] at = mesh.vertices, n = mesh.normals;
+            Vector2[] uv = mesh.uv;
+            Color[] c = mesh.colors;
+            if (mesh.subMeshCount != 1 || at.Length == 0 || n.Length != at.Length) return mesh;
+            float low = 0f, high = 0f;
+            if (uv.Length != at.Length) uv = new Vector2[at.Length];
+            foreach (var q in uv) { low = Mathf.Min(low, Mathf.Min(q.x, q.y)); high = Mathf.Max(high, Mathf.Max(q.x, q.y)); }
+            bool one = low >= 0f && high <= 1f, wide = low < -16f || high > 16f;      // (half floats are exact enough up to there)
+            var triangles = new List<int>(mesh.GetTriangles(0));
+            var small = wide ? null : new SceneCorner[at.Length];
+            var large = wide ? new WideCorner[at.Length] : null;
+            for (int i = 0; i < at.Length; i++)
+            {
+                Vector3 f = n[i].normalized * 127f;
+                sbyte x = (sbyte)Mathf.RoundToInt(f.x), y = (sbyte)Mathf.RoundToInt(f.y), z = (sbyte)Mathf.RoundToInt(f.z);
+                Color32 colour = c.Length == at.Length ? (Color32)c[i] : new Color32(255, 255, 255, 255);
+                if (wide) large[i] = new WideCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, uv = uv[i] };
+                else
+                    small[i] = new SceneCorner
+                    {
+                        at = at[i], nx = x, ny = y, nz = z, colour = colour,
+                        u = one ? (ushort)Mathf.RoundToInt(uv[i].x * 65535f) : Mathf.FloatToHalf(uv[i].x), v = one ? (ushort)Mathf.RoundToInt(uv[i].y * 65535f) : Mathf.FloatToHalf(uv[i].y),
+                    };
+            }
+            return wide ? PackCorners(mesh.name, large, triangles, SceneLayout(VertexAttributeFormat.Float32))
+                        : PackCorners(mesh.name, small, triangles, SceneLayout(one ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float16));
+        }
+
         /// <summary>Combines static scenery renderers (see the class summary). Returns how many renderers it removed.</summary>
         private static int MergeStaticScenery(Scene scene)
         {
@@ -262,10 +316,11 @@ namespace WizardsVRC.EditorTools
                 var mesh = new Mesh { name = "Merged_" + kv.Key.mat.name + "_" + made };
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.CombineMeshes(parts.ToArray(), true, true);
+                _combined.Add(mesh);
                 var go = new GameObject("Merged_" + kv.Key.mat.name);
                 go.transform.SetParent(kv.Key.anchor.transform, false);
                 go.layer = kv.Key.layer;
-                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)kv.Key.flags);
+                GameObjectUtility.SetStaticEditorFlags(go, (StaticEditorFlags)kv.Key.flags & ~StaticEditorFlags.BatchingStatic);   // (it's a batch already)
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var r = go.AddComponent<MeshRenderer>();
                 r.sharedMaterial = kv.Key.mat;
@@ -302,8 +357,19 @@ namespace WizardsVRC.EditorTools
                 removed++;
                 if (go.transform.childCount == 0 && go.GetComponents<Component>().Length == 1 && !referenced.Contains(go)) Object.DestroyImmediate(go);
             }
+            // Pack everything that's been combined.
+            int corners = 0, packed = 0;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.sharedMesh == null || !_combined.Contains(mf.sharedMesh)) continue;
+                    corners += mf.sharedMesh.vertexCount;
+                    packed++;
+                    mf.sharedMesh = Slim(mf.sharedMesh);
+                }
+            _combined.Clear();
             Debug.Log("[WizardsVRC] Merged " + removed + " static scenery renderers into " + made + " meshes (" + before + " mesh renderers before, " +
-                      (before - removed + made) + " after).");
+                      (before - removed + made) + " after), and packed " + packed + " meshes of " + (corners / 1000) + "k corners.");
             return removed - made;
         }
     }

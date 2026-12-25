@@ -21,6 +21,7 @@
 // cavern, chasm to crown, held up by iron ribs and crowded with goblin machines (modelled and drawn by
 // Tools/blender/make_cavern_sky.py). Its gears turn (sprites from _Gears, set in the frames the picture leaves for them:
 // DomeGears below is that script's GEARS list, keep them in step) and its lamps and fires flicker (where its alpha is low).
+// Its foot goes into the haze over the chasm (_Mist), where the real lower city takes over (WizardsVRCSceneBuilder.LowerCity.cs).
 //
 // The strip (clouds, islands, the castle) is drawn over all of it. Tools/preview_sun_sky.py is the same maths in numpy,
 // for seeing what a change does without Unity: keep the two in step.
@@ -56,6 +57,7 @@ Shader "WizardsVRC/PSXSkyline"
         [Header(The cavern)]
         _Dome ("Cavern, all round (u = bearing, v = height; alpha = flickers)", 2D) = "black" {}
         _Gears ("Its gears, 2 x 2", 2D) = "black" {}
+        _Mist ("Haze at its foot: where it starts, where there's nothing else (degrees)", Vector) = (-90, -91, 0, 0)
     }
     SubShader
     {
@@ -273,6 +275,7 @@ Shader "WizardsVRC/PSXSkyline"
 
 #ifdef PSX_DOME
             sampler2D _Dome, _Gears;
+            float4 _Mist;
             float _SkyFps, _SkySpeed;
 
             // Bearing, height, radius (degrees); and which picture + 10 * (1 = clockwise, 2 = the other way).
@@ -354,6 +357,16 @@ Shader "WizardsVRC/PSXSkyline"
                     fixed4 s = tex2Dlod(_Skyline, float4(frac(bearing), 0.0, 0, 0));
                     col = lerp(col, lerp(s.rgb, _BottomColor.rgb, saturate(-v * 0.9)), s.a);
                 }
+
+#ifdef PSX_DOME
+                // The foot of it goes into the haze lying in the chasm, in steps on the picture's own pixels: the chasm's floor and the
+                // city on it have gone the same colour by the time they reach it, so there's no telling where one stops.
+                float2 cell = floor(float2(frac(bearing) * 2048.0, elev * 5.69));
+                cell -= 4.0 * floor(cell / 4.0);
+                float mist = saturate((_Mist.x - elev) / max(_Mist.x - _Mist.y, 0.01));
+                mist = floor(mist * mist * (3.0 - 2.0 * mist) * 8.0 + (PsxBayer[(int)cell.y * 4 + (int)cell.x] + 0.5) / 16.0) / 8.0;
+                col = lerp(col, _HorizonColor.rgb, mist);
+#endif
 
                 return fixed4(PsxDither(col, i.screen, _ColorDepth), 1);
             }

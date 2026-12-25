@@ -11,10 +11,8 @@ namespace WizardsVRC.EditorTools
     ///     plated roof carrying a water tank, a smokestack or a bundle of pipes; porthole windows, a striped awning over the
     ///     door, brass pipes up a corner and a neon blade sign (UndercityHouse).
     ///   - Where a map has trees: stalagmites, some with glowing cave mushrooms, or brass pipe stacks (UndercityTree).
-    ///   - Past the map: no sea. The street stands on a rock shelf over a chasm with glowing sludge pools far below; the
-    ///     neighbourhood climbs away in shanty towers, smokestacks, cranes, gear towers and neon billboards; rock pillars
-    ///     rise from the chasm to the roof with shanties clinging to them; and the cavern's walls and roof close over it
-    ///     all, hung with stalactites, chains and lanterns, brass mains running round the walls (CavernShell).
+    ///   - Past the map: no sea. The street stands on a rock shelf over a chasm with glowing sludge pools far below, full of
+    ///     the lower city (WizardsVRCSceneBuilder.LowerCity.cs), and round it all is the painted cavern (CaveSky.cs).
     ///   - Points: neon signs, blasting barrels, heaps of gold, and the casino's slot machines, card tables and roulette
     ///     wheels (UndercityPointLook).
     ///   - Dungeons have looks of their own: the Golden Seam Casino in WizardsVRCSceneBuilder.DungeonArt.Casino.cs, the
@@ -49,123 +47,7 @@ namespace WizardsVRC.EditorTools
             return PMat("UnderAwning" + k, cols[k], 1f);
         }
 
-        // ------------------------------------------------------------------ buildings
-
         // ------------------------------------------------------------------ past the map
-
-        /// <summary>
-        /// The cavern round a Bigdig street: rock pillars from the chasm to the roof with shanties on them, then the walls
-        /// and roof (lumpy rock, inward-facing, no shadows) a long way out past the neighbourhood, hung with stalactites,
-        /// chains and lanterns, with brass mains along the walls. 'poly' is the shelf the street stands on.
-        /// </summary>
-        private static void CavernShell(Transform root, Vector2[] poly, float floorY, float shelfTop, float rise, System.Random rng, Material rock, HouseMats mats,
-            Material glow, string key)
-        {
-            float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
-            var holder = Child(root, "Cavern", Vector3.zero);
-            Material iron = mats.roof, brass = PsxTexMat("MainBrass", new Color(0.85f, 0.62f, 0.26f), TileTexture(StreetTexDir + "/Metal.png"), 2.4f);
-            // The perimeter: the shelf's outline pushed far out, finely divided.
-            var perim = new List<Vector2>();
-            for (int i = 0; i < poly.Length; i++)
-            {
-                Vector2 a = poly[i], b = poly[(i + 1) % poly.Length];
-                int steps = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / 16f));
-                for (int s = 0; s < steps; s++) perim.Add(Vector2.Lerp(a, b, s / (float)steps));
-            }
-            const float push = 80f;
-            int n = perim.Count;
-            var outer = new Vector2[n];
-            for (int i = 0; i < n; i++)
-            {
-                Vector2 dir = perim[i].sqrMagnitude > 0.01f ? perim[i].normalized : Vector2.up;
-                outer[i] = perim[i] + dir * push;
-            }
-            float wallTop = shelfTop + rise, crown = shelfTop + rise * 1.3f;
-            const int wallRows = 6, roofRows = 7;
-            float noiseSeed = Rr(0f, 100f);
-            Vector3 P(int i, int row)
-            {
-                int k = ((i % n) + n) % n;
-                Vector2 o = outer[k];
-                float bump = Mathf.PerlinNoise(noiseSeed + k * 0.37f, row * 0.53f) - 0.5f;
-                if (row <= wallRows)
-                {
-                    float t = row / (float)wallRows;
-                    Vector2 xz = o + o.normalized * (bump * 14f) - o.normalized * (Mathf.Sin(t * Mathf.PI) * 10f);
-                    return new Vector3(xz.x, Mathf.Lerp(floorY - 2f, wallTop, t), xz.y);
-                }
-                float u = (row - wallRows) / (float)roofRows;   // 0 at the wall's top .. 1 at the crown
-                float shrink = Mathf.Max(0.02f, 1f - u);
-                Vector2 rxz = o * shrink;
-                float y = Mathf.Lerp(wallTop, crown, Mathf.Sin(u * Mathf.PI * 0.5f)) + bump * 12f;
-                return new Vector3(rxz.x, y, rxz.y);
-            }
-            var mb = new MeshBuilder();
-            for (int row = 0; row < wallRows + roofRows; row++)
-                for (int i = 0; i < n; i++)
-                {
-                    Vector3 a = P(i, row), b = P(i + 1, row), c2 = P(i + 1, row + 1), d = P(i, row + 1);
-                    Vector3 mid = (a + b + c2 + d) * 0.25f;
-                    Vector3 inward = new Vector3(-mid.x, row < wallRows ? 0f : -Mathf.Abs(mid.y) * 0.02f - 1f, -mid.z);
-                    mb.Quad(a, b, c2, d, inward);
-                }
-            var shell = Shape(holder, "CavernRock", SaveBuiltMesh("PSX_Cavern_" + key, mb), Vector3.zero, Vector3.one, rock, false, Quaternion.identity);
-            NoShadows(shell);
-
-            float RoofAt(float shrink) { return Mathf.Lerp(wallTop, crown, Mathf.Sin((1f - shrink) * Mathf.PI * 0.5f)); }
-            // Stalactites, chains with lanterns, and a few hanging neon boards.
-            for (int k = 0; k < 46; k++)
-            {
-                int i = rng.Next(0, n);
-                float shrink = Rr(0.12f, 0.92f);
-                Vector2 xz = outer[i] * shrink;
-                float ry = RoofAt(shrink) - 4f;
-                Vector3 root0 = new Vector3(xz.x, ry, xz.y);
-                if (k < 30)
-                {
-                    float wd = Rr(0.8f, 1.8f);
-                    Model(holder, "Far/Stalactite" + k % 3, root0 + Vector3.up * 1.5f, Quaternion.Euler(0f, Rr(0f, 360f), 0f), new Vector3(wd, Rr(0.8f, 2.6f), wd), "Rock", rock);
-                }
-                else if (k < 42) Model(holder, "Far/ChainLantern", root0, Rr(0f, 360f), Rr(0.8f, 1.5f), "Glow", FarGlow(glow));
-                else Model(holder, "Far/HangingSign", root0, Rr(0f, 360f), Rr(0.95f, 1.3f), "Metal", mats.roof, "Neon", new Tint(UnderNeon[k % 6], 0.5f), "Glow", FarGlow(glow));
-            }
-            // Brass mains running round the walls at two heights.
-            foreach (float hFrac in new[] { 0.32f, 0.55f })
-                for (int i = 0; i < n; i += 1)
-                {
-                    Vector3 a = P(i, 0), b = P(i + 1, 0);
-                    a.y = b.y = Mathf.Lerp(floorY, wallTop, hFrac);
-                    Vector3 inA = new Vector3(-a.x, 0, -a.z).normalized * 14f, inB = new Vector3(-b.x, 0, -b.z).normalized * 14f;
-                    a += inA; b += inB;
-                    if ((b - a).magnitude < 0.5f) continue;
-                    BrassMain(holder, a, b, brass, iron, i % 3 == 0);
-                }
-            // Rock pillars from the chasm floor to the roof, out past the neighbourhood, with shanties clinging to them.
-            for (int k = 0; k < 7; k++)
-            {
-                int i = (int)(n * (k + Rr(0.2f, 0.8f)) / 7f) % n;
-                Vector2 dir = perim[i].normalized;
-                Vector2 xz = perim[i] + dir * Rr(18f, 38f);
-                float shrink = xz.magnitude / Mathf.Max(1f, outer[i].magnitude);
-                float roofY = RoofAt(Mathf.Clamp01(shrink));
-                float r = Rr(7f, 11f);
-                float h = roofY - floorY + 6f;
-                Model(holder, "Far/Pillar" + k % 2, new Vector3(xz.x, floorY - 3f, xz.y), Quaternion.Euler(0, Rr(0f, 360f), 0), new Vector3(r / 2f, h / 10f, r / 2f), "Rock", rock);
-                float ringY = Mathf.Lerp(shelfTop, roofY, Rr(0.15f, 0.35f));
-                Model(holder, "Far/Deck", new Vector3(xz.x, ringY - 0.5f, xz.y), Quaternion.Euler(0, Rr(0f, 360f), 0), new Vector3((r * 2f + 6f) / 10f, 1f, (r * 2f + 6f) / 10f), "Metal", mats.roof, "Trim", mats.trim);
-                int huts = rng.Next(3, 6);
-                for (int hk = 0; hk < huts; hk++)
-                {
-                    float ang = hk * 360f / huts + Rr(-15f, 15f);
-                    Quaternion face = Quaternion.Euler(0f, ang, 0f);
-                    Vector3 at = new Vector3(xz.x, ringY + 0.3f, xz.y) + face * new Vector3(0, 0, r + 1.8f);
-                    ShantyStack(holder, mats, at, face, Rr(4.5f, 6f), Rr(4f, 5f), Rr(7f, 12f), rng);
-                }
-            }
-            foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
-            MergeRenderers(holder, "CavernMesh");
-            NoShadows(holder.gameObject);
-        }
 
         /// <summary>The chasm floor far below a Bigdig street: oily grit with pools of glowing sludge.</summary>
         private static void ChasmFloor(Transform root, float W, float H, float floorY, System.Random rng, string key)

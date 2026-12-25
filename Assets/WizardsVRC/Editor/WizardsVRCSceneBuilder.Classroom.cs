@@ -217,6 +217,7 @@ namespace WizardsVRC.EditorTools
                 var mesh = new Mesh { name = name + k };
                 mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
                 mesh.CombineMeshes(kv.Value.ToArray(), true, true);
+                _combined.Add(mesh);        // (packed small at the very end: WizardsVRCSceneBuilder.Merge.cs)
                 var go = new GameObject(name + k++);
                 go.transform.SetParent(holder, false);
                 go.isStatic = true;

@@ -161,7 +161,7 @@ namespace WizardsVRC.EditorTools
                 }
                 // World 1: a great pixel-art sun and solar winds across the whole sky (WizardsVRCSceneBuilder.Sun.cs).
                 SetSkySun(mat, a, cave);
-                SetSkyCavern(mat, cave);   // World 3: the cavern, its iron and its machines
+                SetSkyCavern(mat, a, cave);   // World 3: the cavern, its iron and its machines
                 EditorUtility.SetDirty(mat);
                 a.sky = mat;
             }
