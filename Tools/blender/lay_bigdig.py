@@ -19,7 +19,7 @@ def look(L):
     t = L.tile
     t('Rock', 'Hub/VeinRock', '#dcc4d4', 7.0); t('Rock2', 'Hub/VeinRock', '#ffd8b0', 6.0); t('Rock3', 'Hub/VeinRock', '#b8a8c8', 9.0); t('RivetWarm', 'Hub/Rivet', '#d8b89c', 3.0); t('RivetCool', 'Hub/Rivet', '#9c9cb4', 3.0); t('Brass', 'Hub/Rivet', '#ffcf80', 2.2); t('Grating', 'Hub/HexGrate', '#ffd8a8', 1.6); t('Patch', 'Hub/PatchTin', '#c0a898', 4.0)
     t('CogPave', 'Hub/CogTile', '#fff0e8', 5.2); t('SootBrick', 'Hub/SootBrick', '#ffd8c8', 3.0); t('Boards', 'Hub/Decking', '#c89c84', 2.8); t('Parquet', 'Hub/Parquet', '#e0a888', 2.8); t('Panels', 'Hub/Panelling', '#ffe0d0', 2.6); t('Copper', 'Hub/CopperShingle', '#ffffff', 2.8); t('Pipes', 'Hub/Pipework', '#ffffff', 3.2); t('Hazard', 'Hub/Hazard', '#ffffff', 2.0)
-    t('Quilt', 'Hub/Quilted', '#9a3a50', 1.6); t('QuiltTeal', 'Hub/Quilted', '#2f8f88', 1.6); t('QuiltCream', 'Hub/Quilted', '#f0dcb8', 1.6); t('QuiltPlum', 'Hub/Quilted', '#7a3f86', 1.6); t('QuiltMustard', 'Hub/Quilted', '#d0923a', 1.6); t('QuiltBlue', 'Hub/Quilted', '#4668b0', 1.6); t('Tartan', 'Hub/Tartan', '#ffffff', 2.4); t('NeonCarpet', 'Hub/NeonCarpet', '#ffffff', 2.8); t('Dance', 'Hub/DanceTile', '#ffffff', 4.0, .75); t('Velvet', 'Street/Velvet', '#8a3a70', 2.4); t('Marble', 'Hub/Marble', '#e8d8e0', 3.0); t('Chequer', 'Hub/Chequer', '#ffe8d8', 2.4)
+    t('Quilt', 'Hub/Quilted', '#9a3a50', 1.6); t('QuiltTeal', 'Hub/Quilted', '#2f8f88', 1.6); t('QuiltCream', 'Hub/Quilted', '#f0dcb8', 1.6); t('QuiltPlum', 'Hub/Quilted', '#7a3f86', 1.6); t('QuiltMustard', 'Hub/Quilted', '#d0923a', 1.6); t('QuiltBlue', 'Hub/Quilted', '#4668b0', 1.6); t('Tartan', 'Hub/Tartan', '#ffffff', 2.4); t('NeonCarpet', 'Hub/NeonCarpet', '#ffffff', 2.8); t('Dance', 'Hub/DanceTile', '#ffffff', 4.0, .75); t('Velvet', 'Street/Velvet', '#8a3a70', 2.4); t('Marble', 'Hub/Marble', '#e8d8e0', 3.0); t('Chequer', 'Hub/Chequer', '#ffe8d8', 2.4); t('PinMint', 'Hub/Pinstripe', '#b8e4c8', 2.6)
     for n, c in dict(Red='#b8483c', Teal='#3f9a90', Cream='#f4e2c0', Plum='#8a4a80', Mustard='#d89a38', Blue='#4a70b0').items():
         t('Enamel' + n, 'Hub/Rivet', c, 2.4)
     for n, c in dict(Plum='#7a3a68', Teal='#2f7a78', Mustard='#c88a34', Red='#a83c3c', Ink='#46558c', Moss='#5f7a48', Rose='#c06a80').items():
@@ -80,10 +80,10 @@ SHELLS = dict(
     Outfitters=('ShopOutfitters', dict(Wall='EnamelTeal', Paper='DamaskInk', Ceil='TinCream', Roof='RivetCool', Paint='#c84a3a', Fabric='#ffd070')), Wands=('ShopWands', dict(Wall='SootBrick', Paper='DamaskPlum', Ceil='TinCopper', Roof='RivetWarm', Paint='#4a70b0', Neon='#ffb040*1', Neon2='#ff6a30*1')),
     Glitter=('ShopGlitter', dict(Wall='EnamelPlum', Paper='DamaskTeal', Ceil='TinCream', Roof='RivetCool', Plate2='RivetCool', Paint='#e0a030', Fabric='#3f9a90', Crystal='#ff70c8*0.6')), Potions=('ShopPotions', dict(Wall='EnamelCream', Paper='DamaskRed', Ceil='TinCopper', Roof='Patch', Paint='#5a9a4a', Glow='#90ff60*1', Glass='#c8ffb0*0.6')),
     Lobby=('HotelTower', dict(Wall='EnamelRed', Paper='DamaskRed', Ceil='TinCream', Roof='RivetCool', Plate2='RivetCool', Grate='CogPave', Paint='#a83a48', Fabric='#f0dcb0', Neon2='#ff50b0*1')), Reading=('Library', dict(Wall='SootBrick', Paper='Panels', Ceil='DamaskTeal', Paint='#c84a3a')),
-    Canteen=('Canteen', dict(Wall='EnamelTeal', Plate2='RivetCool', Paper='Chequer', Ceil='TinCream', Paint='#c84a3a', Fabric='#f0dcb0')), Hangar=('Hangar', dict(Roof='Patch', Paper='RivetCool', Plate2='EnamelMustard', Paint='#e0a030')),
+    Canteen=('Canteen', dict(Wall='EnamelTeal', Plate2='RivetCool', Paper='PinMint', Ceil='TinCream', Paint='#c84a3a', Fabric='#f0dcb0')), Hangar=('Hangar', dict(Roof='Patch', Paper='RivetCool', Plate2='EnamelMustard', Paint='#e0a030')),
     Welcome=('Den0', dict(Wall='EnamelCream', Paper='Panels', Ceil='TinCopper', Paint='#c84a3a')), Mirrors=('Den1', dict(Wall='EnamelPlum', Paper='DamaskPlum', Ceil='TinCream', Paint='#ff9ac8')), Bilge=('Den2', dict(Wall='Boards', Paper='Boards', Ceil='Boards', Plate2='RivetCool', Paint='#3f9a90')))
 FLOORING = dict(Outfitters=dict(Floor='Parquet', Cloth='Tartan', Step='Boards'), Wands=dict(Floor='Parquet', Tile='Chequer', Step='Boards'), Glitter=dict(Tile='Marble', Floor2='DamaskTeal'), Potions=dict(Tile='Chequer', Grate='Grating'), Lobby=dict(Floor='Marble', Floor2='Tartan', Step='Boards'), Boiler=dict(Floor='NeonCarpet', Cloth='NeonCarpet'), Reading=dict(Floor='Parquet', Floor2='Tartan', Step='Boards'),
-                Hangar=dict(Pave='RivetCool', Hazard='Hazard'), Canteen=dict(Tile='Chequer'), Welcome=dict(Floor='Parquet', Floor2='Tartan', Step='Boards'), Mirrors=dict(Tile='Marble', Floor2='DamaskPlum'), Bilge=dict(Deck='Boards', Cloth='Tartan', Step='Boards'),
+                Hangar=dict(Pave='RivetCool', Hazard='Hazard'), Canteen=dict(Tile='Chequer', Step='Boards'), Welcome=dict(Floor='Parquet', Floor2='Tartan', Step='Boards'), Mirrors=dict(Tile='Marble', Floor2='DamaskPlum'), Bilge=dict(Deck='Boards', Cloth='Tartan', Step='Boards'),
                 Neon=dict(Floor2='NeonCarpet'), Garden=dict(Grass='Moss', Cloth='Velvet', Bark='Boards', Stone='Stone', Bed='Rock2'), Pit=dict(Plate2='RivetCool'), Quay=dict(Deck='Boards', Plate2='RivetCool'), Shore=dict(Pave='Stone', Bed='Spring'), Crown=dict(Floor2='Tartan'), Nest=dict(Deck='Boards'))
 
 
@@ -137,11 +137,13 @@ def rim(L):
 
 
 def layout(only=None):
+    import lay_bigdig_out as outside
     import lay_bigdig_rooms as inside
     L = Lay('Bigdig'); look(L); shaft(L); cogs(L); ways(L); buildings(L); rim(L)
     for f in inside.ROOMS:
         if only is None or f.__name__ in only:
             f(L)
+    outside.outdoors(L, only)
     return L
 
 

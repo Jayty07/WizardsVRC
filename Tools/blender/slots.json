@@ -928,6 +928,13 @@
 "Neon2",
 "Paint"
 ],
+"Bigdig/Arcade3": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
 "Bigdig/BackBar": [
 "Glow",
 "Neon",
@@ -967,10 +974,52 @@
 "Neon2",
 "Paint"
 ],
+"Bigdig/Billboard0": [
+"Glow",
+"Paint"
+],
+"Bigdig/Billboard1": [
+"Paint"
+],
+"Bigdig/Billboard2": [
+"Neon2",
+"Paint"
+],
+"Bigdig/Billboard3": [
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/BlastFurnace": [
+"@Brick"
+],
+"Bigdig/BonkBox": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Bulbs1": [
+"Glow"
+],
+"Bigdig/Bulbs2": [
+"Glow"
+],
 "Bigdig/Bunk": [
 "Fabric",
 "Glow",
 "Paint"
+],
+"Bigdig/CapStem0": [
+"Cap",
+"Glow"
+],
+"Bigdig/CapStem1": [
+"Cap",
+"Glow"
+],
+"Bigdig/CapStem2": [
+"Cap",
+"Glow"
 ],
 "Bigdig/ChainHoist0": [
 "@Hazard",
@@ -978,6 +1027,12 @@
 ],
 "Bigdig/ChainHoist1": [
 "@Hazard",
+"Paint"
+],
+"Bigdig/ClockHand0": [
+"Paint"
+],
+"Bigdig/ClockHand1": [
 "Paint"
 ],
 "Bigdig/Clockwork0": [
@@ -997,11 +1052,23 @@
 "Neon",
 "Paint"
 ],
+"Bigdig/CogPad0": [
+"Leaf"
+],
+"Bigdig/CogPad1": [
+"Glow",
+"Leaf",
+"Petal"
+],
 "Bigdig/CogTable0": [
 "Glass",
 "Paint"
 ],
 "Bigdig/CogTable1": [
+"Glow",
+"Paint"
+],
+"Bigdig/CogTable2": [
 "Glow",
 "Paint"
 ],
@@ -1018,6 +1085,34 @@
 "Glow",
 "Neon"
 ],
+"Bigdig/Dangle0": [
+"Glow",
+"Leaf"
+],
+"Bigdig/Decks": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/DeepBell": [
+"Paint"
+],
+"Bigdig/Dockside0": [],
+"Bigdig/Dockside1": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Dockside2": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Doorstep": [
+"Cap",
+"Glow",
+"Paint"
+],
 "Bigdig/Engine0": [
 "Paint"
 ],
@@ -1029,6 +1124,7 @@
 "Bigdig/Engine2": [
 "Paint"
 ],
+"Bigdig/FireDrum": [],
 "Bigdig/FishTank": [
 "@Quilt",
 "Glow",
@@ -1043,8 +1139,28 @@
 "Bigdig/GemCase1": [
 "Crystal"
 ],
+"Bigdig/GiantCap0": [
+"Cap",
+"Glow"
+],
+"Bigdig/GiantCap1": [
+"Cap",
+"Glow"
+],
+"Bigdig/GiantCap2": [
+"Cap",
+"Glow"
+],
+"Bigdig/GiantCap3": [
+"Cap",
+"Glow"
+],
 "Bigdig/Hammock0": [
 "Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Hammock1": [
 "Glow",
 "Paint"
 ],
@@ -1060,11 +1176,27 @@
 "Neon2",
 "Paint"
 ],
+"Bigdig/LampJelly0": [
+"Glass",
+"Glow",
+"Neon",
+"Neon2"
+],
+"Bigdig/LampJelly1": [
+"Glass",
+"Glow",
+"Neon",
+"Neon2"
+],
 "Bigdig/Lift": [
 "@Grate",
 "@Plate",
 "Glow",
 "Paint"
+],
+"Bigdig/LongTable1": [
+"Glow",
+"Neon"
 ],
 "Bigdig/LongTable2": [
 "Glow",
@@ -1109,8 +1241,59 @@
 "Fabric",
 "Paint"
 ],
+"Bigdig/MirrorBall": [
+"Glass",
+"Neon",
+"Neon2"
+],
+"Bigdig/Moss0": [
+"Cap",
+"Glow"
+],
+"Bigdig/Moss1": [
+"Glow",
+"Leaf"
+],
+"Bigdig/Moss2": [
+"Glow",
+"Petal"
+],
 "Bigdig/Moss3": [
 "Glow"
+],
+"Bigdig/NeonRibs": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/NeonSign1": [
+"Neon",
+"Neon2"
+],
+"Bigdig/NeonSign4": [
+"Neon",
+"Neon2"
+],
+"Bigdig/NeonSign7": [
+"Neon",
+"Neon2"
+],
+"Bigdig/NestTop": [
+"@Copper",
+"Fabric",
+"Glow",
+"Neon2"
+],
+"Bigdig/Notice": [
+"Glow",
+"Paint"
+],
+"Bigdig/Oracle": [
+"Fabric",
+"Neon",
+"Neon2",
+"Paint"
 ],
 "Bigdig/Pendant0": [
 "Glow",
@@ -1140,11 +1323,29 @@
 "Bigdig/Perch3": [
 "Fabric"
 ],
+"Bigdig/Periscope": [
+"Glass",
+"Paint"
+],
 "Bigdig/Pew0": [
 "Paint"
 ],
+"Bigdig/Pew1": [],
 "Bigdig/Pew2": [
 "Fabric"
+],
+"Bigdig/PipeArch0": [
+"Glow"
+],
+"Bigdig/PipeArch1": [
+"Fabric",
+"Glow",
+"Neon",
+"Paint"
+],
+"Bigdig/PipeArch2": [
+"Glow",
+"Paint"
 ],
 "Bigdig/PipePot0": [
 "Cap",
@@ -1156,6 +1357,33 @@
 "Glow",
 "Paint"
 ],
+"Bigdig/PipePot2": [
+"Fabric",
+"Glow",
+"Leaf"
+],
+"Bigdig/PitGear0": [
+"@Hazard",
+"Glow",
+"Paint"
+],
+"Bigdig/PitGear1": [
+"Fabric",
+"Paint"
+],
+"Bigdig/PitGear2": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Pool0": [
+"@Bed"
+],
+"Bigdig/Pool1": [
+"@Bed",
+"Glow"
+],
 "Bigdig/PosterPost": [
 "Fabric",
 "Glow",
@@ -1165,11 +1393,38 @@
 "Glow",
 "Paint"
 ],
+"Bigdig/QuayCrane": [
+"@Hazard",
+"Fabric",
+"Glass",
+"Glow",
+"Paint"
+],
 "Bigdig/Rail0": [
 "Fabric",
 "Paint"
 ],
 "Bigdig/Rail1": [
+"Paint"
+],
+"Bigdig/RimGap0": [
+"@Roof",
+"Paint"
+],
+"Bigdig/RimGap1": [
+"@Roof",
+"Glow",
+"Paint"
+],
+"Bigdig/RimGap2": [
+"@Roof",
+"Glow",
+"Neon",
+"Neon2"
+],
+"Bigdig/RimGap3": [
+"@Roof",
+"Neon",
 "Paint"
 ],
 "Bigdig/Scrap0": [],
@@ -1225,6 +1480,7 @@
 "Bigdig/Smithing1": [
 "Paint"
 ],
+"Bigdig/Smithing2": [],
 "Bigdig/Smithing3": [],
 "Bigdig/SongNote0": [
 "Glow"
@@ -1235,11 +1491,52 @@
 "Bigdig/SongNote2": [
 "Glow"
 ],
+"Bigdig/Speaker0": [
+"Neon",
+"Paint"
+],
+"Bigdig/Speaker1": [
+"Neon",
+"Paint"
+],
+"Bigdig/Stall0": [
+"Fabric",
+"Glow",
+"Paint"
+],
 "Bigdig/Stall1": [
 "Fabric",
 "Glow",
 "Neon",
 "Neon2",
+"Paint"
+],
+"Bigdig/Stall2": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Stall3": [
+"Cap",
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/SteamTub": [
+"Glow",
+"Neon",
+"Paint"
+],
+"Bigdig/StreetLamp0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/StreetLamp1": [
+"Glow"
+],
+"Bigdig/StreetLamp2": [
+"Neon",
 "Paint"
 ],
 "Bigdig/TableLamp0": [
@@ -1365,6 +1662,9 @@
 "Fabric",
 "Paint"
 ],
+"Bigdig/WallBit17": [
+"Paint"
+],
 "Bigdig/WallBit2": [
 "Fabric",
 "Paint"
@@ -1405,6 +1705,18 @@
 "Bigdig/WandRack1": [
 "Neon",
 "Neon2"
+],
+"Bigdig/Washing0": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Washing1": [
+"Fabric"
+],
+"Bigdig/WayPole": [
+"Fabric",
+"Glow",
+"Paint"
 ],
 "Green/Agave": [],
 "Green/BarrelCactus": [],
@@ -1716,6 +2028,7 @@
 "Petal"
 ],
 "Street/Barrel": [],
+"Street/BarrelRain": [],
 "Street/Basket0": [],
 "Street/Basket1": [],
 "Street/Basket3": [],

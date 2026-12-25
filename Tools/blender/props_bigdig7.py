@@ -7,6 +7,7 @@ from floors import Floor
 from props import prop
 from props_bigdig import COGS, F, GATES, NAMES, TAU, gear, mats, off, pipe_rail, pt, wall_r
 from rooms_bigdig import GALLERIES, WELLS, openings
+from props_bigdig2 import gauge
 from psxkit.sculpt import bend, lerp, vec
 
 
@@ -110,3 +111,61 @@ def FishTank(s):
     for k in range(9):                          # weed and a sunk crown
         a, q = k * 2.4, 1.6 * math.sqrt(k / 9); x, z = q * math.cos(a), q * math.sin(a); s.tube([(x + .16 * math.sin(t * 5 + k), 1.1 + (1.0 + .16 * k) * t, z + .16 * math.cos(t * 4 + k)) for t in np.linspace(0, 1, 6)], [.07, .06, .05, .04, .03, .005], ('leafy', 'verdi')[k % 2], n=4, flat=(1.5, .5))
     s.lathe([(.34, 1.12), (.38, 1.40)], 'gold', n=10, cap0=False, cap1=False); [s.spike((.36 * math.cos(a), 1.38, .36 * math.sin(a)), (.42 * math.cos(a), 1.66, .42 * math.sin(a)), .07, 'gold', n=4, steps=1) for a in np.arange(6) * TAU / 6]
+
+
+# ------------------------------------------------------------------ the arch home
+@prop(F, 64, ground=None)
+def HomeArch(s):
+    """The arch home, as goblins would build one if you showed them a drawing: two pistons, half a cogwheel over the top, a dial for how far, valves. You come out of it towards +z; its hole is 4.2 wide and 5.6 high. @Plate, Hazard; Paint, Fabric, Glow, Neon, Neon2."""
+    mats(s, 6); s.rings([[(r * math.cos(a), y, r * .62 * math.sin(a)) for a in np.linspace(0, TAU, 19)[:-1]] for r, y in ((4.5, -.05), (4.4, .14))], 'tplate', cap0=False)
+    for q in (-1, 1):
+        x = q * 2.95; s.box((x, .45, 0), (1.65, .75, 1.5), 'thazard', bevel=.06); s.tube([(x, .8, 0), (x, 2.4, 0)], .62, 'enam', n=12); s.tube([(x, 2.4, 0), (x, 3.55, 0)], .40, 'steel', n=10); [s.belt((x, y, 0), .63, .63, .14, .05, 'brass', n=12) for y in (.95, 2.25)]; s.box((x, 3.55, 0), (1.5, .30, 1.3), 'iron', bevel=.05)
+        for k in range(3):
+            s.tube([(x + q * .82, .9 + .55 * k, .35), (x + q * .82, 1.25 + .55 * k, .35)], .10, ('neon', 'bulb', 'neon2')[k], n=7); s.tube([(x + q * .82, .84 + .55 * k, .35), (x + q * .82, .92 + .55 * k, .35)], .14, 'brass', n=7)
+        s.tube(bend([(x + q * .5, .3, -.6), (x + q * 1.1, 1.5, -.6), (x + q * .9, 3.6, -.5), (q * 2.6, 5.4, -.4)], 7), .10, 'copper', n=6)
+    n = 11; c = 3.45; O = []
+    for k in range(n):                          # the wheel over the top
+        for d, r in ((-.32, 2.95), (-.19, 3.42), (.19, 3.42), (.32, 2.95)):
+            O.append((math.pi * (1 - (k + .5 + d) / n), r))
+    s.rings([[(r * math.cos(a), c + r * math.sin(a), z) for a, r in O] + [(2.18 * math.cos(a), c + 2.18 * math.sin(a), z) for a, _ in O[::-1]] for z in (-.42, .42)], 'brass', crease=25); [s.blob((2.62 * math.cos(a), c + 2.62 * math.sin(a), .46), .11, 'gold', n=5, k=3) for a in np.linspace(.15, math.pi - .15, 9)]
+    s.tube([(2.16 * math.cos(a), c + 2.16 * math.sin(a), .30) for a in np.linspace(0, math.pi, 13)], .055, 'neon', n=4); s.tube([(2.16 * math.cos(a), c + 2.16 * math.sin(a), -.30) for a in np.linspace(0, math.pi, 13)], .055, 'neon2', n=4); [s.tube([(q * 2.14, .75, z), (q * 2.14, c, z)], .055, m, n=4) for q in (-1, 1) for z, m in ((.30, 'neon'), (-.30, 'neon2'))]
+    with s.at((0, 6.75, .30), (0, 180, 0)):
+        gauge(s, 0, 0, .62, -.05, -40)
+    for q in (-1, 1):                           # where its board hangs, 7.4 to 8.6 up
+        s.tube([(q * 2.4, 6.2, 0), (q * 2.6, 8.7, 0)], .09, 'iron', n=5); s.blob((q * 2.6, 8.8, 0), (.16, .20, .16), 'bulb', n=7, k=5)
+
+
+@prop(F, 64, ground=None)
+def HomeVeil(s):
+    """What's in it, seen from both sides. @Veil."""
+    mats(s, 99); P = [(-2.14, .14), (2.14, .14), (2.14, 3.45)] + [(2.14 * math.cos(a), 3.45 + 2.14 * math.sin(a)) for a in np.linspace(0, math.pi, 13)[1:-1]] + [(-2.14, 3.45)]; n = len(P); V = np.array([(0, 2.9, z) for z in (.05, -.05)] + [(x, y, z) for z in (.05, -.05) for x, y in P]); s.mesh(V, [(0, 2 + k, 2 + (k + 1) % n) for k in range(n)] + [(1, 2 + n + (k + 1) % n, 2 + n + k) for k in range(n)], 'tveil', orient=False)
+
+
+# ------------------------------------------------------------------ water that isn't gold
+@prop(F, 32, n=2, ground=None)
+def Pool(s, i):
+    """A sheet of water lying at y 0: 0 round, 1 across half, 1 the quay's basin, 9.5 across half, with a lit rim. @Bed (the water); Glow."""
+    mats(s, 60); R = (1.0, 9.55)[i]; n = (18, 36)[i]; J = (0, .5, 1.0) if i == 0 else (0, .3, .6, .85, 1.0); V = [(0, 0, 0)] + [(R * r * math.sin(TAU * k / n), 0, R * r * math.cos(TAU * k / n)) for r in J[1:] for k in range(n)]; f = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)] + [(1 + j * n + k, 1 + (j + 1) * n + k, 1 + (j + 1) * n + (k + 1) % n, 1 + j * n + (k + 1) % n) for j in range(len(J) - 2) for k in range(n)]; V = np.array(V); s.mesh(V, [q if np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]])[1] > 0 else q[::-1] for q in f], 'tbed', orient=False)
+    if i:
+        s.ringtube((0, .06, 0), R + .02, .06, 'spirit', n=40, k=4, rot=(90, 0, 0))
+
+
+@prop(F, 64, n=2, ground=None)
+def CogPad(s, i):
+    """A lily pad with teeth, floating at y 0: 0 bare, 1 with a flower that's a lamp. .9 across. Leaf, Petal, Glow."""
+    mats(s, 99); gear(s, (0, .02, 0), .45, .03, 'leaf', 11, (90, 0, 0), hub='leafy')
+    if i:
+        s.blob((0, .12, 0), .08, 'spirit', n=7, k=4); [s.spike((.05 * math.cos(a), .05, .05 * math.sin(a)), (.24 * math.cos(a), .24, .24 * math.sin(a)), .06, 'blossom', n=4, steps=1, flat=(1, .4)) for a in np.arange(8) * TAU / 8]
+
+
+@prop(F, 64, ground=None)
+def Doorstep(s):
+    """What's outside a house on the rim, right of its door (3.4 across, 1.2 deep, its back at z 0, facing -z): a seat off a tram, a boot-scraper, a window box of moss. Paint, Cap, Glow, Leaf."""
+    mats(s, 99); s.box((-.6, .47, -.42), (1.5, .06, .42), 'enam'); s.box((-.6, .82, -.16), (1.5, .34, .05), 'enam', rot=(10, 0, 0)); [s.tube([(-.6 + q * .62, 0, -.55), (-.6 + q * .62, .46, -.42), (-.6 + q * .62, 1.0, -.12)], .035, 'iron', n=4) for q in (-1, 1)]
+
+    with s.at((1.05, 0, -.45)):
+        s.lathe([(.20, 0), (.30, .05), (.34, .40), (.30, .44)], 'copper', n=10, cap1='clay')
+        for k, (a, h, r) in enumerate(((.3, .42, .20), (2.4, .28, .15), (4.2, .56, .17))):
+            c = (.12 * math.cos(a), .42, .12 * math.sin(a)); s.tube([c, (c[0] * 1.5, .42 + h, c[2] * 1.5)], [.045, .035], 'stalk', n=5)
+            with s.at((c[0] * 1.5, .42 + h, c[2] * 1.5)):
+                s.lathe([(r, -.02), (r * .8, r * .42), (.01, r * .7)], 'cap', n=8, cap0='spirit')

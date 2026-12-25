@@ -113,6 +113,10 @@ def _nest():
     f = Floor(circle(8.5, 28), 'tdeck', 'tside'); f.holes = [circle(4.4, 20)]; return f
 
 
+def _yard():
+    f = Floor(circle(11.5, 32), 'tpave', 'tside'); f.area(.02, circle(9.0, 28), 'tplate2', 'tside'); return f
+
+
 # ------------------------------------------------------------------ the rooms
 def _outfitters():
     f = Floor(rect(-5.2, 5.2, 0, 9.8), 'tfloor', 'tside'); f.area(.24, disc(-1.0, 5.6, 1.9, 14), 'tcloth', 'tside'); f.deck(3.7, [(-5.0, 6.9), (5.0, 6.9), (5.0, 9.6), (-5.0, 9.6)], .26, 'tdeck', 'tceil', 'tside'); f.deck(3.7, rect(3.4, 5.0, 5.4, 6.9), .26, 'tdeck', 'tceil', 'tside')
@@ -199,7 +203,7 @@ def _shore():
 
 
 POOLS = [(218.5, 49.0, 3.5), (225.5, 55.5, 2.3), (241.5, 47.5, 3.0), (247.0, 53.8, 1.9)]          # bearing, how far out, how big
-FLOORS = dict(Square=_square(), Arrive=_arrive(), Hotel=_hotel(), Neon=_neon(), Works=_works(), Garden=_garden(), Pit=_pit(), Forge=_forge(), Library=_library(), Quay=_quay(), Crown=_crown(), Dock=_dock(), Nest=_nest(),
+FLOORS = dict(Square=_square(), Arrive=_arrive(), Hotel=_hotel(), Neon=_neon(), Works=_works(), Garden=_garden(), Pit=_pit(), Forge=_forge(), Library=_library(), Quay=_quay(), Crown=_crown(), Dock=_dock(), Nest=_nest(), Yard=_yard(),
               Outfitters=_outfitters(), Wands=_wands(), Glitter=_glitter(), Potions=_potions(), Lobby=_lobby(), Boiler=_boiler(), Reading=_reading(), Hangar=_hangar(), Canteen=_canteen(), Welcome=_welcome(), Mirrors=_mirrors(), Bilge=_bilge(), Shore=_shore())
 
 

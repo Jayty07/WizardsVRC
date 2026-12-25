@@ -169,7 +169,7 @@ def WallPipes(s, i):
 # ------------------------------------------------------------------ ways in and out
 @prop(F, 64, n=2, ground=None)
 def TunnelRing(s, i):
-    """Round a tunnel's mouth in the shaft's wall (5.5 wide, 5 high, its sill at y 0, the wall at z 0, out to -z): 0 a cogwheel sunk to its axle, 1 the end of a pipe; lamps, and a board to say where it goes (its middle 5.95 up, at z -.72). Paint, Glow, Neon."""
+    """Round a tunnel's mouth in the shaft's wall (5.5 wide, 5 high, its sill at y 0, the wall at z 0, out to -z): 0 a cogwheel sunk to its axle, 1 the end of a pipe; lamps, and arms for the board that says where it goes. Paint, Glow, Neon."""
     mats(s, 99)
     if i == 0:
         n = 15; r0, r1 = 3.72, 4.5; c = 1.9; A = lambda q: math.radians(-116 + 232 * q); O = []
@@ -181,7 +181,9 @@ def TunnelRing(s, i):
         A = np.linspace(math.radians(-128), math.radians(128), 19); c = 2.0; s.rings([[(r * math.sin(a), c + r * math.cos(a), z) for r, z in ((3.75, .3), (3.75, -1.0), (4.0, -1.15), (4.35, -1.0), (4.35, .3))] for a in A], 'copper', closed=False, crease=30, cap0=False, cap1=False); [s.blob((4.18 * math.sin(a), c + 4.18 * math.cos(a), -1.08), .13, 'brass', n=5, k=3) for a in A[1:-1:2]]
     for q in (-1, 1):
         s.box((q * 3.25, 1.3, -.05), (.5, 3.4, .6), 'enam', bevel=.04); s.tube([(q * 3.3, 3.0, -.4), (q * 3.3, 3.2, -.95)], .05, 'iron', n=4); s.blob((q * 3.3, 3.0, -1.0), (.20, .26, .20), 'bulb', n=8, k=5); s.tube([(q * 3.3, 3.22, -1.0), (q * 3.3, 3.32, -1.0)], [.24, .08], 'iron', n=8)
-    s.box((0, 5.95, -.60), (4.6, .95, .16), 'enam', bevel=.03); s.box((0, 5.95, -.67), (4.35, .74, .05), 'night'); [s.blob((x, 5.95 + q * .50, -.70), .06, 'bulb', n=5, k=3) for x in np.linspace(-2.2, 2.2, 9) for q in (-1, 1)]; [s.tube([(q * 1.8, 5.5, -.55), (q * 1.8, 5.2, -.2)], .06, 'iron', n=4) for q in (-1, 1)]
+    for q in (-1, 1):                           # arms to hold up the board that says where it goes (that's the game's: 8 up, 1.2 out)
+        s.tube(bend([(q * 2.4, 5.2, -.3), (q * 2.9, 6.6, -.7), (q * 2.9, 7.6, -1.05)], 4), .11, 'copper', n=6); s.blob((q * 2.9, 7.65, -1.05), .20, 'brass', n=7, k=4)
+    s.tube([(-2.9, 7.2, -1.0), (2.9, 7.2, -1.0)], .08, 'copper', n=5)
 
 
 @prop(F, 64, n=3)
