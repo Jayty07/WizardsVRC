@@ -171,6 +171,19 @@ def shaded(M, v, polys, un, tris, part, which, foot, reach):
     return col
 
 
+def lamplit(sc, col, at, nor, tris):
+    """The light of a place's own lamps, laid into its corners: sc.lamps, each (where, colour, strength, reach), in the dark of
+    sc.gloom. What's big enough casts a shadow. (A corner can only be darkened from what the game's light gives it: fully lit is 1.)"""
+    L = np.tile(np.array(getattr(sc, 'gloom', (.40, .36, .48)), float), (len(at), 1)); big = tris[np.linalg.norm(np.cross(tris[:, 1] - tris[:, 0], tris[:, 2] - tris[:, 0]), axis=1) > .12]; a, u, w = big[:, 0], big[:, 1] - big[:, 0], big[:, 2] - big[:, 0]
+    for pos, colour, strength, reach in sc.lamps:
+        d = np.array(pos, float) - at; r = np.linalg.norm(d, axis=1); f = np.clip(1 - r / reach, 0, 1) ** 1.6 * strength * (.30 + .70 * np.clip((nor * d).sum(1) / np.maximum(r, 1e-6), 0, 1)); on = np.nonzero(f > .01)[0]
+        for k in range(0, len(on), 512):
+            i = on[k:k + 512]; o = at[i] + nor[i] * .05 + d[i] * .03; e = d[i] * .90; h = np.cross(e[:, None], w[None]); det = (u[None] * h).sum(2); ok = np.abs(det) > 1e-9; inv = np.where(ok, 1 / np.where(ok, det, 1), 0); s = o[:, None] - a[None]; p = (s * h).sum(2) * inv; q = np.cross(s, np.broadcast_to(u[None], s.shape)); g = (e[:, None] * q).sum(2) * inv; z = (w[None] * q).sum(2) * inv
+            f[i] *= 1 - (ok & (p > 0) & (g > 0) & (p + g < 1) & (z > .01) & (z < 1)).any(1)
+        L += f[:, None] * np.array(colour, float)
+    return np.clip(col * np.clip(L, 0, 1), 0, 1)
+
+
 def face_normals(v, polys):
     out = np.zeros((len(polys), 3))
     for i, q in enumerate(polys):
@@ -343,6 +356,8 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     foot = v[:, 1].min() if ground == 'foot' else ground
     if tiled.any():
         M.colors = shaded(M, v, polys, un, P, np.array([sc.fpart[i] for i in src]), tiled, foot, reach)
+    if getattr(sc, 'lamps', None):
+        M.colors = lamplit(sc, np.ones((len(corner_v), 3)) if M.colors is None else M.colors, v[corner_v], M.normals, P)
     M.tris = len(tc)
     slot_of = [sc.slots.get(names[k], 'Painted') for k in mat]
     if size == 0:               # nothing painted: no picture at all

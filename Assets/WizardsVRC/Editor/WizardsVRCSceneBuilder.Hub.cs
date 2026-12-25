@@ -109,178 +109,9 @@ namespace WizardsVRC.EditorTools
 
         private static void BuildHubZone(Transform hubRoot, HubLayout hub, Interior interior, WorldDataStore.Data data)
         {
-            // Modelled in Blender and laid out on paper (each hub has its own builder), or else built here from the map.
-            if (BuildPaperHub(hubRoot, hub, interior, data)) return;
-            _rng = new System.Random(11);
-            var z = hub.zone;
-            var g = hub.grid;
-            string k = z.zoneKey;
-            Transform root = Child(hubRoot, "Zone_" + k, Vector3.zero);
-            hub.root = root;
-            float cs = g.cell, W = g.width * cs, H = g.height * cs;
-
-            // PS1 textures (Tools/make_street_textures.py), tinted with the hub's colours: stone blocks for the castle,
-            // tiled roofs, hedges, leaves and bark.
-            Material ground = PsxTexMat(k + "_Ground", z.groundColor, TileTexture(TerrainTexDir + "/Grass.png"), 3f);
-            Material stone = PsxTexMat(k + "_Building", z.buildingColor, TileTexture(TerrainTexDir + "/StoneWall.png"), 3.4f);
-            Material roof = PsxTexMat(k + "_Roof", z.roofColor, TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
-            Material low = PsxTexMat(k + "_LowWall", z.lowWallColor, TileTexture(StreetTexDir + "/Hedge.png"), 1.6f);
-            Material leaves = PsxTexMat(k + "_Tree", z.treeColor, TileTexture(StreetTexDir + "/Leaves.png"), 2.2f);
-            Material trunk = PsxTexMat(k + "_Trunk", new Color(0.3f, 0.2f, 0.13f), TileTexture(StreetTexDir + "/Bark.png"), 1.4f);
-            Material glow = PMat(k + "_Glow", z.accentColor, 1f, z.accentColor);
-            Material window = PMat("Window", new Color(1f, 0.85f, 0.4f), 1f, new Color(0.9f, 0.7f, 0.25f));
-            Material gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            Material banner = PMat("BannerBlue", new Color(0.15f, 0.25f, 0.75f), 1f);
-            Material door = PsxTexMat(k + "_Door", new Color(0.35f, 0.2f, 0.12f), TileTexture(StreetTexDir + "/Boards.png"), 2.4f);
-            Material wood = PsxTexMat(k + "_Wood", new Color(0.55f, 0.34f, 0.18f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2f);
-            Material dirt = PsxTexMat(k + "_Dirt", new Color(0.62f, 0.45f, 0.28f), TileTexture(TerrainTexDir + "/Dirt.png"), 3f);
-            Material cliff = PsxTexMat(k + "_Cliff", new Color(0.55f, 0.42f, 0.36f), TileTexture(TerrainTexDir + "/StoneWall.png"), 6f);
-
-            // ---- ground: an island in the sea (castle style) or a plain slab, at the lowest level of the height map;
-            // higher ground is built on top of it by BuildTerrain.
-            float baseY = g.minLevel * g.step;
-            bool round = z.castleStyle && z.roundCastle;
-            if (z.castleStyle)
-            {
-                float m = cs * 2f, hw = W / 2f + m, hh = H / 2f + m, c = m * 1.5f;
-                var poly = new[]
-                {
-                    new Vector2(-hw + c, -hh), new Vector2(hw - c, -hh), new Vector2(hw, -hh + c), new Vector2(hw, hh - c),
-                    new Vector2(hw - c, hh), new Vector2(-hw + c, hh), new Vector2(-hw, hh - c), new Vector2(-hw, -hh + c),
-                };
-                string dims = Mathf.RoundToInt(W) + "x" + Mathf.RoundToInt(H) + (g.minLevel != 0 ? "_b" + Mathf.RoundToInt(-baseY * 10f) : "");
-                if (round)
-                {
-                    // A round island just bigger than the map's circle (the corners of the map are left out).
-                    float ri = Mathf.Min(W, H) / 2f + m;
-                    poly = new Vector2[48];
-                    for (int i = 0; i < poly.Length; i++)
-                    {
-                        float a = (i + 0.5f) / poly.Length * Mathf.PI * 2f;
-                        poly[i] = new Vector2(Mathf.Cos(a) * ri, Mathf.Sin(a) * ri);
-                    }
-                    dims = "Round" + Mathf.RoundToInt(ri) + (g.minLevel != 0 ? "_b" + Mathf.RoundToInt(-baseY * 10f) : "");
-                }
-                // The island's top sits GroundDrop below the map's terrain (which covers every map cell), so the two
-                // never fight; only the strip outside the map shows it.
-                float islandTop = baseY - GroundDrop;
-                Shape(root, "IslandCliff", PrismMesh("PSX_HubIsland3_" + dims, poly, -7f, islandTop - 0.2f), Vector3.zero, Vector3.one, cliff, true, Quaternion.identity);
-                Shape(root, "IslandTop", PrismMesh("PSX_HubIslandTop3_" + dims, poly, islandTop - 0.2f, islandTop), Vector3.zero, Vector3.one, ground, true, Quaternion.identity);
-                // The sea: a big subdivided PSX water plane rolling with long swells and whitecaps (the island's cliffs
-                // stand in it), and surf breaking round a round island's shore.
-                var sea = Shape(root, "Sea", GridMesh(96, 96, false), new Vector3(0, -6.2f, 0), new Vector3(W + 420f, 1f, H + 420f), PsxSwellMat(), false,
-                    Quaternion.identity);
-                sea.isStatic = false;
-                if (round)
-                {
-                    float ri = Mathf.Min(W, H) / 2f + m;
-                    var surfMat = PsxSurfMat();
-                    if (surfMat != null)
-                    {
-                        var surf = Shape(root, "Surf", SurfRingMesh(ri - 1.5f, ri + 18f, 96), new Vector3(0, -5.6f, 0), Vector3.one, surfMat, false, Quaternion.identity);
-                        surf.isStatic = false;
-                    }
-                }
-                for (int i = 0; i < poly.Length; i++)
-                {
-                    Vector2 a = poly[i], b = poly[(i + 1) % poly.Length];
-                    for (float t = 0.1f; t < 1f; t += round ? 0.45f : 0.2f)
-                    {
-                        Vector2 p = Vector2.Lerp(a, b, t) * 1.03f;
-                        RockAt(root, new Vector3(p.x, -7f, p.y), new Vector3(R(5, 9), R(3, 6), R(5, 9)), cliff, R(0, 360));
-                    }
-                }
-                // Out at sea: islets, a lighthouse, boats and buoys (WizardsVRCSceneBuilder.Backdrop.cs).
-                HubBackdrop(root, round ? Mathf.Min(W, H) / 2f + m : Mathf.Max(hw, hh), -6.2f, cliff, leaves, trunk, z.accentColor);
-            }
-            else Block(root, "Ground", new Vector3(0, baseY - GroundDrop - 0.25f, 0), new Vector3(W, 0.5f, H), ground);
-
-            Transform bounds = Child(root, "Bounds", Vector3.zero);
-            foreach (var side in new[] { new Vector4(0, H / 2f, W, 1f), new Vector4(0, -H / 2f, W, 1f), new Vector4(W / 2f, 0, 1f, H), new Vector4(-W / 2f, 0, 1f, H) })
-            {
-                var wall = Child(bounds, "Edge", new Vector3(side.x, 15f, side.y)).gameObject.AddComponent<BoxCollider>();
-                wall.size = new Vector3(side.z, 30f, side.w);
-            }
-
-            // ---- terrain (heights, paving, lawns, kerbs, stairs, water), walls, hedges, trees
-            Transform layout = Child(root, "Layout", Vector3.zero);
-            var stairCells = new HashSet<Vector2Int>();
-            GateGround(g, z, data);
-            BuildTerrain(layout, g, MakeTerrainMats(z, k), baseY, stairCells);
-            if (round) RoundCurtainWall(layout, g, baseY, stone, roof, gold, banner, TunnelBearings(g, z, data));
-            else
-            {
-                var blocks = new List<RectInt>();
-                foreach (var r in Rects(g, ch => ch == '#', 3, 3))
-                {
-                    bool edge = r.xMin == 0 || r.yMin == 0 || r.xMax == g.width || r.yMax == g.height;
-                    if (z.castleStyle && edge) Rampart(layout, g, r, stone, roof);
-                    else blocks.Add(r);
-                }
-                Houses(layout, g, z, blocks);
-                if (z.castleStyle) WallTowers(layout, g, stone, roof, gold, banner);
-            }
-            RaisedBeds(layout, g, z, z.castleStyle ? "Hedge" : null);   // WizardsVRCSceneBuilder.Land.cs
-            foreach (var t in g.Find('^'))
-            {
-                if (z.castleStyle)
-                {
-                    float roll = g.Hash(t.x, t.y, 5);
-                    if (roll < 0.3f) Conifer(layout, g.Local(t), 0.9f + roll);
-                    else Tree(layout, g.Local(t), 0.8f + roll * 0.5f);
-                }
-                else Tree(layout, g, t, trunk, leaves);
-            }
-            HubLamps(layout, g, z, stairCells);
-
-            // ---- landmarks
-            BuildLandmarks(root, g, z, hub, interior, data, stone, roof, gold, banner, door, window, wood, hub.behaviours);
-
-            // ---- arrival point
-            Vector2Int start = g.Find('S')[0];
-            Vector3 sp = g.Local(start);
-            Vector3 look = -sp;
-            look.y = 0f;
-            if (look.magnitude < cs * 2f) look = ZoneGrid.ToLocalDir(g.OpenDirection(start));
-            hub.spawnPos = sp + new Vector3(0, 0.15f, 0);
-            hub.spawnYaw = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg;
-            Quaternion face = Quaternion.Euler(0, hub.spawnYaw, 0);
-            bool hasBoard = false, hasPedestal = false, hasPad = false;
-            if (z.landmarks != null)
-                foreach (var l in z.landmarks)
-                {
-                    if (l == null || g.Find(l.Symbol).Count == 0) continue;
-                    hasBoard |= l.kind == LandmarkKind.NoticeBoard;
-                    hasPedestal |= l.kind == LandmarkKind.BackpackPedestal;
-                    hasPad |= l.kind == LandmarkKind.ArenaPad;
-                }
-            // Anything the map doesn't place goes next to the arrival point.
-            if (!hasBoard) { hub.canvasPos = sp + face * new Vector3(-4f, 1.6f, 3f); hub.canvasRot = face; }
-            if (!hasPedestal) hub.pedestalPos = sp + face * new Vector3(3f, 0, 1.5f);
-            if (!hasPad) hub.padPos = sp + face * new Vector3(8f, 0.06f, 0);
-            bool hasKeep = false;
-            if (z.landmarks != null)
-                foreach (var l in z.landmarks) if (l != null && l.kind == LandmarkKind.Keep && g.Find(l.Symbol).Count > 0) hasKeep = true;
-            if (!hasKeep)
-            {
-                // No keep on the map: a free-standing door beside the arrival point leads to the Headmaster's office.
-                Vector3 back = -(face * Vector3.forward);
-                Vector3 dp = sp + back * 5f;
-                Block(root, "OfficeDoorFrame", dp + new Vector3(0, 3f, 0) - back * 0.3f, new Vector3(5.2f, 6f, 0.4f), stone, Quaternion.LookRotation(back));
-                hub.keepOut = -back;
-                hub.keepDoorPos = dp + new Vector3(0, 2.5f, 0) - back * 0.6f;
-                hub.keepFrontPos = dp - back * 3f + new Vector3(0, 0.1f, 0);
-                hub.keepLabel = "Headmaster's Office (click door)";
-            }
-
-            // Crystals, gems, wisps and classroom curios hover and turn (native animation, culled off screen).
-            int floaters = AddFloaters(root);
-            Debug.Log("[WizardsVRC] Hub: " + floaters + " floating pieces.");
-            AddDistanceCulling(root, z.detailDistance);
-            float span = 4f * cs + 80f;
-            hub.cullBounds = new Bounds(new Vector3(0, 45f, 0), new Vector3(W + span, 210f, H + span));
-            // Occlusion culling: what's hidden behind the halls, walls and hills isn't drawn (baked at the end of the build).
-            SetupHubOcclusion(root, new Bounds(root.TransformPoint(hub.cullBounds.center), hub.cullBounds.size));
+            // Modelled in Blender and laid out on paper; each hub has a builder of its own (HubStarfall.cs, HubTowns.cs).
+            if (!BuildPaperHub(hubRoot, hub, interior, data))
+                Debug.LogError("[WizardsVRC] The hub zone '" + hub.zone.zoneKey + "' has no paper (its Hub Paper field), so there's no hub to build.");
         }
 
         /// <summary>
@@ -377,76 +208,6 @@ namespace WizardsVRC.EditorTools
             Vector2Int d = g.FrontSide(new RectInt(cell.x, cell.y, 1, 1));
             if (d == Vector2Int.zero) d = g.OpenDirection(cell);
             return ZoneGrid.ToLocalDir(d);
-        }
-
-        /// <summary>Castle rampart over a block of edge cells, crenellated along the top.</summary>
-        private static void Rampart(Transform parent, ZoneGrid g, RectInt r, Material stone, Material roof)
-        {
-            float cs = g.cell, h = 8f;
-            Vector3 c = RectCenter(g, r);
-            Block(parent, "Rampart", c + new Vector3(0, h / 2f, 0), new Vector3(r.width * cs, h, r.height * cs), stone);
-            for (int y = r.yMin; y < r.yMax; y++)
-                for (int x = r.xMin; x < r.xMax; x++)
-                    foreach (var d in ZoneGrid.Dirs)
-                    {
-                        if (!g.Walkable(x + d.x, y + d.y)) continue;
-                        Vector3 dir = ZoneGrid.ToLocalDir(d), side = Vector3.Cross(Vector3.up, dir);
-                        Vector3 edge = g.Local(x, y) + dir * (cs * 0.5f - 0.35f);
-                        foreach (float t in new[] { -0.3f, 0.3f })
-                            Model(parent, "Castle/Merlon", edge + side * (cs * t) + new Vector3(0, h, 0), Quaternion.LookRotation(dir), new Vector3(cs * 0.3f, 1f, 1f), "Wall", stone);
-                    }
-        }
-
-        /// <summary>Round towers at the wall corners and every few cells along it.</summary>
-        private static void WallTowers(Transform parent, ZoneGrid g, Material stone, Material roof, Material gold, Material banner)
-        {
-            var spots = new HashSet<Vector2Int>();
-            for (int x = 0; x < g.width; x++)
-            {
-                if (x % 8 == 0 || x == g.width - 1) { spots.Add(new Vector2Int(x, 0)); spots.Add(new Vector2Int(x, g.height - 1)); }
-            }
-            for (int y = 0; y < g.height; y++)
-            {
-                if (y % 8 == 0 || y == g.height - 1) { spots.Add(new Vector2Int(0, y)); spots.Add(new Vector2Int(g.width - 1, y)); }
-            }
-            foreach (var s in spots)
-            {
-                if (g.At(s.x, s.y) != '#') continue;
-                bool corner = (s.x == 0 || s.x == g.width - 1) && (s.y == 0 || s.y == g.height - 1);
-                float rad = g.cell * (corner ? 0.75f : 0.6f), h = corner ? 15f : 12f;
-                Vector3 p = g.Local(s);
-                Tower(parent, p, rad, h, 6f, roof, stone, gold);
-                Pennant(parent, p + new Vector3(0, h + 6.5f, 0), gold, banner);
-            }
-        }
-
-        /// <summary>Lamp posts along the paths, at the edge of the paving next to a lawn or wall.</summary>
-        private static void HubLamps(Transform parent, ZoneGrid g, ZoneDefinition z, HashSet<Vector2Int> stairCells)
-        {
-            if (z.lampDensity <= 0f) return;
-            HouseMats mats = HouseMatsFor(z);
-            var rings = new List<Vector2Int>();
-            foreach (char d in "123456789") rings.AddRange(g.Find(d));
-            int count = 0;
-            // The chance is per cell, so scale it by cell area: smaller cells mean more of them (6 m cells = as set).
-            float chance = z.lampDensity * 0.35f * Mathf.Clamp(g.cell * g.cell / 36f, 0.2f, 2f);
-            for (int y = 0; y < g.height && count < 160; y++)
-                for (int x = 0; x < g.width && count < 160; x++)
-                {
-                    if (g.At(x, y) != '.' || g.Hash(x, y, 7) > chance || stairCells.Contains(new Vector2Int(x, y))) continue;
-                    bool nearRing = false;
-                    foreach (var r in rings) if (Mathf.Abs(r.x - x) <= 2 && Mathf.Abs(r.y - y) <= 2) nearRing = true;
-                    if (nearRing) continue;
-                    foreach (var d in ZoneGrid.Dirs)
-                    {
-                        char n = g.At(x + d.x, y + d.y);
-                        if ((n != ',' && n != '^' && n != '=') || g.Level(x + d.x, y + d.y) != g.Level(x, y)) continue;
-                        Vector3 dir = ZoneGrid.ToLocalDir(d);
-                        LampAt(parent, z, mats, g.Local(x, y) + dir * (g.cell * 0.42f), -dir, z.accentColor, true);
-                        count++;
-                        break;
-                    }
-                }
         }
 
         /// <summary>Sign readable by someone standing on the 'toward' side, looking back at it.</summary>
@@ -827,22 +588,6 @@ namespace WizardsVRC.EditorTools
             return null;
         }
 
-        /// <summary>Bearings (degrees, 0 = north) of the hub's tunnels, so the round wall leaves a gateway for each.</summary>
-        /// <summary>Each Street Gate's tunnel: x = its bearing (degrees from north), y = its floor height (the gate's ground).</summary>
-        private static List<Vector2> TunnelBearings(ZoneGrid g, ZoneDefinition z, WorldDataStore.Data data)
-        {
-            var list = new List<Vector2>();
-            var keys = new HashSet<string>();
-            if (z.landmarks == null) return list;
-            foreach (var l in z.landmarks)
-            {
-                if (l == null || l.kind != LandmarkKind.StreetGate || GateTarget(l, data) == null || !keys.Add(l.targetZone)) continue;
-                var cells = g.Find(l.Symbol);
-                if (cells.Count > 0) list.Add(new Vector2(BearingOf(g.Local(cells[0])), g.Elevation(cells[0].x, cells[0].y)));
-            }
-            return list;
-        }
-
         /// <summary>
         /// The ground at each Street Gate, for the next BuildTerrain: none under the tunnel (it has its own floor), and a
         /// level paved way from the gate to the tunnel's mouth where the ground between dips lower (a gate on a terrace
@@ -936,7 +681,7 @@ namespace WizardsVRC.EditorTools
             if (target == null || hub.gates.ContainsKey(target.zoneKey)) return null;
             string key = target.zoneKey;
             var tm = TunnelMats(z);
-            var e = BuildTunnel(root, key, mouth, outward, tm[0], tm[1], tm[2], tm[3], hub.behaviours, corner);
+            var e = BuildTunnel(root, key, mouth, outward, TunnelStyle(z), tm[0], tm[1], hub.behaviours, corner);
 
             string name = string.IsNullOrEmpty(l.label) ? target.displayName : l.label;
             var label = TunnelFacade(e, drawn ? null : tm[0], gold, name, new Color(1f, 0.85f, 0.4f));
@@ -1054,17 +799,5 @@ namespace WizardsVRC.EditorTools
         }
 
         // ================================================================== meshes
-
-        /// <summary>Four-sided roof: base -0.5..0.5 at y -0.5, apex at y 0.5.</summary>
-        private static Mesh PyramidMesh()
-        {
-            var t = new List<Vector3>();
-            var apex = new Vector3(0, 0.5f, 0);
-            var corners = new[] { new Vector3(-0.5f, -0.5f, -0.5f), new Vector3(0.5f, -0.5f, -0.5f), new Vector3(0.5f, -0.5f, 0.5f), new Vector3(-0.5f, -0.5f, 0.5f) };
-            for (int i = 0; i < 4; i++) { t.Add(apex); t.Add(corners[i]); t.Add(corners[(i + 1) % 4]); }
-            t.Add(corners[0]); t.Add(corners[1]); t.Add(corners[2]);
-            t.Add(corners[0]); t.Add(corners[2]); t.Add(corners[3]);
-            return SaveMesh("PSX_Pyramid", t, new Vector3(0, -0.25f, 0));
-        }
     }
 }

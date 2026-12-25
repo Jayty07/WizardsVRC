@@ -38,49 +38,49 @@ namespace WizardsVRC.EditorTools
             public Vector3 mountainCentre;
         }
 
-        /// <summary>Box from min to max corners in the parent's frame.</summary>
-        private static void TBox(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1, Material mat)
+        /// <summary>What you bump into, from min to max corners in the parent's frame.</summary>
+        private static void TBox(Transform parent, string name, float x0, float x1, float y0, float y1, float z0, float z1)
         {
-            Block(parent, name, new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f), new Vector3(x1 - x0, y1 - y0, z1 - z0), mat);
+            SolidBox(parent, name, new Vector3((x0 + x1) / 2f, (y0 + y1) / 2f, (z0 + z1) / 2f), new Vector3(x1 - x0, y1 - y0, z1 - z0), Quaternion.identity);
         }
 
+        /// <summary>Which of the three tunnels a world's zones have (Models/Way/Tunnel0-2): Starfall's vaulted passage, Dustwind's timbered cut, Bigdig's riveted pipe.</summary>
+        private static int TunnelStyle(ZoneDefinition z) { return IsDesert(z) ? 1 : z != null && z.textureStyle == ZoneTextureStyle.Undercity ? 2 : 0; }
+
         /// <summary>
-        /// A Z-shaped stone tunnel: from the mouth (local origin, floor level) 9 m straight in (+Z), 10 m to the right
-        /// (+X), then on into darkness. The swap trigger fills the far half of the middle stretch; the middle frame's +Z
-        /// points along it, away from the mouth. Lanterns light the bends.
+        /// A Z-shaped tunnel: from the mouth (local origin, floor level) 9 m straight in (+Z), 10 m to the right (+X), then on
+        /// into darkness. The whole of it is one model, its lanterns' light painted in (Models/Way, from
+        /// Tools/blender/props_way.py). The swap trigger fills the far half of the middle stretch; the middle frame's +Z
+        /// points along it, away from the mouth.
         /// </summary>
-        private static TunnelEnd BuildTunnel(Transform parent, string name, Vector3 mouth, Vector3 outward, Material stone, Material floor,
-            Material dark, Material glow, List<UdonSharpBehaviour> behaviours, bool corner = true)
+        private static TunnelEnd BuildTunnel(Transform parent, string name, Vector3 mouth, Vector3 outward, int style, Material stone, Material floor,
+            List<UdonSharpBehaviour> behaviours, bool corner = true)
         {
             var e = new TunnelEnd();
             Transform t = Child(parent, "Gate_Tunnel_" + name, mouth);
             t.localRotation = Quaternion.LookRotation(new Vector3(outward.x, 0f, outward.z).normalized);
             e.root = t;
+            Model(t, "Way/Tunnel" + style, Vector3.zero, Quaternion.identity, Vector3.one, "Wall", stone, "Floor", floor, "Glow", new Tint(new Color(1f, 0.8f, 0.48f), 0.85f),
+                "Charm", new Tint(style == 2 ? new Color(0.34f, 0.94f, 0.86f) : new Color(0.55f, 0.8f, 1f), 0.75f));
             float hw = TunW / 2f, h = TunH, th = TunT, l1 = TunL1, l2 = TunL2, end = TunL1 + TunL3;
             // floors and ceilings of the three stretches
-            TBox(t, "TunnelFloor", -hw, hw, -0.3f, 0.03f, 0f, l1 + hw, floor);
-            TBox(t, "TunnelFloor", -hw, l2 + hw, -0.3f, 0.03f, l1 - hw, l1 + hw, floor);
-            TBox(t, "TunnelFloor", l2 - hw, l2 + hw, -0.3f, 0.03f, l1 - hw, end, floor);
-            TBox(t, "TunnelRoof", -hw - th, hw + th, h, h + th, 0f, l1 + hw + th, stone);
-            TBox(t, "TunnelRoof", -hw - th, l2 + hw + th, h, h + th, l1 - hw - th, l1 + hw + th, stone);
-            TBox(t, "TunnelRoof", l2 - hw - th, l2 + hw + th, h, h + th, l1 - hw - th, end + th, stone);
+            TBox(t, "TunnelFloor", -hw, hw, -0.3f, 0.03f, 0f, l1 + hw);
+            TBox(t, "TunnelFloor", -hw, l2 + hw, -0.3f, 0.03f, l1 - hw, l1 + hw);
+            TBox(t, "TunnelFloor", l2 - hw, l2 + hw, -0.3f, 0.03f, l1 - hw, end);
+            TBox(t, "TunnelRoof", -hw - th, hw + th, h, h + th, 0f, l1 + hw + th);
+            TBox(t, "TunnelRoof", -hw - th, l2 + hw + th, h, h + th, l1 - hw - th, l1 + hw + th);
+            TBox(t, "TunnelRoof", l2 - hw - th, l2 + hw + th, h, h + th, l1 - hw - th, end + th);
             // walls
-            TBox(t, "TunnelWall", -hw - th, -hw, -0.3f, h, 0f, l1 + hw + th, stone);
-            TBox(t, "TunnelWall", hw, hw + th, -0.3f, h, 0f, l1 - hw, stone);
-            TBox(t, "TunnelWall", hw, l2 + hw + th, -0.3f, h, l1 - hw - th, l1 - hw, stone);
-            TBox(t, "TunnelWall", -hw - th, l2 - hw, -0.3f, h, l1 + hw, l1 + hw + th, stone);
-            TBox(t, "TunnelWall", l2 - hw - th, l2 - hw, -0.3f, h, l1 + hw, end, stone);
-            TBox(t, "TunnelWall", l2 + hw, l2 + hw + th, -0.3f, h, l1 - hw - th, end, stone);
-            TBox(t, "TunnelEnd", l2 - hw - th, l2 + hw + th, -0.3f, h + th, end, end + th, dark);
-            // Closes the outside corner of the Z (between the mouth and the far stretch) so nobody walks round the tunnel.
-            // (Not where it opens in a wall of rock that's there already: it would only show through it.)
-            if (corner) TBox(t, "TunnelFacade", hw, l2 + hw + th, -0.3f, h + th, 0f, th, stone);
-            // Lanterns at the bends and just inside the mouth; a dark band along the walls' foot.
-            foreach (var p in new[] { new Vector3(-hw + 0.12f, 3.1f, l1), new Vector3(l2 + hw - 0.12f, 3.1f, l1), new Vector3(-hw + 0.12f, 3.1f, 2.5f) })
-            {
-                Block(t, "TunnelLantern", p, new Vector3(0.22f, 0.45f, 0.3f), glow);
-                Block(t, "TunnelLanternBracket", p + new Vector3(0, -0.35f, 0), new Vector3(0.3f, 0.08f, 0.3f), dark);
-            }
+            TBox(t, "TunnelWall", -hw - th, -hw, -0.3f, h, 0f, l1 + hw + th);
+            TBox(t, "TunnelWall", hw, hw + th, -0.3f, h, 0f, l1 - hw);
+            TBox(t, "TunnelWall", hw, l2 + hw + th, -0.3f, h, l1 - hw - th, l1 - hw);
+            TBox(t, "TunnelWall", -hw - th, l2 - hw, -0.3f, h, l1 + hw, l1 + hw + th);
+            TBox(t, "TunnelWall", l2 - hw - th, l2 - hw, -0.3f, h, l1 + hw, end);
+            TBox(t, "TunnelWall", l2 + hw, l2 + hw + th, -0.3f, h, l1 - hw - th, end);
+            TBox(t, "TunnelEnd", l2 - hw - th, l2 + hw + th, -0.3f, h + th, end, end + th);
+            // Closes the outside corner of the Z (between the mouth and the far stretch) so nobody walks round the tunnel,
+            // behind the cliff there. (Not where it opens in a wall of rock that's there already.)
+            if (corner) TBox(t, "TunnelFacade", hw, l2 + hw + th, -0.3f, h + th, 0f, th);
 
             e.mid = Child(t, "TunnelMiddle", new Vector3(l2 / 2f, 0f, l1));
             e.mid.localRotation = Quaternion.Euler(0f, 90f, 0f);
@@ -282,22 +282,88 @@ namespace WizardsVRC.EditorTools
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             go.AddComponent<MeshRenderer>().sharedMaterials = new[] { rock, snow };
 
-            // The cliff across the front, in columns as tall as the rock behind them, open over the tunnel's mouth.
-            float hwM = TunW / 2f + TunT;
-            for (int i = 0; i < nx; i++)
+            MountainCliff(e, key, heights, nx, Wm, frontZ, drop, scale, rock);
+            return e.root.TransformPoint(new Vector3(TunL2 / 2f, 0f, frontZ + Dm * 0.45f));
+        }
+
+        /// <summary>
+        /// The mountain's front: a crag from its edge down to 'drop' metres below the ground, in ledges and clefts, its foot
+        /// spread a little; open where the tunnel's mouth is (the mouth's own stones cover the edges of the hole).
+        /// </summary>
+        private static void MountainCliff(TunnelEnd e, string key, float[,] heights, int nx, float Wm, float frontZ, float drop, float scale, Material rock)
+        {
+            float hole = TunW / 2f + TunT, lintel = TunH + TunT;
+            var xs = new List<float>();
+            for (int i = 0; i <= nx; i++)
             {
-                float x0 = -Wm + 2f * Wm * i / nx, x1 = -Wm + 2f * Wm * (i + 1) / nx;
-                float top = Mathf.Min(heights[i, 0], heights[i + 1, 0]);
-                if (top <= 0.2f) continue;
-                if (x1 <= -hwM || x0 >= hwM) TBox(e.root, "Cliff", x0, x1, -drop, top, frontZ - 0.6f, frontZ + 0.6f, rock);
-                else
+                float x = -Wm + 2f * Wm * i / nx;
+                if (Mathf.Abs(Mathf.Abs(x) - hole) > 0.6f) xs.Add(x);
+            }
+            xs.Add(-hole);
+            xs.Add(hole);
+            xs.Sort();
+            System.Func<float, float> top = x =>
+            {
+                float u = (x + Wm) / (2f * Wm) * nx;
+                int i = Mathf.Clamp(Mathf.FloorToInt(u), 0, nx - 1);
+                return Mathf.Lerp(heights[i, 0], heights[i + 1, 0], u - i);
+            };
+            const int rows = 9;
+            var at = new Vector3[xs.Count, rows + 1];
+            for (int i = 0; i < xs.Count; i++)
+            {
+                float x = xs[i], crown = top(x);
+                bool edge = Mathf.Abs(Mathf.Abs(x) - hole) < 0.01f, over = Mathf.Abs(x) < hole + 0.01f;
+                for (int j = 0; j <= rows; j++)
                 {
-                    if (x0 < -hwM) TBox(e.root, "Cliff", x0, -hwM, -drop, top, frontZ - 0.6f, frontZ + 0.6f, rock);
-                    if (x1 > hwM) TBox(e.root, "Cliff", hwM, x1, -drop, top, frontZ - 0.6f, frontZ + 0.6f, rock);
-                    TBox(e.root, "Cliff", Mathf.Max(x0, -hwM), Mathf.Min(x1, hwM), TunH + TunT, Mathf.Max(top, TunH + TunT + 0.5f), frontZ - 0.6f, frontZ + 0.6f, rock);
+                    // Down from the edge: over the mouth, only as far as its lintel; elsewhere the ground's level is always a row.
+                    float y = over ? Mathf.Lerp(Mathf.Max(crown, lintel + 0.5f), lintel, j / (float)rows)
+                        : j <= 5 ? Mathf.Lerp(Mathf.Max(crown, 0.3f), 0f, j / 5f) : Mathf.Lerp(0f, -drop, (j - 5f) / (rows - 5f));
+                    float ledge = Mathf.Sin(x * 0.9f + y * 1.7f) * 0.5f + Mathf.Sin(x * 2.3f - y * 0.8f + 1.3f) * 0.35f + ((i * 7 + j * 13) % 5 - 2) * 0.12f;
+                    float outTo = (j == 0 ? 0f : 0.45f + ledge * 0.55f) * Mathf.Min(1f, scale * 1.2f) + Mathf.Max(0f, -y) * 0.10f;
+                    if (edge || over) outTo = Mathf.Min(outTo, 0.35f);
+                    float side = j == 0 || edge ? 0f : ((i * 11 + j * 5) % 7 - 3) * 0.07f * Wm / nx;
+                    at[i, j] = new Vector3(x + side, y, frontZ - outTo);
                 }
             }
-            return e.root.TransformPoint(new Vector3(TunL2 / 2f, 0f, frontZ + Dm * 0.45f));
+            var v = new List<Vector3>();
+            var idx = new List<int>();
+            System.Action<Vector3, Vector3, Vector3> face = (a, b, c) => { foreach (var p in new[] { a, b, c }) { idx.Add(v.Count); v.Add(p); } };
+            for (int i = 0; i + 1 < xs.Count; i++)
+                for (int j = 0; j < rows; j++)
+                {
+                    // (A column that starts at the hole's edge comes down beside it, not across it.)
+                    Vector3 a = at[i, j], b = at[i + 1, j], c = at[i, j + 1], d = at[i + 1, j + 1];
+                    bool leftIn = Mathf.Abs(xs[i]) < hole + 0.01f, rightIn = Mathf.Abs(xs[i + 1]) < hole + 0.01f;
+                    if (leftIn != rightIn)
+                    {
+                        // Beside the mouth: its own rows, straight down the hole's edge.
+                        int k = leftIn ? i : i + 1, far = leftIn ? i + 1 : i;
+                        Vector3 p0 = at[far, j], p1 = at[far, j + 1];
+                        Vector3 q0 = new Vector3(xs[k], j == 0 ? at[k, 0].y : p0.y, frontZ - 0.2f), q1 = new Vector3(xs[k], p1.y, frontZ - 0.2f);
+                        a = leftIn ? q0 : p0; c = leftIn ? q1 : p1; b = leftIn ? p0 : q0; d = leftIn ? p1 : q1;
+                    }
+                    if ((i + j) % 2 == 0) { face(a, b, c); face(b, d, c); }
+                    else { face(a, b, d); face(a, d, c); }
+                }
+            var mesh = new Mesh { name = "PSX_Cliff_" + key };
+            mesh.SetVertices(v);
+            mesh.SetTriangles(idx, 0);
+            var uv = new List<Vector2>();
+            foreach (var p in v) uv.Add(new Vector2(p.x, p.y) * 0.125f);
+            mesh.SetUVs(0, uv);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            string path = MeshesDir + "/" + mesh.name + ".asset";
+            AssetDatabase.DeleteAsset(path);
+            AssetDatabase.CreateAsset(mesh, path);
+            var go = new GameObject("Cliff_" + key);
+            go.isStatic = true;
+            go.transform.SetParent(e.root, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial = rock;
+            // What you'd bump into: the rock either side of the mouth, as high as anybody jumps.
+            foreach (float s in new[] { -1f, 1f }) SolidBox(e.root, "Cliff", new Vector3(s * (Wm + hole) / 2f, 5f, frontZ + 0.3f), new Vector3(Wm - hole, 11f, 1.4f), Quaternion.identity);
         }
 
         /// <summary>Two peaks either side of the tunnel's line with a pass over it, plus some rolling rock.</summary>

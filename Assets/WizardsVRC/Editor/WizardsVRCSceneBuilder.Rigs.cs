@@ -249,15 +249,6 @@ namespace WizardsVRC.EditorTools
 
         private static readonly Dictionary<string, RuntimeAnimatorController> _tentacleControllers = new Dictionary<string, RuntimeAnimatorController>();
 
-        /// <summary>A unit cube mesh (the PSX primitives' size: -0.5..0.5).</summary>
-        private static Mesh BoxMesh()
-        {
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            Mesh m = go.GetComponent<MeshFilter>().sharedMesh;
-            Object.DestroyImmediate(go);
-            return m;
-        }
-
         // ================================================================== clips and controllers
 
         /// <summary>Keys on one property: pairs of (time, value). Rotations are local Euler degrees, positions metres.</summary>

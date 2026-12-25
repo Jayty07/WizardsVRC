@@ -233,7 +233,7 @@ def hub_blend(name, L):
     finish.save_blend(os.path.join(ART, 'Hub_%s.blend' % name)); print('Hub_%s.blend: %d objects' % (name, len(bpy.data.objects)), flush=True)
 
 
-LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land')          # built by the hundred: no more faces than their size needs, and none nobody can see
+LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land')          # built by the hundred: no more faces than their size needs, and none nobody can see
 FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs}
 
 

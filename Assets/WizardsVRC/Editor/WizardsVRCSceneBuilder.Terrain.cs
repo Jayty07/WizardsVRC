@@ -835,20 +835,6 @@ namespace WizardsVRC.EditorTools
         // Water materials are made once and then left alone, so you can tune them in the inspector.
         private static Material PsxWaterMat() { return WaterAsset("PSX_Water", false, m => { }); }
 
-        private static Material PsxSeaMat()
-        {
-            return WaterAsset("PSX_WaterSea", false, m =>
-            {
-                m.SetColor("_DeepColor", new Color(0.03f, 0.16f, 0.5f));
-                m.SetColor("_ShallowColor", new Color(0.15f, 0.5f, 0.92f));
-                m.SetFloat("_TileSize", 11f);
-                m.SetFloat("_WaveHeight", 0.35f);
-                m.SetFloat("_WaveLength", 22f);
-                m.SetFloat("_WaveSpeed", 0.8f);
-                m.SetFloat("_Alpha", 0.9f);
-            });
-        }
-
         private static Material PsxFoamMat()
         {
             return WaterAsset("PSX_WaterFoam", false, m =>

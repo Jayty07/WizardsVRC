@@ -82,8 +82,6 @@ namespace WizardsVRC.EditorTools
             return new Color32((byte)Mathf.Clamp(c.r * k, 0f, 255f), (byte)Mathf.Clamp(c.g * k, 0f, 255f), (byte)Mathf.Clamp(c.b * k, 0f, 255f), c.a);
         }
 
-        private static Color32 WithAlpha(Color32 c, int a) { return new Color32(c.r, c.g, c.b, (byte)Mathf.Clamp(a, 0, 255)); }
-
         private static float MapHash(int x, int y, int s)
         {
             unchecked

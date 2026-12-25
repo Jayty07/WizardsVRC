@@ -370,7 +370,7 @@ namespace WizardsVRC.EditorTools
             {
                 // Walk out of the castle's tunnel and you walk out of this one (TunnelPassage links the two middles).
                 var tm = TunnelMats(z);
-                var e = BuildTunnel(root, "Home", mouth, -openDir, tm[0], tm[1], tm[2], tm[3], wb.behaviours);
+                var e = BuildTunnel(root, "Home", mouth, -openDir, TunnelStyle(z), tm[0], tm[1], wb.behaviours);
                 TunnelFacade(e, tm[0], PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)), homeName, new Color(1f, 0.85f, 0.4f));
                 // In an open world, a smaller rock head that falls to the chasm (the rock bridge joins it to the town's).
                 e.mountainCentre = InOpenWorld(z) ? Mountains(root, k + "_Home", e, 0f, root.position.y - OpenFloorY(z) + 2f, 0.42f, tm[5], tm[6])
@@ -892,6 +892,8 @@ namespace WizardsVRC.EditorTools
                     click = ClickBox(holder, "Touch", new Vector3(0f, 2.6f, 0f), Quaternion.identity, new Vector3(3.8f, 4.4f, 3.4f));
                     labelY = spots[n].Num("label", 7f);
                 }
+                else if (HasModel("Quest/" + p.key))
+                    click = QuestThing(holder, p, spots != null ? Quaternion.identity : Quaternion.LookRotation(OpenFront(g, cells[n])), ref used, ref hide, ref labelY);
                 else switch (p.look)
                 {
                     case ZonePointLook.StreetLamp:
@@ -958,6 +960,60 @@ namespace WizardsVRC.EditorTools
                 qt.targetId = id;
                 wb.behaviours.Add(qt);
             }
+        }
+
+        /// <summary>What shines in a quest's object.</summary>
+        private static Tint QuestGlow(string key)
+        {
+            switch (key)
+            {
+                case "SpellTome": return new Tint(new Color(0.78f, 0.5f, 1f), 0.8f);
+                case "CipherWheel": case "Lens": return new Tint(new Color(0.62f, 0.84f, 1f), 0.8f);
+                case "HollowLantern": return new Tint(new Color(0.7f, 0.44f, 1f), 0.8f);
+                case "Whiskers": return new Tint(new Color(0.75f, 1f, 0.4f), 0.5f);
+                case "CreekStone": case "Heartstone": return new Tint(new Color(0.5f, 0.96f, 0.84f), 0.8f);
+                case "WardRune": return new Tint(new Color(0.36f, 0.9f, 1f), 0.9f);
+                case "DarkNeon": return new Tint(new Color(1f, 0.34f, 0.72f), 1f);
+                case "ArmorRack": case "VesperChains": return new Tint(new Color(1f, 0.36f, 0.22f), 0.9f);
+                case "FurnaceValve": return new Tint(new Color(1f, 0.52f, 0.18f), 1f);
+                case "SiphonValve": case "SmuggledCrate": case "MotherLode": return new Tint(new Color(1f, 0.77f, 0.33f), 0.7f);
+                default: return new Tint(new Color(1f, 0.82f, 0.45f), 0.8f);
+            }
+        }
+
+        /// <summary>
+        /// A quest's own object, by its key (Models/Quest, from Tools/blender/props_quest.py): what stays there (Base), what's
+        /// there until it's been dealt with, and what's there afterwards (Used): a lever thrown, a crate open, a lantern in
+        /// pieces. Something with neither of the other two parts never changes. Its front is toward 'face'; the whole of it
+        /// can be clicked. Returns what's clicked.
+        /// </summary>
+        private static GameObject QuestThing(Transform holder, ZonePoint p, Quaternion face, ref GameObject used, ref GameObject hide, ref float labelY)
+        {
+            string model = "Quest/" + p.key;
+            Tint glow = QuestGlow(p.key);
+            GameObject stays = HasModel(model + "Base") ? Solid(Model(holder, model + "Base", Vector3.zero, face, Vector3.one, "Glow", glow), 0.9f) : null;
+            var thing = Model(holder, model, Vector3.zero, face, Vector3.one, "Glow", glow);
+            thing.name = "Item";
+            Bounds b = thing.GetComponent<MeshFilter>().sharedMesh.bounds;
+            if (stays != null) b.Encapsulate(stays.GetComponent<MeshFilter>().sharedMesh.bounds);
+            if (HasModel(model + "Used"))
+            {
+                used = Model(holder, model + "Used", Vector3.zero, face, Vector3.one, "Glow", glow);
+                used.name = "ItemAfter";
+                used.isStatic = false;
+                if (stays == null) Solid(used, 0.9f);
+                used.SetActive(false);
+            }
+            if (used != null || stays != null)
+            {
+                thing.isStatic = false;
+                hide = thing;
+            }
+            var box = thing.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size * 0.95f, Vector3.one * 0.9f);
+            labelY = b.max.y + 0.7f;
+            return thing;
         }
 
         // ------------------------------------------------------------------ encounters

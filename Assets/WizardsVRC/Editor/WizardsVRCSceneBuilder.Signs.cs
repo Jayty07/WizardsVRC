@@ -43,16 +43,17 @@ namespace WizardsVRC.EditorTools
             if (cs == null) cs = canvas.gameObject.AddComponent<CanvasScaler>();
             cs.dynamicPixelsPerUnit = Mathf.Max(cs.dynamicPixelsPerUnit, PixelFontDensity);
 
-            // Behind it (canvas +Z is the way the reader looks): a wooden slab a little bigger than the board, so the
-            // sign has a back and an edge, and gold finials at its ends and a gem on top.
+            // Behind it (canvas +Z is the way the reader looks): planks on iron straps, a little bigger than the board, so
+            // the sign has a back and an edge (Models/Way/Board), and gold finials at its ends and a gem on top.
             Transform parent = canvas.parent;
             if (parent == null) return;
             float w = wPx * scale, h = hPx * scale;
             Quaternion rot = canvas.localRotation;
             Vector3 c = canvas.localPosition;
-            var slabMat = PsxTexMat("SignSlab", new Color(0.42f, 0.27f, 0.16f), TileTexture(StreetTexDir + "/Boards.png"), 1f);
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            Deco(parent, PrimitiveType.Cube, "SignSlab", c + rot * new Vector3(0, 0, 0.07f), new Vector3(w + 0.12f, h + 0.12f, 0.1f), slabMat, rot, false).isStatic = true;
+            int boards = Mathf.Max(1, Mathf.RoundToInt((w + 0.12f) / ((h + 0.12f) * 2.2f)));
+            for (int i = 0; i < boards; i++)
+                Model(parent, "Way/Board" + i % 2, c + rot * new Vector3((w + 0.12f) * ((i + 0.5f) / boards - 0.5f), 0, 0.07f), rot, new Vector3((w + 0.12f) / boards / 2.2f, h + 0.12f, 1f)).name = "SignBack";
             if (!finials) return;
             // A curl of gold at each end, and a crowned star on top.
             foreach (float sx in new[] { -1f, 1f })

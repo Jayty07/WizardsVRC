@@ -25,20 +25,6 @@ namespace WizardsVRC.EditorTools
 
         private static readonly Color JukeboxButton = new Color(0.36f, 0.2f, 0.12f);
 
-        /// <param name="t">the tavern's root</param>
-        /// <param name="c">the middle of its floor (in t's space)</param>
-        /// <param name="R">the wall's radius</param>
-        /// <param name="screenA">bearing of the wall the screen hangs on (over the stage)</param>
-        /// <param name="lecternA">bearing of the controls (just off the stage)</param>
-        private static TavernJukebox BuildJukebox(Transform t, Vector3 c, float R, float wallH, float roofRise, float screenA, float lecternA,
-            List<UdonSharpBehaviour> behaviours)
-        {
-            var centre = Child(t, "JukeboxCentre", c);
-            return BuildJukeboxAt(t, centre, TPolar(c, R - 0.9f, screenA, 7.6f), TFacing(screenA), TPolar(c, R - 1.5f, screenA, 3f),
-                TPolar(c, R - 1.6f, screenA, 5.3f), TPolar(c, 11.6f, lecternA, 0f), TFacing(lecternA), R - 0.8f, Vector2.zero, wallH + roofRise,
-                "Tavern Jukebox", behaviours);
-        }
-
         /// <summary>
         /// The jukebox anywhere: screen rig at screenPos (wallRot's +Z points into the wall), the speaker, the big-screen
         /// spot, and the lectern (lecternRot's +Z is the way you look at it). Heard inside 'radius' of the centre, or inside

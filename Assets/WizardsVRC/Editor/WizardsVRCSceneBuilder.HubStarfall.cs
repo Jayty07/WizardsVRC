@@ -26,7 +26,7 @@ namespace WizardsVRC.EditorTools
             public HubMark ring;
         }
 
-        /// <summary>The hub from its paper, if the zone names one we know. False = build it from the map instead.</summary>
+        /// <summary>The hub from its paper. False = the zone names none we know.</summary>
         private static bool BuildPaperHub(Transform hubRoot, HubLayout hub, Interior interior, WorldDataStore.Data data)
         {
             string name = hub.zone.hubPaper;
@@ -34,7 +34,7 @@ namespace WizardsVRC.EditorTools
             var paper = ReadHubPaper(name);
             if (paper == null) return false;
             if (name == "Starfall") { StarfallHub(hubRoot, hub, interior, data, paper); return true; }
-            Debug.LogError("[WizardsVRC] No builder for a hub called '" + name + "' (the zone's Hub Paper): it's built from its map instead.");
+            Debug.LogError("[WizardsVRC] No builder for a hub called '" + name + "' (the zone's Hub Paper).");
             return false;
         }
 

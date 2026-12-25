@@ -38,15 +38,6 @@ namespace WizardsVRC.EditorTools
 
         private static Material UnderBrass() { return PMat("Brass", new Color(0.85f, 0.65f, 0.25f), 1f, new Color(0.2f, 0.14f, 0.02f)); }
         private static Material UnderIron() { return PMat("StoveIron", new Color(0.14f, 0.13f, 0.14f), 1f); }
-        private static Material UnderGold() { return PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)); }
-
-        private static Material UnderAwning(int i)
-        {
-            Color[] cols = { new Color(0.75f, 0.18f, 0.2f), new Color(0.2f, 0.5f, 0.45f), new Color(0.8f, 0.6f, 0.2f), new Color(0.45f, 0.25f, 0.6f) };
-            int k = ((i % cols.Length) + cols.Length) % cols.Length;
-            return PMat("UnderAwning" + k, cols[k], 1f);
-        }
-
         // ------------------------------------------------------------------ past the map
 
         /// <summary>The chasm floor far below a Bigdig street: oily grit with pools of glowing sludge.</summary>

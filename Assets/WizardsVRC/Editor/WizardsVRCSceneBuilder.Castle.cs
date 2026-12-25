@@ -91,9 +91,15 @@ namespace WizardsVRC.EditorTools
             {
                 float h = (i + 1) * rise / n;
                 Vector3 p = bottom + flat.normalized * (run * (i + 0.5f) / n);
-                Block(t, "Step", new Vector3(p.x, bottom.y + h / 2f, p.z), new Vector3(width, h, run / n), mat, rot);
+                p.y = bottom.y + h;
+                // Treads worn hollow where feet go, side by side across the flight, and a cheek of stone down each end (Models/Way).
+                int across = Mathf.Max(1, Mathf.RoundToInt(width / 2.2f));
+                for (int k = 0; k < across; k++)
+                    Model(t, "Way/Step" + (across > 2 && (k == 0 || k == across - 1) ? 2 : (i + k) % 2), p + rot * new Vector3(width * ((k + 0.5f) / across - 0.5f), 0, 0), rot,
+                        new Vector3(width / across / 2f, rise / n / 0.4f, run / n), "Wall", mat);
+                foreach (float s in new[] { -1f, 1f })
+                    Model(t, "Way/Cheek", p + rot * new Vector3(s * width / 2f, 0, 0), rot * Quaternion.Euler(0, s > 0f ? 0f : 180f, 0), new Vector3(1f, h, run / n), "Wall", mat);
             }
-            StripColliders(t, "Step");
             Ramp(t, "StairCollider", bottom, top, width, mat);
             var col = t.Find("StairCollider");
             Object.DestroyImmediate(col.GetComponent<MeshRenderer>());
@@ -122,13 +128,6 @@ namespace WizardsVRC.EditorTools
             SolidBox(t, "Counter", new Vector3(0, 0.5f, 0.6f), new Vector3(3.1f, 1f, 0.9f), Quaternion.identity);
         }
 
-        private static void Dummy(Transform root, Vector3 p, Material wood)
-        {
-            Block(root, "DummyPost", p + new Vector3(0, 1f, 0), new Vector3(0.2f, 2f, 0.2f), wood);
-            Shape(root, "Target", CylMesh(), p + new Vector3(0, 1.6f, 0), new Vector3(1.2f, 0.05f, 1.2f), PMat("TargetRed", new Color(0.9f, 0.2f, 0.2f), 1f), false, Quaternion.Euler(0, 0, 90));
-            Shape(root, "TargetEye", CylMesh(), p + new Vector3(-0.06f, 1.6f, 0), new Vector3(0.5f, 0.05f, 0.5f), PMat("AwningWhite", new Color(0.95f, 0.92f, 0.85f), 1f), false, Quaternion.Euler(0, 0, 90));
-        }
-
         private static void Gazebo(Transform root, Vector3 p, Material wood, Material roof, Material gold)
         {
             Transform t = Child(root, "Gazebo", p);
@@ -141,22 +140,6 @@ namespace WizardsVRC.EditorTools
         private static void Bench(Transform root, Vector3 p, float yaw)
         {
             Solid(Model(root, "Castle/Bench", p, yaw, 1f), 0.95f);
-        }
-
-        private static void VineArch(Transform root, Vector3 p, float yaw, Material wood)
-        {
-            var t = new GameObject("VineArch").transform;
-            t.SetParent(root, false);
-            t.localPosition = p;
-            t.localRotation = Quaternion.Euler(0, yaw, 0);
-            Block(t, "ArchPostL", new Vector3(-1.5f, 1.4f, 0), new Vector3(0.2f, 2.8f, 0.2f), wood);
-            Block(t, "ArchPostR", new Vector3(1.5f, 1.4f, 0), new Vector3(0.2f, 2.8f, 0.2f), wood);
-            for (int i = 0; i <= 6; i++)
-            {
-                float a = i / 6f * Mathf.PI;
-                int idx = i % 2 == 0 ? 0 : 3;
-                Shape(t, "ArchLeaf", BlobMesh(), new Vector3(Mathf.Cos(a) * 1.5f, 2.8f + Mathf.Sin(a) * 1f, 0), Vector3.one * 0.8f, PsxTexMat("Leaf" + idx, LeafColors[idx], TileTexture(StreetTexDir + "/Leaves.png"), 2.2f), false, Quaternion.identity);
-            }
         }
 
         // Convex polygon (x,z) extruded between yBottom and yTop.
@@ -213,12 +196,6 @@ namespace WizardsVRC.EditorTools
             col.center = new Vector3(0f, (height + roofH) * 0.5f, 0f);
         }
 
-        private static void Isle(Transform root, Vector3 top, float size, Material grass, Material dirt)
-        {
-            Shape(root, "IsleTop", CylMesh(), top + new Vector3(0, -0.2f, 0), new Vector3(size, 0.2f, size), grass, true, Quaternion.identity);
-            Shape(root, "IsleRock", ConeMesh(), top + new Vector3(0, -0.4f - size * 0.5f, 0), new Vector3(size * 0.95f, size, size * 0.95f), dirt, false, Quaternion.Euler(180, 0, 0));
-        }
-
         private static readonly Color[] LeafColors =
         {
             new Color(0.2f, 0.7f, 0.25f), new Color(0.35f, 0.82f, 0.2f), new Color(0.15f, 0.55f, 0.35f),
@@ -264,12 +241,6 @@ namespace WizardsVRC.EditorTools
         // ------------------------------------------------------------ helpers
 
         private static float R(float min, float max) { return min + (float)_rng.NextDouble() * (max - min); }
-
-        private static void StripColliders(Transform t, string childName)
-        {
-            foreach (var col in t.GetComponentsInChildren<Collider>())
-                if (col.gameObject.name == childName) Object.DestroyImmediate(col);
-        }
 
         private static void Ramp(Transform parent, string name, Vector3 bottom, Vector3 top, float width, Material mat)
         {

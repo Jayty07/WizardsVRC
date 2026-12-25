@@ -68,59 +68,5 @@ namespace WizardsVRC.EditorTools
             }
             return mb;
         }
-
-        private static Vector3 DressRingPoint(int i, int segs, int j, int sides, float tube)
-        {
-            float a = i / (float)segs * Mathf.PI * 2f, b = j / (float)sides * Mathf.PI * 2f;
-            float r = 0.5f + Mathf.Cos(b) * tube;
-            return new Vector3(Mathf.Cos(a) * r, Mathf.Sin(b) * tube, Mathf.Sin(a) * r);
-        }
-
-        /// <summary>A ring lying flat (radius 0.5 to the middle of its tube).</summary>
-        private static MeshBuilder DressRing(float tube, int segs, int sides)
-        {
-            var mb = new MeshBuilder();
-            for (int i = 0; i < segs; i++)
-            {
-                float am = (i + 0.5f) / segs * Mathf.PI * 2f;
-                Vector3 core = new Vector3(Mathf.Cos(am), 0f, Mathf.Sin(am)) * 0.5f;
-                for (int j = 0; j < sides; j++)
-                {
-                    Vector3 a = DressRingPoint(i, segs, j, sides, tube), b = DressRingPoint(i + 1, segs, j, sides, tube);
-                    Vector3 c = DressRingPoint(i + 1, segs, j + 1, sides, tube), e = DressRingPoint(i, segs, j + 1, sides, tube);
-                    mb.Quad(a, b, c, e, (a + b + c + e) / 4f - core);
-                }
-            }
-            return mb;
-        }
-
-        // radius 0.5, y 0..0.5: a mound with a flat base
-        private static Mesh DressDome()
-        {
-            return DressMesh("PSX_DressDome", () => DressLathe(new[] { new Vector2(0f, 0f), new Vector2(0.5f, 0f), new Vector2(0.44f, 0.24f), new Vector2(0.25f, 0.43f), new Vector2(0f, 0.5f) }, 7));
-        }
-
-        // y 0..1, radius 0.4 at the ends and 0.5 at the belly
-        // y 0..1: a narrow foot, a belly of radius 0.5, a neck and a flared lip of radius 0.31
-        // y 0..1, radius 0.36 at the foot and 0.5 at the rim: a pot, bucket, tub or basket
-        private static Mesh DressPot()
-        {
-            return DressMesh("PSX_DressPot", () => DressLathe(new[] { new Vector2(0f, 0f), new Vector2(0.36f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, 1f) }, 8));
-        }
-
-        private static Mesh DressTorusThin() { return DressMesh("PSX_DressRingThin", () => DressRing(0.06f, 10, 4)); }
-        private static Mesh DressTorusFat() { return DressMesh("PSX_DressRingFat", () => DressRing(0.14f, 8, 5)); }
-
-        // radius 0.5 at y 0, facing up (one-sided): lily pads, puddles, lids
-        private static Mesh DressDisc()
-        {
-            return DressMesh("PSX_DressDisc", () =>
-            {
-                var mb = new MeshBuilder();
-                for (int s = 0; s < 8; s++) mb.Tri(Vector3.zero, Ring(s, 8, 0.5f, 0f), Ring(s + 1, 8, 0.5f, 0f), Vector3.up);
-                return mb;
-            });
-        }
-
     }
 }
