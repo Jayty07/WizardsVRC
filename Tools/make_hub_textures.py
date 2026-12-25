@@ -286,7 +286,52 @@ def CopperShingle():
     im = blank((.86, .50, .34)); ids, e = bricks(16, 16, .5); u = (X + ((Y // 16) % 2) * 8) % 16; v = Y % 16; blocks(im, ids, e, .16, .44, 1.2, 8); shade(im, 1.12 - .36 * v / 16); shade(im, np.where(v > 14, .6, 1)); mix(im, (.34, .66, .56), (noise(8, 44) + v / 40 > .70) * .75); shade(im, np.where(np.hypot(u - 8, v - 3) < 1.4, .5, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle, Veil]
+# ---------------------------------------------------------------- Bigdig
+def Lode():
+    """The singing gold, molten: slow bright currents."""
+    n = noise(8, 81); m = noise(16, 82); w = np.sin(X * math.tau / 32 + n * 8 + np.sin(Y * math.tau / 64 * 2 + m * 4)); im = blank((.98, .60, .14)); mix(im, (1.0, .84, .32), np.clip(w * 1.2, 0, 1)); mix(im, (.86, .36, .08), np.clip(-w * 1.4 - .3, 0, 1) * .9); mix(im, (1, .97, .74), (np.abs(w - .72) < .07) * .9); shade(im, .92 + .16 * m); return im
+
+
+def VeinRock():
+    """The rock it runs in: dark, purple in the cracks, gold in the seams."""
+    n = noise(8, 84); im = blank((.40, .31, .36)); shade(im, .72 + .55 * noise(12, 83)); r = np.abs(np.sin(X * math.tau / 64 * 1 + Y * math.tau / 64 * 2 + n * 7)); shade(im, np.where(r < .10, .56, np.where(r < .2, 1.10, 1))); q = np.abs(np.sin(X * math.tau / 64 * 2 - Y * math.tau / 64 + noise(6, 85) * 9)); mix(im, (.96, .70, .26), (q < .07) * .95); mix(im, (1.0, .90, .56), (q < .03) & (noise(16, 86) > .45)); mix(im, (.52, .36, .50), (noise(8, 87) > .66) * .4); grain(im, .10); return im
+
+
+def CogTile():
+    """Slate flags with brass cogs let into them."""
+    im = blank((.46, .42, .50)); ids, e = bricks(16, 16, 0); blocks(im, ids, e, .12, .55, 1.12, 5); shade(im, .86 + .26 * noise(12, 88))
+    for cx, cy, R, t in ((16, 16, 13, 10), (48, 48, 13, 10), (48, 16, 7, 8), (16, 48, 7, 8)):
+        dx, dy = (X + .5 - cx + 32) % 64 - 32, (Y + .5 - cy + 32) % 64 - 32; rr = np.hypot(dx, dy); a = np.arctan2(dy, dx); tooth = R * (.84 + .16 * (np.cos(a * t) > 0)); m = (rr < tooth) & (rr > R * .56) | (rr < R * .22) | (rr < R * .6) & (np.abs(np.cos(a * 2)) < .22); mix(im, (.86, .62, .28), m * .92); mix(im, (1.0, .84, .48), m & (dx + dy < -R * .7)); mix(im, (.44, .28, .16), (np.abs(rr - tooth) < .8) * .7)
+    grain(im, .05); return im
+
+
+def Quilted():
+    """Leather, buttoned: pale, for tinting."""
+    u, v = (X + Y) % 32, (X - Y) % 32; d = np.minimum(np.minimum(u, 32 - u), np.minimum(v, 32 - v)); im = blank((.80, .77, .74)); shade(im, .70 + .36 * np.clip(d / 9, 0, 1)); bx, by = (X + .5) % 32 - 16, (Y + .5) % 32 - 16; b1 = np.hypot((X + .5 + 16) % 32 - 16, (Y + .5 + 16) % 32 - 16); b2 = np.hypot(bx, by); b = np.minimum(b1, b2); mix(im, (1.0, .94, .80), b < 1.6); shade(im, np.where((b >= 1.6) & (b < 2.6), .62, 1)); shade(im, .95 + .1 * noise(16, 89)); grain(im, .03); return im
+
+
+def Tartan():
+    im = blank((.36, .16, .30)); s = lambda A, a, b: ((A % 32 >= a) & (A % 32 < b)) * 1.0
+    for A in (X, Y):
+        mix(im, (.72, .46, .16), s(A, 4, 10) * .45); mix(im, (.12, .42, .42), s(A, 16, 26) * .5); mix(im, (.95, .80, .50), s(A, 12, 13) * .8); mix(im, (.95, .80, .50), s(A, 29, 30) * .8)
+    shade(im, np.where((X + Y) % 4 < 2, .94, 1.05)); grain(im, .05); return im
+
+
+def DanceTile():
+    """Squares of light: bright enough to dance on."""
+    r = np.random.default_rng(90); C = [(1.0, .30, .70), (.26, .96, .88), (1.0, .78, .24), (.54, .36, 1.0), (.36, .90, .40), (1.0, .46, .24)]; im = blank((.10, .07, .14))
+    for i in range(4):
+        for j in range(4):
+            c = C[(i * 2 + j * 3 + i * j) % 6]; m = (X // 16 == i) & (Y // 16 == j); u, v = X % 16, Y % 16; q = np.maximum(np.abs(u - 7.5), np.abs(v - 7.5)); mix(im, c, m & (q < 6.6)); mix(im, tuple(min(1, k * .5 + .62) for k in c), m & (q < 3.4)); shade(im, np.where(m, 1 - .10 * r.random(), 1))
+    return im
+
+
+def Panelling():
+    """Dark panels with a brass bead round each."""
+    im = blank((.40, .24, .20)); u, v = X % 32, Y % 32; q = np.maximum(np.abs(u - 15.5), np.abs(v - 15.5)); shade(im, 1 + .14 * np.sin(Y * .7 + noise(8, 91) * 9 + (X // 32) * 3)); shade(im, np.where(q > 14.6, .62, np.where(q > 13.4, 1.22, 1))); mix(im, (.86, .62, .28), (q > 10.4) & (q < 11.6)); shade(im, np.where((q > 9.4) & (q <= 10.4), .70, 1)); shade(im, np.where(q < 9.4, 1.08, 1)); grain(im, .05); return im
+
+
+ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle, Veil, Lode, VeinRock, CogTile, Quilted, Tartan, DanceTile, Panelling]
 
 
 def quant(im, levels=26):
@@ -299,7 +344,7 @@ if __name__ == '__main__':
         im = Image.fromarray(quant(f())); im.save(os.path.join(OUT, f.__name__ + '.png')); done.append((f.__name__, im))
     if '--look' in sys.argv:
         from PIL import ImageDraw
-        o = Image.new('RGB', (7 * 210, 5 * 224), (30, 26, 30)); d = ImageDraw.Draw(o)
+        o = Image.new('RGB', (7 * 210, -(-len(done) // 7) * 224), (30, 26, 30)); d = ImageDraw.Draw(o)
         for i, (n, im) in enumerate(done):
             t = Image.new('RGB', (128, 128)); [t.paste(im, (x, y)) for x in (0, 64) for y in (0, 64)]; o.paste(t.resize((200, 200), 0), (i % 7 * 210 + 5, i // 7 * 224 + 5)); d.text((i % 7 * 210 + 8, i // 7 * 224 + 208), n, fill=(240, 230, 210))
         o.save(sys.argv[sys.argv.index('--look') + 1])

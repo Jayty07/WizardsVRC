@@ -89,14 +89,19 @@ namespace WizardsVRC.EditorTools
             {
                 string what = m.Say("what");
                 bool guide = what == "guide";
-                var rt = HubBoard(t, "Board_" + what, m.pos + m.Forward * 0.07f, Quaternion.LookRotation(-m.Forward), guide ? new Vector2(3.7f, 2.4f) : new Vector2(3.1f, 2.1f), HubPage);
+                Vector2 size = guide ? new Vector2(3.7f, 2.4f) : new Vector2(3.1f, 2.1f);
+                float small = m.Num("w") > 0f ? m.Num("w") / size.x : 1f;          // (a mark can ask for a smaller one)
+                var rt = HubBoard(t, "Board_" + what, m.pos + m.Forward * 0.07f, Quaternion.LookRotation(-m.Forward), size, HubPage);
+                rt.localScale *= small;
                 float w = guide ? 3500f : 2900f, top = guide ? 1000f : 860f;
-                string title = guide ? title_ : what == "rules" ? "House rules" : what == "clock" ? "The time" : what == "players" ? "Who's here" : "Thank you";
+                string title = guide ? title_ : what == "rules" ? "House rules" : what == "clock" ? "The time" : what == "players" ? "Who's here" : what == "dorms" ? "A room of your own" : "Thank you";
                 HubWords(rt, "Title", new Vector2(0f, top), new Vector2(w, 220f), title, 150, TextAnchor.MiddleCenter, new Color(0.55f, 0.2f, 0.32f));
                 string text = guide ? guideText
                     : what == "rules" ? "Be kind.\n\nAsk before you film anyone.\n\nA shut curtain or a locked door means somebody wants the room to themselves. Knock.\n\nShare the stage and the big screen.\n\nIf anyone spoils your day, block them and tell the host."
-                    : what == "credits" ? thanks : "";
-                var words = HubWords(rt, "Words", new Vector2(0f, -110f), new Vector2(w, top * 1.65f), text, guide ? 104 : 108, what == "clock" ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft, HubInk);
+                    : what == "credits" ? thanks
+                    : what == "dorms" ? "Every room in the dorms is private, and nobody's until you take it.\n\nPress Give me a room at a key desk, or walk there and click the plate beside a free door.\n\nClick the plate again to lock it, or use the board inside. Nobody can come in or hear you unless you let them.\n\nThe board inside changes everything: walls, floor, bed, lights, colours, pets, magic. Your look is kept for next time."
+                    : "";
+                var words = HubWords(rt, "Words", new Vector2(0f, -110f), new Vector2(w, top * 1.65f), text, guide ? 112 : what == "dorms" ? 104 : 108, what == "clock" ? TextAnchor.MiddleCenter : TextAnchor.UpperLeft, HubInk);
                 words.lineSpacing = 1.05f;
                 if (what != "clock" && what != "players") continue;
                 if (boards == null) boards = HubScript<HubBoards>(t.gameObject, b);

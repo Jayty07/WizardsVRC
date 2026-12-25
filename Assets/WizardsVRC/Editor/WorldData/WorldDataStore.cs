@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 41;
+        public const int CurrentVersion = 42;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -213,6 +213,42 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 39) UpgradeTo39();
             if (from < 40) UpgradeTo40();
             if (from < 41) UpgradeTo41();
+            if (from < 42) UpgradeTo42();
+        }
+
+        /// <summary>
+        /// v42: you arrive at Starfall Castle on its north side, under the keep, looking south into the sun, with the key desk of
+        /// the dorms beside you; the castle's new map says so. And the new castle and the new Archrock are for everybody now: v40
+        /// and v41 left a hub alone if its old map had been edited, so a project like that never saw either. It gets them here.
+        /// Whatever was different is kept, as text, in WorldData/Backup.
+        /// </summary>
+        private static void UpgradeTo42()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null) continue;
+                bool castle = z.isHub && z.zoneKey == "StarfallCastle", town = z.isTown && z.zoneKey == "Archrock";
+                if (!castle && !town) continue;
+                bool had = !string.IsNullOrEmpty(z.hubPaper);
+                if (town && had) continue;
+                if (castle && had && z.hubPaper != "Starfall") continue;           // (a castle laid out by somebody else)
+                bool edited = !had || RowsHash(Normalize(z.map).Split('\n')) != 673768380u || RowsHash(Normalize(z.heightMap).Split('\n')) != 1659175994u;
+                string kept = edited ? KeepCopy(z, "v41") : null;
+                if (castle) ApplyDefaultHubLayout(z); else ApplyArchrock(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v42): " + z.displayName + (castle ? ": you arrive under the keep now, facing the sun, beside the dorms' key desk." : " is the new canyon town, modelled in Blender.") +
+                          (kept == null ? "" : " Yours had been edited: what it was is kept in " + kept + "."));
+            }
+        }
+
+        /// <summary>A zone as it is now, as text (so it isn't taken for a zone itself): its settings, map and heights. Returns where.</summary>
+        private static string KeepCopy(ZoneDefinition z, string tag)
+        {
+            string dir = Folder + "/Backup", path = dir + "/" + z.zoneKey + "_" + tag + ".txt";
+            Directory.CreateDirectory(dir);
+            for (int n = 2; File.Exists(path); n++) path = dir + "/" + z.zoneKey + "_" + tag + "_" + n + ".txt";
+            File.WriteAllText(path, "Map\n\n" + z.map + "\n\nHeights\n\n" + z.heightMap + "\n\nEverything\n\n" + EditorJsonUtility.ToJson(z, true));
+            AssetDatabase.ImportAsset(path);
+            return path;
         }
 
         /// <summary>
@@ -231,19 +267,24 @@ namespace WizardsVRC.EditorTools.WorldData
                               "the new one, set Hub Paper to Archrock, Height to 2900 and Height Step to 2.5, and paste in WorldDefaults.ArchrockMapV41 and ArchrockHeightsV41.");
                     continue;
                 }
-                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
-                WorldDefaults.FillArchrock(fresh);
-                z.map = fresh.map;
-                z.heightMap = fresh.heightMap;
-                z.heightStep = fresh.heightStep;
-                z.cellSize = fresh.cellSize;
-                z.hubPaper = fresh.hubPaper;
-                z.hazeStart = fresh.hazeStart;
-                z.hazeEnd = fresh.hazeEnd;
-                if (Mathf.Approximately(z.height, 1200f)) z.height = fresh.height;
-                EditorUtility.SetDirty(z);
+                ApplyArchrock(z);
                 Debug.Log("[WizardsVRC] Upgraded world data (v41): " + z.displayName + " is the new canyon town, modelled in Blender, with private rooms in its cliffs.");
             }
+        }
+
+        private static void ApplyArchrock(ZoneDefinition z)
+        {
+            var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+            WorldDefaults.FillArchrock(fresh);
+            z.map = fresh.map;
+            z.heightMap = fresh.heightMap;
+            z.heightStep = fresh.heightStep;
+            z.cellSize = fresh.cellSize;
+            z.hubPaper = fresh.hubPaper;
+            z.hazeStart = fresh.hazeStart;
+            z.hazeEnd = fresh.hazeEnd;
+            if (Mathf.Approximately(z.height, 1200f)) z.height = fresh.height;
+            EditorUtility.SetDirty(z);
         }
 
         /// <summary>

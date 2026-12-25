@@ -13,10 +13,10 @@ from props_starfall import CANOPY, COMMONS, GALLERY, GARDEN, GROTTO, H, HALL, NE
 SCHOOLS = dict(Fire='#e8542c', Ice='#7cc8f0', Storm='#8a5ce0', Life='#5cb85c', Death='#5a6a62', Myth='#e8c040', Balance='#d0905a')
 # what each bay of the ring is (on the ground), and what's upstairs
 BAYS = {0: 'Mirrors', 1: 'Observatory', 2: 'Fire', 3: 'Theatre', 4: 'Ice', 5: 'Storm', 6: 'Gate', 7: 'Games', 8: 'Life', 9: 'Gate', 10: 'Market', 11: 'Cafe', 12: 'Gate', 13: 'Inn', 14: 'Market', 15: 'Gate', 16: 'Balance', 17: 'Music', 18: 'Gate', 19: 'Myth', 20: 'Death', 21: 'Gate', 22: 'Library', 23: 'Library'}
-UPSTAIRS = {12: 'Welcome', 13: 'Bedrooms', 14: 'Sleepover', 10: 'Den', 11: 'Bedrooms', 7: 'Studio', 17: 'SkyBar'}
+UPSTAIRS = {0: 'Welcome', 12: 'Kettle', 13: 'Bedrooms', 14: 'Sleepover', 10: 'Den', 11: 'Bedrooms', 7: 'Studio', 17: 'SkyBar'}
 TALL = ('Theatre', 'Library', 'Observatory')
 PAPER = {0: 'Stars', 1: 'Stars', 2: 'Soot', 3: 'Damask', 4: 'Snow', 5: 'Stars', 7: 'Damask', 8: 'Ivy', 13: 'Damask', 17: 'Damask', 19: 'Damask', 20: 'Cave'}         # the walls indoors (cream where it isn't said)
-UPPAPER = {1: 'Stars', 3: 'Damask', 10: 'Ivy', 11: 'Damask', 12: 'Stars', 13: 'Stars', 14: 'Stars', 17: 'Stars'}
+UPPAPER = {0: 'Stars', 1: 'Stars', 3: 'Damask', 10: 'Ivy', 11: 'Damask', 12: 'Damask', 13: 'Stars', 14: 'Stars', 17: 'Stars'}
 SPIRALS = (4, 10, 14, 20)
 GATES = {180: 'SunpetalGardens', 270: 'LanternRow', 90: 'TidewatchDocks', 135: 'KilnStreet', 225: 'ThornhollowGrove', 315: 'HollowKeep'}
 WATER = GARDEN - .55
@@ -41,6 +41,12 @@ def look(L):
     L.wear(Wall='Castle', Roof='Violet', Trim='Trim', Stone='Stone', Gold='Gold', Cloth='Rug', Bark='Bark', Leaf='#7cc850', Grass='Grass', Rock='Rock', Water='Water', Pave='Pave', Mosaic='MosaicUV', Ring='RingUV', Floor='Parquet', Paper='Cream', Wood='Beams', Bed='Bed', Hedge='Hedge', Ceil='CeilWood', Glass='#ffd890*0.55', Glow='#ffd070*0.8', Crystal='#8fd0ff*0.5', Paint='#8a5cf0', Fabric='#c84a72', Flame='#ffb050*0.9', Petal='#ff9ac8', Tuft='#7cc850', Cap='#e8604c', Pot='#d88a5c', Neon='#ff8ad0*0.8', Globe='#ffd890*0.9', Pool='#6fd0f0', Ball='#8fd0ff*0.4')
     L.wear(Rock='#b8a8b0', Cloth='#c84a72'); L.wear(Step='Planks', Side='Stone', Deck='Planks', Floor2='Parquet')
     L.tile('LightFloor', 'Hub/Chequer', '#ffb0f0', 2.4, .35); L.tile('Quilt', 'Hub/Woven', '#ffd8f0', 2.2); L.tile('Velvet', 'Hub/Damask', '#a83048', 2.2); L.tile('Lava', 'Terrain/MountainRock', '#ff7a30', 2.6, .9); L.tile('IceTile', 'Hub/Marble', '#a8e4ff', 3.4, .12); L.tile('SnowSide', 'Hub/CastleStone', '#cfe6ff', 3.6); L.tile('Earth', 'Terrain/Dirt', '#b88a64', 2.6); L.tile('SunFloor', 'Hub/Marble', '#ffdc8c', 3.0); L.tile('MoonFloor', 'Hub/Marble', '#8fa6e0', 3.0); L.tile('StarFloor', 'Hub/StarPaper', '#8a7ad0', 4.2)
+
+
+def hour(L):
+    """Where the sun stands in the sky over the castle: low and to the left of the great tree as you arrive under the keep and look south, and clear of the roofs from
+    most of the gardens. (Its light comes from the same side, higher up: HubLight's own.)"""
+    L.say('skysun', '143,21')
 
 
 def bay(L, i, y=HALL):
@@ -100,7 +106,9 @@ def ring(L):
             # upstairs
             up = UPSTAIRS.get(i)
             if up == 'Welcome':
-                L.put('Starfall/FrontOpen', (0, H, 0), solid=True, Paper='Stars')
+                L.put('Starfall/FrontKeep', (0, H, 0), solid=True, Paper='Stars', Paint='#4a44b8', Leaf='#6fc04a', Petal='#ff9ac8')
+            elif up == 'Kettle':
+                L.put('Starfall/FrontOpen', (0, H, 0), solid=True, Paper='Damask')
             else:
                 L.put('Starfall/Upper%d' % ((i * 3 + 1) % 4), (0, H, 0), solid=True, Paper=UPPAPER.get(i, 'Cream'), Paint=('#7a52c8', '#c84a72', '#2f8a84', '#c07a30')[i % 4])
                 if not up and kind not in TALL:
@@ -464,7 +472,7 @@ def stand(L, p, yaw, label, index, paint):
 
 
 def layout():
-    L = Lay('Starfall'); look(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
+    L = Lay('Starfall'); look(L); hour(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
     import lay_starfall_dorms as D; D.rim(L)
     import lay_starfall_out as O; O.outdoors(L)
     import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}

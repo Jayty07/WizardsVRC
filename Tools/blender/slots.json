@@ -433,6 +433,12 @@
 "Archrock/IronPress": [
 "Glow"
 ],
+"Archrock/KeyPost": [
+"Fabric",
+"Glow",
+"Paint",
+"Petal"
+],
 "Archrock/LampCrook": [
 "Glow",
 "Rock"

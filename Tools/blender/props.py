@@ -12,7 +12,7 @@ they hang. The designs are in props_*.py, one file a part of the world.
 import importlib
 
 REGISTRY = {}           # family -> [(name, make, texels, options)]
-PARTS = ['props_green', 'props_street', 'props_town', 'props_land', 'props_castle', 'props_fx', 'props_rooms', 'props_sights', 'props_starfall', 'props_starfall2', 'props_starfall3', 'props_starfall4', 'props_dorm', 'props_archrock', 'props_archrock2', 'props_archrock3', 'props_archrock4', 'props_archrock5', 'props_archrock6', 'props_archrock7']
+PARTS = ['props_green', 'props_street', 'props_town', 'props_land', 'props_castle', 'props_fx', 'props_rooms', 'props_sights', 'props_starfall', 'props_starfall2', 'props_starfall3', 'props_starfall4', 'props_starfall5', 'props_dorm', 'props_archrock', 'props_archrock2', 'props_archrock3', 'props_archrock4', 'props_archrock5', 'props_archrock6', 'props_archrock7', 'props_bigdig']
 
 
 def prop(family, texels=64, n=0, **options):

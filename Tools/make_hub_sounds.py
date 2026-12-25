@@ -5,7 +5,8 @@
 
 Chime (a star chime's bar, the note A5: the bars play it at other speeds for their own notes), Knock (three raps on a door), Tick (a piece landing),
 Dice (two dice rattling), Door (a latch and a creak), Splash (into the sea), Firework (up, and a burst), Curtain (the starlight curtain drawn),
-Whistle (a steamer's, three pipes a little out of tune), Draw (a brass bell struck once, hard), Clang (a tin target hit)."""
+Whistle (a steamer's, three pipes a little out of tune), Draw (a brass bell struck once, hard), Clang (a tin target hit), Keys (a ring of them,
+lifted off its hook)."""
 import os
 import wave
 
@@ -60,3 +61,7 @@ v = t(3.2); env = np.minimum(1, v * 5) * np.where(v < 2.5, 1, np.exp(-(v - 2.5) 
 save('Whistle', env * (sum(a * (np.sin(2 * np.pi * np.cumsum(h * bend) / SR) + .28 * np.sin(4 * np.pi * np.cumsum(h * bend) / SR + p)) * (1 + .05 * np.sin(2 * np.pi * 5.3 * v + p)) for h, a, p in ((294, 1, 0), (349.5, .85, 1), (442, .7, 2))) + breath), .75)
 v = t(1.6); save('Draw', sum(a * np.sin(2 * np.pi * 1320 * r * v) * np.exp(-v * d) for r, a, d in ((1, 1, 3.4), (1.51, .5, 5), (2.43, .5, 7), (3.9, .3, 12))) + .5 * low(rng.normal(size=len(v)), 5000) * np.exp(-v * 90), .8)
 v = t(.9); save('Clang', sum(a * np.sin(2 * np.pi * h * v + a) * np.exp(-v * d) for h, a, d in ((523, 1, 8), (811, .8, 9), (1377, .6, 12), (2210, .5, 17), (3420, .3, 26))) + .8 * low(rng.normal(size=len(v)), 4200) * np.exp(-v * 70), .7)
+x = np.zeros(int(SR * .9))
+for a in np.sort(rng.uniform(0, .5, 13)):
+    v = t(.3); h = rng.uniform(2300, 4600); put(x, sum(g * np.sin(2 * np.pi * h * r * v) * np.exp(-v * d) for r, g, d in ((1, 1, 26), (1.48, .5, 34), (2.31, .3, 48))) * rng.uniform(.25, 1) * np.minimum(1, v * 3000), a)
+save('Keys', x, .5)

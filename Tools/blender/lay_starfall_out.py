@@ -81,7 +81,7 @@ def _green(R, c='#c84a72', flavour='lawn'):
         R.put('Heap%d' % ((0, 5, 2, 3)[k % 4]), x + pt(2.0, k * 35)[0], z + pt(2.0, k * 35)[2], k * 20, Paint=c, Glow=GOLD, scale=.9); return 2.4
 
     def grove(x, z, up, k):                                             # toadstools
-        R.put('Castle/GiantShroom%d' % (k % 2), x, z, k * 50, scale=.62, Cap=('#e8604c', '#b06ad0', '#e8a04c')[k % 3]); [R.put('GlowCaps%d' % (j % 2), x + pt(1.5, j * 72 + k * 20)[0], z + pt(1.5, j * 72 + k * 20)[2], j * 50, scale=1.2, Glow=('#a8ffb0*0.9', '#8fe0ff*0.9', '#ff9ae0*0.9')[(j + k) % 3]) for j in range(5)]; plant('FairyRing', x + 1.0, z - 1.6, k, .6) if False else None; return 2.1
+        R.put('Castle/GiantShroom%d' % (k % 2), x, z, k * 50, scale=.62, Cap=('#e8604c', '#b06ad0', '#e8a04c')[k % 3]); [R.put('GlowCaps%d' % (j % 2), x + pt(1.5, j * 72 + k * 20)[0], z + pt(1.5, j * 72 + k * 20)[2], j * 50, scale=1.2, Glow=('#a8ffb0*0.9', '#8fe0ff*0.9', '#ff9ae0*0.9')[(j + k) % 3]) for j in range(5)]; None; return 2.1
 
     def bed(x, z, up, k):
         R.put('Castle/FlowerBed%d' % (k % 2), x, z, k * 40, scale=1.15, Leaf=leaf(k), Petal=pet(k), Tuft='#8ed05a', Stone='Stone'); return 1.45
@@ -96,7 +96,7 @@ def _green(R, c='#c84a72', flavour='lawn'):
         R.put('Castle/Planter', x, z, k * 30, scale=1.0, solid=.8, Leaf=leaf(k), Petal=pet(k), Tuft='#8ed05a'); plant('PotTopiary%d' % (k % 2), x + .95, z + .5, k, 1.0, Pot=('#8a5cf0', '#c84a72')[k % 2]); return 1.2
 
     def cart(x, z, up, k):
-        R.put('Street/Cart' if k % 2 else 'Street/HayLoad', x, z, k * 40, scale=1.0, solid=.7); plant('Pumpkins0' if False else 'Sunflowers0', x + 1.4, z + .6, k, 1.0); return 1.7
+        R.put('Street/Cart' if k % 2 else 'Street/HayLoad', x, z, k * 40, scale=1.0, solid=.7); plant('Sunflowers0', x + 1.4, z + .6, k, 1.0); return 1.7
 
     def line(x, z, up, k):
         R.put('Laundry', x, z, 90 * (k % 2) + 20); R.put('Street/Basket%d' % (k % 5), x + .6, z + .8, k * 40, scale=1.2, Pot='#e8a04c'); return 1.9
@@ -115,7 +115,7 @@ def _walkway(R, c, k0=0, plants=True, sea=False):
     def one(m, r, s=1.0, **kw):
         return lambda x, z, up, k: (R.put(m, x, z, k * 53, scale=s, **{**dict(Leaf=GREENS[k % 3], Petal=pet(k), Tuft='#8ed05a', Pot=('#8a5cf0', '#c84a72', '#3a9a92')[k % 3], Paint=pet(k), Glow=GOLD, Globe='#ffe0a0*0.9'), **kw}), r)[1]
     stalls = lambda x, z, up, k: (R.put('Street/Barrel', x, z, 0), R.put('Street/Crate%d' % (k % 2), x + .85, z + .1, k * 20), R.put('Street/Basket%d' % (k % 5), x + .85, z + .1, k * 40, .92, scale=.9, Pot='#e8a04c'), 1.0)[3]
-    T = {k: list(v) for k, v in T.items()}; T[2.6] = T[2.6] + T[1.9]; T[1.9] = T[1.9] + T[1.3][:2]; T[1.3] = T[1.3] + [stalls, one('Castle/Planter', .75), one('Green/PotTopiary0', .5, 1.4), one('PetPerch0', .6, 1.1), one('Room/OwlPerch', .5) if False else one('Green/PotBush0', .5, 1.3)]; T[.8] = T[.8] + [one('Green/PotFlowers0', .45, 1.2), one('Green/PotShrooms', .45, 1.2, Cap='#e8604c'), one('Green/PotFlowers1', .45, 1.2)]
+    T = {k: list(v) for k, v in T.items()}; T[2.6] = T[2.6] + T[1.9]; T[1.9] = T[1.9] + T[1.3][:2]; T[1.3] = T[1.3] + [stalls, one('Castle/Planter', .75), one('Green/PotTopiary0', .5, 1.4), one('PetPerch0', .6, 1.1), one('Green/PotBush0', .5, 1.3)]; T[.8] = T[.8] + [one('Green/PotFlowers0', .45, 1.2), one('Green/PotShrooms', .45, 1.2, Cap='#e8604c'), one('Green/PotFlowers1', .45, 1.2)]
     return T
 
 
@@ -157,10 +157,11 @@ def around(L):
         say[i] = [n, n2]
         for lv in (1, 2):                                               # the galleries
             y0 = HALL + lv * H; R = Plot(L, 'Gallery%d%02d' % (lv, i), pt(90, i * 15, y0), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 else None, c); R.c = c; ways = [([(-13, -5.4), (13, -5.4)], 1.35), ([(0, -5.4), (0, 0)], 1.5)] + ([([(0, -8), (0, -5)], 1.8)] if i in ls.SPIRALS or any(b == i * 15 for b, _ in ls.sf.BRIDGES) or lv == 1 and i in (0, 12) else [])
-            if lv == 1 and i == 12:
-                ways.append(([(0, -8), (0, 0)], 6.0))
+            if lv == 1 and i in (0, 12):                                 # (the balconies over the grand stairs: arrival() and landing() furnish those)
+                ways.append(([(0, -8), (0, 0)], (11.0, 6.0)[i > 0]))
             say[i].append(R.fill(_walkway(R, c, i * 2 + lv), (-12, -7.5), (12, -.5), 1.55, ways, 14, i * 5 + lv, wall=lambda x, z: min(-.35 - z, z + 7.75)))
-            R.put('Rug1', 0, -5.4, 0, .012, scale=(4.0, 1, .52), Cloth='Rug')
+            if lv == 2 or i not in (0, 12):
+                R.put('Rug1', 0, -5.4, 0, .012, scale=(4.0, 1, .52), Cloth='Rug')
             with R.here():
                 for q in (-1, 1):                                       # its wall, between the windows, and its ceiling
                     L.put('Starfall/WallBit%d' % ((i * 3 + lv * 2 + (q > 0)) % 10), (q * 11.0 if lv == 1 else q * 2.0, 2.4, -.02), 180, .9, Paint=c, Glow=GOLD, Crystal='#8fe0ff*0.6') if (i + lv) % 2 or q < 0 else None
@@ -223,7 +224,7 @@ def aloft(L):
     L.put('Starfall/SkyWhale', pt(76, 250, 52), 340, 1.0, loose=True, name='Whale', Glow='#ffe890*1')
     [L.put('Starfall/Constel%d' % (k % 5), pt(r, b, y), b, s, loose=True, name='Twinkle', Glow='#ffe890*1') for k, (r, b, y, s) in enumerate(((150, 10, 92, 14), (160, 70, 80, 13), (150, 130, 96, 14), (165, 190, 84, 15), (155, 262, 98, 14), (160, 318, 82, 13)))]; [L.put('Starfall/Comet', pt(r, b, y), b + 100, 2.4, loose=True, name='Comet', Glow='#c8e8ff*1') for r, b, y in ((130, 40, 84), (140, 170, 92), (120, 285, 88))]
     [L.put('Starfall/BookFlock', pt(r, b, y), b + 90, 1.5, loose=True, name='Round', ) for r, b, y in ((66, 334, 34), (58, 325, 29), (70, 345, 38), (50, 160, 27), (92, 80, 40))]
-    [L.put('Starfall/Crane', pt(r, b, y), b + 90 * (-1) ** k, 1.8, loose=True, name='Round', Paint=PETALS[k % 6]) for k, (r, b, y) in enumerate((r, b, y) for r, y in ((56, 13), (64, 18), (52, 23)) for b in range(k_, 360, 72) for k_ in (0,)) ] if False else [L.put('Starfall/Crane', pt((56, 64, 52)[k % 3], k * 24, (13, 18, 23)[k % 3]), k * 24 + 90, 1.8, loose=True, name='Round', Paint=PETALS[k % 6]) for k in range(15)]
+    [L.put('Starfall/Crane', pt((56, 64, 52)[k % 3], k * 24, (13, 18, 23)[k % 3]), k * 24 + 90, 1.8, loose=True, name='Round', Paint=PETALS[k % 6]) for k in range(15)]
     [L.put('Starfall/CandleRing', pt(r, b, y), b, 1.7, loose=True, name='Drift', Glow='#ffd890*1') for k, (r, b, y) in enumerate((r, b * 45 + d, y) for r, y, d in ((13, 9.6, 10), (21, 11.4, 32), (28, 9.0, 0)) for b in range(8))]
     [L.put('Starfall/Moth%d' % (k % 3), pt(18 + (k * 7) % 14, k * 47, COMMONS + 3.2 + (k * 5) % 7 * .55), k * 80, 1.4, loose=True, name='Flutter', Glow=('#ffd070*1', '#8fe0ff*1', '#ffb0e8*1')[k % 3]) for k in range(26)]; [L.put('Starfall/Moth%d' % (k % 3), pt(24 + (k * 11) % 20, k * 61, CANOPY + 3.4 + (k * 5) % 7 * .5), k * 80, 1.4, loose=True, name='Flutter', Glow='#ffd070*1') for k in range(20)]
     [L.put('Starfall/Kite%d' % (k % 3), pt(116, k * 45 + 22, HALL + 34 + 3 * (k % 3)), k * 45 + 200, 2.6, loose=True, name='Sway') for k in range(8)]; [L.put('Starfall/CarpetFly', pt(r, b, y), b + 90, 1.3, loose=True, name='Round', Cloth=c) for r, b, y, c in ((60, 100, 25, '#c84a72'), (54, 220, 30, '#3a9a92'), (68, 20, 27, '#8a5cf0'))]; [L.put('Starfall/BubbleW%d' % (k % 3), pt(60 + 5 * math.sin(k * 2), 22.5 + 6 * math.cos(k * 3), GARDEN + 2.2 + k * .8), k * 50, 1.6 + .3 * (k % 3), loose=True, name='Drift', Glow='#fff0a0*1') for k in range(10)]
@@ -231,12 +232,45 @@ def aloft(L):
     L.group = 'Commons'; L.put('Starfall/StarFount', (0, COMMONS + 2.6, 0), 0, 1.5, loose=True, name='Spin', Glow='#c8e8ff*1'); [L.put('Starfall/BroomSweep', pt(r, b, COMMONS), a, 1.0, loose=True, name='Sweep') for r, b, a in ((20.4, 205, 30), (29.4, 40, 120), (22, 285, 200))]; [L.put('Starfall/PourPot', pt(23.7, a, COMMONS + 1.2), a, 1.2, loose=True, name='Pour', Paint=c) for a, c in ((118, '#c84a72'), (131, '#5a9ad0'), (147, '#ffd070'))]; [L.mark('sparks', pt(r, b, COMMONS + .5), 0, r=6, colour=c) for r, b, c in ((8, 0, '#8fd0ff'), (24, 90, '#ffd890'), (24, 270, '#ffb0e8'))]; L.mark('petals', (0, 24, 0), 0, r=36); L.mark('aurora', (0, 30, 0), 0, r=60)
 
 
+ROOMS = {0: 'Hall of Mirrors', 1: 'The Observatory', 2: 'School of Fire', 3: 'The Lantern Theatre', 4: 'School of Ice', 5: 'School of Storm', 6: 'Dorms, Tidewatch Docks', 7: 'The Games Room', 8: 'School of Life', 9: 'Dorms, Kiln Street', 10: 'Market Hall', 11: 'The Bakery',
+         12: 'Dorms, Sunpetal Gardens', 13: 'The Inn', 14: 'The Bazaar', 15: 'Dorms, Thornhollow Grove', 16: 'School of Balance', 17: 'The Music Room', 18: 'Dorms, Lantern Row', 19: 'School of Myth', 20: 'School of Death', 21: 'Dorms, the Hollow Keep', 22: 'The Library', 23: 'The Library'}
+ABOVE = {7: 'The Studio', 10: 'The Den', 11: 'Seaglass and Starling', 12: 'The Common Room', 13: 'Moonrise and Rosewood', 14: 'The Sleepover', 17: 'The Sky Bar'}
+
+
+def names(L):
+    """Every way in has its name over it: on the arcade for the rooms at the foot of the stairs (and which street a passage goes to, past the dorms), over the doors on the gallery."""
+    for i in range(24):
+        # (on the arcade's middle arch; the grand stairs cover that at north and south, so there it's over the doorway itself)
+        for lv, text, y, z in ((0, ROOMS.get(i), *{0: (6.55, -.30), 12: (5.45, -.55)}.get(i, (6.42, -8.20))), (1, ABOVE.get(i), 6.46 if i == 12 else 5.70, -.20 if i == 12 else -.34)):
+            if text:
+                k = 0 if len(text) < 15 else 1 if len(text) < 19 else 2; L.group = 'Ring%02d' % i
+                with L.at(pt(90, i * 15, HALL + lv * H), i * 15):
+                    L.put('Starfall/NameBoard%d' % k, (0, y, z), 0, 1.0 if len(text) < 24 else (1.06, 1, 1), Paint=(ls.SCHOOLS.get(ls.BAYS[i]) if lv == 0 else None) or '#4a44b8'); L.mark('sign', (0, y, z - .085), 0, text=text, size=.33 if len(text) < 22 else .30, bare=1)
+
+
 def arrival(L):
-    """Where people come in: the balcony over the south steps."""
-    R = Plot(L, 'Arrival', pt(86.4, 180, GALLERY), 0, lambda x, z: 0.0, '#5a6ad0'); R.put('Rug0', 0, .6, 0, .016, scale=1.9, Paint='#5a6ad0'); R.float('RuneRing0', 0, .06, .6, 0, 'Spin', 3.0, Glow='#8fc0ff*1')
+    """Where people come in: the balcony over the north steps, under the keep, looking south over everything into the sun. The key desk (a room of your own) and
+    the gatekeeper on the right, the settings on the left; the Headmaster's own door behind. (x to the right of whoever's arriving, z towards the steps.)"""
+    R = Plot(L, 'Arrival', pt(86.4, 0, GALLERY), 180, lambda x, z: 0.0, '#5a6ad0'); R.put('Rug0', 0, 1.0, 0, .016, scale=1.8, Paint='#5a6ad0'); R.float('RuneRing0', 0, .06, 1.4, 0, 'Spin', 2.6, Glow='#8fc0ff*1'); R.mark('spawn', 0, 1.4, 0)
+    R.put('KeyWall', 6.7, 3.0, 232, solid=True, Paint='#8a5cf0', Glow=GOLD); R.mark('desk', *_out(6.7, 3.0, 232, 0, .03), 232, 1.98, name='Keys'); R.mark('npc', 5.0, -.7, 292, key='Bramwell'); R.lamp(5.4, 2.9, 1.9, '#ffd8a0', 7, 1.3)
+    R.put('SetStand', -6.0, 3.1, 128, solid=True, Paint='#3a9a92'); R.mark('settings', *_out(-6.0, 3.1, 128, 0, -.02), 128, 1.66); R.lamp(-5.0, 2.9, 2.2, '#ffd8a0', 6, 1.0)
+    R.put('WayPost', 5.45, 9.0, 0, -1.28, solid=.5, Paint='#4a44b8', Glow=GOLD); R.mark('sign', 5.80, 8.825, 0, 1.34, text='A room of your own', size=.285, bare=1); R.mark('sign', 5.10, 8.825, 0, .74, text='Settings', size=.34, bare=1)
     for q in (-1, 1):
-        R.put('Room/BeastStatue', q * 5.4, -1.6, 0, scale=1.15, solid=.9, Glow='#fff0a0*0.8'); R.put('Castle/Planter', q * 7.6, 2.6, 0, scale=1.1, solid=.8, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a'); R.put('PlantTall%d' % (q > 0), q * 5.2, 3.0, 0, scale=1.15, solid=.4, Pot='#5a6ad0', Paint='#5a6ad0', Leaf='#6fc04a', Glow=GOLD); R.put('Room/GardenBench', q * 7.6, -2.0, 0, scale=1.35, sit=.55, Paint='#c84a72')
-    R.mark('pedestal', -3.6, -2.6, 0); R.moths(6, (-7, 7), (-2, 4), (2.6, 4.2), seed=200); R.float('Crane', 2.6, 3.4, 2.4, 20, 'Post', 1.2, Paint='#ffd070'); R.float('Crane', -3.0, 4.0, 3.4, -30, 'Post', 1.2, Paint='#ff9ac8'); R.mark('sparks', 0, .6, 0, .4, r=3, colour='#a0c8ff')
+        R.put('Castle/Planter', q * 11.0, 2.9, 0, scale=1.1, solid=.8, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a'); R.put('Room/GardenBench', q * 9.6, 3.7, 180, scale=1.35, sit=.55, Paint='#c84a72'); R.put('Room/FernUrn', q * 11.0, -2.8, 0, solid=.6, Leaf='#5cb85c')
+    R.mark('pedestal', -4.3, .2, 0); R.moths(6, (-7, 7), (-2, 4), (2.6, 4.2), seed=200); R.float('Crane', 2.6, 4.2, 2.4, 20, 'Post', 1.2, Paint='#ffd070'); R.float('Crane', -3.4, 4.6, 1.0, -30, 'Post', 1.2, Paint='#ff9ac8'); R.mark('sparks', 0, 1.4, 0, .4, r=3, colour='#a0c8ff')
+
+
+def _out(x, z, yaw, dx, dz):
+    """A spot in front of something that stands turned."""
+    p = pt(dz, yaw) + pt(dx, yaw + 90); return x + p[0], z + p[2]
+
+
+def landing(L):
+    """The balcony over the south steps, before the common room: beasts on watch, somewhere to sit."""
+    R = Plot(L, 'Landing', pt(86.4, 180, GALLERY), 0, lambda x, z: 0.0, '#c84a72'); R.put('Rug0', 0, .6, 0, .016, scale=1.9, Paint='#c84a72'); R.float('RuneRing0', 0, .06, .6, 0, 'Spin', 3.0, Glow='#ffc0a0*1')
+    for q in (-1, 1):
+        R.put('Room/BeastStatue', q * 5.4, -1.6, 0, scale=1.15, solid=.9, Glow='#fff0a0*0.8'); R.put('Castle/Planter', q * 7.6, 2.6, 0, scale=1.1, solid=.8, Leaf='#6fc04a', Petal='#ff9ac8', Tuft='#8ed05a'); R.put('PlantTall%d' % (q > 0), q * 5.2, 3.0, 0, scale=1.15, solid=.4, Pot='#c84a72', Paint='#c84a72', Leaf='#6fc04a', Glow=GOLD); R.put('Room/GardenBench', q * 7.6, -2.0, 0, scale=1.35, sit=.55, Paint='#3a9a92')
+    R.moths(6, (-7, 7), (-2, 4), (2.6, 4.2), seed=230); R.float('Crane', 2.6, 3.4, 2.4, 20, 'Post', 1.2, Paint='#ffd070'); R.float('Crane', -3.0, 4.0, 3.4, -30, 'Post', 1.2, Paint='#8fd0ff'); R.mark('sparks', 0, .6, 0, .4, r=3, colour='#ffd0a0')
 
 
 def ring_way(r, w, a0=0, a1=360, n=36):
@@ -260,7 +294,7 @@ def middle(L):
     nest = lambda x, z, up, k: ([R.put('FloorCushion%d' % ((j + k) % 3), x + pt(.7, j * 120 + k * 40)[0], z + pt(.7, j * 120 + k * 40)[2], j * 120, scale=1.1, Paint=('#6ad0e0', '#e07ac0', '#8a7ae0')[j], Cloth='#e8e0ff') for j in range(3)], R.mark('seat', x, z, k * 40, h=.28), R.put('GlowCaps%d' % (k % 2), x, z, 0, scale=.8, Glow=GL[k % 4]), 1.3)[3]
     pool = lambda x, z, up, k: (R.put('Rug0', x, z, 0, .012, scale=.9, Paint=('#3a5ab0', '#8a3a90')[k % 2]), R.put('Room/TeaTable', x, z, 0), R.put('Litter%d' % ((1, 11, 5, 6)[k % 4]), x, z, k * 40, .9, scale=.9, Paint='#6ad0e0', Glow=GL[k % 4]), [R.put('Room/TubChair', x + pt(1.4, a)[0], z + pt(1.4, a)[2], a + 180, sit=.52, Paint=('#6a5ad0', '#3a9a92')[k % 2]) for a in (20, 140, 260)], 1.9)[4]
     shroom = lambda x, z, up, k: (R.put('Castle/GiantShroom%d' % (k % 2), x, z, k * 40, scale=.55, Cap=('#b06ad0', '#3ab0c0', '#e07ac0')[k % 3]), [R.put('GlowCaps%d' % (j % 2), x + pt(1.4, j * 90 + k * 20)[0], z + pt(1.4, j * 90 + k * 20)[2], j * 50, scale=1.3, Glow=GL[(j + k) % 4]) for j in range(4)], 1.9)[2]
-    T = {2.6: [pool, shroom], 1.9: [shroom, pool, nest], 1.3: [one('Castle/Crystal0', .9, 1.5), nest, one('Green/Crystals0', .9, 1.5), one('Sight/SpringRock0', 1.0, .8), one('Castle/Crystal1', .9, 1.4), one('BeastSkull', .8) if False else one('PetHouse1', .7, 1.0)], .8: [one('Green/Shrooms2', .6, 1.6), one('GlowCaps0', .6, 1.6), one('Green/Stalagmites0', .7), one('Green/FairyRing', .8, .6), one('Heap1', .6)], .5: [one('GlowCaps1', .4, 1.1), one('Green/Shrooms0', .4, 1.2)]}
+    T = {2.6: [pool, shroom], 1.9: [shroom, pool, nest], 1.3: [one('Castle/Crystal0', .9, 1.5), nest, one('Green/Crystals0', .9, 1.5), one('Sight/SpringRock0', 1.0, .8), one('Castle/Crystal1', .9, 1.4), one('PetHouse1', .7, 1.0)], .8: [one('Green/Shrooms2', .6, 1.6), one('GlowCaps0', .6, 1.6), one('Green/Stalagmites0', .7), one('Green/FairyRing', .8, .6), one('Heap1', .6)], .5: [one('GlowCaps1', .4, 1.1), one('Green/Shrooms0', .4, 1.2)]}
     say['grotto'] = R.fill(T, (-29, -29), (29, 29), 1.6, [ring_way(18.6, 1.0)] + [spoke(b, 18, 28, 1.8) for b in (52, 232)], 80, 4)
     with R.here():
         L.put('Starfall/FloorIsle', (0, -1.7, 0), 20, solid=True, Pave='CavePave', Rock='Cave'); [L.put('Starfall/FloorStone', pt(r, 135 + 6 * (-1) ** k, -1.72), k * 50, 1.0, solid=True, Pave='CavePave', Rock='Cave') for k, r in enumerate((5.4, 7.4, 9.4, 11.4, 13.2))]; [L.put('Starfall/FloorStone', pt(r, 315 + 6 * (-1) ** k, -1.72), k * 50, 1.0, solid=True, Pave='CavePave', Rock='Cave') for k, r in enumerate((5.4, 7.4, 9.4, 11.4, 13.2))]
@@ -278,4 +312,4 @@ def toad_up(R):
 
 
 def outdoors(L):
-    L.out = {}; arrival(L); gatehouses(L); L.out.update(lawns(L)); L.out.update(around(L)); L.out.update(middle(L)); aloft(L)
+    L.out = {}; arrival(L); landing(L); names(L); gatehouses(L); L.out.update(lawns(L)); L.out.update(around(L)); L.out.update(middle(L)); aloft(L)

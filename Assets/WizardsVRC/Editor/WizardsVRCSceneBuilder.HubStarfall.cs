@@ -66,7 +66,7 @@ namespace WizardsVRC.EditorTools
             hub.spawnPos = spawn.pos + new Vector3(0f, 0.15f, 0f);
             hub.spawnYaw = spawn.turn.y;
             hub.pedestalPos = pedestal != null ? pedestal.pos : spawn.pos + Vector3.right * 3f;
-            hub.canvasPos = spawn.pos + new Vector3(-4f, 1.6f, 3f);
+            hub.canvasPos = spawn.pos + spawn.Rot * new Vector3(-4f, 1.6f, 3f);
             hub.canvasRot = Quaternion.Euler(0f, hub.spawnYaw, 0f);
             foreach (var l in z.landmarks)
             {
@@ -121,9 +121,9 @@ namespace WizardsVRC.EditorTools
             sounds.Add(AmbientPoint(root, new Vector3(0f, -4f, 0f), "Amb_Underwater", 0.4f, 8f, 26f));
             for (int k = 0; k < 6; k++) sounds.Add(AmbientPoint(root, Rim(134f, 30f + 60f * k, StarHall), "Amb_Sea", 0.5f, 20f, 60f));
             HubNotices(root, paper, "Welcome to Starfall Castle",
+                "Want a room of your own? The key desk by the steps gives you one in the dorms, all round the castle's rim: lock it and make it look however you like.\n\n" +
                 "Down the grand stair is the great tree, the Commons and the Crystal Tap. The seven schools, the library, the shops, the theatre and the games room are round the promenade at its foot.\n\n" +
-                "Up here on the gallery: the Den, the Sleepover, the Studio, the Sky Bar and four suites that shut.\n\n" +
-                "Out on the sea wall are the dorms: take a free room, lock its door and make it look however you like. The tunnels to the streets are there too.\n\n" +
+                "Up here on the gallery: the Common Room (straight across), the Den, the Sleepover, the Studio, the Sky Bar and four suites that shut.\n\n" +
                 "New here? The glowing arrow shows the way to your next quest, and your spell book is on B.",
                 "Built for WizardsVRC.\n\nMusic is credited on the player's screen as each track starts.\n\nEvery stone, book and teapot was modelled for this castle.\n\nThank you for coming!",
                 mats, b, air, sounds);
@@ -150,7 +150,7 @@ namespace WizardsVRC.EditorTools
         {
             { "Theatre", 72 }, { "Commons", 56 }, { "Grotto", 24 }, { "Canopy", 18 }, { "Cafe", 26 }, { "Inn", 22 }, { "SkyBar", 22 }, { "Den", 16 }, { "Studio", 12 }, { "Games", 20 }, { "Music", 10 },
             { "Library", 10 }, { "Mirrors", 8 }, { "Welcome", 10 }, { "Observatory", 8 }, { "Sleepover", 12 }, { "Suite", 5 }, { "Market", 6 }, { "Class", 5 }, { "Garden", 4 }, { "Roof", 2 }, { "Dorm", 1 },
-            { "Walk", 8 }, { "Promenade", 8 }, { "Island", 8 }, { "Nest", 3 }, { "Arrival", 2 }, { "Gate", 2 }, { "Landing", 2 },
+            { "Kettle", 26 }, { "Walk", 8 }, { "Promenade", 8 }, { "Island", 8 }, { "Nest", 3 }, { "Arrival", 2 }, { "Gate", 2 }, { "Landing", 2 },
         };
 
         private static Vector2Int CellAt(ZoneGrid g, Vector3 p) { return new Vector2Int(Mathf.Clamp(Mathf.FloorToInt(p.x / g.cell + g.width * 0.5f), 0, g.width - 1), Mathf.Clamp(Mathf.FloorToInt(g.height * 0.5f - p.z / g.cell), 0, g.height - 1)); }
@@ -315,8 +315,10 @@ namespace WizardsVRC.EditorTools
             // ---- signs
             foreach (var m in paper.Marks("sign"))
             {
-                bool door = m.group.StartsWith("Suite");
-                HubSign(root, m.pos, door ? Quaternion.LookRotation(-m.Forward) : m.Rot, m.Say("text"), door ? 0.3f : 0.42f);
+                bool door = m.group.StartsWith("Suite"), bare = m.Num("bare") > 0f;        // (bare: it's painted on a board that's already there)
+                Text t = HubSign(root, m.pos, door ? Quaternion.LookRotation(-m.Forward) : m.Rot, m.Say("text"), m.Num("size", door ? 0.3f : 0.42f), !bare);
+                Font pixel = bare ? PixelFont() : null;
+                if (pixel != null) t.font = pixel;
             }
         }
 

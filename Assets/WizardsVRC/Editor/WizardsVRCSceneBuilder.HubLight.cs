@@ -215,7 +215,7 @@ namespace WizardsVRC.EditorTools
             }
 
             /// <summary>"bearing,height" in degrees, as the way to it.</summary>
-            private static Vector3 Bearing(string s)
+            public static Vector3 Bearing(string s)
             {
                 var q = s.Split(',');
                 float b = HubNum(q[0]) * Mathf.Deg2Rad, e = (q.Length > 1 ? HubNum(q[1]) : 0f) * Mathf.Deg2Rad;

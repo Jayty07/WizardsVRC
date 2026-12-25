@@ -206,6 +206,14 @@ for q in (-1, 1):
     f.area(.4, [(q * 7.4, 3.0), (q * W(3), 3.0), (q * W(18.4), 18.4), (q * 8.0, 18.4)], 'tdeck'); [f.stair((q * 6.4, z), (q * 7.6, z), 2.0, 0, .4) for z in (5.0, 16.0)]
 f.area(.5, [(-W(20), 20.0), (-7, 20.0), (-3.4, 19.4), (3.4, 19.4), (7, 20.0), (W(20), 20.0), (W(26), 26), (-W(26), 26)], 'tdeck'); f.stair((0, 18.1), (0, 19.6), 5.6, 0, .5)
 
+# ---- the common room: a ring to sit on round the kettle, games a step up on one side, a loft of blankets over the desks on the other, a dais under the great window
+f = FLOORS['Kettle'] = plan()
+for a0, a1 in ((26, 154), (206, 334)):
+    f.area(.24, sector(0, 9.6, 2.7, 5.0, a0, a1, 8)); f.area(.46, sector(0, 9.6, 3.4, 5.0, a0 + 2, a1 - 2, 8), 'tfloor2')
+f.area(.4, [(7.4, 3.0), (W(3), 3.0), (W(17.4), 17.4), (8.0, 17.4)], 'tdeck'); [f.stair((6.4, z), (7.6, z), 2.0, 0, .4) for z in (5.4, 14.6)]
+f.area(.6, [(-W(19.6), 19.6), (W(19.6), 19.6), (W(26), 26), (-W(26), 26)], 'tdeck'); f.stair((0, 18.1), (0, 19.65), 6.6, 0, .6); f.area(1.02, rect(-4.9, 4.9, 24.8, 26), 'tfloor2')
+f.deck(3.3, [(-W(2.2), 2.2), (-5.9, 2.2), (-5.9, 5.4), (-7.5, 5.4), (-7.5, 16.6), (-W(16.6), 16.6)], .26, 'tdeck', 'twood', 'twood'); f.flight((-6.7, 13.0), (-6.7, 5.4), 1.4, 0, 3.3, rail=(1, 0)); f.rail([(-W(2.2) + .4, 2.25), (-5.95, 2.25), (-5.95, 5.35)], 3.3); f.rail([(-7.55, 5.5), (-7.55, 16.55), (-W(16.6) + .4, 16.55)], 3.3); [f.post(x, z, 0, 3.04) for x, z in ((-6.1, 2.4), (-7.7, 9.6), (-7.7, 16.4))]
+
 # ---- two suites to a bay: a sitting room up a step, a kitchen, a bath under the loft, the bed up in it
 f = FLOORS['Suites'] = plan()
 f.wall((0, 4.7), (0, 25.95), 0, 7.05, .24, 'tpaper', None)

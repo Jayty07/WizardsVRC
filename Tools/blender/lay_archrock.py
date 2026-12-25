@@ -67,6 +67,9 @@ def plain(model):
 
 class Place:
     """Somewhere with a floor: whatever's put down stands at whatever height the floor has there, wears the place's colours, gives its light and can be sat on."""
+    family = 'Archrock'                         # whose things it means when it only says their name (another hub has a Place of its own, and its own tables)
+    tables = lambda self: (SEATS, LIGHTS, SOLID)
+
     def __init__(self, L, group, frame, floor=None, w=8.0, d=14.0, **wear):
         self.L, self.group, self.frame, self.F, self.w, self.d, self.c = L, group, frame, floor, w, d, wear; L.group = group
 
@@ -79,22 +82,22 @@ class Place:
         return self.F.y(x, z) if hasattr(self.F, 'y') else self.F(x, z) if self.F else 0.0
 
     def put(self, model, x, z, yaw=0, dy=0.0, up=None, scale=1.0, lit=True, sit=True, solid=None, **k):
-        L = self.L; full = model if '/' in model else 'Archrock/' + model; key = model if '/' in model else model; has = fill.slots(full); s = {}
+        L = self.L; full = model if '/' in model else self.family + '/' + model; key = model; has = fill.slots(full); s = {}; seats, lights, solids = self.tables()
         for n in has:
             q = n.lstrip('@'); v = k.get(q, self.c.get(q))
             if v is not None and (str(v)[0] == '#') == (n[0] != '@'):
                 s[q] = v
         extra = {n: v for n, v in k.items() if n in ('loose', 'name', 'turn')}
         if solid is None:
-            solid = SOLID.get(plain(full), None) if '/' not in model else None
+            solid = solids.get(plain(full), None) if '/' not in model else None
         L.group = self.group
         with self.here():
             p = (x, self.y(x, z, up) + dy, z); L.put(full, p, yaw, scale, solid=solid or None, **extra, **s); q = scale if np.isscalar(scale) else np.mean(scale)
             with L.at(p, yaw):
                 if sit:
-                    [L.mark('seat', (a * q, 0, b * q), t, h=round(h * q, 3)) for a, b, t, h in SEATS.get(key, ())]
+                    [L.mark('seat', (a * q, 0, b * q), t, h=round(h * q, 3)) for a, b, t, h in seats.get(key, ())]
                 if lit:
-                    [L.lamp((a * q, b * q, c_ * q), col, reach, strong) for a, b, c_, col, reach, strong in LIGHTS.get(key, ())]
+                    [L.lamp((a * q, b * q, c_ * q), col, reach, strong) for a, b, c_, col, reach, strong in lights.get(key, ())]
         return self
 
     def air(self, model, x, y, z, yaw=0, name='Drift', scale=1.0, **k):
@@ -217,7 +220,7 @@ class Place:
             p = m.T @ (q['pos'] - o)
             if q['k'] == 'm':
                 n = q['model'].split('/')[1]
-                if q['model'].startswith('Archrock') and n.startswith(fill.SKIN2):
+                if fill.skin(q['model']):
                     continue
                 a, b = (np.array(v) * q['scale'] for v in fill.size(q['model'])); r = m.T @ rot(q['turn']); C = np.array([p + r @ [(a, b)[i & 1][0], (a, b)[i >> 1 & 1][1], (a, b)[i >> 2][2]] for i in range(8)])
             elif q['kind'] in ('mirror', 'video', 'board', 'darts', 'lampswitch', 'settings', 'videopanel'):
@@ -252,7 +255,7 @@ class Place:
                 while i < len(U):
                     pick = None
                     for j in rng.permutation(len(picks)):
-                        c = picks[j]; a, b = (np.array(q) for q in fill.size('Archrock/WallThing%d' % c)); wd, hh = b[0] - a[0], (b[1] - a[1]) / 2; vv = v(i)
+                        c = picks[j]; a, b = (np.array(q) for q in fill.size(self.family + '/WallThing%d' % c)); wd, hh = b[0] - a[0], (b[1] - a[1]) / 2; vv = v(i)
                         if hh > tall or c in last or vv > 50 or U[i] + wd > U[-1] + .3:
                             continue
                         i1 = min(len(U) - 1, i + int(wd / .2) + 1); vs = [v(q) for q in range(i, i1 + 1)]

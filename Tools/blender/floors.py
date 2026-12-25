@@ -35,7 +35,7 @@ def inside(poly, x, z):
 class Floor:
     def __init__(self, outline, top='tfloor', side='tside'):
         self.outline, self.P, self.D, self.R, self.F, self.C, self.ramps, self.walls = [tuple(p) for p in outline], [], [], [], [], [], [], []
-        self.top, self.side, self.rim, self.base = top, side, False, True         # rim: it stands on open ground, so its outside edge needs a face too; base: it has a ground of its own (not only lofts)
+        self.top, self.side, self.rim, self.base, self.holes = top, side, False, True, []         # rim: it stands on open ground, so its outside edge needs a face too; base: it has a ground of its own (not only lofts); holes: right through that
 
     def __repr__(self):
         return repr((self.rim, self.outline, self.P, self.D, self.R, self.F, self.C, self.walls))
@@ -100,14 +100,14 @@ class Floor:
 
         def loop(poly):
             i = len(V); V.extend(Vector(p) for p in poly); E.extend((i + k, i + (k + 1) % len(poly)) for k in range(len(poly)))
-        loop(self.outline); [loop(p[1]) for p in self.P]; O = np.array(self.outline); lo, hi = O.min(0), O.max(0)
+        loop(self.outline); [loop(p[1]) for p in self.P]; [loop(h) for h in self.holes]; O = np.array(self.outline); lo, hi = O.min(0), O.max(0)
         for k in range(2 if self.base else 0):
             for c in np.arange(math.ceil(lo[k] / cut + .02) * cut, hi[k] - .05, cut):
                 a, b = [0, 0], [0, 0]; a[k] = b[k] = c + .013; a[1 - k], b[1 - k] = lo[1 - k] - .01, hi[1 - k] + .01; i = len(V); V.extend([Vector(a), Vector(b)]); E.append((i, i + 1))
         v, _, T, *_ = delaunay_2d_cdt(V, E, [], 0, 1e-4); v = [(q[0], q[1]) for q in v]; H, tops, edge = {}, {}, {}
         for t, f in enumerate(T if self.base else []):
             c = (sum(v[i][0] for i in f) / 3, sum(v[i][1] for i in f) / 3); a = (v[f[1]][0] - v[f[0]][0]) * (v[f[2]][1] - v[f[0]][1]) - (v[f[2]][0] - v[f[0]][0]) * (v[f[1]][1] - v[f[0]][1])
-            if abs(a) < 1e-7 or not inside(self.outline, *c):
+            if abs(a) < 1e-7 or not inside(self.outline, *c) or any(inside(h, *c) for h in self.holes):
                 continue
             H[t] = self.patch(*c); f = f if a < 0 else f[::-1]          # (x, z on the plan: clockwise is face up)
             vs, fs = tops.setdefault(H[t][2], ([], [])); i = len(vs); vs.extend((v[j][0], H[t][0], v[j][1]) for j in f); fs.append((i, i + 1, i + 2))

@@ -326,3 +326,39 @@ def Buttress(s, i):
         k = (1.10, 1.04, .94, 1.04, .92, 1.05, .95, 1.02, .93, 1.06)[j]; R.append([(1.32 * k * math.copysign(abs(math.cos(a)) ** .55, math.cos(a)) * (1 + .07 * r.uniform(-1, 1)), y + (.10 * r.uniform(-1, 1) if 0 < j < len(Y) - 1 else 0), 1.0 + 1.62 * k * math.copysign(abs(math.sin(a)) ** .55, math.sin(a)) * (1 + .05 * r.uniform(-1, 1))) for a in np.linspace(0, TAU, n + 1)[:-1]])
     for j, m in enumerate(('trock3', 'trock3', 'trock2', 'trock', 'trock', 'trock2', 'trock3', 'trock', 'trock2')):
         s.rings(R[j:j + 2], m, crease=18, cap0=False, cap1=j == len(Y) - 2)
+
+
+@prop(F, 128)
+def KeyPost(s):
+    """Where you're given a room in the cliffs: a plank counter on two barrels with a blanket thrown over it, behind it a slate to press (2.36 x 1.74, its middle 1.98 up, at z .02) in a frame of lashed poles, keys on nails either side with leather fobs, a false front like the town's on top with a moon on it and a pair of horns, storm lanterns, a cactus in a boot, a bell, a book to sign, a lizard asleep on the crosspiece. 3.7 wide, 4.0 high, .9 deep, facing +z. Fabric (the blanket), Paint (the false front), Glow, Leaf."""
+    mats(s, 99); s.paint('ink2', 'plain', C(.09, .07, .11)); s.paint('fob', 'leather', C(.70, .42, .24)); s.paint('fob2', 'leather', C(.42, .24, .16)); s.paint('pag', 'plain', C(.95, .90, .76)); s.paint('fronted', 'wood', C(1, 1, 1), grain='x', planks=4, slot='Paint')
+    for q in (-1, 1):
+        with s.at((q * 1.30, 0, .12)):
+            s.lathe([(.30, 0), (.38, .24), (.40, .43), (.37, .64), (.30, .84)], 'plank', n=11, cap1='dark'); [s.belt((0, y, 0), r, r, .06, .015, 'iron', n=11) for y, r in ((.14, .355), (.43, .405), (.70, .355))]
+    s.box((0, .88, .12), (3.54, .07, .74), 'plank', bevel=.02); s.box((0, .95, .10), (1.72, .03, .80), 'cloth', bevel=.01); s.sheet(lambda u, v: vec(-.86 + 1.72 * u, .95 - .56 * v, .50 + .03 * math.sin(u * 15) * v), 9, 3, .02, 'cloth'); [s.tube([(-.80 + .20 * k, .40, .50), (-.80 + .20 * k, .30, .51)], .016, 'rope', n=3) for k in range(9)]
+    s.box((0, 1.98, -.13), (2.50, 1.90, .10), 'dark'); s.box((0, 1.98, -.055), (2.44, 1.82, .08), 'ink2')
+    for q in (-1, 1):
+        s.tube([(q * 1.29, .85, -.05), (q * 1.31, 2.0, -.03), (q * 1.28, 3.12, -.05)], .075, 'pole', n=7); s.tube([(q * 1.80, .0, -.10), (q * 1.82, 1.6, -.08), (q * 1.78, 3.22, -.10)], .085, 'pole', n=7); s.box((q * 1.55, 1.98, -.12), (.46, 1.94, .06), 'plank')
+        for y in (1.02, 2.95):
+            [s.ringtube((q * 1.30, y, -.04), .098, .022, 'rope', n=8, k=3, rot=(90, 0, d)) for d in (-24, 24)]
+        for j in range(6):                     # keys on their nails
+            for i in range(2):
+                x, y = q * (1.45 + .20 * i), 2.80 - .315 * j; s.tube([(x, y, -.10), (x, y + .01, -.03)], .010, 'iron', n=4)
+                with s.at((x, y - .050, -.055), (0, 0, (j * 41 + i * 57) % 19 - 9)):
+                    s.ringtube((0, 0, 0), .040, .011, 'brassy', n=8, k=3); s.tube([(0, -.04, 0), (0, -.18, 0)], .011, 'brassy', n=4); s.box((.022, -.16, 0), (.045, .040, .012), 'brassy'); s.slab([(.034 * math.cos(a) - .045, -.075 + .052 * math.sin(a)) for a in np.linspace(0, TAU, 9)[:-1]], .012, ('fob', 'fob2')[(i + j) % 2], c=(0, 0, .014))
+        lantern(s, (q * 1.98, 2.36, .16), .44); s.tube(bend([(q * 1.80, 3.02, -.08), (q * 2.02, 3.04, .04), (q * 1.98, 2.82, .16)], 4), .018, 'iron', n=4)
+    s.tube([(-1.98, 3.08, -.06), (0, 3.05, -.03), (1.98, 3.10, -.06)], .085, 'pole', n=7); s.tube([(-1.36, 1.02, -.02), (1.36, 1.00, -.02)], .060, 'pole', n=6)
+    s.slab([(-1.50, 0), (1.50, 0), (1.50, .28), (1.10, .34), (.92, .62), (.40, .70), (-.40, .70), (-.92, .62), (-1.10, .34), (-1.50, .28)], .09, 'fronted', c=(0, 3.12, -.12)); s.tube([(x, 3.12 + y, -.12) for x, y in ((-1.54, .28), (-1.13, .36), (-.94, .64), (-.40, .74), (.40, .74), (.94, .64), (1.13, .36), (1.54, .28))], .045, 'pole', n=5)
+    s.slab(crescent(.20), .06, 'brassy', c=(-.02, 3.46, -.04), rot=(0, 0, 24)); [s.slab(star(r), .05, 'brassy', c=(x, y, -.05)) for x, y, r in ((.62, 3.42, .13), (-.64, 3.40, .10), (.26, 3.62, .06), (1.12, 3.26, .08), (-1.12, 3.27, .08))]
+    for q in (-1, 1):
+        s.tube(bend([(q * .12, 3.88, -.10), (q * .55, 3.96, -.08), (q * .92, 4.10, .0), (q * 1.02, 4.38, .04)], 7), [(0, .075), (.4, .062), (.75, .036), (1, .008)], 'bone', n=6)
+    s.blob((0, 3.88, -.09), (.17, .10, .12), 'hide', n=8, k=5)
+    # on the counter
+    with s.at((-1.30, .915, .22), (0, 20, 0)):          # a boot with a cactus in it
+        s.box((0, .035, .05), (.14, .07, .34), 'hide', bevel=.02); s.lathe([(.075, .05), (.080, .18), (.095, .33), (.085, .335)], 'hide', n=8, cap1='dark'); s.blob((0, .43, 0), (.085, .14, .085), 'leafy', n=8, k=5); s.blob((.10, .47, 0), (.04, .07, .04), 'leafy', n=6, k=4); s.blob((0, .575, 0), (.035, .03, .035), 'blossom', n=6, k=3)
+    with s.at((.42, .967, .26), (0, -8, 0)):
+        s.box((0, .018, 0), (.62, .035, .42), 'hide', bevel=.01); [s.slab([(q * .01, -.19), (q * .28, -.19), (q * .28, .19), (q * .01, .19)], .035, 'pag', c=(0, .055, 0), rot=(-90, 0, 0)) for q in (-1, 1)]; [s.box((q * .15, .075, -.12 + .06 * k), (.20, .004, .012), 'ink2') for q in (-1, 1) for k in range(5)]
+    with s.at((1.28, .915, .28)):
+        s.lathe([(.11, 0), (.11, .02), (.095, .03)], 'dark', n=10, cap1='dark'); s.lathe([(.095, .035), (.085, .085), (.045, .115), (.012, .12)], 'brassy', n=10); s.blob((0, .135, 0), .018, 'brassy', n=6, k=4)
+    with s.at((.92, 3.18, .02), (0, 78, 0)):            # the night porter
+        s.blob((0, .035, 0), (.055, .045, .16), 'clay', n=8, k=5); s.blob((0, .05, .19), (.050, .038, .070), 'clay', n=8, k=4); s.tube(bend([(0, .03, -.14), (.05, .02, -.30), (.16, .02, -.38)], 5), [(0, .035), (1, .006)], 'clay', n=5); [s.tube([(q * .045, .03, z), (q * .11, .0, z + .03)], .014, 'clay', n=4) for q in (-1, 1) for z in (-.08, .09)]; [s.blob((q * .035, .075, .21), .012, 'night', n=5, k=3) for q in (-1, 1)]

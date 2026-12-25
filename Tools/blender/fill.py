@@ -37,6 +37,8 @@ def size(model):
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
 SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
 SKIN2 = ('Shell', 'Floor', 'Canyon', 'Desert', 'Arch', 'Falls', 'Steam', 'Well', 'CliffFront', 'CliffNook', 'Chimney', 'HangWalk', 'Crown', 'RopeBridge', 'Gangway', 'BowStage', 'Platform', 'FlagLine', 'PepperLights', 'PaperLine', 'HangLamps', 'LongBanner', 'Carriage', 'RailRun', 'GhostFall', 'Ramada', 'WheelFrame', 'Culvert')          # (Archrock's)
+SKIN3 = ('Shell', 'Floor', 'Shaft', 'Belts', 'Cog', 'Way', 'Lake', 'Massif', 'Derrick', 'Drill', 'Hotel', 'Boiler', 'Dome', 'Canopy', 'Chain', 'Den', 'Gallery', 'Shore', 'Rail', 'Hung', 'Sill', 'Mouth', 'HomeArch', 'ArchVeil')          # (Bigdig's)
+skin = lambda model: model.startswith('Archrock') and model.split('/')[1].startswith(SKIN2) or model.startswith('Bigdig') and model.split('/')[1].startswith(SKIN3)
 
 
 def turned(q):
@@ -66,7 +68,7 @@ class Space:
         if q['k'] == 'b':
             self.O.append((p[0], p[2], 0, 1, .4, .4, p[1] - 1, p[1] + 2)); return
         name = q['model'].split('/')[1]
-        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') and not name.startswith('FloorCushion') or q['model'].startswith('Archrock') and (name.startswith(SKIN2) or 'l' in q['flags']) or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
+        if name in FLAT or name.startswith(SKIN) and q['model'].startswith('Starfall') and not name.startswith('FloorCushion') or skin(q['model']) or q['model'].startswith(('Archrock', 'Bigdig')) and 'l' in q['flags'] or 'l' in q['flags'] and q['name'] in ('Drift', 'Flutter', 'Spin', 'Cloud', 'FloatingBook', 'Flock', 'Sway', 'Post', 'School'):
             return
         a, b = (np.array(v) * q['scale'] for v in size(q['model'])); r = m.T @ rot(q['turn']); c = p + r @ ((a + b) / 2); ax = r @ np.array([1.0, 0, 0]); n = math.hypot(ax[0], ax[2])
         if n < .3:

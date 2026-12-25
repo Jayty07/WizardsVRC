@@ -26,12 +26,13 @@ namespace WizardsVRC.EditorTools
         {
             "", "Drift", "Cloud", "FloatingBook", "Spin", "Flutter", "Flock", "School", "Post", "Round", "Sway", "Dance", "Write", "Pour", "Sweep", "Knit", "Paint", "Glide",
             "Flicker", "Carpet", "Float", "Twinkle", "Comet", "Whale", "StarfallCrystal", "Wheel", "Tumble", "Lope", "Juggle", "Swirl", "Line", "Shimmer", "Loop", "Lap",
+            "Cog", "CogBack", "Mill", "MillBack", "Piston", "Tram", "Leap", "Bucket",
         };
-        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23, CharmLap = 33;
+        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23, CharmLap = 33, CharmTram = 39;
         /// <summary>Those that go all round the hub: never judged out of sight by where they were built.</summary>
-        private static bool CharmRoams(int charm) { return charm == CharmRound || charm == CharmComet || charm == CharmWhale || charm == CharmLap; }
+        private static bool CharmRoams(int charm) { return charm == CharmRound || charm == CharmComet || charm == CharmWhale || charm == CharmLap || charm == CharmTram; }
         /// <summary>How much further than a couple of metres the others get from where they were built.</summary>
-        private static float CharmRange(int charm) { return charm == 26 || charm == 32 ? 14f : charm == 27 ? 6f : charm == 29 ? 4f : 0f; }
+        private static float CharmRange(int charm) { return charm == 26 || charm == 32 ? 14f : charm == 27 ? 6f : charm == 29 || charm == 40 ? 4f : charm == 41 ? 30f : 0f; }
 
         // How a corner is kept, field by field as the shader's appdata reads it.
         [StructLayout(LayoutKind.Sequential)] private struct PaintCorner { public Vector3 at; public Color32 light; public ushort u, v; }

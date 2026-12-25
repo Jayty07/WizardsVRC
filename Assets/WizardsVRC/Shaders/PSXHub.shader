@@ -110,25 +110,30 @@ Shader "WizardsVRC/PSX Hub"
             // Kinds, in the order of HubCharms in WizardsVRCSceneBuilder.HubMerge.cs:
             //   0 still, 1 Drift, 2 Cloud, 3 FloatingBook, 4 Spin, 5 Flutter, 6 Flock, 7 School, 8 Post, 9 Round, 10 Sway, 11 Dance, 12 Write,
             //   13 Pour, 14 Sweep, 15 Knit, 16 Paint, 17 Glide, 18 Flicker, 19 Carpet, 20 Float, 21 Twinkle, 22 Comet, 23 Whale, 24 StarfallCrystal,
-            //   25 Wheel, 26 Tumble, 27 Lope, 28 Juggle, 29 Swirl, 30 Line, 31 Shimmer, 32 Loop, 33 Lap
+            //   25 Wheel, 26 Tumble, 27 Lope, 28 Juggle, 29 Swirl, 30 Line, 31 Shimmer, 32 Loop, 33 Lap,
+            //   34 Cog, 35 CogBack, 36 Mill, 37 MillBack, 38 Piston, 39 Tram, 40 Leap, 41 Bucket
             // bob (metres), how fast (radians a second); spin (radians a second); how far it wanders (metres)
-            static const float4 CHARM_A[34] = {
+            static const float4 CHARM_A[42] = {
                 float4(0, 0, 0, 0), float4(.16, .7, .05, .22), float4(.10, .35, 0, .7), float4(.16, .9, .22, .12), float4(0, 0, .35, 0),
                 float4(.22, 1.3, 0, .75), float4(.35, .8, 0, 1.3), float4(.18, .9, 0, .5), float4(.2, .9, 0, 1.7), float4(.45, .5, 0, 0),
                 float4(0, 0, 0, 0), float4(.07, 5, 0, 0), float4(.012, 13, 0, .05), float4(.06, 1.1, 0, .06), float4(0, 0, 0, .35),
                 float4(.02, 4, 0, 0), float4(.07, 2.7, 0, .12), float4(.1, .5, 0, 1.6), float4(0, 0, 0, 0), float4(.18, .8, 0, .3),
                 float4(.035, 1.4, .02, .15), float4(.1, .5, 0, 0), float4(0, 0, 0, 0), float4(1.5, .22, 0, 0), float4(.3, .8, .2, 0),
                 float4(0, 0, .9, 0), float4(.35, 2.3, 0, 8), float4(.22, 5.2, 0, 3.4), float4(.10, 1.2, 2.6, 0), float4(0, 0, 3.4, 2.4),
-                float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(.6, .5, 0, 8), float4(.35, .6, 0, 0) };
+                float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(.6, .5, 0, 8), float4(.35, .6, 0, 0), float4(0, 0, .05, 0),
+                float4(0, 0, -.05, 0), float4(0, 0, .16, 0), float4(0, 0, -.16, 0), float4(.7, 1.7, 0, 0), float4(.03, 9, 0, 0),
+                float4(0, 0, 0, 0), float4(0, 0, 0, 0) };
             // how far it swings (radians), how fast; its wings' beat (metres up per metre out), how fast
-            static const float4 CHARM_B[34] = {
+            static const float4 CHARM_B[42] = {
                 float4(0, 0, 0, 0), float4(.03, .6, 0, 0), float4(0, 0, 0, 0), float4(.10, .7, 0, 0), float4(0, 0, 0, 0),
                 float4(.10, 2.1, .85, 9), float4(.06, 1.4, .35, 6), float4(.04, 1.2, 0, 0), float4(.12, .9, .5, 5), float4(.05, .8, .12, 3),
                 float4(.075, .8, 0, 0), float4(.22, 2.5, 0, 0), float4(.13, 6.5, 0, 0), float4(.05, 1.1, 0, 0), float4(.20, 1.4, 0, 0),
                 float4(.10, 8, 0, 0), float4(.16, 2.2, 0, 0), float4(.05, .5, 0, 0), float4(0, 0, 0, 0), float4(.03, .8, 0, 0),
                 float4(.07, 1.1, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(.02, .3, .03, .6), float4(0, 0, 0, 0),
                 float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(.09, .7, 0, 0),
-                float4(.02, .8, 0, 0), float4(0, 0, 0, 0), float4(.05, 1.2, .18, 6), float4(.03, 1.1, 0, 0) };
+                float4(.02, .8, 0, 0), float4(0, 0, 0, 0), float4(.05, 1.2, .18, 6), float4(.03, 1.1, 0, 0), float4(0, 0, 0, 0),
+                float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(0, 0, 0, 0), float4(.01, 3, 0, 0),
+                float4(0, 0, 0, 0), float4(.03, 1.3, 0, 0) };
 
             float2 Turn(float2 p, float a)      // clockwise seen from above, as Unity's yaw
             {
@@ -148,11 +153,12 @@ Shader "WizardsVRC/PSX Hub"
 
                 // some turn over first: a wind pump's wheel and juggled horseshoes round their own nose, a tumbleweed as far as it rolls, a fox as it bounds
                 float run = i == 26 ? a.w * sin(t * 0.23 + ph) : 0;
-                if (i == 25 || i == 28 || i == 26 || i == 27)
+                bool rolls = i == 25 || i == 28 || i == 36 || i == 37;          // (about its own axle, or its nose)
+                if (rolls || i == 26 || i == 27)
                 {
                     float s, c;
                     sincos(i == 26 ? run / max(0.2, size * 0.5) : i == 27 ? 0.20 * cos(t * a.y) : a.z * t, s, c);
-                    if (i == 25 || i == 28) { float o = out_ * c - l.y * s; l.y = out_ * s + l.y * c; out_ = o; }
+                    if (rolls) { float o = out_ * c - l.y * s; l.y = out_ * s + l.y * c; out_ = o; }
                     else { float o = along * c + l.y * s; l.y = l.y * c - along * s; along = o; }
                     l.xz = fwd * along + right * out_;
                 }
@@ -174,7 +180,7 @@ Shader "WizardsVRC/PSX Hub"
                 // it turns
                 float yaw = a.z * t;
                 if (i == 11) yaw = 0.5 * sin(t * 1.25);
-                if (i == 25 || i == 28) yaw = 0;
+                if (rolls) yaw = 0;
                 l.xz = Turn(l.xz, yaw);
 
                 // it bobs and wanders
@@ -205,6 +211,21 @@ Shader "WizardsVRC/PSX Hub"
                     l.xz = Turn(l.xz, (side > 0 ? 0.0 : 3.14159) - q - k.x);
                     at.xz = c;
                 }
+                if (i == 40)                    // out of the gold, over, and back in, every so often
+                {
+                    float u = frac(t * 0.11) * 3.2, up = saturate(u);
+                    go = float3(fwd.x, 0, fwd.y) * (up - 0.5) * 7.0 + float3(0, 15.0 * up * (1.0 - up) - 1.6, 0);
+                    float s, c;
+                    sincos((0.5 - up) * 2.2, s, c);
+                    along = dot(l.xz, fwd); out_ = dot(l.xz, right);
+                    float o = along * c - l.y * s; l.y = along * s + l.y * c; l.xz = fwd * o + right * out_;
+                    if (u >= 1.0) l = 0;
+                }
+                if (i == 41)                    // a bucket on an endless chain: up one side, over, and down the other (28 m of it, 1.8 across)
+                {
+                    float u = frac(t * 0.022 + k.x * 0.159) * 2.0, side = u < 1.0 ? -1.0 : 1.0;
+                    go = float3(right.x, 0, right.y) * side * 0.9 + float3(0, (u < 1.0 ? u : 2.0 - u) * 28.0, 0);
+                }
                 if (i == 22)                    // a shooting star: across the sky and gone
                 {
                     float u = frac(t * 0.045);
@@ -212,11 +233,11 @@ Shader "WizardsVRC/PSX Hub"
                     l *= saturate(u * 9.0) * saturate((1.0 - u) * 9.0);
                 }
                 float3 p = at + l + go;
-                if (i == 9 || i == 23)          // round the great tree, clockwise
+                if (i == 9 || i == 23 || i == 39)          // round the great tree, or the drill, clockwise
                 {
                     float3 hub = mul(unity_ObjectToWorld, float4(0, 0, 0, 1)).xyz;
                     hub.xz = 0;                 // (the hub stands round the world's middle)
-                    p.xz = Turn(p.xz, _Time.y * (i == 9 ? 1.6 / max(12.0, length(at.xz)) : 0.018));
+                    p.xz = Turn(p.xz, _Time.y * (i == 9 ? 1.6 / max(12.0, length(at.xz)) : i == 39 ? 5.2 / max(12.0, length(at.xz)) : 0.018));
                 }
                 return p;
             }

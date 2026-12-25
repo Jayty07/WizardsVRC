@@ -106,6 +106,10 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/TreasureCache.cs`, `Editor/WizardsVRCSceneBuilder.Caches.cs` | **Treasure caches** (the Cache landmark): a chest at the end of a side branch; click it for gold. It's empty only for you and fills again after 20 minutes |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Secret.cs` | **Secret bosses**: the Kraken beneath Tidewatch Docks (a diving bell at the water's edge, opened by Fenwick's level-8 side quest, down to a sunken platform with kelp, coral and a wreck), plus the Kraken's and its tentacles' bodies. See *Secret bosses* in [WORLD_BUILDING.md](WORLD_BUILDING.md) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Backdrop.cs` | What you see past a street's edge, matching the skylines (every place an isle in a sea): the street's rocky island and cliffs down to a rolling sea, its neighbourhood round the map in its own style (rooftops, chimneys and lamplit windows; hills, trees and giant flowers; forest; crags and ruins; smokestacks and slag; warehouses), climbing away in three rows of rock terraces sized from the street's own roofline so it shows over the edge buildings, with a skyline row of tall shapes (towers, spires, smokestacks, giant trees, crags, sandstone spires) behind, boats, buoys and a lighthouse off any shore the street meets, and islets out at sea, also round the castle. Merged into one mesh per material, nothing solid |
+| `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
+| `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
 | `Assets/WizardsVRC/Shaders/PSXCommon.cginc` | The PS1 tricks the PSX shaders share: vertex snap, 15-bit ordered dither in chunky virtual pixels (`PSX_DITHER_RES`, 480 across), steady per-vertex random |
 | `Assets/WizardsVRC/Shaders/PSXWater.shader`, `PSXWaterfall.shader` | Spyro-style PSX water (vertex waves with a brightness shimmer and optional whitecaps, two scrolling pixel ripple layers, sparkles, affine warp, 15-bit dithered colour) and waterfall (racing streaks, foamy lip and foot, sway). Materials `Materials/PSX_Water`, `PSX_SeaSwell` (the open sea), `PSX_WaterFoam`, `PSX_Waterfall` are made once and then yours to tune; put them on any subdivided plane / sheet |
@@ -134,18 +138,17 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 - `TitleStage` (far off at 2600, 1400, 2600) — the title screen's dais, sky, wordmark and menu, and `SelectCanvas`: the
   character select's world-space canvas (`VRCUiShape`) with 4 slot panels and the delete confirmation. Its script
   (`CharacterSelectUI`) sits on `Systems/CharacterSelect`, which is always on; the stage is switched off when you leave it.
-- `Hub` (origin) — **Starfall Castle**, built from the hub zone map and height map (`WorldData/Zone_StarfallCastle.asset`),
-  laid out in rings like Ravenwood on a round island inside a round curtain wall with towers, in a PSX sea. In the middle
-  the Starfall fountain stands inside the Crystal Tap (a round walk-in tavern to hang out in; under its open roof the crystal floats high over the theatre, with a beam of light shooting from it into the sky) in a sunken round plaza
-  with the arrival point; round it a ring of gardens and the inner ring road, then the seven school halls and the
-  Library on a circle, each turned to face the centre (a walk-in classroom and professor in every hall), with four
-  avenues between them; then the outer ring road and the outer quarter: the Headmaster's tower (door to the office) on
-  a north terrace with a waterfall pouring into a pond, the observatory hill, the Training Grounds (practice ring) and
-  the boss arena pad, the **duelling circle** (PvP), the quest-locked tunnels to Sunpetal Gardens (end of the south avenue)
-  and Lantern Row (end of the west avenue) through gatehouses into snowy mountains, the inn,
-  bakery and gazebo garden, and the Bazaar and shops (hats, wands, potions, pets, cards). **Red and blue orbs** drift
-  round the ring roads (and every street) and restore health and mana when you walk into them. It also has the notice board ("Change Character" /
-  Backpack) and the **Backpack pedestal** by the tavern door. Without a hub zone the older hand-made castle is built.
+- `Hub` (origin) — **Starfall Castle**, modelled in Blender and laid out by `Tools/blender/lay_starfall*.py` (the zone's *Hub Paper*,
+  `Starfall`, names the plan in `WorldData/Hubs`; the zone's map only says where things are, for the book's map and the
+  quests). A ring of halls 180 m across round one great tree, on an island in a PSX sea, on six levels: a grotto under the
+  tree, the Commons and the Crystal Tap round it, gardens and a canal, the promenade with the seven classrooms (each with its
+  professor), library, observatory, theatre, games room, shops, bakery, inn, music room and hall of mirrors; over them a
+  gallery with the hall of welcome, the common room, the Den, the Sleepover, the Studio, the Sky Bar and four suites that
+  shut; roof gardens; walks up in the treetops. **You arrive under the keep, on the north balcony, looking south over all of it
+  into the sun**, the ward overhead, the **key desk** (a private room in the dorms) on your right, the settings on your left and
+  the door of the Headmaster's Tower behind you. The six tunnels to the streets are out on the sea wall, between the dorms.
+  Without a Hub Paper the hub is built from its map instead, as it was before.
+- **The dorms** — 36 private rooms in 18 houses round the castle's rim (13 more in Archrock's cliffs). See *Private rooms*.
 - `KeepInterior` (y = 200) — the Headmaster's office (new characters start here). With outdoor schools that's all;
   otherwise also the Hall of Schools with a classroom per school.
 - `Systems` — `SaveManager`, `PlayerState`, `TeleportHelper`, `ActiveCharacter` / `ScratchCharacter` (`CharacterData`),
@@ -379,6 +382,27 @@ and in. You have one mark per character; it stays where it is until you mark som
 character. A mark whose spot no longer exists (the street was rebuilt) is dropped when you try to go to it, and you stay
 where you are.
 
+## Private rooms
+
+Every hub has rooms that players can have to themselves: 36 round Starfall Castle's rim, in eighteen dorm houses on the sea
+wall, and 13 in Archrock's cliffs.
+
+- **Getting one.** Press **Give me a room** at a key desk (beside you when you arrive; another in the common room at the far side of
+  the castle): a free room is yours and you're taken to it. Or walk out to the rim and click the plate beside any free door. One
+  room each, until you hand back the key or leave the world. The desk's plan is the castle from above with a little house for every
+  room: green is free, gold yours, blue somebody's who'll have visitors, red locked. Press one to go to its door; the desk also
+  says who's in which. **Take me to my room** brings you back from there at any time.
+- **Locking it.** Click your plate again, or use the board inside. Nobody can come in or hear what's said in a locked room but the
+  people in it when it was locked and those you let in: anyone else who clicks the door knocks, and the board tells you who it is.
+  You can show everybody out, and whoever is inside can always step out.
+- **Making it yours.** The stylist's board inside has nineteen choices (walls, floor, ceiling, bed, desk, shelves, hearth, seats,
+  lamps, pictures, a companion, rug, curtains, cloth, wood, the lamps' colour and brightness, the crest on the door, magic in the
+  air), eight whole looks, and Surprise me. Everybody sees what you choose, and your look is saved with your character.
+
+`DormRoom` (synced: whose, locked, look, guests) and `DormKeeper` (one a hub, not synced) run them; to add a wallpaper, a floor or a
+colour, add a line to the lists at the top of `WizardsVRCSceneBuilder.HubDorms.cs`. The pictures on the desks
+(`Textures/Hub/Plan*.png`) are the finished hubs seen from straight above.
+
 ## The sun and the solar winds (World 1)
 
 Every World 1 sky (the castle and its six streets) has a great stylized sun, with winds of light streaming from it
@@ -396,8 +420,9 @@ clouds, islands and castle are drawn in front of it.
 - **The winds:** nine great ribbons leave the sun and wander across the sky to the far side, with gusts of brightness
   running out along them, finer streaks between, thin bright filaments in dashes that run outward, and motes with tails
   riding out like shooting stars. Gold by the sun, through rose, to aqua on the far side.
-- **Where it stands:** the bearing the scene's light comes from (so the lit sides of walls face it), 30 degrees up, in
-  every World 1 sky.
+- **Where it stands:** the bearing the scene's light comes from (so the lit sides of walls face it), 30 degrees up, over every
+  World 1 street. A hub's plan can say its own (`skysun`): over the castle it's 21 degrees up and a little further east, to the left
+  of the great tree as you arrive.
 - **Each area's light:** the sun's and winds' colours lean towards that area's horizon colour and wash out under an
   overcast sky: a peach sunset sun over the castle, gold over Sunpetal Gardens, rose over Lantern Row, pale silver
   through the grey at the docks, an ember over Kiln Street, green-gold over the grove, lilac over the Hollow Keep. Each

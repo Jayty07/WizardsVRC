@@ -140,6 +140,24 @@ namespace WizardsVRC
             else DoorClicked();
         }
 
+        /// <summary>Pressed on the key desk's plan: into your own room, to the doorstep of any other (facing its door).</summary>
+        public void Visit()
+        {
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (!Utilities.IsValid(me)) return;
+            if (Mine()) GoIn();
+            else if (outside != null) me.TeleportTo(outside.position, outside.rotation * Quaternion.Euler(0f, 180f, 0f));
+        }
+
+        /// <summary>Takes its owner inside, wherever they are.</summary>
+        public void GoIn()
+        {
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (!Utilities.IsValid(me) || within == null || !Mine()) return;
+            SetSeen(true);
+            me.TeleportTo(within.position, within.rotation);
+        }
+
         public void SwingDoor()
         {
             if (!Networking.IsOwner(gameObject) || _locked) return;
@@ -239,7 +257,7 @@ namespace WizardsVRC
 
         private void Show()
         {
-            if (plate != null) plate.text = _whose == 0 ? "Free room\n(click to take it)" : _name + (_locked ? "\n(locked)" : "\n(come in)");
+            if (plate != null) plate.text = "No. " + (number + 1) + "\n" + (_whose == 0 ? "Free room\n(click to take it)" : _name + (_locked ? "\n(locked)" : "\n(come in)"));
             if (_seen) Wear();
             WearCrest();
             if (keeper != null) keeper.RoomChanged(this);

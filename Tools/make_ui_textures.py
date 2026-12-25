@@ -314,6 +314,37 @@ def sign_board(w=128, h=48):
 sign_board()
 
 
+# ------------------------------------------------------------------ the key desk's plan: a little house for every room (white: the game tints it), a star for where you are
+
+def key_room(size=24):
+    a = canvas(size, size); edge, lit, mid, low = (26, 22, 30), (255, 255, 255), (232, 232, 232), (176, 176, 176)
+    for y in range(9, size - 1):                 # the walls
+        for x in range(3, size - 3):
+            put(a, x, y, edge if x in (3, size - 4) or y == size - 2 else low if x > size - 7 else mid)
+    for y in range(0, 11):                       # a steep roof over them, its eaves out past the walls
+        h = min(size // 2, y + 2)
+        for x in range(size // 2 - h, size // 2 + h):
+            put(a, x, y, edge if x < size // 2 - h + 2 or x >= size // 2 + h - 2 or y == 10 else lit if x < size // 2 else low)
+    save('KeyRoom', a)
+
+
+def here_star(size=32):
+    a = canvas(size, size); c = (size - 1) / 2
+
+    def inside(x, y, r):
+        d = math.hypot(x - c, y - c); k = math.atan2(x - c, c - y) % (math.tau / 5); k = min(k, math.tau / 5 - k); q = math.pi / 5         # (from a point round to the notch beside it)
+        return d * (math.sin(k) * r + math.sin(q - k) * r * .46) <= r * r * .46 * math.sin(q) + 1e-9
+    for y in range(size):
+        for x in range(size):
+            if inside(x, y, 15.5):
+                put(a, x, y, (40, 22, 18) if not inside(x, y, 12.4) else GOLD[3] if x + y < size - 1 else GOLD[2])
+    save('HereStar', a)
+
+
+key_room()
+here_star()
+
+
 # ------------------------------------------------------------------ preview
 
 if len(sys.argv) > 2:

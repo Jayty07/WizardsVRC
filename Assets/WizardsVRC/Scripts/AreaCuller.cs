@@ -39,6 +39,9 @@ namespace WizardsVRC
         public float[] fogStarts;
         public float[] fogEnds;
         public float defaultFogStart = 60f, defaultFogEnd = 260f;
+        [Tooltip("The scene's directional light, and per area (same order) which way it comes from there (zero = as the scene has it).")]
+        public Transform sun;
+        public Vector3[] sunFrom;
 
         [Header("Rings that sleep while their area is off (same index into Areas)")]
         [Tooltip("Battle clients whose ring, seats and signs are all in one area: their every-frame animation stops while it's off.")]
@@ -49,6 +52,8 @@ namespace WizardsVRC
         private bool[] _areaOn;
         private float _holdUntil;
         private int _skyArea = -2;
+        private Quaternion _sunTurn;
+        private bool _sunKnown;
 
         /// <summary>Switches on the area containing a position the player is about to be moved to.</summary>
         public void Prepare(Vector3 position)
@@ -93,6 +98,10 @@ namespace WizardsVRC
             RenderSettings.fogColor = fog;
             RenderSettings.fogStartDistance = from;
             RenderSettings.fogEndDistance = to;
+            if (sun == null) return;
+            if (!_sunKnown) { _sunKnown = true; _sunTurn = sun.rotation; }
+            Vector3 comes = area >= 0 && sunFrom != null && area < sunFrom.Length ? sunFrom[area] : Vector3.zero;
+            sun.rotation = comes.sqrMagnitude > 0.01f ? Quaternion.LookRotation(-comes) : _sunTurn;
         }
 
         private bool Contains(int i, Vector3 p)

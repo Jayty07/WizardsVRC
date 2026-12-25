@@ -348,7 +348,88 @@ namespace WizardsVRC.EditorTools
             }
             keeper.rooms = rooms;
             DormKit(holder, keeper, b);
+            HubDesks(root, paper, keeper, marks, b);
             Debug.Log("[WizardsVRC] Dorms: " + rooms.Length + " rooms, " + names.Count + " things to choose from in each.");
+        }
+
+        /// <summary>
+        /// The key desks (the paper's 'desk' marks, each the middle of a board's slate): a picture of the place from straight above
+        /// (Textures/Hub/Plan*.png, drawn by Tools/make_hub_plans.py) with a light on it for every room, green while it's free; a
+        /// button that gives you a room and takes you to it; and who has which.
+        /// </summary>
+        private static void HubDesks(Transform root, HubPaper paper, DormKeeper keeper, List<HubMark> marks, List<UdonSharpBehaviour> b)
+        {
+            var desks = paper.Marks("desk");
+            if (desks.Count == 0) return;
+            const float side = 1430f, left = -430f, down = -58f, right = 738f, wide = 820f;       // (pixels, a thousand to a metre)
+            bool stairs = false;                    // (rooms over rooms: side by side on the plan)
+            foreach (var m in marks) if (m.Num("floor") > 0f) stairs = true;
+            Texture2D plan = TileTexture("Assets/WizardsVRC/Textures/Hub/Plan" + paper.name + ".png");
+            Color gold = new Color(1f, 0.82f, 0.45f), pale = new Color(0.95f, 0.9f, 0.8f), dark = new Color(0.1f, 0.07f, 0.13f, 0.98f);
+            keeper.freeColour = new Color(0.36f, 0.78f, 0.34f);
+            keeper.myColour = new Color(1f, 0.8f, 0.28f);
+            keeper.takenColour = new Color(0.36f, 0.6f, 1f);
+            keeper.lockedColour = new Color(0.9f, 0.32f, 0.3f);
+            keeper.keys = HubSpeaker(HubWork(root, "DormKeys"), HubSound("Keys"), 0.7f, 30f);
+            keeper.keys.spatialBlend = 0f;
+            UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(keeper);
+            var lights = new Image[desks.Count * marks.Count];
+            Text[] news = new Text[desks.Count], who = new Text[desks.Count], button = new Text[desks.Count];
+            var giveUp = new GameObject[desks.Count];
+            for (int d = 0; d < desks.Count; d++)
+            {
+                HubMark at = desks[d];
+                float across = at.Num("across", 320f);          // how many metres the picture shows
+                Vector3 middle = new Vector3(at.Num("atx"), 0f, at.Num("atz"));
+                var rt = HubBoard(root, "KeyDesk" + d, at.pos + at.Forward * 0.02f, Quaternion.LookRotation(-at.Forward), new Vector2(2.36f, 1.74f), dark);
+                HubWords(rt, "Title", new Vector2(0f, 768f), new Vector2(2300f, 130f), "A room of your own", 104, TextAnchor.MiddleCenter, gold);
+
+                // ---- the plan, and a light on it for every room
+                var raw = Rect(rt, "Plan", new Vector2(left, down), new Vector2(side, side)).gameObject.AddComponent<RawImage>();
+                raw.texture = plan;
+                raw.raycastTarget = false;
+                System.Func<Vector3, Vector2> on = p => new Vector2(left + (p.x - middle.x) / across * side, down + (p.z - middle.z) / across * side);
+                foreach (var m in marks)
+                {
+                    int n = (int)m.Num("n");
+                    float aside = !stairs ? 0f : m.Num("floor") > 0f ? 8.6f : -8.6f;
+                    var light = Button(rt, "Room" + n, on(m.pos + m.Rot * new Vector3(aside, 0f, 4.5f)), new Vector2(72f, 72f), (n + 1).ToString(), keeper.freeColour, UdonSharpEditorUtility.GetBackingUdonBehaviour(keeper.rooms[n]), nameof(DormRoom.Visit));
+                    SetUiSprite(light.GetComponent<Image>(), UiSprite("KeyRoom"), 3f);
+                    var number = light.GetComponentInChildren<Text>();
+                    number.fontSize = 34;
+                    number.color = new Color(0.08f, 0.06f, 0.1f);
+                    number.rectTransform.offsetMin = Vector2.zero;
+                    number.rectTransform.offsetMax = new Vector2(0f, -26f);        // (on its walls, under the roof)
+                    lights[d * marks.Count + n] = light.GetComponent<Image>();
+                }
+                UiImage(rt, "YouAreHere", on(at.pos), new Vector2(96f, 96f), "HereStar", Color.white, 3f);
+                HubWords(rt, "Hint", new Vector2(left, -812f), new Vector2(side, 80f), "Press a house to go to its door. The star is where you are.", 44, TextAnchor.MiddleCenter, pale);
+
+                // ---- beside it: the key, and who's in
+                news[d] = HubWords(rt, "News", new Vector2(right, 598f), new Vector2(wide, 130f), "", 52, TextAnchor.MiddleCenter, pale);
+                var big = Button(rt, "GiveMeARoom", new Vector2(right, 420f), new Vector2(wide, 200f), "Give me a room", new Color(0.25f, 0.5f, 0.2f), target, nameof(DormKeeper.DeskRoom));
+                button[d] = big.GetComponentInChildren<Text>();
+                button[d].fontSize = 74;
+                giveUp[d] = Button(rt, "GiveUp", new Vector2(right, 262f), new Vector2(wide, 90f), "Hand back the key", new Color(0.42f, 0.18f, 0.16f), target, nameof(DormKeeper.DeskGiveUp));
+                giveUp[d].GetComponentInChildren<Text>().fontSize = 46;
+                giveUp[d].SetActive(false);
+                HubWords(rt, "WhoTitle", new Vector2(right, 158f), new Vector2(wide, 80f), "Who's in", 56, TextAnchor.MiddleLeft, gold);
+                who[d] = HubWords(rt, "Who", new Vector2(right, -258f), new Vector2(wide, 740f), "", 40, TextAnchor.UpperLeft, pale);
+                who[d].verticalOverflow = VerticalWrapMode.Truncate;
+                string[] says = { "free", "yours", "come in", "locked" };
+                Color[] shows = { keeper.freeColour, keeper.myColour, keeper.takenColour, keeper.lockedColour };
+                for (int k = 0; k < 4; k++)
+                {
+                    float x = right - wide * 0.5f + 36f + 420f * (k % 2), y = -700f - 88f * (k / 2);
+                    UiImage(rt, "Means" + k, new Vector2(x, y), new Vector2(72f, 72f), "KeyRoom", shows[k], 3f);
+                    HubWords(rt, "MeansSays" + k, new Vector2(x + 210f, y - 6f), new Vector2(320f, 80f), says[k], 46, TextAnchor.MiddleLeft, pale);
+                }
+            }
+            keeper.deskLights = lights;
+            keeper.deskNews = news;
+            keeper.deskWho = who;
+            keeper.deskButton = button;
+            keeper.deskGiveUp = giveUp;
         }
 
         /// <summary>Whether they stand round the castle's rim (found by their bearing) or anywhere else (found on a plan).</summary>

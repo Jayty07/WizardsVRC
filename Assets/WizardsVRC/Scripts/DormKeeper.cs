@@ -62,6 +62,14 @@ namespace WizardsVRC
         public GameObject takeButton, lockButton, letInButton, outButton, leaveButton, stepOutButton;
         public Text lockLabel, letInLabel;
 
+        [Header("The key desks (where people arrive): a plan of the rooms, a button that finds you one, who's in")]
+        [Tooltip("Desk by desk: a light on the plan for every room.")]
+        public Image[] deskLights;
+        public Text[] deskNews, deskWho, deskButton;
+        public GameObject[] deskGiveUp;
+        public Color freeColour = Color.green, myColour = Color.yellow, takenColour = Color.blue, lockedColour = Color.red;
+        public AudioSource keys;
+
         public PlayerState playerState;
         public AudioSource click;
 
@@ -72,6 +80,7 @@ namespace WizardsVRC
         private MaterialPropertyBlock _block;
         private bool _started;
         private bool[] _near;                   // rooms close enough for their doors to matter
+        private bool _desksStale = true;        // somebody's taken, locked or left a room since the desks were written
 
         private void Start()
         {
@@ -208,6 +217,7 @@ namespace WizardsVRC
                 int now = RoomAt(at);
                 if (now != _in) Enter(now);
                 if (_in >= 0) rooms[_in].MindTheDoor();
+                if (_desksStale) { _desksStale = false; ShowDesks(); }
             }
             if (Time.time >= _nextVoice)
             {
@@ -255,7 +265,76 @@ namespace WizardsVRC
             if (!_started || r == null) return;
             if (r.Mine()) _mine = r.number;
             else if (_mine == r.number) _mine = -1;
+            _desksStale = true;
             if (r.number == _in) ShowPanel();
+        }
+
+        // ------------------------------------------------------------------ the key desk
+
+        /// <summary>The desk's big button: into your own room if you have one, else a free one is yours and you're taken to it.</summary>
+        public void DeskRoom()
+        {
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (!Utilities.IsValid(me) || rooms == null || rooms.Length == 0) return;
+            if (_mine < 0 || !rooms[_mine].Mine())
+            {
+                // (Everyone starts looking somewhere else, so two people pressing at once don't reach for the same key.)
+                int n = rooms.Length, from = me.playerId * 7 % n, found = -1;
+                for (int k = 0; k < n && found < 0; k++) if (rooms[(from + k) % n].Free()) found = (from + k) % n;
+                if (found < 0) { DeskSay("Every room is taken just now. Somebody might let you in: press theirs."); return; }
+                TakeRoom(rooms[found]);
+                if (_mine != found) return;
+            }
+            if (keys != null) keys.Play();
+            rooms[_mine].GoIn();
+        }
+
+        /// <summary>The desk's small button: hand the key back.</summary>
+        public void DeskGiveUp()
+        {
+            if (_mine < 0 || !rooms[_mine].Mine()) return;
+            Save();
+            rooms[_mine].GiveUp();
+            _mine = -1;
+            DeskSay("Thank you. Its look is kept with your character for next time.");
+        }
+
+        private void DeskSay(string s)
+        {
+            ShowDesks();
+            if (deskNews != null) foreach (Text t in deskNews) if (t != null) t.text = s;
+        }
+
+        private void ShowDesks()
+        {
+            if (deskNews == null || deskNews.Length == 0) return;
+            int n = rooms.Length, free = 0, taken = 0;
+            string who = "";
+            for (int i = 0; i < n; i++)
+            {
+                DormRoom r = rooms[i];
+                if (r == null) continue;
+                bool mine = r.Mine();
+                Color c = freeColour;
+                if (r.Free()) free++;
+                else
+                {
+                    c = mine ? myColour : r.Locked() ? lockedColour : takenColour;
+                    taken++;
+                    if (taken <= 15) who += (i + 1) + ".  " + r.Whose() + (r.Locked() ? "  (locked)\n" : "\n");
+                }
+                for (int d = 0; d < deskNews.Length; d++) if (deskLights[d * n + i] != null) deskLights[d * n + i].color = c;
+            }
+            if (taken > 15) who += "and " + (taken - 15) + " more";
+            bool have = _mine >= 0 && rooms[_mine].Mine();
+            string news = have ? "Yours is No. " + (_mine + 1) + (rooms[_mine].Locked() ? ", and it's locked." : ".") : free > 0 ? free + " of " + n + " rooms are free." : "Every room is taken just now.";
+            for (int d = 0; d < deskNews.Length; d++)
+            {
+                if (deskNews[d] != null) deskNews[d].text = news;
+                if (deskWho[d] != null) deskWho[d].text = taken > 0 ? who : "Nobody yet. Be the first!";
+                if (deskButton[d] != null) deskButton[d].text = have ? "Take me to my room" : "Give me a room";
+                if (deskGiveUp[d] != null) deskGiveUp[d].SetActive(have);
+            }
         }
 
         // ------------------------------------------------------------------ taking and leaving
@@ -356,7 +435,7 @@ namespace WizardsVRC
             DormRoom r = rooms[_in];
             bool mine = r.Mine(), free = r.Free();
             string look = r.Look();
-            if (heading != null) heading.text = free ? "A free room" : mine ? "Your room" : r.Whose() + "'s room";
+            if (heading != null) heading.text = (free ? "A free room" : mine ? "Your room" : r.Whose() + "'s room") + "  (No. " + (r.number + 1) + ")";
             if (stylist != null) stylist.SetActive(mine);
             if (takeButton != null) takeButton.SetActive(free);
             if (lockButton != null) lockButton.SetActive(mine);

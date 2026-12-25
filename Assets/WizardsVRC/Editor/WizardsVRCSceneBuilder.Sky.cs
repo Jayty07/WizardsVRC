@@ -76,6 +76,7 @@ namespace WizardsVRC.EditorTools
             {
                 key = hub.zone.zoneKey, zone = hub.zone, root = hubRoot.gameObject, hub = true,
                 pos = Vector2.zero, rot = 0f, radius = Mathf.Min(g.width, g.height) * g.cell / 2f,
+                paper = string.IsNullOrEmpty(hub.zone.hubPaper) ? null : ReadHubPaper(hub.zone.hubPaper),
             };
             foreach (var gate in hub.gates.Values)
             {
@@ -167,6 +168,8 @@ namespace WizardsVRC.EditorTools
             var skies = new Material[culler.areas.Length];
             var fogs = new Color[culler.areas.Length];
             float[] fogFrom = new float[culler.areas.Length], fogTo = new float[culler.areas.Length];
+            // The light that falls on people comes from the same side as the light baked into the place they're in.
+            var suns = new Vector3[culler.areas.Length];
             for (int i = 0; i < culler.areas.Length; i++)
                 foreach (var a in skyAreas)
                     if (a.root == culler.areas[i])
@@ -175,8 +178,12 @@ namespace WizardsVRC.EditorTools
                         fogs[i] = a.zone.fogColor;
                         fogs[i].a = 1f;
                         if (a.zone.hazeEnd > 0f) { fogFrom[i] = a.zone.hazeStart; fogTo[i] = a.zone.hazeEnd; }
+                        string sun;
+                        if (a.paper != null && a.paper.said.TryGetValue("sun", out sun)) suns[i] = HubLight.Bearing(sun);
                     }
             culler.skies = skies;
+            culler.sunFrom = suns;
+            foreach (var light in Object.FindObjectsOfType<Light>()) if (light.type == LightType.Directional) { culler.sun = light.transform; break; }
             culler.fogColors = fogs;
             culler.fogStarts = fogFrom;
             culler.fogEnds = fogTo;
