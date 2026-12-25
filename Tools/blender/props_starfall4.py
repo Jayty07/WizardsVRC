@@ -115,6 +115,9 @@ def DormHouse(s, i):
         with s.at((0, 0, Z0), (0, 180, 0)):
             (lit(s, -2.4, y0 + 1.2, 2.0, 1.9, ('square', 'point', 'round', 'square')[i], nx=3, ny=2) if i != 3 else [porthole(s, x, y0 + 2.1, .55) for x in (-1.2, -3.4)]); (s.box((-2.4, y0 + 1.06, .14), (2.4, .18, .42), 'wood', bevel=.02), [flower(s, (-3.3 + .3 * k, y0 + 1.14, .18), .24 + .05 * (k % 3), .08, k % 3) for k in range(7)]) if i in (0, 2) else None
         with s.at((0, 0, Z1)):                                         # round the sea window
+            # what's behind it, for whoever's out at sea: lamplight, curtains, bars, all facing out only (from the room you look straight through them)
+            f = lambda P, mat, z: quadz(s, [(wx + x, y0 + wf + y, z) for x, y in P], mat, (0, 0, 1)); h = ww / 2; f([(-h, 0), (h, 0), (h, wh), (-h, wh)], 'glass', -.20)
+            [f([(q * h, 0), (q * h * .66, 0), (q * h * .52, wh * .42), (q * h * .26, wh), (q * h, wh)], 'paint', -.185) for q in (-1, 1)]; [f([(x - .04, 0), (x + .04, 0), (x + .04, wh), (x - .04, wh)], 'darkt', -.17) for x in (-h / 3, h / 3)]; f([(-h, wh * .62), (h, wh * .62), (h, wh * .62 + .08), (-h, wh * .62 + .08)], 'darkt', -.165)
             [s.box((wx + q * (ww / 2 + .16), y0 + wf + wh / 2, .06), (.32, wh + .5, .26), t, bevel=.02) for q in (-1, 1)]; s.box((wx, y0 + wf + wh + .16, .08), (ww + .9, .32, .32), t, bevel=.02); s.box((wx, y0 + wf - .14, .16), (ww + .8, .22, .50), 'ttrim', bevel=.03); [s.tube(bend([(wx + q * 2.2, y0 + wf - .2, .2), (wx + q * 2.3, y0 + wf - .8, .12), (wx + q * 2.2, y0 + wf - 1.1, 0)], 3), .10, t, n=5) for q in (-1, 1)]
     if i == 0:                  # beams over plaster, a stone foot
         L = lambda a, b, w=.20: s.tube([a, b], w * .62, 'darkt', n=4)
