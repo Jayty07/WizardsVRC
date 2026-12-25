@@ -134,17 +134,16 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// The stone dais the circle is laid on: a lip just under the art's edge with a gold trim round the circle, sloping
-        /// down to the ground and on into it, so uneven ground never shows a gap under the floating art. No collider.
+        /// The stone dais the circle is laid on: twenty-four long stones with a step cut in them,
+        /// a rule of gold round the circle and a gem at eight points of it, its skirt going down into the ground so that
+        /// uneven ground never shows a gap under the floating art (Models/Place/DuelDais). No collider.
         /// </summary>
         private static void BuildRingDais(Transform ring)
         {
-            var go = new GameObject("Dais");
-            go.transform.SetParent(ring, false);
-            go.AddComponent<MeshFilter>().sharedMesh = DaisMesh();
-            var mr = go.AddComponent<MeshRenderer>();
-            mr.sharedMaterials = new[] { RingStoneMat(), RingGoldMat() };
-            mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var dais = Model(ring, "Place/DuelDais", Vector3.zero, Quaternion.identity, Vector3.one, "Charm", new Tint(new Color(0.72f, 0.86f, 1f), 0.5f));
+            dais.name = "Dais";
+            foreach (var t in dais.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
+            foreach (var r in dais.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static Material RingStoneMat()
@@ -155,60 +154,6 @@ namespace WizardsVRC.EditorTools
         private static Material RingGoldMat()
         {
             return PMat("DuelDaisGold", new Color(0.95f, 0.76f, 0.32f), 1f, new Color(0.45f, 0.32f, 0.08f));
-        }
-
-        private static Mesh _daisMesh;
-
-        /// <summary>
-        /// The dais as one mesh round the circle (shared by every ring in a build): submesh 0 the stone (lip, slope, the
-        /// buried skirt), submesh 1 the gold trim on the lip. Profiles are (radius, height) in the ring's space; the ground
-        /// is RingLift below it.
-        /// </summary>
-        private static Mesh DaisMesh()
-        {
-            if (_daisMesh != null) return _daisMesh;
-            float R = DuelCircleRadius, ground = -RingLift;
-            var stone = new[] { new Vector2(R - 0.05f, -0.008f), new Vector2(R + 0.16f, -0.008f), new Vector2(R + 0.62f, ground - 0.05f), new Vector2(R + 0.62f, ground - 0.6f) };
-            var gold = new[] { new Vector2(R - 0.005f, 0.004f), new Vector2(R + 0.11f, 0.004f), new Vector2(R + 0.11f, -0.008f) };
-            const int segs = 72;
-            var verts = new List<Vector3>();
-            var uvs = new List<Vector2>();
-            var stoneTris = new List<int>();
-            var goldTris = new List<int>();
-            System.Action<Vector2[], List<int>> strips = (profile, tris) =>
-            {
-                for (int p = 0; p + 1 < profile.Length; p++)
-                {
-                    int start = verts.Count;
-                    for (int i = 0; i <= segs; i++)
-                    {
-                        float a = i / (float)segs * Mathf.PI * 2f;
-                        Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
-                        verts.Add(dir * profile[p].x + Vector3.up * profile[p].y);
-                        verts.Add(dir * profile[p + 1].x + Vector3.up * profile[p + 1].y);
-                        uvs.Add(new Vector2(i / (float)segs * 24f, 0f));
-                        uvs.Add(new Vector2(i / (float)segs * 24f, 1f));
-                    }
-                    for (int i = 0; i < segs; i++)
-                    {
-                        int v = start + i * 2;
-                        // Wound clockwise seen from above / outside, so the faces look up and outward.
-                        tris.AddRange(new[] { v, v + 1, v + 2, v + 1, v + 3, v + 2 });
-                    }
-                }
-            };
-            strips(stone, stoneTris);
-            strips(gold, goldTris);
-            var mesh = new Mesh { name = "DuelRingDais" };
-            mesh.SetVertices(verts);
-            mesh.SetUVs(0, uvs);
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(stoneTris, 0);
-            mesh.SetTriangles(goldTris, 1);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            _daisMesh = mesh;
-            return mesh;
         }
 
         /// <summary>

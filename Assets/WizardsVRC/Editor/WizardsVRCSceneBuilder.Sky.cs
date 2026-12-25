@@ -182,6 +182,8 @@ namespace WizardsVRC.EditorTools
                         // (Unless its paper says otherwise: Bigdig's own light comes up from below, which does nobody's face any good.)
                         if (a.paper != null && (a.paper.said.TryGetValue("peoplesun", out sun) || a.paper.said.TryGetValue("sun", out sun))) suns[i] = HubLight.Bearing(sun);
                     }
+            for (int i = 0; i < culler.areas.Length; i++)
+                if (skies[i] == null && culler.areas[i] != null) OddSky(culler.areas[i].name, skyAreas, ref skies[i], ref fogs[i], ref fogFrom[i], ref fogTo[i]);
             culler.skies = skies;
             culler.sunFrom = suns;
             foreach (var light in Object.FindObjectsOfType<Light>()) if (light.type == LightType.Directional) { culler.sun = light.transform; break; }
@@ -193,6 +195,52 @@ namespace WizardsVRC.EditorTools
             culler.defaultSky = defaultSky;
             culler.defaultFog = RenderSettings.fogColor;
             Debug.Log("[WizardsVRC] Skylines painted for " + skyAreas.Count + " area(s) in " + SkyTexDir + ".");
+        }
+
+        /// <summary>
+        /// The places that stand nowhere on the map. A boss's tower is under its own street's sky (so Bigdig's are underground
+        /// like all the rest of it) and the trial arena under the castle's; the ghost train runs at midnight; and nobody sees
+        /// far through the water round the drowned ring.
+        /// </summary>
+        private static void OddSky(string place, List<SkyArea> all, ref Material sky, ref Color fog, ref float from, ref float to)
+        {
+            SkyArea like = place == "BossArena" ? all.Find(a => a.hub) : place.StartsWith("Tower_") ? all.Find(a => a.key == place.Substring(6)) : null;
+            if (like != null)
+            {
+                sky = like.sky;
+                fog = like.zone.fogColor;
+                fog.a = 1f;
+                return;
+            }
+            if (!place.StartsWith("Sunken_")) return;
+            var where = all.Find(a => a.key == place.Substring(7));
+            if (where != null && IsDesert(where.zone))
+            {
+                sky = MidnightSky();
+                fog = new Color(0.1f, 0.14f, 0.25f, 1f);
+                from = 45f;
+                to = 260f;
+            }
+            else
+            {
+                fog = new Color(0.03f, 0.15f, 0.24f, 1f);
+                from = 12f;
+                to = 125f;
+            }
+        }
+
+        private static Material MidnightSky()
+        {
+            string path = MaterialsDir + "/Sky_Midnight.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            var shader = Shader.Find("WizardsVRC/PSXSky");
+            if (mat == null) { mat = new Material(shader); AssetDatabase.CreateAsset(mat, path); }
+            mat.shader = shader;
+            mat.SetColor("_TopColor", new Color(0.02f, 0.025f, 0.09f));
+            mat.SetColor("_HorizonColor", new Color(0.15f, 0.21f, 0.37f));
+            mat.SetColor("_BottomColor", new Color(0.04f, 0.05f, 0.11f));
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         // ================================================================== the skyline painter

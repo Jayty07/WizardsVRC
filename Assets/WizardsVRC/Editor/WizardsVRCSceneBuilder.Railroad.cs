@@ -369,6 +369,16 @@ namespace WizardsVRC.EditorTools
             BountyPanel = go;
         }
 
+        /// <summary>The level desert a long way out, that the dunes going by lie on.</summary>
+        private static void TrainGround(Transform root, float y, Material sand) { Model(root, "Place/Flat", new Vector3(0, y - 0.5f, 0), Quaternion.identity, Vector3.one, "Sand", sand).name = "DesertBelow"; }
+
+        /// <summary>300 m of line and the dunes either side of it (Models/Place), to go by with the scenery. (The car hides the rails right under it; you see them ahead and behind.)</summary>
+        private static void TrainLine(Transform strip, Material sand, Color rail, Color tie, Color bed)
+        {
+            Model(strip, "Place/Dunes", Vector3.zero, Quaternion.identity, Vector3.one, "Sand", sand);
+            for (int k = 0; k < 10; k++) Model(strip, "Place/Rails", new Vector3(0, 0.02f, -135f + 30f * k), Quaternion.identity, Vector3.one, "Rail", rail, "Tie", tie, "Bed", bed);
+        }
+
         /// <summary>
         /// The passenger car you ride in (a set far from everything, never switched off): benches, oil lamps and windows
         /// with the desert sliding past outside. Returns where you sit.
@@ -377,17 +387,18 @@ namespace WizardsVRC.EditorTools
         {
             var root = new GameObject("RailroadCar").transform;
             root.position = RideOrigin;
-            var wood = PsxTexMat("SaloonDarkWood", new Color(0.34f, 0.2f, 0.12f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 1.6f);
             Color velvet = new Color(0.72f, 0.16f, 0.2f);
             var sand = PsxTexMat("DesertFloor", new Color(0.85f, 0.62f, 0.42f), TileTexture(TerrainTexDir + "/DesertSand.png"), 6f);
             var rock = PsxTexMat("ButteRock", new Color(0.86f, 0.52f, 0.36f), TileTexture(TerrainTexDir + "/RedRock.png"), 7f);
             var cactus = PsxTexMat("RideCactus", new Color(0.34f, 0.52f, 0.3f), TileTexture(StreetTexDir + "/Cactus.png"), 1.4f);
             const float W = 3.4f, L = 14f, H = 3f;
-            Block(root, "CarFloor", new Vector3(0, -0.1f, 0), new Vector3(W, 0.2f, L), wood, Quaternion.identity);
-            Block(root, "CarCeiling", new Vector3(0, H + 0.1f, 0), new Vector3(W, 0.2f, L), wood, Quaternion.identity);
+            // Boards and a runner, a clerestory roof, racks of luggage, a stove, a door at each end (Models/Place/RailCar).
+            Model(root, "Place/RailCar", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.82f, 0.5f), 0.8f), "Night", new Tint(new Color(1f, 0.86f, 0.6f), 0.6f));
+            SolidBox(root, "CarFloor", new Vector3(0, -0.1f, 0), new Vector3(W, 0.2f, L), Quaternion.identity);
+            SolidBox(root, "CarCeiling", new Vector3(0, H + 0.7f, 0), new Vector3(W, 0.2f, L), Quaternion.identity);
             foreach (float s in new[] { -1f, 1f })
             {
-                Block(root, "CarEnd", new Vector3(0, H / 2f, s * L / 2f), new Vector3(W, H, 0.2f), wood, Quaternion.identity);
+                SolidBox(root, "CarEnd", new Vector3(0, H / 2f, s * L / 2f), new Vector3(W, H, 0.2f), Quaternion.identity);
                 // The side, a window at a time (you see out through them), each with a pair of plush seats under it.
                 const int bays = 6;
                 for (int k = 0; k < bays; k++)
@@ -400,14 +411,15 @@ namespace WizardsVRC.EditorTools
             }
             for (int k = 0; k < 3; k++)
             {
-                Model(root, "Room/HangLantern", new Vector3(0, H, -4f + k * 4f), k * 30f, 0.62f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
+                Model(root, "Room/HangLantern", new Vector3(0, H + 0.66f, -4f + k * 4f), k * 30f, 0.62f, "Glow", new Tint(new Color(1f, 0.8f, 0.45f), 0.4f));
                 PointLight(root, new Vector3(0, H - 0.6f, -4f + k * 4f), new Color(1f, 0.8f, 0.55f), 6f, 1f);
             }
-            Block(root, "DesertBelow", new Vector3(0, -2.5f, 0), new Vector3(500f, 1f, 500f), sand, Quaternion.identity);
+            TrainGround(root, -3f, sand);
             const float span = 300f, seconds = 12f;
             for (int copy = 0; copy < 2; copy++)
             {
                 var strip = Child(root, "RideScenery" + copy, new Vector3(0, -3f, copy * span));
+                TrainLine(strip, sand, new Color(0.62f, 0.5f, 0.44f), new Color(0.42f, 0.28f, 0.2f), new Color(0.62f, 0.5f, 0.42f));
                 var rng = new System.Random(5150);
                 float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
                 for (int k = 0; k < 40; k++)

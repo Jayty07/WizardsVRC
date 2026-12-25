@@ -231,30 +231,26 @@ namespace WizardsVRC.EditorTools
         {
             var sand = PsxTexMat("SeaFloorSand", new Color(0.5f, 0.58f, 0.6f), TileTexture(StreetTexDir + "/Sand.png"), 3f);
             var stone = PsxTexMat("SunkenStone", new Color(0.42f, 0.52f, 0.55f), TileTexture(TerrainTexDir + "/StoneWall.png"), 2.4f);
-            var mossy = PsxTexMat("SunkenMoss", new Color(0.3f, 0.45f, 0.38f), TileTexture(TerrainTexDir + "/ForestFloor.png"), 2f);
-            var deep = PMat("DeepWater", new Color(0.04f, 0.16f, 0.26f), 1f, new Color(0.03f, 0.11f, 0.19f));
-            var surface = PMat("SurfaceFromBelow", new Color(0.4f, 0.65f, 0.75f), 1f, new Color(0.3f, 0.52f, 0.62f));
             Color weed = new Color(0.25f, 0.5f, 0.3f);
             var coralCols = new[] { new Color(1f, 0.45f, 0.55f), new Color(1f, 0.6f, 0.25f), new Color(0.7f, 0.4f, 1f), new Color(0.35f, 0.9f, 0.85f) };
             var rng = new System.Random(7703);
             float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-            Block(root, "SeaFloor", new Vector3(0, -0.5f, 0), new Vector3(190f, 1f, 190f), sand);
-            var mb = new MeshBuilder();
-            SectorPrism(mb, Vector3.zero, 88f, 90f, 0f, 360f, -1f, 64f, 40);
-            TavernMesh(root, "DeepWater", mb, deep, false);
-            mb = new MeshBuilder();
-            float s = 92f, y = 60f;
-            mb.Quad(new Vector3(-s, y, -s), new Vector3(s, y, -s), new Vector3(s, y, s), new Vector3(-s, y, s), Vector3.down);
-            TavernMesh(root, "Surface", mb, surface, false);
-
-            // The platform: a raised ring of old stone with a step round it.
-            mb = new MeshBuilder();
-            SectorPrism(mb, Vector3.zero, 0f, 16f, 0f, 360f, 0f, 1.2f, 40);
-            TavernMesh(root, "Platform", mb, stone, true);
-            mb = new MeshBuilder();
-            SectorPrism(mb, Vector3.zero, 16f, 17.6f, 0f, 360f, 0f, 0.6f, 40);
-            TavernMesh(root, "PlatformStep", mb, mossy, true);
+            // The sea floor and its banks, rocks fading into the blue, the bright side of the waves far overhead, and the
+            // drowned platform with a nautilus let into its paving (Models/Place).
+            SolidMesh(Model(root, "Place/SeaBed", Vector3.zero, Quaternion.identity, Vector3.one, "Sand", sand));
+            Model(root, "Place/SeaWall", Vector3.zero, Quaternion.identity, Vector3.one, "Deep", new Tint(new Color(0.04f, 0.17f, 0.28f), 0.8f), "Mid", new Tint(new Color(0.055f, 0.22f, 0.32f), 0.8f),
+                "Near", new Tint(new Color(0.075f, 0.26f, 0.33f), 0.75f), "Surface", new Tint(new Color(0.42f, 0.7f, 0.8f), 0.9f)).name = "DeepWater";
+            Model(root, "Place/SunkenRing", Vector3.zero, Quaternion.identity, Vector3.one, "Wall", stone, "Floor", PsxTexMat("SunkenPaving", new Color(0.5f, 0.62f, 0.64f), TileTexture(TerrainTexDir + "/Flagstone.png"), 2.5f),
+                "Charm", new Tint(new Color(0.4f, 1f, 0.85f), 0.7f)).name = "Platform";
+            SolidBox(root, "SeaFloor", new Vector3(0, -0.5f, 0), new Vector3(150f, 1f, 150f), Quaternion.identity);
+            for (int k = 0; k < 12; k++)
+            {
+                // Twelve boxes across it make a round of 24 sides.
+                Quaternion turn = Quaternion.Euler(0, k * 15f, 0);
+                SolidBox(root, "Platform", new Vector3(0, 0.6f, 0), new Vector3(31.8f, 1.2f, 4.2f), turn);
+                SolidBox(root, "PlatformStep", new Vector3(0, 0.3f, 0), new Vector3(35f, 0.6f, 4.62f), turn);
+            }
             for (int i = 0; i < 10; i++)
             {
                 float a = i * 36f + 18f;

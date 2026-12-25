@@ -95,8 +95,7 @@ namespace WizardsVRC.EditorTools
             Color blue = new Color(0.45f, 0.75f, 1f);
             FlatDecal(spin, "MarkRunes", Vector3.zero, 2.4f, CutoutMat("MarkRingRunes", PixelTexture(TexturesDir + "/DuelCircleRunes.png"), blue, blue * 0.9f));
             FlatDecal(spin, "MarkCore", new Vector3(0, 0.012f, 0), 1.2f, CutoutMat("MarkRingCore", PixelTexture(TexturesDir + "/DuelCircleSigil.png"), blue, blue * 0.7f));
-            Shape(spin, "MarkGem", GemMesh(), new Vector3(0, 1.9f, 0), new Vector3(0.28f, 0.44f, 0.28f),
-                PMat("Crystal_MarkBlue", blue, 1f, blue * 0.8f), false, Quaternion.identity);
+            Model(spin, "Castle/Crystal1", new Vector3(0, 1.9f, 0), 0f, 0.3f, "Crystal", new Tint(blue, 0.8f)).name = "MarkGem";
             foreach (var t in ring.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
             foreach (var r in ring.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Directory.CreateDirectory(TitleAnimDir);

@@ -397,26 +397,9 @@ namespace WizardsVRC.EditorTools
         private static GameObject VisionCrystal(Transform dream)
         {
             var v = VisionRoot(dream, "VisionCrystal");
-            var stone = PMat("DreamStone", new Color(0.35f, 0.38f, 0.5f), 1f);
-            var dark = PMat("DreamCastle", new Color(0.08f, 0.07f, 0.14f), 1f, new Color(0.05f, 0.04f, 0.1f));
-            var crystal = PMat("DreamCrystal", new Color(0.7f, 0.92f, 1f), 1f, new Color(0.6f, 0.9f, 1f) * 1.6f);
-            var star = PMat("DreamFallingStar", new Color(1f, 0.92f, 0.7f), 1f, new Color(1f, 0.9f, 0.6f) * 2f);
-            Shape(v, "Basin", CylMesh(), new Vector3(0, 0.45f, 0), new Vector3(3f, 0.9f, 3f), stone, false, Quaternion.identity);
-            Shape(v, "Crystal", GemMesh(), new Vector3(0, 2.6f, 0), new Vector3(1.2f, 2.8f, 1.2f), crystal, false, Quaternion.Euler(0, 15f, 0));
+            Model(v, "Dream/Crystal", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.92f, 0.66f), 1f), "Charm", new Tint(new Color(0.7f, 0.93f, 1f), 1f));
             PointLight(v, new Vector3(0, 2.6f, -1.6f), new Color(0.6f, 0.9f, 1f), 12f, 2.2f);
-            float[] tx = { -6f, -3.2f, 3.2f, 6f };
-            float[] th = { 7f, 9f, 8.5f, 6.5f };
-            for (int i = 0; i < tx.Length; i++)
-            {
-                Shape(v, "Tower" + i, CylMesh(), new Vector3(tx[i], th[i] / 2f, 7f), new Vector3(1.6f, th[i], 1.6f), dark, false, Quaternion.identity);
-                Shape(v, "Spire" + i, ConeMesh(), new Vector3(tx[i], th[i] + 0.9f, 7f), new Vector3(1.9f, 1.8f, 1.9f), dark, false, Quaternion.identity);
-            }
-            Deco(v, PrimitiveType.Cube, "Wall", new Vector3(0, 2.2f, 7.5f), new Vector3(13f, 4.4f, 0.8f), dark, Quaternion.identity, false);
-            for (int i = 0; i < 7; i++)
-            {
-                float x = -6f + i * 2f + (i % 2) * 0.7f, y = 6f + (i * 37 % 5) * 0.7f;
-                Deco(v, PrimitiveType.Cube, "FallingStar" + i, new Vector3(x, y, 2f + i % 3), new Vector3(0.06f, 0.06f, 1.8f), star, Quaternion.Euler(35f, -20f, 0), false);
-            }
+            Motes(v, "CrystalLight", new Vector3(0, 3f, 0), new Vector3(5f, 4f, 3f), new Color(0.75f, 0.94f, 1f), 16f, 1.5f, 3f, new Vector2(0.05f, 0.14f), new Vector3(0, 0.6f, 0), new Vector3(0.2f, 0.2f, 0.2f), 0f);
             v.gameObject.SetActive(false);
             return v.gameObject;
         }
@@ -425,21 +408,9 @@ namespace WizardsVRC.EditorTools
         private static GameObject VisionRift(Transform dream)
         {
             var v = VisionRoot(dream, "VisionRift");
-            var outer = PMat("DreamRiftOuter", new Color(0.35f, 0.1f, 0.6f), 1f, new Color(0.35f, 0.1f, 0.6f) * 1.4f);
-            var inner = PMat("DreamRiftInner", new Color(0.95f, 0.88f, 1f), 1f, new Color(0.95f, 0.85f, 1f) * 2f);
-            var debris = PMat("DreamDebris", new Color(0.12f, 0.1f, 0.16f), 1f);
-            var figure = PMat("DreamFigure", new Color(0.05f, 0.05f, 0.08f), 1f, new Color(0.25f, 0.2f, 0.4f) * 0.6f);
-            AddMesh(v, "RiftOuter", RiftMesh("PSX_DreamRiftOuter", 1.0f), outer);
-            AddMesh(v, "RiftInner", RiftMesh("PSX_DreamRiftInner", 0.42f), inner, new Vector3(0, 0, -0.05f));
+            Model(v, "Dream/Rift", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.9f, 0.7f), 1f), "Charm", new Tint(new Color(0.97f, 0.9f, 1f), 1f));
             PointLight(v, new Vector3(0, 3.2f, -2f), new Color(0.7f, 0.5f, 1f), 12f, 2f);
-            for (int i = 0; i < 12; i++)
-            {
-                float a = i * 0.52f;
-                Vector3 p = new Vector3(Mathf.Cos(a) * (2f + i % 3), 3.2f + Mathf.Sin(a * 1.7f) * 2.4f, -0.3f - (i % 4) * 0.3f);
-                float s = 0.15f + (i % 4) * 0.1f;
-                Deco(v, PrimitiveType.Cube, "Debris" + i, p, new Vector3(s, s * 0.8f, s), debris, Quaternion.Euler(i * 31f, i * 47f, i * 13f), false);
-            }
-            Deco(v, PrimitiveType.Capsule, "FallingFigure", new Vector3(1.3f, 1.8f, -0.8f), new Vector3(0.28f, 0.42f, 0.28f), figure, Quaternion.Euler(0, 0, 38f), false);
+            Motes(v, "RiftWind", new Vector3(0, 3.2f, -0.4f), new Vector3(1f, 5f, 0.4f), new Color(0.84f, 0.66f, 1f), 26f, 1.2f, 2.4f, new Vector2(0.05f, 0.16f), new Vector3(0, 0, -1.4f), new Vector3(1.4f, 0.8f, 0.4f), 0f);
             v.gameObject.SetActive(false);
             return v.gameObject;
         }
@@ -448,29 +419,7 @@ namespace WizardsVRC.EditorTools
         private static GameObject VisionLegion(Transform dream)
         {
             var v = VisionRoot(dream, "VisionLegion");
-            var iron = PMat("DreamIron", new Color(0.3f, 0.31f, 0.34f), 1f);
-            var visor = PMat("DreamVisor", new Color(1f, 0.15f, 0.1f), 1f, new Color(1f, 0.12f, 0.08f) * 2f);
-            var shield = PMat("DreamShield", new Color(0.32f, 0.07f, 0.07f), 1f);
-            var red = PMat("DreamBanner", new Color(0.6f, 0.06f, 0.08f), 1f, new Color(0.25f, 0.02f, 0.03f));
-            var black = PMat("DreamEmblem", new Color(0.03f, 0.03f, 0.04f), 1f);
-            var gold = PMat("DreamEmblemStar", new Color(1f, 0.8f, 0.3f), 1f, new Color(1f, 0.75f, 0.2f));
-            for (int r = 0; r < 3; r++)
-                for (int c = -3; c <= 3; c++)
-                {
-                    Vector3 p = new Vector3(c * 1.1f + (r % 2) * 0.55f, 0, r * 1.5f);
-                    string id = r + "_" + (c + 3);
-                    Deco(v, PrimitiveType.Cube, "Body" + id, p + new Vector3(0, 0.75f, 0), new Vector3(0.55f, 1.1f, 0.35f), iron, Quaternion.identity, false);
-                    Deco(v, PrimitiveType.Cube, "Helm" + id, p + new Vector3(0, 1.5f, 0), new Vector3(0.32f, 0.36f, 0.32f), iron, Quaternion.identity, false);
-                    Deco(v, PrimitiveType.Cube, "Visor" + id, p + new Vector3(0, 1.53f, -0.17f), new Vector3(0.24f, 0.05f, 0.02f), visor, Quaternion.identity, false);
-                    Deco(v, PrimitiveType.Cube, "Shield" + id, p + new Vector3(-0.1f, 0.85f, -0.24f), new Vector3(0.5f, 0.8f, 0.08f), shield, Quaternion.identity, false);
-                }
-            foreach (float x in new[] { -4f, 0f, 4f })
-            {
-                Deco(v, PrimitiveType.Cylinder, "BannerPole", new Vector3(x, 2.4f, 4.4f), new Vector3(0.08f, 2.4f, 0.08f), iron, Quaternion.identity, false);
-                Deco(v, PrimitiveType.Cube, "Banner", new Vector3(x, 3.4f, 4.35f), new Vector3(1.3f, 2.2f, 0.05f), red, Quaternion.identity, false);
-                Deco(v, PrimitiveType.Cylinder, "Emblem", new Vector3(x, 3.6f, 4.3f), new Vector3(0.75f, 0.01f, 0.75f), black, Quaternion.Euler(90f, 0, 0), false);
-                Shape(v, "EmblemStar", GemMesh(), new Vector3(x, 3.6f, 4.27f), new Vector3(0.3f, 0.3f, 0.05f), gold, false, Quaternion.Euler(0, 0, 0));
-            }
+            Model(v, "Dream/Legion", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.2f, 0.12f), 1f));
             PointLight(v, new Vector3(0, 4f, 7f), new Color(1f, 0.25f, 0.15f), 16f, 2.4f);
             PointLight(v, new Vector3(0, 2f, -3f), new Color(0.6f, 0.2f, 0.2f), 8f, 0.8f);
             v.gameObject.SetActive(false);
@@ -481,22 +430,7 @@ namespace WizardsVRC.EditorTools
         private static GameObject VisionHer(Transform dream)
         {
             var v = VisionRoot(dream, "VisionHer");
-            var iron = PMat("DreamIronDark", new Color(0.24f, 0.25f, 0.28f), 1f);
-            var cloak = PMat("DreamCloak", new Color(0.5f, 0.05f, 0.08f), 1f, new Color(0.12f, 0.01f, 0.02f));
-            var shard = PMat("DreamShard", new Color(0.5f, 0.7f, 0.85f), 1f, new Color(0.3f, 0.5f, 0.7f) * 0.8f);
-            Deco(v, PrimitiveType.Capsule, "Body", new Vector3(0, 1.25f, 0), new Vector3(0.8f, 1.15f, 0.6f), iron, Quaternion.identity, false);
-            Deco(v, PrimitiveType.Cube, "Shoulders", new Vector3(0, 2.0f, 0), new Vector3(1.35f, 0.3f, 0.6f), iron, Quaternion.identity, false);
-            Deco(v, PrimitiveType.Cube, "Helm", new Vector3(0, 2.42f, 0.02f), new Vector3(0.44f, 0.5f, 0.46f), iron, Quaternion.identity, false);
-            Deco(v, PrimitiveType.Cube, "Plume", new Vector3(0, 2.8f, 0.05f), new Vector3(0.08f, 0.3f, 0.5f), cloak, Quaternion.identity, false);
-            Deco(v, PrimitiveType.Cube, "Cloak", new Vector3(0, 1.2f, -0.38f), new Vector3(1.15f, 1.8f, 0.06f), cloak, Quaternion.Euler(-4f, 0, 0), false);
-            Deco(v, PrimitiveType.Cube, "ArmL", new Vector3(-0.6f, 1.3f, 0.05f), new Vector3(0.22f, 0.9f, 0.22f), iron, Quaternion.Euler(0, 0, -6f), false);
-            Deco(v, PrimitiveType.Cube, "ArmR", new Vector3(0.6f, 1.3f, 0.05f), new Vector3(0.22f, 0.9f, 0.22f), iron, Quaternion.Euler(0, 0, 6f), false);
-            for (int i = 0; i < 6; i++)
-            {
-                float a = i * 1.05f;
-                Vector3 p = new Vector3(Mathf.Cos(a) * (0.9f + i % 2 * 0.5f), 0.25f, 0.9f + Mathf.Sin(a) * 0.8f);
-                Shape(v, "Shard" + i, GemMesh(), p, new Vector3(0.35f, 0.7f + (i % 3) * 0.3f, 0.35f), shard, false, Quaternion.Euler(20f + i * 25f, i * 60f, 30f - i * 15f));
-            }
+            Model(v, "Dream/Her", Vector3.zero, Quaternion.identity, Vector3.one, "Charm", new Tint(new Color(0.5f, 0.74f, 0.95f), 0.8f));
             PointLight(v, new Vector3(0, 0.5f, 1f), new Color(0.5f, 0.75f, 1f), 6f, 1.6f);
             PointLight(v, new Vector3(0, 3f, 3f), new Color(1f, 0.25f, 0.2f), 9f, 1.8f);
             v.gameObject.SetActive(false);
@@ -513,30 +447,12 @@ namespace WizardsVRC.EditorTools
             var sub = WorldText(v, "Subtitle", new Vector3(0, 1.1f, 0), Quaternion.identity, new Vector2(1800, 160), 0.006f, "Starfall Isle", 90);
             sub.color = new Color(0.8f, 0.78f, 1f);
             if (pixel != null) { title.font = pixel; sub.font = pixel; }
-            var star = PMat("DreamTitleStar", new Color(1f, 0.95f, 0.8f), 1f, new Color(1f, 0.9f, 0.7f) * 2f);
-            for (int i = 0; i < 9; i++)
-                Shape(v, "Star" + i, GemMesh(), new Vector3(-5f + i * 1.25f, 3.6f + (i * 53 % 7) * 0.25f - (i % 2) * 2.6f, 0.5f), Vector3.one * 0.12f, star, false, Quaternion.identity);
+            Model(v, "Dream/Stars", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.92f, 0.7f), 1f));
             v.gameObject.SetActive(false);
             return v.gameObject;
         }
 
         // ================================================================== meshes and materials
-
-        /// <summary>A zigzag tear, 6 m tall, facing -Z (towards you). width scales how wide it opens.</summary>
-        private static Mesh RiftMesh(string name, float width)
-        {
-            var mb = new MeshBuilder();
-            float[] ys = { 0.4f, 1.1f, 1.7f, 2.4f, 3.0f, 3.7f, 4.3f, 5.0f, 5.6f, 6.3f };
-            float[] xs = { 0f, 0.35f, -0.25f, 0.4f, -0.3f, 0.3f, -0.4f, 0.2f, -0.15f, 0f };
-            float[] half = { 0f, 0.25f, 0.4f, 0.55f, 0.7f, 0.65f, 0.5f, 0.35f, 0.2f, 0f };
-            for (int i = 0; i + 1 < ys.Length; i++)
-            {
-                Vector3 l0 = new Vector3(xs[i] - half[i] * width, ys[i], 0), r0 = new Vector3(xs[i] + half[i] * width, ys[i], 0);
-                Vector3 l1 = new Vector3(xs[i + 1] - half[i + 1] * width, ys[i + 1], 0), r1 = new Vector3(xs[i + 1] + half[i + 1] * width, ys[i + 1], 0);
-                mb.Quad(l0, r0, r1, l1, Vector3.back);
-            }
-            return SaveBuiltMesh(name, mb);
-        }
 
         /// <summary>A low-poly sphere (radius 0.5) whose faces point inwards: the inside of the dream.</summary>
         private static Mesh InsideSphereMesh()
@@ -601,17 +517,6 @@ namespace WizardsVRC.EditorTools
             EditorUtility.SetDirty(existing);
             Object.DestroyImmediate(fresh);
             return existing;
-        }
-
-        private static void AddMesh(Transform parent, string name, Mesh mesh, Material mat, Vector3 offset = default(Vector3))
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = offset;
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
         private static Material UnlitMat(string name, Color c)

@@ -213,17 +213,20 @@ namespace WizardsVRC.EditorTools
             var troot = new GameObject("Tower_" + z.zoneKey).transform;
             AmbientBed(troot, "Amb_TowerTorches", 0.35f);
             troot.position = TowerOrigin + new Vector3(index * 260f, index * 110f, 0f);
-            // Dark stone: the rooms are lit by their torches and braziers, not the sky.
-            var stone = PsxTexMat("TowerStoneDark_" + z.zoneKey, Color.Lerp(new Color(0.34f, 0.32f, 0.38f), col, 0.1f), TileTexture(TerrainTexDir + "/StoneWall.png"), 2.4f);
-            var floorMat = PsxTexMat("TowerFloorDark_" + z.zoneKey, new Color(0.36f, 0.33f, 0.32f), TileTexture(TerrainTexDir + "/Flagstone.png"), 2.5f);
-            var ceiling = PsxTexMat("TowerCeilingDark", new Color(0.24f, 0.16f, 0.11f), TileTexture(TerrainTexDir + "/WoodPlanks.png"), 2f);
-            // The outside (the street tower and the roof) keeps the lighter stone.
+            // The outside, the street tower and the way out are of the street's own stone.
             var outerStone = PsxTexMat("TowerStone_" + z.zoneKey, Color.Lerp(new Color(0.62f, 0.6f, 0.66f), col, 0.12f), TileTexture(TerrainTexDir + "/StoneWall.png"), 2.4f);
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             var banner = PMat("TowerBanner_" + SchoolLabels[Mathf.Clamp(school, 0, 6)], Color.Lerp(col, Color.black, 0.25f), 1f);
-            var flame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
             var veilMat = VeilMat("WayOut", new Color(0.65f, 0.4f, 1f), new Color(0.13f, 0.06f, 0.32f));
-            var slit = PMat("TowerWindowNight", new Color(0.12f, 0.14f, 0.3f), 1f, new Color(0.1f, 0.12f, 0.32f));
+            int style = TunnelStyle(z);
+            string bossKey = "";
+            foreach (var e in z.encounters) if (e != null && e.roster != null && e.roster.Count > 0 && e.roster[0] == boss) { bossKey = e.key; break; }
+            SpireHues hues;
+            if (!SpireOwn.TryGetValue(bossKey, out hues)) hues = SpireWorlds[style];
+            // Dim, but for what burns in it; its outside and its roof are in the daylight.
+            float roofY = floors * TowerFloorH - 1.3f;
+            _lampsHere = new LampPlace { root = troot, g = null, gloom = SpireHue(hues.gloom), roof = (x, zz) => x * x + zz * zz > 16.85f * 16.85f ? -99f : roofY };
+            _lampPlaces.Add(_lampsHere);
 
             var arrivals = new Transform[floors + 1];
             for (int k = 0; k <= floors; k++)
@@ -251,7 +254,7 @@ namespace WizardsVRC.EditorTools
                 towerR = g.RingFits(cell, 8.5f) ? 2.8f : 0f;
                 towerPos = sc + face * 7f;
             }
-            if (towerR > 0f) StreetTower(zoneRoot, towerPos, face, towerR, col, outerStone, gold, banner, towerName, IsDesert(z));
+            if (towerR > 0f) StreetTower(zoneRoot, towerPos, face, towerR, col, outerStone, gold, banner, style);
             DungeonSigil sigil = TowerSigil(zoneRoot, systems, z, sc, face, towerName, col, outerStone, gold, wb);
             // Sealed until the story sends you to fight the boss: open once any quest with a step against it has started.
             sigil.questManager = qm;
@@ -270,7 +273,7 @@ namespace WizardsVRC.EditorTools
                 bool isTop = k == floors - 1;
                 Vector3 c = new Vector3(0, k * TowerFloorH, 0);
                 var room = Child(troot, "Floor" + k, c);
-                TowerChamber(room, isTop ? TowerRoomR + 1.5f : TowerRoomR, stone, floorMat, ceiling, gold, banner, flame, slit, isTop);
+                SpireRoom(room, style, isTop ? bossKey.Length > 0 ? bossKey : "Nobody" : "", gold);
 
                 string name = z.zoneKey + "_Tower" + k;
                 // Like any street encounter: the floor's monsters walk the far side of the chamber, and running into one
@@ -363,34 +366,16 @@ namespace WizardsVRC.EditorTools
                 wb.behaviours.Add(floor);
 
                 // A veil by the arrival to give up and go home.
-                TowerExit(room, new Vector3(-6.5f, 0, -(TowerRoomR - 2.2f)), Quaternion.LookRotation(new Vector3(0.6f, 0, 1f)), sigil, veilMat, stone, gold, towerName, wb);
+                TowerExit(room, new Vector3(-6.5f, 0, -(TowerRoomR - 2.2f)), Quaternion.LookRotation(new Vector3(0.6f, 0, 1f)), sigil, veilMat, outerStone, gold, towerName, wb);
             }
 
-            // ---- the roof: battlements round an open top, a chest, and a veil home; a sea of cloud far below
+            // ---- the roof (WizardsVRCSceneBuilder.TowerRooms.cs), a sign, and a veil home
             var roof = Child(troot, "Roof", new Vector3(0, floors * TowerFloorH, 0));
-            var mb = new MeshBuilder();
-            DiscSlab(mb, TowerRoomR + 2.3f, -0.4f, 0f, 48);   // over the top floor's wider wall too
-            TavernMesh(roof, "RoofFloor", mb, PsxTexMat("TowerFloor_" + z.zoneKey, new Color(0.6f, 0.56f, 0.52f), TileTexture(TerrainTexDir + "/Flagstone.png"), 2.5f), true);
-            for (int i = 0; i < 24; i++)
-            {
-                float a = i * 15f;
-                if (i % 2 == 0)
-                    Block(roof, "Merlon", TPolar(Vector3.zero, TowerRoomR + 0.4f, a, 0.9f), new Vector3(2.2f, 1.8f, 0.8f), outerStone, TFacing(a));
-                else
-                    Block(roof, "Parapet", TPolar(Vector3.zero, TowerRoomR + 0.4f, a, 0.5f), new Vector3(2.2f, 1f, 0.8f), outerStone, TFacing(a));
-            }
-            Block(roof, "Chest", new Vector3(0, 0.45f, 4f), new Vector3(1.6f, 0.9f, 1f), PMat("Wood", new Color(0.55f, 0.34f, 0.18f), 2f));
-            Block(roof, "ChestLid", new Vector3(0, 1.0f, 4f), new Vector3(1.7f, 0.25f, 1.1f), gold);
-            Shape(roof, "ChestGlow", GemMesh(), new Vector3(0, 1.7f, 4f), new Vector3(0.6f, 0.9f, 0.6f), PMat("Crystal_Starfall", new Color(0.35f, 0.6f, 1f), 1f, new Color(0.25f, 0.45f, 0.9f)), false, Quaternion.identity);
-            PointLight(roof, new Vector3(0, 3f, 0), new Color(1f, 0.9f, 0.7f), 26f, 1.2f);
+            SpireRoof(troot, roof, style, col, outerStone);
+            _lampsHere = null;
             var win = WorldText(roof, "RoofSign", new Vector3(0, 3.2f, 7f), Quaternion.identity, new Vector2(1200, 220), 0.0045f, towerName + "\nYou reached the top!", 48);
             DressSign(win, 1100f, 210f);
-            TowerExit(roof, new Vector3(0, 0, TowerRoomR - 3f), Quaternion.identity, sigil, veilMat, stone, gold, towerName, wb);
-            var clouds = new MeshBuilder();
-            SectorPrism(clouds, Vector3.zero, 0f, 220f, 0f, 360f, -0.1f, 0f, 32);
-            TavernMesh(troot, "CloudSea", clouds, PMat("CloudSea", new Color(0.88f, 0.9f, 1f), 6f, new Color(0.25f, 0.27f, 0.35f)), false);
-            troot.Find("CloudSea").localPosition = new Vector3(0, -60f, 0);
-
+            TowerExit(roof, new Vector3(0, 0, TowerRoomR - 3f), Quaternion.identity, sigil, veilMat, outerStone, gold, towerName, wb);
             // ---- its own area for the culler
             wb.cullRoots.Add(troot.gameObject);
             var towerBox = new Bounds(troot.position + new Vector3(0, floors * TowerFloorH * 0.5f, 0),
@@ -432,17 +417,23 @@ namespace WizardsVRC.EditorTools
         /// <summary>
         /// The boss's tower out in the street (scenery; the sigil in front of it is the way in): a round stone tower with
         /// bands, glowing window slits, a dark door facing the sigil, a banner in the boss's school colour, battlements and
-        /// a pointed roof with a crystal turning over it. Desert streets get sandstone and a flat watchtower top.
+        /// a pointed roof with a crystal turning over it. Desert streets get sandstone and a flat watchtower top; Bigdig's
+        /// are four boilers stood on end, with a stair round them and a gauge for a face.
         /// </summary>
         private static void StreetTower(Transform root, Vector3 p, Vector3 face, float r, Color col, Material stone, Material gold, Material banner,
-            string towerName, bool desert)
+            int style)
         {
             var t = Child(root, "BossTower", p);
             t.localRotation = Quaternion.LookRotation(-face);   // its door (local +Z) faces the sigil and the street
+            bool desert = style == 1;
             if (desert) stone = PsxTexMat("TowerSandstone", new Color(0.78f, 0.5f, 0.36f), TileTexture(TerrainTexDir + "/RedRock.png"), 2.6f);
             var roofMat = PsxTexMat("TowerTiles_" + ColorUtility.ToHtmlStringRGB(col), Color.Lerp(col, new Color(0.2f, 0.18f, 0.25f), 0.45f), TileTexture(StreetTexDir + "/RoofTiles.png"), 2.6f);
             // One model 40 m tall, made 5 m in radius and drawn in or out to this street's (Tools/blender/props_castle.py, boss):
             // ribbed corners, three gold bands, lit slits, a gallery, horns or a hat, and a door like a jaw.
+            if (style == 2)
+                Model(t, "Spire/IronTower", Vector3.zero, Quaternion.identity, new Vector3(r / 5f, 1f, r / 5f), "Wall", PsxTexMat("SpirePlateOut", new Color(0.62f, 0.55f, 0.55f), TileTexture(StreetTexDir + "/Metal.png"), 2.4f),
+                    "Glow", new Tint(new Color(1f, 0.74f, 0.36f), 0.8f), "Paint", ColorOf(banner), "Charm", new Tint(col, 0.7f));
+            else
             Model(t, desert ? "Castle/BossTowerDesert" : "Castle/BossTower", Vector3.zero, Quaternion.identity, new Vector3(r / 5f, 1f, r / 5f), "Wall", stone,
                 "Stone", PsxTexMat("TowerRib", Color.Lerp(ColorOf(stone), new Color(0.3f, 0.26f, 0.32f), 0.45f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.8f), "Gold", gold, "Roof", roofMat,
                 "Glow", new Tint(new Color(1f, 0.7f, 0.35f), 0.4f), "Paint", ColorOf(banner), "Crystal", new Tint(col, 0.6f));
@@ -459,81 +450,6 @@ namespace WizardsVRC.EditorTools
         {
             MonsterEntry m = _monsterCatalog != null ? _monsterCatalog.Find(id) : null;
             return m != null ? m.name : "Monster";
-        }
-
-        /// <summary>
-        /// A solid round slab (floor or ceiling) of radius r between y0 and y1: its top, its underside and its edge, so it
-        /// reads from above and below (the room under it sees its underside as the ceiling).
-        /// </summary>
-        private static void DiscSlab(MeshBuilder mb, float r, float y0, float y1, int segs)
-        {
-            for (int i = 0; i < segs; i++)
-            {
-                float aa = i * 360f / segs, ab = (i + 1) * 360f / segs;
-                Vector3 o0 = TPolar(Vector3.zero, r, aa, 0f), o1 = TPolar(Vector3.zero, r, ab, 0f);
-                Vector3 up = new Vector3(0, y1, 0), dn = new Vector3(0, y0, 0);
-                mb.Quad(up, o0 + up, o1 + up, up, Vector3.up);
-                mb.Quad(dn, o1 + dn, o0 + dn, dn, Vector3.down);
-                mb.Quad(o0 + dn, o1 + dn, o1 + up, o0 + up, TDir((aa + ab) / 2f));
-            }
-        }
-
-        /// <summary>
-        /// A round stone chamber, closed all round: a solid floor, the wall up to the next floor's slab (its underside is
-        /// this room's ceiling, crossed by dark beams), window slits of night, pillars, banners, and the warm light of
-        /// torches on every pillar and four braziers round the ring; dust drifting in the torchlight. Dim and moody.
-        /// </summary>
-        private static void TowerChamber(Transform room, float r, Material stone, Material floorMat, Material ceiling, Material gold, Material banner,
-            Material flame, Material slit, bool isTop)
-        {
-            float h = TowerFloorH - 0.4f;   // up to the underside of the next floor (or the roof)
-            var mb = new MeshBuilder();
-            DiscSlab(mb, r + 0.8f, -0.4f, 0f, 48);
-            TavernMesh(room, "ChamberFloor", mb, floorMat, true);
-            mb = new MeshBuilder();
-            SectorPrism(mb, Vector3.zero, r, r + 0.8f, 0f, 360f, 0f, h, 48);
-            TavernMesh(room, "ChamberWall", mb, stone, true);
-            // The ceiling: dark planks just under the next slab, and beams across it.
-            mb = new MeshBuilder();
-            DiscSlab(mb, r + 0.1f, h - 0.15f, h - 0.05f, 48);
-            TavernMesh(room, "ChamberCeiling", mb, ceiling, false);
-            for (int k = 0; k < 4; k++)
-                Block(room, "CeilingBeam", new Vector3(0, h - 0.45f, 0), new Vector3(0.5f, 0.5f, r * 2f), ceiling, Quaternion.Euler(0, k * 45f, 0));
-            for (int i = 0; i < 8; i++)
-            {
-                float a = 22.5f + i * 45f;
-                Model(room, "Castle/ChamberPillar", TPolar(Vector3.zero, r - 0.7f, a, 0f), Quaternion.identity, new Vector3(1f, h / 10f, 1f), "Stone", stone, "Gold", gold);
-                TrunkCollider(room, TPolar(Vector3.zero, r - 0.7f, a, 0f), 0.75f, h);
-                // A torch on every pillar (every other one throws light: plenty of pools of warm light in the dark).
-                Quaternion inward = Quaternion.LookRotation(-TDir(a));
-                Model(room, "Castle/Torch", TPolar(Vector3.zero, r - 1.28f, a, 3.4f), inward, Vector3.one);
-                Flames(room, TPolar(Vector3.zero, r - 1.83f, a, 3.98f), 0.5f);
-                if (i % 2 == 0) PointLight(room, TPolar(Vector3.zero, r - 2.4f, a, 4.2f), new Color(1f, 0.55f, 0.25f), 11f, 1.6f);
-                // Between the pillars: a window slit onto the night, and a banner under every other one.
-                float b = i * 45f;
-                Quaternion into = Quaternion.LookRotation(-TDir(b));
-                Model(room, "Castle/TowerSlit", TPolar(Vector3.zero, r, b, 8f), into, new Vector3(1.2f, 1.7f, 1f), "Stone", stone, "Glow", new Tint(new Color(0.55f, 0.6f, 1f), 0.3f));
-                if (i % 2 == 0) Model(room, "Castle/BannerStar", TPolar(Vector3.zero, r - 0.03f, b, 5.6f), into, Vector3.one, "Paint", ColorOf(banner));
-            }
-            // Four braziers round the ring, glowing up into the dark.
-            for (int k = 0; k < 4; k++)
-            {
-                float a = 45f + k * 90f;
-                Vector3 p = TPolar(Vector3.zero, DuelCircleRadius + 1.6f, a, 0f);
-                Brazier(room, p, 1f);
-                if (k % 2 == 0) PointLight(room, p + new Vector3(0, 2.2f, 0), new Color(1f, 0.5f, 0.2f), 10f, 1.5f);
-            }
-            // The arch up (north): where the party goes on to once the floor is won.
-            Vector3 n = TPolar(Vector3.zero, r - 0.3f, 90f, 0f);
-            Model(room, "Castle/PortalArch", n - new Vector3(0, 0, 0.3f), Quaternion.Euler(0f, 180f, 0f), Vector3.one, "Stone", stone, "Gold", gold);
-            FxAt(room, "ArchDark", "Veil", n + new Vector3(0, 2.2f, 0), new Vector3(3f, 4.6f, 0.2f), VeilMat("Asleep", new Color(0.12f, 0.09f, 0.2f), new Color(0.03f, 0.02f, 0.06f), true), Quaternion.identity);
-            // A dim cool fill from above, so the far side of the room isn't pitch black.
-            PointLight(room, new Vector3(0, h - 2f, 0), new Color(0.55f, 0.5f, 0.75f), r * 1.5f, isTop ? 0.7f : 0.45f);
-            Motes(room, "TowerDust", new Vector3(0, 3f, 0), new Vector3(r * 1.6f, 4f, r * 1.6f), new Color(1f, 0.75f, 0.45f), 6f, 6f, 10f,
-                new Vector2(0.04f, 0.1f), new Vector3(0, 0.08f, 0), new Vector3(0.12f, 0.06f, 0.12f), 0f);
-            if (isTop)
-                Solid(Model(room, "Castle/Throne", TPolar(Vector3.zero, r - 2.6f, 90f, 0f), Quaternion.Euler(0f, 180f, 0f), Vector3.one * 1.15f, "Stone", stone, "Gold", gold, "Paint", ColorOf(banner),
-                    "Crystal", new Tint(new Color(0.8f, 0.6f, 1f), 0.4f)));
         }
 
         /// <summary>The leader's greeting: a carved plate with their portrait (school icon in a red, hostile rim), name and line.</summary>

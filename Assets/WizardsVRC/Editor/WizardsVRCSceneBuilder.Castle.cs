@@ -460,49 +460,5 @@ namespace WizardsVRC.EditorTools
             }
             return SaveMesh("PSX_Blob", t, Vector3.zero);
         }
-
-        // radius 0.5, y -1..1 (same proportions as Unity's cylinder), 8 sides
-        private static Mesh CylMesh()
-        {
-            var t = new List<Vector3>();
-            const int sides = 8;
-            for (int s = 0; s < sides; s++)
-            {
-                Vector3 a = Ring(s, sides, 0.5f, -1), b = Ring(s + 1, sides, 0.5f, -1);
-                Vector3 c = Ring(s + 1, sides, 0.5f, 1), d = Ring(s, sides, 0.5f, 1);
-                Quad(t, a, b, c, d);
-                t.Add(new Vector3(0, 1, 0)); t.Add(d); t.Add(c);
-                t.Add(new Vector3(0, -1, 0)); t.Add(a); t.Add(b);
-            }
-            return SaveMesh("PSX_Cylinder", t, Vector3.zero);
-        }
-
-        // radius 0.5, base y -0.5, apex y 0.5, 8 sides
-        private static Mesh ConeMesh()
-        {
-            var t = new List<Vector3>();
-            const int sides = 8;
-            for (int s = 0; s < sides; s++)
-            {
-                Vector3 a = Ring(s, sides, 0.5f, -0.5f), b = Ring(s + 1, sides, 0.5f, -0.5f);
-                t.Add(new Vector3(0, 0.5f, 0)); t.Add(a); t.Add(b);
-                t.Add(new Vector3(0, -0.5f, 0)); t.Add(a); t.Add(b);
-            }
-            return SaveMesh("PSX_Cone", t, new Vector3(0, -0.25f, 0));
-        }
-
-        // double pyramid, radius 0.5, y -0.5..0.5, 6 sides
-        private static Mesh GemMesh()
-        {
-            var t = new List<Vector3>();
-            const int sides = 6;
-            for (int s = 0; s < sides; s++)
-            {
-                Vector3 a = Ring(s, sides, 0.5f, 0), b = Ring(s + 1, sides, 0.5f, 0);
-                t.Add(new Vector3(0, 0.5f, 0)); t.Add(a); t.Add(b);
-                t.Add(new Vector3(0, -0.5f, 0)); t.Add(a); t.Add(b);
-            }
-            return SaveMesh("PSX_Gem", t, Vector3.zero);
-        }
     }
 }

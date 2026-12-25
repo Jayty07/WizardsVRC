@@ -12,7 +12,7 @@ they hang. The designs are in props_*.py, one file a part of the world.
 import importlib
 
 REGISTRY = {}           # family -> [(name, make, texels, options)]
-PARTS = ['props_green', 'props_street', 'props_town', 'props_land', 'props_castle', 'props_fx', 'props_rooms', 'props_sights', 'props_starfall', 'props_starfall2', 'props_starfall3', 'props_starfall4', 'props_starfall5', 'props_dorm', 'props_archrock', 'props_archrock2', 'props_archrock3', 'props_archrock4', 'props_archrock5', 'props_archrock6', 'props_archrock7', 'props_bigdig', 'props_bigdig2', 'props_bigdig3', 'props_bigdig4', 'props_bigdig5', 'props_bigdig6', 'props_bigdig7', 'props_chasm', 'props_keep', 'props_pit', 'props_pit2', 'props_pit3', 'props_fort', 'props_fort2', 'props_fort3', 'props_siphon', 'props_siphon2', 'props_casino', 'props_casino2', 'props_casino3', 'props_quest', 'props_way']
+PARTS = ['props_green', 'props_street', 'props_town', 'props_land', 'props_castle', 'props_fx', 'props_rooms', 'props_sights', 'props_starfall', 'props_starfall2', 'props_starfall3', 'props_starfall4', 'props_starfall5', 'props_dorm', 'props_archrock', 'props_archrock2', 'props_archrock3', 'props_archrock4', 'props_archrock5', 'props_archrock6', 'props_archrock7', 'props_bigdig', 'props_bigdig2', 'props_bigdig3', 'props_bigdig4', 'props_bigdig5', 'props_bigdig6', 'props_bigdig7', 'props_chasm', 'props_keep', 'props_pit', 'props_pit2', 'props_pit3', 'props_fort', 'props_fort2', 'props_fort3', 'props_siphon', 'props_siphon2', 'props_casino', 'props_casino2', 'props_casino3', 'props_quest', 'props_way', 'props_spire', 'props_spire2', 'props_dream', 'props_place']
 
 
 def prop(family, texels=64, n=0, **options):

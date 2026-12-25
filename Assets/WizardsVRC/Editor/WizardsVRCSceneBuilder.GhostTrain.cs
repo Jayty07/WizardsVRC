@@ -41,13 +41,13 @@ namespace WizardsVRC.EditorTools
             const float W = 26f, D = 38f, deck = 1.2f;
 
             // ---- the flatbed: deck, rails round it (solid, nobody falls off), bogies under it
-            Block(root, "Flatbed", new Vector3(0, deck / 2f, 0), new Vector3(W, deck, D), planks, Quaternion.identity);
+            // (Models/Place/Flatbed: boards, an iron frame, stake sides, brake wheels, freight lashed at the corners.)
+            SolidMesh(Model(root, "Place/Flatbed", Vector3.zero, Quaternion.identity, Vector3.one, "Floor", planks, "Wall", ghostWood, "Glow", ghostGlow));
+            SolidBox(root, "Flatbed", new Vector3(0, deck / 2f, 0), new Vector3(W, deck, D), Quaternion.identity);
             foreach (float s in new[] { -1f, 1f })
             {
-                Block(root, "FlatbedRail", new Vector3(s * (W / 2f - 0.15f), deck + 0.6f, 0), new Vector3(0.3f, 1.2f, D), ghostWood, Quaternion.identity);
-                Block(root, "FlatbedEnd", new Vector3(0, deck + 0.6f, s * (D / 2f - 0.15f)), new Vector3(W, 1.2f, 0.3f), ghostWood, Quaternion.identity);
-                for (float zz = -D / 2f + 2f; zz < D / 2f - 1f; zz += 4f)
-                    Model(root, "Castle/Merlon", new Vector3(s * (W / 2f - 0.15f), deck + 1.1f, zz), Quaternion.Euler(0, s * 90f, 0), new Vector3(0.45f, 0.7f, 0.7f), "Wall", ghostWood);
+                SolidBox(root, "FlatbedRail", new Vector3(s * (W / 2f - 0.15f), deck + 1.6f, 0), new Vector3(0.4f, 3.2f, D), Quaternion.identity);
+                SolidBox(root, "FlatbedEnd", new Vector3(0, deck + 1.6f, s * (D / 2f - 0.15f)), new Vector3(W, 3.2f, 0.4f), Quaternion.identity);
                 foreach (float t in new[] { -1f, 1f })
                     for (int k = 0; k < 2; k++)
                         Model(root, "Sight/TrainWheel", new Vector3(s * (W / 2f - 3f), -1.4f, t * (D / 2f - 4f) + (k - 0.5f) * 2.6f), 0f, 1f, "Paint", paleIron, "Trim", paleTrim);
@@ -73,13 +73,12 @@ namespace WizardsVRC.EditorTools
 
             // ---- below: the track and the dusk desert, with scenery streaming past
             const float floorY = -3f;
-            Block(root, "DesertBelow", new Vector3(0, floorY - 0.5f, 0), new Vector3(420f, 1f, 420f), sand, Quaternion.identity);
-            Block(root, "TrackBed", new Vector3(0, floorY + 0.1f, 0), new Vector3(6f, 0.2f, 420f), PsxTexMat("RailTieBed", new Color(0.4f, 0.36f, 0.4f),
-                TileTexture(TerrainTexDir + "/RailTies.png"), 1f), Quaternion.identity);
+            TrainGround(root, floorY, sand);
             const float span = 300f, seconds = 16f;
             for (int copy = 0; copy < 2; copy++)
             {
                 var strip = Child(root, "Scenery" + copy, new Vector3(0, floorY, copy * span));
+                TrainLine(strip, sand, new Color(0.46f, 0.6f, 0.62f), new Color(0.3f, 0.3f, 0.34f), new Color(0.4f, 0.34f, 0.4f));
                 var rng = new System.Random(4401);   // both copies the same, so the loop is seamless
                 float Rr(float a, float b) => a + (float)rng.NextDouble() * (b - a);
                 for (int k = 0; k < 46; k++)
@@ -99,9 +98,19 @@ namespace WizardsVRC.EditorTools
                 foreach (var t in strip.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
                 LoopAnimator(strip.gameObject, ScrollClip("GhostTrainScenery" + copy, copy * span, span, seconds), AnimatorCullingMode.AlwaysAnimate);
             }
-            Motes(root, "BlowingDust", new Vector3(0, 2f, 20f), new Vector3(60f, 3f, 10f), new Color(0.8f, 0.7f, 0.75f), 18f, 2f, 3f,
+            Motes(root, "BlowingDust", new Vector3(0, 2f, 20f), new Vector3(60f, 3f, 10f), new Color(0.5f, 0.57f, 0.72f), 18f, 2f, 3f,
                 new Vector2(0.2f, 0.6f), new Vector3(0, 0.2f, -18f), new Vector3(1f, 0.4f, 1f), 0f);
             PointLight(root, new Vector3(0, 14f, 0), new Color(0.6f, 0.55f, 0.85f), 60f, 1.3f);
+
+            // ---- midnight: stars, and a moon low over the line behind the engine (the sky itself: WizardsVRCSceneBuilder.Sky.cs)
+            var stars = new GameObject("MidnightStars");
+            stars.transform.SetParent(root, false);
+            stars.transform.localScale = Vector3.one * 7f;
+            stars.AddComponent<MeshFilter>().sharedMesh = StarShellMesh();
+            var shine = stars.AddComponent<MeshRenderer>();
+            shine.sharedMaterial = UnlitMat("MidnightStar", new Color(0.8f, 0.86f, 1f));
+            shine.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            Model(root, "Place/Moon", new Vector3(40f, 46f, 104f), Quaternion.LookRotation(new Vector3(-40f, -46f, -104f)), Vector3.one * 0.72f, "Charm", new Tint(new Color(0.86f, 0.93f, 1f), 0.45f));
 
             Transform arrival = Child(root, "TrainArrival", new Vector3(0, deck + 0.1f, -13f));
             arrival.localRotation = Quaternion.identity;

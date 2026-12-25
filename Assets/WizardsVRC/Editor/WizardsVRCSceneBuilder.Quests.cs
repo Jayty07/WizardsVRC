@@ -96,28 +96,13 @@ namespace WizardsVRC.EditorTools
             guide.labelRoot = labelRoot;
 
             Transform beacon = Child(systems, "QuestBeacon", Vector3.zero);
-            GuidePiece(beacon, "Beam", new Vector3(0, 6f, 0), Quaternion.identity, new Vector3(0.3f, 6f, 0.3f), glow, PrimitiveType.Cylinder);
+            Shape(beacon, "Beam", Fx("Beam"), Vector3.zero, new Vector3(0.7f, 12f, 0.7f), glow, false, Quaternion.identity).isStatic = false;
             guide.beacon = beacon;
 
             arrow.gameObject.SetActive(false);
             labelRoot.gameObject.SetActive(false);
             beacon.gameObject.SetActive(false);
             return guide;
-        }
-
-        private static void GuidePiece(Transform parent, string name, Vector3 pos, Quaternion rot, Vector3 scale, Material mat,
-            PrimitiveType type = PrimitiveType.Cube)
-        {
-            var go = GameObject.CreatePrimitive(type);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = pos;
-            go.transform.localRotation = rot;
-            go.transform.localScale = scale;
-            var r = go.GetComponent<Renderer>();
-            r.sharedMaterial = mat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            Object.DestroyImmediate(go.GetComponent<Collider>());
         }
     }
 }

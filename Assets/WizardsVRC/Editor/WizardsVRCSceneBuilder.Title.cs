@@ -110,6 +110,7 @@ namespace WizardsVRC.EditorTools
                 mat.SetFloat("_High", 40f);
                 mat.SetFloat("_Rotation", 0f);
                 mat.SetFloat("_ColorDepth", 32f);
+                mat.renderQueue = 2501;     // (after the world's own sky, which would otherwise be painted over it: a sky writes no depth)
                 EditorUtility.SetDirty(mat);
                 r.sharedMaterial = mat;
             }
@@ -134,13 +135,10 @@ namespace WizardsVRC.EditorTools
 
         private static void TitleDais(Transform stage)
         {
-            Material stone = PMat("TitleDaisStone", new Color(0.36f, 0.32f, 0.46f), 1f);
-            Material rock = PMat("TitleDaisRock", new Color(0.22f, 0.18f, 0.3f), 1f);
-            Material gold = PMat("TitleDaisGold", new Color(0.95f, 0.75f, 0.3f), 1f, new Color(0.35f, 0.25f, 0.05f));
             var dais = Child(stage, "Dais", Vector3.zero);
-            Shape(dais, "Top", CylMesh(), new Vector3(0, -0.2f, 0), new Vector3(6.4f, 0.2f, 6.4f), stone, false, Quaternion.identity);
-            Shape(dais, "Rim", CylMesh(), new Vector3(0, -0.12f, 0), new Vector3(6.6f, 0.06f, 6.6f), gold, false, Quaternion.identity);
-            Shape(dais, "Underside", ConeMesh(), new Vector3(0, -2.6f, 0), new Vector3(6.2f, 4.4f, 6.2f), rock, false, Quaternion.Euler(180f, 0, 0));
+            // Violet stone bound in gold, a star let into it, eight lanterns, a root of rock with crystals in it (Models/Dream/Dais).
+            Model(dais, "Dream/Dais", Vector3.zero, Quaternion.identity, Vector3.one, "Glow", new Tint(new Color(1f, 0.8f, 0.46f), 1f), "Charm", new Tint(new Color(0.6f, 0.86f, 1f), 0.9f));
+            for (int k = 0; k < 8; k++) FxAt(dais, "DaisGlint", "Mote", new Vector3(Mathf.Cos((k + 0.5f) * Mathf.PI / 4f) * 3.18f, 1f, Mathf.Sin((k + 0.5f) * Mathf.PI / 4f) * 3.18f), Vector3.one * 0.5f, ArtFxGlow(), Quaternion.identity);
             var floor = Child(dais, "Floor", new Vector3(0, -0.2f, 0)).gameObject.AddComponent<BoxCollider>();
             floor.size = new Vector3(12f, 0.4f, 12f);
             // A low invisible rail all round (you can't step off the edge).
@@ -233,39 +231,13 @@ namespace WizardsVRC.EditorTools
 
         private static void TitleIsland(Transform stage)
         {
-            Material rock = PMat("TitleIsleRock", new Color(0.3f, 0.24f, 0.36f), 1f);
-            Material grass = PMat("TitleIsleGrass", new Color(0.28f, 0.55f, 0.36f), 1f);
-            Material wall = PMat("TitleIsleWall", new Color(0.7f, 0.66f, 0.78f), 1f);
-            Material roof = PMat("TitleIsleRoof", new Color(0.45f, 0.25f, 0.82f), 1f);
-            Material window = PMat("TitleIsleWindow", new Color(1f, 0.85f, 0.5f), 1f, new Color(1f, 0.75f, 0.35f) * 1.5f);
-            Material crystal = PMat("TitleIsleCrystal", new Color(0.55f, 0.85f, 1f), 1f, new Color(0.4f, 0.75f, 1f) * 2f);
-            Material falls = PMat("TitleIsleFalls", new Color(0.7f, 0.85f, 1f), 1f, new Color(0.4f, 0.6f, 0.9f));
-
+            // The isles are models (Models/Dream, from Tools/blender/props_dream.py): the ring castle, the great tree, the houses
+            // round the rim, water falling off the edge; a ruined gate on one little isle, a tree with a swing on the other.
+            var wear = new object[] { "Glow", new Tint(new Color(1f, 0.82f, 0.48f), 1f), "Charm", new Tint(new Color(0.56f, 0.86f, 1f), 1f) };
             var isle = Child(stage, "StarfallIsle", new Vector3(0f, -5f, 44f));
-            Shape(isle, "Rock", ConeMesh(), new Vector3(0, -6f, 0), new Vector3(26f, 16f, 22f), rock, false, Quaternion.Euler(180f, 0, 0));
-            Shape(isle, "Grass", CylMesh(), new Vector3(0, 0.4f, 0), new Vector3(26.5f, 0.6f, 22.5f), grass, false, Quaternion.identity);
-            // The keep: a great tower, four round towers, curtain walls, lit windows, purple roofs, the crystal on top.
-            Shape(isle, "Keep", CylMesh(), new Vector3(0, 7f, 2f), new Vector3(5f, 7f, 5f), wall, false, Quaternion.identity);
-            Shape(isle, "KeepRoof", ConeMesh(), new Vector3(0, 16.5f, 2f), new Vector3(6.4f, 5f, 6.4f), roof, false, Quaternion.identity);
-            float[] tx = { -7f, 7f, -6f, 6f };
-            float[] tz = { -3f, -3f, 7f, 7f };
-            for (int k = 0; k < 4; k++)
-            {
-                float h = k < 2 ? 4.5f : 5.5f;
-                Shape(isle, "Tower" + k, CylMesh(), new Vector3(tx[k], h, tz[k]), new Vector3(2.6f, h, 2.6f), wall, false, Quaternion.identity);
-                Shape(isle, "TowerRoof" + k, ConeMesh(), new Vector3(tx[k], h * 2f + 1.8f, tz[k]), new Vector3(3.4f, 3.6f, 3.4f), roof, false, Quaternion.identity);
-                Block(isle, "Window" + k, new Vector3(tx[k], h * 1.4f, tz[k] - 1.31f), new Vector3(0.5f, 0.9f, 0.1f), window);
-            }
-            Block(isle, "WallFront", new Vector3(0, 2.2f, -3f), new Vector3(14f, 4.4f, 1f), wall);
-            Block(isle, "WallLeft", new Vector3(-6.5f, 2.2f, 2f), new Vector3(1f, 4.4f, 10f), wall);
-            Block(isle, "WallRight", new Vector3(6.5f, 2.2f, 2f), new Vector3(1f, 4.4f, 10f), wall);
-            Block(isle, "Gate", new Vector3(0, 1.5f, -3.55f), new Vector3(2.4f, 3f, 0.2f), PMat("TitleIsleGate", new Color(0.25f, 0.15f, 0.1f), 1f));
-            for (int k = 0; k < 3; k++) Block(isle, "KeepWindow" + k, new Vector3(-1.4f + k * 1.4f, 9f + (k % 2) * 1.5f, -0.52f), new Vector3(0.5f, 1f, 0.1f), window);
-            Block(isle, "Falls", new Vector3(-9f, -5f, -6f), new Vector3(1.4f, 10f, 0.4f), falls);
+            Model(isle, "Dream/Isle", Vector3.zero, Quaternion.identity, Vector3.one, wear);
             var crystalPivot = Child(isle, "CrystalPivot", new Vector3(0, 23.5f, 2f));
-            Shape(crystalPivot, "Crystal", GemMesh(), Vector3.zero, new Vector3(2f, 3.6f, 2f), crystal, false, Quaternion.identity);
-            Shape(crystalPivot, "Shard0", GemMesh(), new Vector3(2.2f, 0.4f, 0), new Vector3(0.5f, 0.9f, 0.5f), crystal, false, Quaternion.identity);
-            Shape(crystalPivot, "Shard1", GemMesh(), new Vector3(-2.2f, -0.3f, 0), new Vector3(0.45f, 0.8f, 0.45f), crystal, false, Quaternion.identity);
+            Model(crystalPivot, "Dream/IsleCrystal", Vector3.zero, Quaternion.identity, Vector3.one, wear);
             PointLight(crystalPivot, Vector3.zero, new Color(0.5f, 0.8f, 1f), 30f, 2f);
 
             var clip = NewClip("TitleIsle", true);
@@ -274,26 +246,12 @@ namespace WizardsVRC.EditorTools
             Wave(clip, "CrystalPivot", "posy", 10f, 2, 23.5f, 0.3f);
             Animate(isle.gameObject, "TitleIsle", clip);
 
-            // Two little isles off to the sides: a ruined arch on one, a lone tree on the other.
-            Material bark = PMat("TitleIsleBark", new Color(0.35f, 0.22f, 0.15f), 1f);
-            Material leaf = PMat("TitleIsleLeaf", new Color(0.3f, 0.62f, 0.4f), 1f);
+            // Two little isles off to the sides.
             for (int s = 0; s < 2; s++)
             {
                 float side = s == 0 ? -1f : 1f;
                 var little = Child(stage, s == 0 ? "IsleLeft" : "IsleRight", new Vector3(side * 26f, s == 0 ? 2f : -1f, 30f + s * 6f));
-                Shape(little, "Rock", ConeMesh(), new Vector3(0, -3f, 0), new Vector3(8f, 7f, 7f), rock, false, Quaternion.Euler(180f, 0, 0));
-                Shape(little, "Grass", CylMesh(), new Vector3(0, 0.25f, 0), new Vector3(8.2f, 0.4f, 7.2f), grass, false, Quaternion.identity);
-                if (s == 0)
-                {
-                    Block(little, "PillarL", new Vector3(-1.4f, 2f, 0), new Vector3(0.8f, 4f, 0.8f), wall);
-                    Block(little, "PillarR", new Vector3(1.4f, 1.4f, 0), new Vector3(0.8f, 2.8f, 0.8f), wall);
-                    Block(little, "Lintel", new Vector3(-0.6f, 4.2f, 0), new Vector3(2.6f, 0.6f, 0.9f), wall, Quaternion.Euler(0, 0, -8f));
-                }
-                else
-                {
-                    Shape(little, "Trunk", CylMesh(), new Vector3(0, 2f, 0), new Vector3(0.6f, 2f, 0.6f), bark, false, Quaternion.identity);
-                    Shape(little, "Crown", BlobMesh(), new Vector3(0, 5f, 0), new Vector3(4f, 3f, 4f), leaf, false, Quaternion.identity);
-                }
+                Model(little, s == 0 ? "Dream/IsleRuin" : "Dream/IsleTree", Vector3.zero, Quaternion.identity, Vector3.one, wear);
                 var lc = NewClip(little.name, true);
                 Wave(lc, "", "posy", 7f + s * 2f, 1, little.localPosition.y, 0.6f, s * 0.4f);
                 Animate(little.gameObject, "Title" + little.name, lc);

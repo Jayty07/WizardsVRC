@@ -162,7 +162,7 @@ namespace WizardsVRC.EditorTools
             // ---------------- areas
             // The hub zone (if the world data has one) decides whether the schools are indoors or out in the castle grounds.
             HubLayout hubPlan = PlanHub(worldData);
-            Interior interior = BuildInterior(hubPlan.outdoorSchools);
+            Interior interior = BuildInterior();
             Lap("castle interior");
             _interiorRoot = interior.root;
             _archFronts.Clear();
@@ -1230,13 +1230,10 @@ namespace WizardsVRC.EditorTools
 
         private static EventRelay BuildBackpackPedestal(Transform hubRoot, Vector3 at, InventoryBook book)
         {
-            Block(hubRoot, "BackpackPedestal", at + new Vector3(0, 0.5f, 0), new Vector3(0.6f, 1f, 0.6f), Mat("Pedestal", new Color(0.5f, 0.5f, 0.55f)));
-            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = "BackpackBook";
-            go.transform.SetParent(hubRoot, false);
-            go.transform.localPosition = at + new Vector3(0, 1.07f, 0);
-            go.transform.localScale = new Vector3(0.45f, 0.12f, 0.35f);
-            go.GetComponent<Renderer>().sharedMaterial = Mat("BookCover", new Color(0.36f, 0.2f, 0.1f));
+            // (Only what the scripts refer to: these stay switched off.)
+            SolidBox(hubRoot, "BackpackPedestal", at + new Vector3(0, 0.5f, 0), new Vector3(0.6f, 1f, 0.6f), Quaternion.identity).isStatic = false;
+            GameObject go = SolidBox(hubRoot, "BackpackBook", at + new Vector3(0, 1.07f, 0), new Vector3(0.45f, 0.12f, 0.35f), Quaternion.identity);
+            go.isStatic = false;
 
             var label = new GameObject("BackpackLabel");
             label.transform.SetParent(hubRoot, false);
@@ -1260,12 +1257,7 @@ namespace WizardsVRC.EditorTools
 
         private static BattleQueuePad BuildQueuePad(Transform hubRoot, Vector3 pos, BattleClient client)
         {
-            var pad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            pad.name = "ArenaTeleporterPad";
-            pad.transform.SetParent(hubRoot, false);
-            pad.transform.localPosition = pos + new Vector3(0, 0.05f, 0);
-            pad.transform.localScale = new Vector3(3f, 0.05f, 3f);
-            pad.GetComponent<Renderer>().sharedMaterial = Mat("ArenaPad", new Color(0.55f, 0.3f, 0.85f));
+            Child(hubRoot, "ArenaTeleporterPad", pos + new Vector3(0, 0.05f, 0));
 
             var trigger = new GameObject("ArenaQueueTrigger");
             trigger.transform.SetParent(hubRoot, false);
@@ -1492,29 +1484,63 @@ namespace WizardsVRC.EditorTools
             return padded;
         }
 
+        /// <summary>The bearing of each school's ray in the trial arena's paving, in the schools' order (Tools/blender/props_place.py: Trial has the same).</summary>
+        private static readonly float[] TrialRays = { 300f, 340f, 20f, 60f, 120f, 160f, 200f };
+
         private static void BuildArena(BattleClient client, BattleClient[] lanes)
         {
             var root = new GameObject("BossArena").transform;
             root.position = ArenaOrigin;
-            Block(root, "Ground", new Vector3(0, -0.25f, 0), new Vector3(130, 0.5f, 80), Mat("ArenaGround", new Color(0.3f, 0.28f, 0.33f)));
-            Material stone = Mat("ArenaStone", new Color(0.45f, 0.42f, 0.48f));
-            for (int i = 0; i < 4; i++)
+            // A small old theatre on a floating rock: the ring, benches cut in the stone either side of it, a smaller ring at each
+            // end over a bridge, four beacons (Models/Place/Trial).
+            SolidMesh(Model(root, "Place/Trial", Vector3.zero, Quaternion.identity, Vector3.one,
+                "Wall", PsxTexMat("TrialStone", new Color(0.72f, 0.66f, 0.78f), TileTexture(TerrainTexDir + "/StoneWall.png"), 2.4f),
+                "Floor", PsxTexMat("TrialPaving", new Color(0.7f, 0.64f, 0.7f), TileTexture(TerrainTexDir + "/Flagstone.png"), 2.5f),
+                "Glow", new Tint(new Color(1f, 0.68f, 0.34f), 0.95f)));
+            Model(root, "Spire/Clouds", new Vector3(0, -17f, 0), Quaternion.identity, new Vector3(1.4f, 1f, 1.4f), "Cloud", new Tint(new Color(0.9f, 0.86f, 1f), 0.35f)).name = "CloudSea";
+            SolidBox(root, "Ground", new Vector3(0, -0.25f, 0), new Vector3(120f, 0.5f, 10f), Quaternion.identity);
+            foreach (float cx in new[] { -47f, 0f, 47f })
             {
-                float x = i % 2 == 0 ? -26f : 26f, z = i < 2 ? -26f : 26f;
-                Block(root, "Pillar" + i, new Vector3(x, 4f, z), new Vector3(2f, 8f, 2f), stone);
+                float r = cx == 0f ? 28.6f : 18f;
+                for (int k = 0; k < 6; k++)
+                    SolidBox(root, "Ground", new Vector3(cx, -0.25f, 0), new Vector3(r * 1.932f, 0.5f, r * 0.5177f), Quaternion.Euler(0, k * 30f, 0));
+                // Nobody falls off the edge.
+                for (int k = 0; k < 24; k++)
+                {
+                    Vector3 at = SpirePolar(k * 15f, r + 0.2f, 3.5f) + new Vector3(cx, 0, 0);
+                    if (Mathf.Abs(at.z) < 5f && (cx == 0f || at.x * cx < cx * cx)) continue;       // (the bridges)
+                    SolidBox(root, "Edge", at, new Vector3(r * 0.27f, 7f, 0.5f), Quaternion.Euler(0, k * 15f, 0));
+                }
+                if (cx != 0f) foreach (float s in new[] { -1f, 1f }) SolidBox(root, "Edge", new Vector3(cx * 0.62f, 3.5f, s * 5.4f), new Vector3(8f, 7f, 0.5f), Quaternion.identity);
+            }
+            foreach (float x in new[] { -26f, 26f }) foreach (float z in new[] { -26f, 26f }) PointLight(root, new Vector3(x, 10f, z), new Color(1f, 0.7f, 0.4f), 26f, 1.4f);
+            // The seven schools look on: each one's guardian at the end of its own ray in the paving, facing the ring, and
+            // round the kerb between them tubs of flowers and somewhere to sit.
+            for (int s = 0; s < 7; s++)
+            {
+                float b = TrialRays[s];
+                Vector3 at = SpirePolar(b, 17.6f, 0f);
+                Solid(Model(root, "Castle/SchoolGuard" + s, at, Quaternion.LookRotation(-at), Vector3.one * 1.25f, "Stone", PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f),
+                    "Crystal", new Tint(new Color(0.62f, 0.85f, 1f), 0.3f), "Glass", new Tint(Color.Lerp(SchoolColors[s], Color.white, 0.4f), 0.4f), "Leaf", new Color(0.35f, 0.75f, 0.3f), "Petal", PetalColors[s % PetalColors.Length],
+                    "Tuft", new Color(0.35f, 0.7f, 0.3f)), 0.7f);
+            }
+            for (int k = 0; k < 12; k++)
+            {
+                float b = 30f * k + 15f;
+                if (Mathf.Abs(Mathf.DeltaAngle(b, 90f)) < 20f || Mathf.Abs(Mathf.DeltaAngle(b, 262f)) < 28f) continue;      // (the bridge, and where you come in)
+                Vector3 at = SpirePolar(b, 25.4f, 0f);
+                if (k % 2 == 0) Planter(root, at);
+                else Solid(Model(root, "Castle/Bench", at, Quaternion.LookRotation(-at), Vector3.one * 1.2f));
             }
             client.stagingSpots = new Transform[BattleManager.SIDE];
             for (int k = 0; k < BattleManager.SIDE; k++)
                 client.stagingSpots[k] = Child(root, "ArrivalSpot" + k, new Vector3(-22f, 0.05f, -9f + k * 1.5f));
             for (int k = 0; k < BattleManager.SIDE; k++)
                 client.stagingSpots[k].localRotation = Quaternion.Euler(0, 90f, 0);
-            var arrivalPad = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            arrivalPad.name = "ArrivalPad";
-            arrivalPad.transform.SetParent(root, false);
-            arrivalPad.transform.localPosition = new Vector3(-22f, 0.05f, -6.75f);
-            arrivalPad.transform.localScale = new Vector3(3.5f, 0.06f, 6f);
-            arrivalPad.GetComponent<Renderer>().sharedMaterial = Mat("ArenaPad", new Color(0.55f, 0.3f, 0.85f));
-            Object.DestroyImmediate(arrivalPad.GetComponent<Collider>());
+            // The runes you step out on.
+            Transform arrivalPad = Child(root, "ArrivalPad", new Vector3(-22f, 0.04f, -6.75f));
+            Color violet = new Color(0.62f, 0.42f, 0.95f);
+            FlatDecal(arrivalPad, "ArrivalRunes", Vector3.zero, 7f, CutoutMat("TrialArrivalRunes", PixelTexture(TexturesDir + "/DuelCircleRunes.png"), violet, violet * 0.8f));
 
             // Cast cinematic prefabs are shared by every encounter (BattleClient moves them to the caster).
             AttachSpellAnimations(root, client.cardDatabase);

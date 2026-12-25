@@ -27,19 +27,16 @@ namespace WizardsVRC.EditorTools
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        private static void FurnishOffice(Transform office, Material trim, Material gold, Material wood, Material window, float roomH)
+        private static void FurnishOffice(Transform office, Material gold, float roomH)
         {
-            var darkWood = PMat("OfficeDarkWood", new Color(0.27f, 0.15f, 0.08f), 1f);
             Color velvet = new Color(0.42f, 0.2f, 0.58f), iceBlue = new Color(0.62f, 0.85f, 1f);
             var animated = new List<Transform>();
             // Everything here is a model (Tools/blender/props_rooms.py). The walls' inner faces: z -5.8 (back) and 5.8, x -6.8 and 6.8.
             const float back = -5.8f, wallX = 6.8f;
             Quaternion east = Quaternion.Euler(0f, 90f, 0f), west = Quaternion.Euler(0f, -90f, 0f), south = Quaternion.Euler(0f, 180f, 0f);
 
-            // ---------------------------------------------------------------- floor and ceiling
+            // ---------------------------------------------------------------- the rug (floor, walls and ceiling: Models/Place/OfficeShell)
             Model(office, "Room/OfficeRug", new Vector3(0, 0, -0.6f));
-            foreach (float z in new[] { -4f, 0f, 4f })
-                Deco(office, PrimitiveType.Cube, "CeilingBeam", new Vector3(0, roomH - 0.18f, z), new Vector3(14f, 0.32f, 0.32f), darkWood, Quaternion.identity, false);
 
             // ---------------------------------------------------------------- back wall: bookcases, window, crests
             Solid(Model(office, "Room/BookcaseBig0", new Vector3(-4.3f, 0, back)));

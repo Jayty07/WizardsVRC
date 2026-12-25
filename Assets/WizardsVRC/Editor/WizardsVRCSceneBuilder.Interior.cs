@@ -83,92 +83,56 @@ namespace WizardsVRC.EditorTools
 
         // ------------------------------------------------------------ geometry
 
-        private static Interior BuildInterior(bool officeOnly)
+        private static Interior BuildInterior()
         {
             if (_rng == null) _rng = new System.Random(7);
-            var info = new Interior { outdoorSchools = officeOnly };
+            var info = new Interior { outdoorSchools = true };
             var root = new GameObject("KeepInterior").transform;
             root.position = InteriorOrigin;
             info.root = root;
 
-            var floorMat = PMat("HallFloor", new Color(0.62f, 0.55f, 0.5f), 12f);
-            var wallMat = PMat("HallWall", new Color(0.72f, 0.66f, 0.74f), 6f);
-            var trim = PMat("HallTrim", new Color(0.45f, 0.38f, 0.55f), 2f);
-            var carpet = PMat("Carpet", new Color(0.55f, 0.12f, 0.2f), 4f);
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             var wood = PMat("Wood", new Color(0.55f, 0.34f, 0.18f), 2f);
             var window = PMat("Window", new Color(1f, 0.85f, 0.4f), 1f, new Color(0.9f, 0.7f, 0.25f));
-            var doorMat = PMat("Door", new Color(0.35f, 0.2f, 0.12f), 2f);
-            const float hallH = 9f, roomH = 7f, doorW = 4f, doorH = 5f;
+            const float roomH = 7f;
+            // (Dim, but for its fires and its windows; the portal room is under the same roof.)
+            _keepLamps = _lampsHere = new LampPlace { root = root, g = null, gloom = new Color(0.56f, 0.5f, 0.58f) };
+            _lampPlaces.Add(_keepLamps);
 
-            if (officeOnly) return BuildOffice(info, root, floorMat, wallMat, trim, carpet, gold, wood, window, doorMat, roomH, doorH);
-
-            // ---- Hall of Schools: x[-6,6] z[0,50]
-            Block(root, "HallFloor", new Vector3(0, -0.25f, 25), new Vector3(12, 0.5f, 50), floorMat);
-            Block(root, "HallCeiling", new Vector3(0, hallH + 0.25f, 25), new Vector3(12, 0.5f, 50), trim);
-            Block(root, "HallCarpet", new Vector3(0, 0.02f, 25), new Vector3(3.5f, 0.04f, 49), carpet);
-            float[] sideGaps = { 12, 26, 40 };
-            WallAlongZ(root, "HallWallW", -6, 0, 50, hallH, sideGaps, doorW, doorH, wallMat);
-            WallAlongZ(root, "HallWallE", 6, 0, 50, hallH, sideGaps, doorW, doorH, wallMat);
-            WallAlongX(root, "HallWallS", 0, -7, 7, hallH, new float[] { 0 }, doorW, doorH, wallMat);
-            WallAlongX(root, "HallWallN", 50, -7, 7, hallH, new float[] { 0 }, doorW, doorH, wallMat);
-            for (int i = 0; i < 6; i++)
-            {
-                float z = 5 + i * 8;
-                foreach (float x in new[] { -5.3f, 5.3f })
-                {
-                    Solid(Model(root, "Castle/ChamberPillar", new Vector3(x, 0, z), Quaternion.identity, new Vector3(0.7f, hallH / 10f, 0.7f), "Stone", trim, "Gold", gold), 0.8f);
-                    Model(root, "Street/GlobeLamp", new Vector3(x * 0.8f, 0, z + 4), 0f, 1.6f, "Globe", new Tint(new Color(1f, 0.85f, 0.5f), 0.4f));
-                }
-            }
-            for (int i = 0; i < 3; i++) PointLight(root, new Vector3(0, hallH - 1.5f, 8 + i * 17), new Color(1f, 0.88f, 0.7f), 20f, 1.4f);
-            Shape(root, "HallStar", Fx("Mote"), new Vector3(0, hallH - 1.2f, 25), new Vector3(2f, 2.4f, 2f), gold, false, Quaternion.identity);
-
-            BuildOfficeRoom(info, root, floorMat, wallMat, trim, gold, wood, window, roomH);
-            HallSign(root, new Vector3(0, doorH + 1.1f, 0.3f), 180f, "Headmaster's Office", gold);
-
-            // ---- classrooms: three each side of the hall, Balance at the north end
-            int[] west = { 0, 2, 4 }, east = { 1, 3, 5 };
-            for (int i = 0; i < 3; i++)
-            {
-                AddClassroom(info, west[i], new Vector3(-13, 0, sideGaps[i]), -90f, new Vector2(12, 14), roomH, floorMat, wallMat, trim, wood, gold);
-                WallAlongZ(root, "ClassWallOuter", -20, sideGaps[i] - 6, sideGaps[i] + 6, roomH, new float[0], 0, 0, wallMat);
-                WallAlongX(root, "ClassWallS", sideGaps[i] - 6, -20, -6, roomH, new float[0], 0, 0, wallMat);
-                WallAlongX(root, "ClassWallN", sideGaps[i] + 6, -20, -6, roomH, new float[0], 0, 0, wallMat);
-                HallSign(root, new Vector3(-5.7f, doorH + 1.1f, sideGaps[i]), -90f, "School of " + SchoolLabels[west[i]], gold);
-
-                AddClassroom(info, east[i], new Vector3(13, 0, sideGaps[i]), 90f, new Vector2(12, 14), roomH, floorMat, wallMat, trim, wood, gold);
-                WallAlongZ(root, "ClassWallOuter", 20, sideGaps[i] - 6, sideGaps[i] + 6, roomH, new float[0], 0, 0, wallMat);
-                WallAlongX(root, "ClassWallS", sideGaps[i] - 6, 6, 20, roomH, new float[0], 0, 0, wallMat);
-                WallAlongX(root, "ClassWallN", sideGaps[i] + 6, 6, 20, roomH, new float[0], 0, 0, wallMat);
-                HallSign(root, new Vector3(5.7f, doorH + 1.1f, sideGaps[i]), 90f, "School of " + SchoolLabels[east[i]], gold);
-            }
-            AddClassroom(info, 6, new Vector3(0, 0, 56), 0f, new Vector2(14, 12), roomH, floorMat, wallMat, trim, wood, gold);
-            WallAlongZ(root, "ClassWallW", -7, 50, 62, roomH, new float[0], 0, 0, wallMat);
-            WallAlongZ(root, "ClassWallE", 7, 50, 62, roomH, new float[0], 0, 0, wallMat);
-            WallAlongX(root, "ClassWallBack", 62, -7, 7, roomH, new float[0], 0, 0, wallMat);
-            HallSign(root, new Vector3(0, doorH + 1.1f, 49.7f), 0f, "School of Balance", gold);
-
-            // ---- way out to the courtyard (west wall, near the office)
-            info.exitDoor = WayOut(root, new Vector3(-5.8f, 0, 3f), 90f, gold);
-            HallSign(root, new Vector3(-5.6f, 4.1f, 3f), -90f, "To the Courtyard (click door)", gold);
-            info.hallEntry = Child(root, "HallEntry", new Vector3(0, 0.05f, 3f));
-            info.hallEntry.rotation = Quaternion.identity;
+            BuildOffice(info, root, gold, wood, window, roomH);
+            _lampsHere = null;
             return info;
         }
 
+        /// <summary>The lamps of the study and the portal room below it (one roof, one gloom).</summary>
+        private static LampPlace _keepLamps;
+
         /// <summary>Headmaster's office: x[-7,7] z[-12,0] in the interior (spawn room, select canvas on the east wall).</summary>
-        private static void BuildOfficeRoom(Interior info, Transform root, Material floorMat, Material wallMat, Material trim, Material gold, Material wood,
-            Material window, float roomH)
+        private static void BuildOfficeRoom(Interior info, Transform root, Material gold, Material wood, Material window, float roomH)
         {
             var office = Child(root, "HeadmasterOffice", new Vector3(0, 0, -6));
             info.office = office;
-            BuildRoomShell(root, "Office", new Vector3(0, 0, -6), new Vector2(14, 12), roomH, floorMat, wallMat, trim);
-            WallAlongX(root, "OfficeWallS", -12, -7, 7, roomH, new float[0], 0, 0, wallMat);
-            WallAlongZ(root, "OfficeWallW", -7, -12, 0, roomH, new float[0], 0, 0, wallMat);
-            WallAlongZ(root, "OfficeWallE", 7, -12, 0, roomH, new float[0], 0, 0, wallMat);
+            // Parquet, panelling, damask, a ceiling of stars between black beams, three east windows (Models/Place/OfficeShell).
+            Model(office, "Place/OfficeShell", Vector3.zero, Quaternion.identity, Vector3.one,
+                "Wall", PsxTexMat("OfficeDamask", new Color(0.62f, 0.44f, 0.44f), TileTexture(HubTilesDir + "/Damask.png"), 2.6f),
+                "Floor", PsxTexMat("OfficeParquet", new Color(0.78f, 0.56f, 0.4f), TileTexture(HubTilesDir + "/Parquet.png"), 2.4f),
+                "Night", new Tint(new Color(1f, 0.88f, 0.62f), 0.7f), "Charm", new Tint(new Color(0.6f, 0.8f, 1f), 0.8f), "Glow", new Tint(new Color(1f, 0.78f, 0.44f), 0.9f));
+            SolidBox(office, "OfficeFloor", new Vector3(0, -0.25f, 0), new Vector3(14f, 0.5f, 12f), Quaternion.identity);
+            SolidBox(office, "OfficeCeiling", new Vector3(0, roomH + 0.25f, 0), new Vector3(14f, 0.5f, 12f), Quaternion.identity);
+            foreach (float s in new[] { -1f, 1f })
+            {
+                SolidBox(office, "OfficeWall", new Vector3(0, roomH / 2f, s * 6f), new Vector3(14.4f, roomH, 0.4f), Quaternion.identity);
+                SolidBox(office, "OfficeWall", new Vector3(s * 7f, roomH / 2f, 0), new Vector3(0.4f, roomH, 12.4f), Quaternion.identity);
+            }
+            SolidBox(office, "WindowSeat", new Vector3(6.4f, 0.4f, 0), new Vector3(0.9f, 0.8f, 5.9f), Quaternion.identity);
+            TrunkCollider(office, new Vector3(5f, 0, 3f), 0.45f, 1.7f);
+            foreach (float zz in new[] { -1.95f, 0f, 1.95f }) Lamp(office, new Vector3(5.6f, 3.6f, zz), new Color(1f, 0.92f, 0.76f), 1.5f, 8f, false);
+            Lamp(office, new Vector3(0, 3.6f, -4.6f), new Color(1f, 0.92f, 0.76f), 1.8f, 8f, false);
+            Lamp(office, new Vector3(-5.7f, 1.3f, 2f), new Color(1f, 0.55f, 0.24f), 3f, 9f);
+            Lamp(office, new Vector3(0, 5f, -0.5f), new Color(1f, 0.82f, 0.52f), 2.4f, 10f);
+            Lamp(office, new Vector3(1.4f, 1.8f, -2.4f), new Color(1f, 0.78f, 0.46f), 1.5f, 5f);
             // Bookcases, the desk and its clutter, the fireplace, the owl and the cat... (WizardsVRCSceneBuilder.Office.cs).
-            FurnishOffice(office, trim, gold, wood, window, roomH);
+            FurnishOffice(office, gold, roomH);
             PointLight(office, new Vector3(0, 5.5f, -1f), new Color(1f, 0.85f, 0.65f), 16f, 1.5f);
             float hmTop, hmFace;
             info.headmaster = NpcModel(office, "Headmaster", new Vector3(0, 0, -3.6f), 180f, HeadmasterLook(), "Headmaster Greymantle", "(click to talk)", out hmTop, out hmFace);
@@ -182,11 +146,9 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Office only (the schools are outdoors): a closed north wall with the door out to the castle grounds.</summary>
-        private static Interior BuildOffice(Interior info, Transform root, Material floorMat, Material wallMat, Material trim, Material carpet, Material gold,
-            Material wood, Material window, Material doorMat, float roomH, float doorH)
+        private static Interior BuildOffice(Interior info, Transform root, Material gold, Material wood, Material window, float roomH)
         {
-            BuildOfficeRoom(info, root, floorMat, wallMat, trim, gold, wood, window, roomH);
-            WallAlongX(root, "OfficeWallN", 0, -7, 7, roomH, new float[0], 0, 0, wallMat);
+            BuildOfficeRoom(info, root, gold, wood, window, roomH);
             Model(root, "Room/HearthRug0", new Vector3(0, 0, -1.7f), Quaternion.identity, new Vector3(1.3f, 1f, 0.92f));
             info.exitDoor = WayOut(root, new Vector3(0, 0, -0.2f), 180f, gold);
             HallSign(root, new Vector3(0, 4.4f, -0.36f), 0f, "To the Castle Grounds (click door)", gold);
@@ -202,17 +164,6 @@ namespace WizardsVRC.EditorTools
                 PsxTexMat("CastleTrim", new Color(0.62f, 0.56f, 0.62f), TileTexture(TerrainTexDir + "/StoneWall.png"), 1.6f), "Gold", gold));
             door.name = "ExitDoor";
             return door.transform;
-        }
-
-        private static void AddClassroom(Interior info, int s, Vector3 center, float yaw, Vector2 size, float h,
-            Material floorMat, Material wallMat, Material trim, Material wood, Material gold)
-        {
-            BuildRoomShell(info.root, "Class" + SchoolLabels[s], center, yaw == 0f ? size : new Vector2(size.y, size.x), h, floorMat, wallMat, trim);
-            var room = Child(info.root, "Classroom_" + SchoolLabels[s], center);
-            room.localRotation = Quaternion.Euler(0, yaw, 0);
-            info.classrooms[s] = room;
-            // (The room's walls stand on its outline, half inside it: the furnishing wants the clear space between them.)
-            info.professors[s] = FurnishClassroom(room, s, size.x - WallThick, size.y - WallThick, h, trim, wood);
         }
 
         /// <summary>
@@ -329,31 +280,7 @@ namespace WizardsVRC.EditorTools
             DressSign(t, 1050f, 220f);
         }
 
-        private static void BuildRoomShell(Transform root, string name, Vector3 center, Vector2 sizeXZ, float h, Material floorMat, Material wallMat, Material ceiling)
-        {
-            Block(root, name + "Floor", center + new Vector3(0, -0.25f, 0), new Vector3(sizeXZ.x, 0.5f, sizeXZ.y), floorMat);
-            Block(root, name + "Ceiling", center + new Vector3(0, h + 0.25f, 0), new Vector3(sizeXZ.x, 0.5f, sizeXZ.y), ceiling);
-        }
-
         private const float WallThick = 0.4f;
-
-        /// <summary>Wall at fixed x running from z0 to z1, with door gaps (centres along z) topped by lintels.</summary>
-        private static void WallAlongZ(Transform root, string name, float x, float z0, float z1, float h, float[] gaps, float gapW, float doorH, Material m)
-        {
-            foreach (var seg in Segments(z0, z1, gaps, gapW))
-                Block(root, name, new Vector3(x, h / 2f, (seg.x + seg.y) / 2f), new Vector3(WallThick, h, seg.y - seg.x), m);
-            foreach (float g in gaps)
-                Block(root, name + "Lintel", new Vector3(x, (doorH + h) / 2f, g), new Vector3(WallThick, h - doorH, gapW), m);
-        }
-
-        /// <summary>Wall at fixed z running from x0 to x1, with door gaps (centres along x) topped by lintels.</summary>
-        private static void WallAlongX(Transform root, string name, float z, float x0, float x1, float h, float[] gaps, float gapW, float doorH, Material m)
-        {
-            foreach (var seg in Segments(x0, x1, gaps, gapW))
-                Block(root, name, new Vector3((seg.x + seg.y) / 2f, h / 2f, z), new Vector3(seg.y - seg.x, h, WallThick), m);
-            foreach (float g in gaps)
-                Block(root, name + "Lintel", new Vector3(g, (doorH + h) / 2f, z), new Vector3(gapW, h - doorH, WallThick), m);
-        }
 
         private static List<Vector2> Segments(float a, float b, float[] gaps, float gapW)
         {
