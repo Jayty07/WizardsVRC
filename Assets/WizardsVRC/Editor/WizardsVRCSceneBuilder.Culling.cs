@@ -107,10 +107,11 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>The runtime AreaCuller, wired to every teleporter and battle client so destinations load before you land.</summary>
         private static AreaCuller BuildAreaCuller(Transform systems, List<GameObject> areas, List<Bounds> bounds, Scene scene, List<BattleClient> encounters,
-            Dictionary<GameObject, float> margins = null)
+            Dictionary<GameObject, float> margins = null, List<Vector4> wells = null)
         {
             var culler = UdonSharpUndo.AddComponent<AreaCuller>(Child(systems, "AreaCuller", Vector3.zero).gameObject);
             culler.areas = areas.ToArray();
+            culler.wells = wells != null ? wells.ToArray() : new Vector4[0];
             culler.viewMargin = new float[areas.Count];
             float m;
             for (int i = 0; i < areas.Count; i++) culler.viewMargin[i] = margins != null && areas[i] != null && margins.TryGetValue(areas[i], out m) ? m : 0f;

@@ -179,7 +179,8 @@ namespace WizardsVRC.EditorTools
                         fogs[i].a = 1f;
                         if (a.zone.hazeEnd > 0f) { fogFrom[i] = a.zone.hazeStart; fogTo[i] = a.zone.hazeEnd; }
                         string sun;
-                        if (a.paper != null && a.paper.said.TryGetValue("sun", out sun)) suns[i] = HubLight.Bearing(sun);
+                        // (Unless its paper says otherwise: Bigdig's own light comes up from below, which does nobody's face any good.)
+                        if (a.paper != null && (a.paper.said.TryGetValue("peoplesun", out sun) || a.paper.said.TryGetValue("sun", out sun))) suns[i] = HubLight.Bearing(sun);
                     }
             culler.skies = skies;
             culler.sunFrom = suns;

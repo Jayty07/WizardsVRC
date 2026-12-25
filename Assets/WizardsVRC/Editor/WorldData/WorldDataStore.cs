@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 42;
+        public const int CurrentVersion = 43;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -214,6 +214,34 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 40) UpgradeTo40();
             if (from < 41) UpgradeTo41();
             if (from < 42) UpgradeTo42();
+            if (from < 43) UpgradeTo43();
+        }
+
+        /// <summary>
+        /// v43: Bigdig modelled in Blender: a goblin town of cogs in the shaft of its own mine, with private rooms round the shaft's
+        /// lip (Hub Paper "Bigdig"; the zone's map now only says where things are). For everybody, like v42's: if the town's map had
+        /// been edited, what it was is kept, as text, in WorldData/Backup. Its people, quest things and gates stay as they are.
+        /// </summary>
+        private static void UpgradeTo43()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || !z.isTown || z.zoneKey != "Bigdig" || !string.IsNullOrEmpty(z.hubPaper)) continue;
+                bool edited = RowsHash(Normalize(z.map).Split('\n')) != 1343261546u || Normalize(z.heightMap).Length > 0;
+                string kept = edited ? KeepCopy(z, "v42") : null;
+                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+                WorldDefaults.FillBigdig(fresh);
+                z.map = fresh.map;
+                z.heightMap = fresh.heightMap;
+                z.heightStep = fresh.heightStep;
+                z.cellSize = fresh.cellSize;
+                z.hubPaper = fresh.hubPaper;
+                z.hazeStart = fresh.hazeStart;
+                z.hazeEnd = fresh.hazeEnd;
+                EditorUtility.SetDirty(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v43): " + z.displayName + " is the new town in the shaft, modelled in Blender, with private rooms round its rim." +
+                          (kept == null ? "" : " Yours had been edited: what it was is kept in " + kept + "."));
+            }
         }
 
         /// <summary>

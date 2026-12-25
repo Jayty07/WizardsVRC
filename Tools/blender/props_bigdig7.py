@@ -5,7 +5,7 @@ import numpy as np
 
 from floors import Floor
 from props import prop
-from props_bigdig import COGS, F, GATES, NAMES, TAU, gear, mats, off, pipe_rail, pt, wall_r
+from props_bigdig import COGS, F, GATES, NAMES, TAU, ZIP, gear, mats, off, pipe_rail, pt, wall_r, zip_at
 from rooms_bigdig import GALLERIES, WELLS, openings
 from props_bigdig2 import gauge
 from psxkit.sculpt import bend, lerp, vec
@@ -169,3 +169,29 @@ def Doorstep(s):
             c = (.12 * math.cos(a), .42, .12 * math.sin(a)); s.tube([c, (c[0] * 1.5, .42 + h, c[2] * 1.5)], [.045, .035], 'stalk', n=5)
             with s.at((c[0] * 1.5, .42 + h, c[2] * 1.5)):
                 s.lathe([(r, -.02), (r * .8, r * .42), (.01, r * .7)], 'cap', n=8, cap0='spirit')
+
+
+# ------------------------------------------------------------------ the quick way down
+@prop(F, 64, ground=None)
+def ZipLine(s):
+    """The cable from the rim down to the trams, a gantry at either end of it, bulbs all along (in the hub's own place; the chair's the game's). Paint, Glow."""
+    mats(s, 99); a, b = np.array(ZIP[0]), np.array(ZIP[1]); d = (b - a) * [1, 0, 1]; d /= np.linalg.norm(d); r = np.array([d[2], 0, -d[0]]); up = np.array([0, 3.05, 0]); P = [np.array(zip_at(u)) + up for u in np.linspace(0, 1, 25)]
+    A, B = a - d * 1.7 + up + [0, .55, 0], b + d * 1.5 + up; P = [A] + P + [B]; s.tube(P, .055, 'iron', n=4)
+    for k in range(2, len(P) - 2):
+        s.tube([P[k], P[k] + [0, .26, 0]], .025, 'iron', n=3); s.blob(P[k] + [0, .42, 0], (.13, .17, .13), 'bulb', n=6, k=4)
+    for p, foot, q in ((A, a[1] - .25, -1), (B, b[1] - .25, 1)):
+        yaw = math.degrees(math.atan2(d[0], d[2]))
+        for e in (-1, 1):
+            c = p + r * e * 1.25; s.tube([(c[0], foot, c[2]), c + [0, .25, 0]], .13, 'enam', n=6); s.blob(c + [0, .42, 0], (.16, .19, .16), 'bulb', n=7, k=5); t = c + d * q * 1.3; s.tube([(t[0], foot, t[2]), c - [0, .5, 0]], .07, 'iron', n=4); s.box((c[0], foot + .05, c[2]), (.42, .10, .42), 'iron', rot=(0, yaw, 0))
+        s.tube([p - r * 1.4 + [0, .02, 0], p + r * 1.4 + [0, .02, 0]], .12, 'enam', n=6)
+        with s.at(tuple(p + d * q * .12), (0, yaw, 0)):
+            gear(s, (0, 0, 0), .36, .14, 'gold', 11, spokes=5); s.box((0, .52, 0), (2.0, .42, .10), 'enam', bevel=.03)
+
+
+@prop(F, 64, ground=None)
+def ZipChair(s):
+    """What you go down it in: a seat for two off a tram on a pair of pulleys, facing +z, its footboard at y 0, the cable 3.05 up. Paint, Fabric, Glow."""
+    mats(s, 99); s.box((0, -.03, .30), (1.36, .07, .74), 'plank'); [s.box((0, .44, -.20 + .13 * k), (1.36, .05, .11), 'enam' if k % 2 else 'enam2') for k in range(4)]; [s.box((0, .62 + .14 * k, -.30 - .03 * k), (1.36, .11, .04), 'enam2' if k % 2 else 'enam', rot=(-12, 0, 0)) for k in range(4)]
+    for q in (-1, 1):
+        s.tube(bend([(q * .70, -.02, .62), (q * .70, .02, .02), (q * .70, .46, .10), (q * .70, .70, .20), (q * .70, .72, -.24), (q * .70, 1.12, -.38), (q * .62, 2.0, -.20), (q * .10, 2.86, 0)], 14), .040, 'brass', n=5); s.tube([(q * .70, .46, .12), (q * .70, .46, -.28)], .035, 'brass', n=4); s.blob((q * .74, 1.22, -.40), (.10, .13, .10), 'bulb', n=7, k=4)
+    s.box((0, 2.90, 0), (.24, .26, .50), 'enam', bevel=.04); [gear(s, (0, 3.13, z), .17, .07, 'gold', 9, rot=(0, 90, 0)) for z in (-.30, .30)]; [s.box((q * .07, 3.0, 0), (.03, .30, .84), 'iron') for q in (-1, 1)]; s.tube([(0, 2.78, 0), (0, 2.45, 0)], .02, 'rope', n=3); s.blob((0, 2.40, 0), .06, 'enam2', n=6, k=4)

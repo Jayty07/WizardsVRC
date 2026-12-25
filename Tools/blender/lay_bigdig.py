@@ -19,7 +19,7 @@ def look(L):
     t = L.tile
     t('Rock', 'Hub/VeinRock', '#dcc4d4', 7.0); t('Rock2', 'Hub/VeinRock', '#ffd8b0', 6.0); t('Rock3', 'Hub/VeinRock', '#b8a8c8', 9.0); t('RivetWarm', 'Hub/Rivet', '#d8b89c', 3.0); t('RivetCool', 'Hub/Rivet', '#9c9cb4', 3.0); t('Brass', 'Hub/Rivet', '#ffcf80', 2.2); t('Grating', 'Hub/HexGrate', '#ffd8a8', 1.6); t('Patch', 'Hub/PatchTin', '#c0a898', 4.0)
     t('CogPave', 'Hub/CogTile', '#fff0e8', 5.2); t('SootBrick', 'Hub/SootBrick', '#ffd8c8', 3.0); t('Boards', 'Hub/Decking', '#c89c84', 2.8); t('Parquet', 'Hub/Parquet', '#e0a888', 2.8); t('Panels', 'Hub/Panelling', '#ffe0d0', 2.6); t('Copper', 'Hub/CopperShingle', '#ffffff', 2.8); t('Pipes', 'Hub/Pipework', '#ffffff', 3.2); t('Hazard', 'Hub/Hazard', '#ffffff', 2.0)
-    t('Quilt', 'Hub/Quilted', '#9a3a50', 1.6); t('QuiltTeal', 'Hub/Quilted', '#2f8f88', 1.6); t('QuiltCream', 'Hub/Quilted', '#f0dcb8', 1.6); t('QuiltPlum', 'Hub/Quilted', '#7a3f86', 1.6); t('QuiltMustard', 'Hub/Quilted', '#d0923a', 1.6); t('QuiltBlue', 'Hub/Quilted', '#4668b0', 1.6); t('Tartan', 'Hub/Tartan', '#ffffff', 2.4); t('NeonCarpet', 'Hub/NeonCarpet', '#ffffff', 2.8); t('Dance', 'Hub/DanceTile', '#ffffff', 4.0, .75); t('Velvet', 'Street/Velvet', '#8a3a70', 2.4); t('Marble', 'Hub/Marble', '#e8d8e0', 3.0); t('Chequer', 'Hub/Chequer', '#ffe8d8', 2.4); t('PinMint', 'Hub/Pinstripe', '#b8e4c8', 2.6)
+    t('Quilt', 'Hub/Quilted', '#9a3a50', 1.6); t('QuiltTeal', 'Hub/Quilted', '#2f8f88', 1.6); t('QuiltCream', 'Hub/Quilted', '#f0dcb8', 1.6); t('QuiltPlum', 'Hub/Quilted', '#7a3f86', 1.6); t('QuiltMustard', 'Hub/Quilted', '#d0923a', 1.6); t('QuiltBlue', 'Hub/Quilted', '#4668b0', 1.6); t('Tartan', 'Hub/Tartan', '#ffffff', 2.4); t('NeonCarpet', 'Hub/NeonCarpet', '#ffffff', 2.8); t('Dance', 'Hub/DanceTile', '#ffffff', 4.0, .75); t('Velvet', 'Street/Velvet', '#8a3a70', 2.4); t('Marble', 'Hub/Marble', '#e8d8e0', 3.0); t('Chequer', 'Hub/Chequer', '#ffe8d8', 2.4); t('PinMint', 'Hub/Pinstripe', '#b8e4c8', 2.6); t('Herring', 'Hub/Herringbone', '#e0b490', 2.8); t('HerringCool', 'Hub/Herringbone', '#b0a4c0', 2.8); t('Majolica', 'Hub/PaintedTile', '#f0c8b0', 2.8)
     for n, c in dict(Red='#b8483c', Teal='#3f9a90', Cream='#f4e2c0', Plum='#8a4a80', Mustard='#d89a38', Blue='#4a70b0').items():
         t('Enamel' + n, 'Hub/Rivet', c, 2.4)
     for n, c in dict(Plum='#7a3a68', Teal='#2f7a78', Mustard='#c88a34', Red='#a83c3c', Ink='#46558c', Moss='#5f7a48', Rose='#c06a80').items():
@@ -45,7 +45,7 @@ def shaft(L):
     L.group = 'Far'
     for i in range(8):
         L.put('Bigdig/Massif%d' % i)
-    L.group = 'Lake'; L.put('Bigdig/Lake', (0, LAKE, 0))
+    L.group = 'Lake'; L.put('Bigdig/Lake', (0, LAKE, 0), Water='Lava')
     L.group = 'Derrick'; [L.put('Bigdig/DerrickLeg%d' % i) for i in range(4)]; L.put('Bigdig/DerrickTop'); L.put('Bigdig/DrillBit', (0, LAKE - 4.0, 0), loose=True, name='Cog', solid=0); [L.put('Bigdig/DrillRod', (0, LAKE + 15.0 + 16 * k, 0), loose=True, name='Cog') for k in range(7)]
     L.box((0, 10, 0), (5.6, 80, 5.6), name='Drill'); L.box((0, 10, 0), (5.6, 80, 5.6), yaw=45, name='Drill')
 
@@ -84,7 +84,7 @@ SHELLS = dict(
     Welcome=('Den0', dict(Wall='EnamelCream', Paper='Panels', Ceil='TinCopper', Paint='#c84a3a')), Mirrors=('Den1', dict(Wall='EnamelPlum', Paper='DamaskPlum', Ceil='TinCream', Paint='#ff9ac8')), Bilge=('Den2', dict(Wall='Boards', Paper='Boards', Ceil='Boards', Plate2='RivetCool', Paint='#3f9a90')))
 FLOORING = dict(Outfitters=dict(Floor='Parquet', Cloth='Tartan', Step='Boards'), Wands=dict(Floor='Parquet', Tile='Chequer', Step='Boards'), Glitter=dict(Tile='Marble', Floor2='DamaskTeal'), Potions=dict(Tile='Chequer', Grate='Grating'), Lobby=dict(Floor='Marble', Floor2='Tartan', Step='Boards'), Boiler=dict(Floor='NeonCarpet', Cloth='NeonCarpet'), Reading=dict(Floor='Parquet', Floor2='Tartan', Step='Boards'),
                 Hangar=dict(Pave='RivetCool', Hazard='Hazard'), Canteen=dict(Tile='Chequer', Step='Boards'), Welcome=dict(Floor='Parquet', Floor2='Tartan', Step='Boards'), Mirrors=dict(Tile='Marble', Floor2='DamaskPlum'), Bilge=dict(Deck='Boards', Cloth='Tartan', Step='Boards'),
-                Neon=dict(Floor2='NeonCarpet'), Garden=dict(Grass='Moss', Cloth='Velvet', Bark='Boards', Stone='Stone', Bed='Rock2'), Pit=dict(Plate2='RivetCool'), Quay=dict(Deck='Boards', Plate2='RivetCool'), Shore=dict(Pave='Stone', Bed='Spring'), Crown=dict(Floor2='Tartan'), Nest=dict(Deck='Boards'))
+                Hotel=dict(Pave='Majolica'), Library=dict(Pave='HerringCool'), Forge=dict(Pave='RivetWarm'), Works=dict(Pave='RivetWarm'), Neon=dict(Floor2='NeonCarpet'), Garden=dict(Grass='Moss', Cloth='Velvet', Bark='Boards', Stone='Stone', Bed='Rock2'), Pit=dict(Pave='RivetCool', Plate2='RivetCool'), Quay=dict(Deck='Boards', Plate2='RivetCool'), Shore=dict(Pave='Stone', Bed='Spring'), Crown=dict(Pave='Herring', Floor2='Tartan'), Nest=dict(Deck='Boards'))
 
 
 def buildings(L):
@@ -133,7 +133,7 @@ def rim(L):
         if k not in YARDS and (k + 1) % SLOTS not in YARDS:
             L.group = 'House%02d' % HOUSES.index(k)
             with L.at(tuple(pt(10 * k + 5, WALK[1], RIM)), 10 * k + 5):
-                L.put('Bigdig/RimGap%d' % (k * 7 // 3 % 4), solid=.9, Roof=ROOFS[k % 3], Paint=PAINTS[k * 3 % 7], Glow='#ffc060*1', Neon=('#40f0e0*1', '#a0ff70*1')[k % 2], Neon2=('#ff50b0*1', '#ff9040*1')[k % 2])
+                L.put('Bigdig/RimGap%d' % (k * 7 // 3 % 4), scale=(.72, 1, 1), solid=.9, Roof=ROOFS[k % 3], Paint=PAINTS[k * 3 % 7], Glow='#ffc060*1', Neon=('#40f0e0*1', '#a0ff70*1')[k % 2], Neon2=('#ff50b0*1', '#ff9040*1')[k % 2])
 
 
 def layout(only=None):

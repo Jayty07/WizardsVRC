@@ -130,7 +130,7 @@ namespace WizardsVRC.EditorTools
             foreach (string part in s.Split(';'))
             {
                 int eq = part.IndexOf('=');
-                if (eq > 0) d[part.Substring(0, eq)] = part.Substring(eq + 1);
+                if (eq > 0) d[part.Substring(0, eq)] = part.Substring(eq + 1).Replace("\\n", "\n");
             }
             return d;
         }

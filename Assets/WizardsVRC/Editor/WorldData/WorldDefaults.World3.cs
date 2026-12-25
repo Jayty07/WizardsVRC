@@ -124,13 +124,12 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>
-        /// Bigdig (the town, cells of 6 m): a star of narrow, winding lanes lined with crooked buildings, all meeting at
-        /// Lodestone Square, the market in the middle (the Deep Bell, the Deepwarden, the assayer's stall and the four shops
-        /// round it). The west lane runs to the portal arch home (S); the others wind out to the six tunnels, and each
-        /// borough stands just past its tunnel in the same cavern (Open World): Highroller Heights high above to the north,
-        /// the Glimmer Mile to the north-east, Sprocket Row to the east, the Rustworks to the south, the Deep Seams far
-        /// below to the south-west and the Fusewick Canals to the north-west. The Gilded Rivet Hotel stands on the west
-        /// lane; a short lane south-east leads to the Brawl Pit's yard and the training yard behind it.
+        /// Bigdig, the goblins' town: fourteen great cogs hung one over another in the shaft of their own mine, round a drill
+        /// that's still turning, over a lake of singing gold. You arrive on the trams' cog, with Lodestone Square to the east of
+        /// it (the Deep Bell, the Deepwarden, the assayer, the four shops); the Gilded Rivet, the Neon Deck, a glasshouse of
+        /// toadstools, a clock room, the Crown and the airships are above that, the Brawl Pit, the forge, the quay and the hot
+        /// springs below; the private rooms stand round the shaft's lip. The tunnels to the six boroughs open in its walls, each
+        /// at the height its borough lies at in the same great cavern (Open World), and every borough stands just past its own.
         /// </summary>
         public static void FillBigdig(ZoneDefinition z)
         {
@@ -146,46 +145,14 @@ namespace WizardsVRC.EditorTools.WorldData
             z.openWorld = true;
             z.openWorldGap = 50f;
             z.lampDensity = 0.55f;
-            z.map =
-            "#############################################\n" +
-            "########################.O.##################\n" +
-            "########################...##################\n" +
-            "########################...############.....#\n" +
-            "########################...############....C#\n" +
-            "########################...###########......#\n" +
-            "#######################....#########....#####\n" +
-            "#...##################....##########...######\n" +
-            "#M.......#############...##########....######\n" +
-            "#.............########...#########...K#######\n" +
-            "######........#########X.########....########\n" +
-            "###########....########...######....#########\n" +
-            "#############....######...###.......#########\n" +
-            "#########........##oo#....###....############\n" +
-            "#########.........#oo....#nn...+#############\n" +
-            "#########....K............nn..###############\n" +
-            "#########.............A......################\n" +
-            "#.....######.......G.....X...################\n" +
-            "#S.w.X..###..................################\n" +
-            "#.............*.......W..........############\n" +
-            "######......####............E.........#######\n" +
-            "#######LLLLLL####...B...P....#.......X......#\n" +
-            "#######LLLLLL####............######........R#\n" +
-            "#######LLQLLL###..............#########.....#\n" +
-            "#######LLLLLL#....#mm...jj##..KUUUU....######\n" +
-            "#######LLLLLL#...##mm..#jj###..UUUU....######\n" +
-            "#############....###...######..UUUU.D..######\n" +
-            "############....####+..######..UUUU....######\n" +
-            "###########....#####...######..........######\n" +
-            "##########....#######...######=====,,,=######\n" +
-            "#########.K...########...#####=,,,,,,,=######\n" +
-            "#######.....##########...#####=,aaaaa,=######\n" +
-            "######.....###########...#####=,a,,,a,=######\n" +
-            "#####.....############..######=,a,1,a,=######\n" +
-            "#.......#############...######=,a,,,a,=######\n" +
-            "#Y.....##############...######=,aaaaa,=######\n" +
-            "#.....###############...######=,,,,,,,=######\n" +
-            "#####################.N.######=========######\n" +
-            "#############################################\n";
+            // Modelled in Blender and laid out by Tools/blender/lay_bigdig.py; the map is drawn from that layout and only says
+            // where things are (WorldDefaults.BigdigMap.cs).
+            z.hubPaper = "Bigdig";
+            z.map = BigdigMapV43;
+            z.heightMap = BigdigHeightsV43;
+            z.heightStep = 6f;
+            z.hazeStart = 70f;
+            z.hazeEnd = 420f;
             z.npcs = new List<ZoneNpc>
             {
                 Npc("A", "Bruma", "Deepwarden Bruma Stonehum", new Color(0.36f, 0.3f, 0.5f), new Color(0.85f, 0.7f, 0.3f), false,

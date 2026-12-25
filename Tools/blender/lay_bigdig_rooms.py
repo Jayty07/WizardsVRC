@@ -229,31 +229,36 @@ def boiler(L):
     # the foyer: corn, fizz, tickets, the bills
     R.put('Vendor1', -4.6, 3.6, 40, Fabric='#ffd070'); R.put('Vendor2', 4.4, 3.4, 215, Paint='#c84a3a', Fabric='#ffd070'); R.put('Vendor0', -7.4, 1.5, 60, Paint='#4a70b0'); R.put('Vendor0', -8.2, 3.4, 80, Paint='#8a4a80'); R.put('PosterPost', -2.9, 1.5, 20, Fabric='#ffd070'); R.put('PosterPost', 3.0, 1.4, 100, Paint='#3f9a90'); R.put('Settle0', -8.0, 6.4, 90, Quilt='QuiltPlum'); R.put('CogTable0', -6.4, 6.4, 0); R.put('Pew0', 5.8, 6.6, 270, Paint='#3f9a90'); R.put('Jukebox', 6.3, 1.4, 320, Paint='#8a4a80')
     R.mat(0, 3.6, 2, 0, 1.3); R.mat(0, 7.4, 1, 0, 1.0, Paint='#ffd070', Fabric='#8a3a5a'); R.mark('lampswitch', -2.46, .62, 0, dy=1.5, group='RoomBoiler')
-    R.put('SetEngine', 1.35, 9.25, 180, Paint='#c84a3a', scale=.9); R.mark('videopanel', 1.35, 9.06, 180, dy=1.46)          # (behind the last row: it faces the foyer)
+    R.put('SetEngine', -7.6, 9.15, 180, Paint='#c84a3a', scale=.9); R.mark('videopanel', -7.6, 8.96, 180, dy=1.46)          # (behind the last row at the side: it faces the foyer, and nobody has to look round it)
     # eight rows, and cushions down in front, all of it well under the picture
     R.mark('video', 0, 38.08, 180, up=4.65, name='Boiler', w=16, h=9)
     for k in range(8):
         zz = 9.6 + 2.75 * k; h = -.31 * (k + 1); z = zz + 1.15; e = W(h) - .55; sofas = k in (2, 5)
         for x in ((-2.75, 0, 2.75) if sofas else (-3.55, -2.13, -.71, .71, 2.13, 3.55)):
-            if not (k == 0 and 0 < x < 2.4):
-                R.put('Settle0' if sofas else 'Pew2', x, z, 0, Quilt=QUILTS[(k + int(x > 0)) % 5], Paint=('#3f9a90', '#e0a030', '#4a70b0')[k % 3], Fabric=('#c84a5a', '#a83a70', '#8a4a80')[k % 3])
+            R.put('Settle0' if sofas else 'Pew2', x, z, 0, Quilt=QUILTS[(k + int(x > 0)) % 5], Paint=('#3f9a90', '#e0a030', '#4a70b0')[k % 3], Fabric=('#c84a5a', '#a83a70', '#8a4a80')[k % 3])
         for q in (-1, 1):
             for x in ((7.2,) if sofas else (6.35, 7.78, 9.2)):
                 if x + .75 < e + .5:
                     R.put('Settle0' if sofas else 'Pew2', q * x, z, -4 * q, Quilt=QUILTS[(k + 2) % 5], Paint='#e0a030', Fabric=('#c84a5a', '#a83a70', '#8a4a80')[k % 3])
-            R.lamp(q * 9.0, h + 1.2, z, ('#ff9a60', '#ff80a0')[k % 2], 6, .9)
+            R.lamp(q * (W(h + 1.2) - 1.0), h + 1.2, z, ('#ff9a60', '#ff80a0')[k % 2], 7, 1.0)
         [R.put('TableLamp%d' % (k % 3), q * 4.25, z + .9, 0, scale=.9) for q in (-1, 1)] if k % 2 else None
     F_ = -2.48
     for k in range(22):                         # the floor in front: sacks, sleepers, a cart full of cushions
         a, b = k % 8, k // 8; x = -7.0 + 2.0 * a + (b % 2) * .9; z = 31.4 + 1.9 * b
-        if abs(x) < 8.4:
+        if abs(x) < 6.2:
             R.put(('Perch2', 'Perch2', 'Perch3', 'Perch2')[k % 4], x, z, 10 * (-1) ** k, Fabric=CLOTH[k % 6], scale=1.15)
-    [R.mat(x, z, i, a, 1.2) for x, z, i, a in ((-4.6, 33, 0, 0), (0, 32.4, 1, 0), (4.6, 33, 0, 90), (0, 35.6, 3, 40))]; R.put('MineCart1', -8.6, 30.2, 0, Paint='#e0a030'); R.put('MineCart1', 8.6, 30.2, 0, Paint='#3f9a90')
+    [R.mat(x, z, i, a, 1.2) for x, z, i, a in ((-4.6, 33, 0, 0), (0, 32.4, 1, 0), (4.6, 33, 0, 90), (0, 35.6, 3, 40))]; R.put('MineCart1', -5.7, 36.0, 160, Paint='#e0a030'); R.put('MineCart1', 5.7, 36.0, 200, Paint='#3f9a90')
     # the balcony: settees, and the machine
-    [R.put('Settle0', x, 6.6, 0, up=4.5, Quilt=QUILTS[(k + 1) % 5], Paint=PAINT[k]) for k, x in enumerate((-7.6, -4.7))]; R.put('Settle0', 5.4, 6.6, 0, up=4.5, Quilt='QuiltTeal'); [R.put('Settle1', x, 3.4, 0, up=4.5, Quilt=QUILTS[k % 5], Paint=PAINT[(k + 3) % 6]) for k, x in enumerate((-8.0, -6.4, -4.8, 5.0))]; R.put('Projector', 0, 6.2, 0, up=4.5, Paint='#4a70b0'); R.put('Shelf4', 0, .75, 0, up=4.5, scale=.9); R.put('Bench0', -3.0, 1.2, 0, up=4.5); R.put('CogTable0', -6.2, 8.0, 0, up=4.5, scale=.8); R.put('PipePot1', 3.0, 1.2, 0, up=4.5, Cap='#c84a80', Glow='#ffb0e0*1')
-    R.air('AirBit6', -5.4, 1.9, 4.4, 0, 'Float'); R.air('Tinman0', -1.4, 0, 6.2, 200, 'Dance', Paint='#c84a3a'); R.air('AirBit2', .9, 6.7, 5.6, 0, 'Pour', Paint='#5a9a4a'); [R.air('ToyBalloon%d' % (k % 2), -6 + 3.4 * k, 3.0 + .3 * (k % 2), 2.6 + 1.2 * (k % 3), 50 * k, 'Drift', Paint=PAINT[k]) for k in range(4)]; R.sparks(14, (-8, 10), (8, 27), (4.5, 9.5), '#ffd0a0*1', 6)
+    [R.put('Settle0', x, 6.6, 0, up=4.5, Quilt=QUILTS[(k + 1) % 5], Paint=PAINT[k]) for k, x in enumerate((-7.6, -4.7))]; R.put('Settle0', 5.4, 6.6, 0, up=4.5, Quilt='QuiltTeal'); [R.put('CogTable%d' % k, x, 3.2, 20 * k, up=4.5, Paint=PAINT[k]) for k, x in ((3, -7.4), (0, -4.4), (3, 4.4))]; R.put('Tinman1', -5.9, 3.0, 170, up=4.5, Paint='#e0a030', solid=0);          # (nobody sits behind the settees: they'd have a row of heads in the way)
+    for p, z, a in (((-6.4, 0, 8.5), (6.2, 1.2, .12), 0), ((6.4, 0, 8.5), (6.2, 1.2, .12), 0), ((0, 0, 7.3), (5.4, 1.2, .12), 0), ((-3.0, 0, 7.9), (.12, 1.2, 1.4), 0), ((3.0, 0, 7.9), (.12, 1.2, 1.4), 0)):          # (its rail's low, to see over: there's more of it than shows)
+        with R.here():
+            L.box((p[0], 5.1, p[2]), z, yaw=a, name='Rail')
+    R.put('Projector', 0, 6.2, 0, up=4.5, Paint='#4a70b0'); R.put('Shelf4', 0, .75, 0, up=4.5, scale=.9); R.put('Bench0', -3.0, 1.2, 0, up=4.5); R.put('CogTable0', -6.2, 8.0, 0, up=4.5, scale=.8); R.put('PipePot1', 3.0, 1.2, 0, up=4.5, Cap='#c84a80', Glow='#ffb0e0*1')
+    R.air('AirBit6', -5.4, 1.9, 4.4, 0, 'Float'); R.air('Tinman0', -1.4, 0, 6.2, 200, 'Dance', Paint='#c84a3a'); R.air('AirBit2', .9, 6.7, 5.6, 0, 'Pour', Paint='#5a9a4a'); [R.air('ToyBalloon%d' % (k % 2), -6 + 3.4 * k, 3.0 + .3 * (k % 2), 2.6 + 1.2 * (k % 3), 50 * k, 'Drift', Paint=PAINT[k]) for k in range(4)]; R.sparks(16, (-4.6, 10), (4.6, 34), (11.2, 14.6), '#ffd0a0*1', 6)          # (up under the vault: nothing may come between a seat and the picture)
     [R.put('Pendant2', x, z, 0, up=yc + W(yc) * math.cos(x / 10.4) - .4, loose=True, name='Sway', Neon='#ff90c0*1') for x, z in ((-3.4, 11.6), (3.4, 11.6), (0, 17.2), (-3.4, 22.8), (3.4, 22.8))]; [R.put('Pendant0', x, z, 0, up=4.2, loose=True, name='Sway', scale=.8) for x, z in ((-5, 4.4), (0, 3.4), (4.6, 5.2))]
-    [R.lamp(x, y, z, c, 9, 1.1) for x, y, z, c in ((-6, 2.8, 4, WARM), (0, 2.8, 4, WARM), (5, 2.8, 4.6, WARM), (-5.6, 6.6, 5, WARM), (5, 6.6, 5, WARM), (0, 7.2, 14, '#ffb090'), (0, 7.0, 22, '#ff90a0'), (-7, .4, 33, '#ff9a70'), (7, .4, 33, '#ff9a70'))]
+    [R.lamp(x, y, z, c, 9, 1.1) for x, y, z, c in ((-6, 2.8, 4, WARM), (0, 2.8, 4, WARM), (5, 2.8, 4.6, WARM), (-5.6, 6.6, 5, WARM), (5, 6.6, 5, WARM), (0, 7.2, 14, '#ffb090'), (0, 7.0, 22, '#ff90a0'), (-5.6, .4, 33, '#ff9a70'), (5.6, .4, 33, '#ff9a70'))]
+    for z in (12.4, 18.0, 23.6, 29.2):           # a lamp on every other rib
+        [(R.put('WallBit7', q * (W(3.6) - .12), z, -90 * q, up=3.3, solid=0, scale=1.1, Paint='#e0a030', Neon=('#ff90c0*1', '#ffb060*1')[int(z) % 2]), R.lamp(q * 8.4, 4.0, z, ('#ffb070', '#ff90a0')[int(z) % 2], 9, 1.1)) for q in (-1, 1)]
     [R.lamp(q * 8.9, 5.0, 37.0, '#ffc080', 7, .8) for q in (-1, 1)]; [R.put('WallBit%d' % c, q * (W(1.8) - .16), z, -90 * q, up=1.9, solid=0, Paint=PAINT[c % 6]) for q, z, c in ((-1, 5.0, 6), (-1, 8.0, 2), (1, 5.6, 13))]
 
 

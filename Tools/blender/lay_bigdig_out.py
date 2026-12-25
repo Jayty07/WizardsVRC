@@ -9,7 +9,7 @@ import numpy as np
 from floors import inside
 from lay_bigdig import GOLD, HUB, LAMP, PAINTS, PINK, TEAL, WARM, cog, row
 from lay_bigdig_rooms import CLOTH, GLOWCAP, PAINT, QUILTS, Spot, clutter, lamps
-from props_bigdig import BOILER, COGS, GATES, HOUSES, LAKE, LEGS, LIFTS, NAMES, RG, RIM, SHORE, WALK, WAYS, YARDS, busy, off, pt, wall_r
+from props_bigdig import COGS, GATES, HOUSES, LAKE, LIFTS, NAMES, RG, RIM, SHORE, WALK, WAYS, YARDS, ZIP, busy, off, pt, wall_r, zip_at
 from props_bigdig2 import nest_stair
 from props_bigdig6 import STAYED
 from rooms_bigdig import FLOORS, GALLERIES, POOLS, SHOPS, SILLS, STANDS, heads
@@ -49,7 +49,6 @@ def structure(L):
     G = {n: (b, y) for n, b, y in GATES}
     for n, g in SILLS.items():
         L.group = 'Cog' + n; b, y = G[g]; L.put('Bigdig/Sill', tuple(pt(b, 61.3, y + .02)), b, solid=True)
-    L.group = 'CogDock'; L.put('Bigdig/Sill', tuple(pt(9.5, 61.9, 44.03)), 9.5, scale=(1, 1, .7), solid=True)
     for i, (n, b, y) in enumerate(GATES):       # the tunnels' mouths
         L.group = 'Mouth%d' % i; p = tuple(pt(b, RG, y)); c = ('#c84a3a', '#e0a030', '#8a5a3a', '#8a4a80', '#3f9a90', '#f0c050')[i]; L.put('Bigdig/TunnelRing%d' % (i % 2), p, b, Paint=c, Neon='#40f0e0*1')
         with L.at(p, b):
@@ -66,9 +65,15 @@ def structure(L):
                 L.put('Bigdig/Jetty', tuple(pt(b, 7.55, y0 + .02)), b, solid=True); [L.put('Bigdig/LiftGate1', tuple(pt(b, r, y + .02)), b + 180, solid=True, Paint='#e0a030') for y in (y0, y1)]; [L.mark('way', tuple(pt(b, r, y + .02)), b, name=nm, n=n, seconds=22, to=t) for n, (y, t) in enumerate(((y0, 'the square'), (y1, 'the crown')))]; says(L, 'Up the drill', tuple(pt(b, r + 1.36, y0 + 2.80)), b, .20); says(L, 'Down the drill', tuple(pt(b, r + 1.36, y1 + 2.80)), b, .20)
             [L.lamp(tuple(pt(b, r + (1.6 if name != 'Rim' or y > 20 else -1.6), y + 2.6)), LAMP, 6, 1.0) for y in (y0, y1)]
     L.group = 'Stays'                           # chains for the dock's sake, and the scaffold up to the nest
-    x, z = c2(45, 13.2)
-    with L.at((x, 44.0, z), 45 + 90):
-        L.put('Bigdig/NestStair', solid=True, Paint='#c84a3a'); f = nest_stair(); [L.box(p, s, turn=t, name='StairWalk') for p, s, t in f.boxes()]
+    x, z = c2(45, 12.2)
+    with L.at((x, 44.0, z), 45):
+        L.put('Bigdig/NestStair', solid=True, Paint='#c84a3a'); f = nest_stair(); [L.box(p, s, turn=t, name='StairWalk') for p, s, t in f.boxes()]; L.put('Bigdig/Jetty', (-2.5, 13.02, -1.28), 0, scale=(.62, 1, 1.82), solid=True)
+    # the quick way down, and back up: where its chair goes (the game hangs it on)
+    L.group = 'Zip'; L.put('Bigdig/ZipLine', solid=False, Paint='#c84a3a'); a, b, _ = ZIP; yaw = math.degrees(math.atan2(b[0] - a[0], b[2] - a[2])); d = np.array([b[0] - a[0], 0, b[2] - a[2]]); d /= np.linalg.norm(d)
+    for k in range(9):
+        L.mark('zip', zip_at(k / 8), yaw, n=k, seconds=17, name='The Quick Way Down')
+    for p, q, t in ((np.array(a) - d * 1.7 + [0, 4.12, 0], -1, 'To the trams'), (np.array(b) + d * 1.5 + [0, 3.57, 0], 1, 'Up to the rim')):
+        [L.mark('sign', tuple(p + d * (q * .12 + e * .07)), yaw + (180 if e > 0 else 0), text=t, size=.24, bare=1) for e in (-1, 1)]; [L.box(tuple(p * [1, 0, 1] + [0, (a if q < 0 else b)[1] + 1.4, 0] + np.array([d[2], 0, -d[0]]) * e * 1.25), (.3, 3.3, .3), yaw=yaw) for e in (-1, 1)]; L.lamp(tuple(p - [0, 1.2, 0]), LAMP, 8, 1.2)
 
 
 # ------------------------------------------------------------------ where you arrive
@@ -89,8 +94,8 @@ def arrive(L):
         with L.at((7.6, 0, -3.9), 270):         # (its +x arms point north, its -x ones south)
             for k, t in enumerate(('The Gilded Rivet', 'Start here', 'Hall of Mirrors', 'Lift to the quay', 'The Boiler', 'Practice yard')):
                 x = 1.18 if k % 2 == 0 else -1.18; [L.mark('sign', (x, 4.5 - .5 * k, z), yaw, text=t, size=.165, bare=1) for z, yaw in ((-.075, 0), (.075, 180))]
-    R.put('Stall0', 8.0, -7.0 + .4, 320, Fabric='#ffd070', Paint='#c84a3a'); R.put('Vendor2', -7.2, 7.4, 130, Paint='#3f9a90', Fabric='#ffd070'); R.put('Archrock/Luggage0', -8.4, 4.4, 30); R.put('Archrock/Luggage1', -3.8, -8.7, 200); R.put('Tinman2', 1.2, 5.6, 230, Paint='#e0a030'); R.put('PosterPost', 8.6, 5.2, 0, Paint='#3f9a90', Fabric='#ffd070'); R.put('PipePot0', -.2, -9.8, 0, **cap(0)); R.put('Pew0', -1.4, -8.4, 10, Paint='#e0a030')
-    [R.by('StreetLamp1', b, 11.0) for b in (44, 134, 172)]; R.by('StreetLamp0', 74, 9.6, 200, Paint='#c84a3a'); R.by('StreetLamp0', 104, 9.6, 200, Paint='#c84a3a')
+    R.put('Stall0', 8.0, -7.0 + .4, 320, Fabric='#ffd070', Paint='#c84a3a'); R.put('Vendor2', -7.2, 7.4, 130, Paint='#3f9a90', Fabric='#ffd070'); R.put('Archrock/Luggage0', -8.4, 4.4, 30); R.put('Archrock/Luggage1', -3.8, -8.7, 200); R.put('Tinman2', 1.2, 5.6, 230, Paint='#e0a030'); R.put('PosterPost', 1.0, -10.2, 0, Paint='#3f9a90', Fabric='#ffd070'); R.put('PipePot0', -3.2, -10.2, 0, **cap(0)); R.put('Pew0', -1.4, -8.4, 10, Paint='#e0a030')
+    [R.by('StreetLamp1', b, 11.0) for b in (44, 134, 172)]; R.by('StreetLamp0', 80, 10.6, 200, Paint='#c84a3a'); R.by('StreetLamp0', 104, 9.6, 200, Paint='#c84a3a')
     # along the wall behind you: the tram that brought you, the arch home, two dens and the lifts
     with L.at(tuple(pt(280, 60.7, 3.02)), 100):
         L.put('Bigdig/TramCar', (0, -.06, 0), 0, solid=True, Paint='#c84a3a', Fabric='#f0dcb0', Glass='#ffe0a0*0.9')
@@ -105,7 +110,7 @@ def arrive(L):
     R.put('Bulbs2', 1.0, 6.4, 24, up=5.0, solid=0); R.put('Bulbs2', 1.6, -6.4, -20, up=5.0, solid=0)
     R.air('ToyBalloon0', 3.4, 3.4, -2.6, 30, 'Drift', Paint='#c84a3a'); R.air('ToyBalloon1', -1.6, 4.0, 4.6, 80, 'Drift', Paint='#3f9a90'); R.air('Tinman1', 5.2, 0, 2.7, 280, 'Sweep', Paint='#4a70b0'); R.air('AirBit2', 2.4, 1.7, -8.6, 20, 'Pour', Paint='#5a9a4a'); R.song(7, (-8, -9), (9, 9), (1.8, 6), 21); R.sparks(8, (-9, -9), (9, 9), (1.6, 5), seed=21)
     R.lamp(0, 4.6, 0, WARM, 12, 1.2); R.lamp(3.6, 3.4, 5.0, LAMP, 8, 1.1)
-    R.fill(clutter('town', 1), (-11, -11), (11, 11), ok=lambda x, z: math.hypot(x, z) < 10.6 and not (x < -8.0 and -7 < z < 7), ways=(([(-11, 0), (12, .4)], 2.6), ([(-6.3, 9.7), (-6, 2)], 1.6), ([(4.4, -10.8), (2.6, -2)], 1.4), ([(-10, -4.9), (-6, -2)], 1.6), ([(-10.4, 3.4), (-6, 1)], 1.6)), gap=1.05, most=14, seed=21)
+    R.fill(clutter('town', 1), (-11, -11), (11, 11), ok=lambda x, z: math.hypot(x, z) < 10.6 and not (x < -8.0 and -7 < z < 7), ways=(([(-11, 0), (12, .4)], 2.6), ([(-6.3, 9.7), (-6, 2)], 1.6), ([(4.4, -10.8), (2.6, -2)], 1.4), ([(-10, -4.9), (-6, -2)], 1.6), ([(-10.4, 3.4), (-6, 1)], 1.6), ([(8.7, 4.8), (11.5, 6.2)], 1.6), ([(8.7, 4.8), (5.5, 1)], 1.3)), gap=1.05, most=14, seed=21)
 
 
 def R_(R, p):
@@ -121,7 +126,7 @@ def square(L):
     with R.here():
         with L.at((c2(192, 19.6)[0], 0, c2(192, 19.6)[1]), 12):
             [L.box((q * 2.4, 1.6, 0), (1.4, 3.2, 1.4)) for q in (-1, 1)]
-    R.mark('point', *c2(192, 17.2), 12, key='DeepBell'); R.mark('sign', *c2(192, 18.9), 192, dy=6.9, text='The Deep Bell', size=.40)
+    R.mark('point', *c2(192, 19.4), 12, key='DeepBell', own=1, label=7.1)
     # four hollows round the drill where you can hear it sing
     for k, b in enumerate((45, 135, 225, 315)):
         R.by('Settle0', b - 14, 10.35, Quilt=QUILTS[k], Paint=PAINT[k]); R.by('Settle0', b + 14, 10.35, Quilt=QUILTS[(k + 1) % 5], Paint=PAINT[(k + 2) % 6]); R.by('CogTable%d' % (0, 3, 0, 1)[k], b, 9.6, scale=.85); [R.by('Perch2', b + d, 9.0, Fabric=CLOTH[(k + j) % 6]) for j, d in enumerate((-25, 25))]
@@ -164,9 +169,8 @@ def neon(L):
     R = on(L, 'Neon', Paint='#8a4a80', Fabric='#ff9ac8', Neon='#40f0e0*1', Neon2='#ff50b0*1')
     R.put('NeonRibs', 0, 0, 0, solid=True, Paint='#4a3a70'); R.put('MirrorBall', 0, 0, 0, up=12.0, scale=1.7, loose=True, name='Spin', solid=0)
     # the stage
-    R.put('Decks', 0, -14.6, 0, Paint='#c84a3a'); [R.by('Speaker0', b, 15.2, Paint='#4a3a70') for b in (158, 202)]; [R.by('Speaker1', b, 12.8, up=.72, Paint='#4a3a70') for b in (166, 194)]; R.by('Billboard3', 180, 18.0, 0, up=.70, scale=.86, solid=None, Paint='#4a3a70')
-    with R.here():
-        says(L, 'NEON DECK', (0, .70 + 4.1 * .86, -17.84), 180, .95); L.mark('dance', (0, .2, 0), 0, r=6)
+    R.put('Decks', 0, -14.6, 0, Paint='#c84a3a'); [R.put('Speaker0', x, -16.6, 0, Paint='#4a3a70') for x in (-6.3, 6.3)]; [R.by('Speaker1', b, 12.8, up=.72, Paint='#4a3a70') for b in (166, 194)]; R.by('Billboard3', 180, 17.7, 0, up=.70, solid=None, Paint='#4a3a70'); R.mark('video', 0, -17.7 + .17, 0, up=.70 + 4.1, name='Neon', w=6.0, h=3.375); a = math.radians(143 + 180); x, z = c2(143, 15.4); R.put('SetEngine', x, z, 143 + 180, scale=.9, Paint='#8a4a80'); R.mark('videopanel', x + .18 * math.sin(a), z + .18 * math.cos(a), 143 + 180, dy=1.46)
+    R.by('PipeArch1', 262.6, 17.2, 180, Paint='#8a4a80', Fabric='#ff9ac8', scale=(.66, .95, 1), solid=0); R.mark('sign', *c2(262.6, 17.5), 262.6, dy=5.1, text='The Neon Deck', size=.40)
     # the bar
     [R.by('Bar%d' % (k % 2), b, 13.4, 180, Paint='#4a3a70', Fabric='#ff50b0') for k, b in enumerate((-21.5, -12.9, -4.3, 4.3, 12.9, 21.5))]; [R.by('Bar2', b, 13.2, 180, Paint='#4a3a70') for b in (-27, 27)]; [R.by('BackBar', b, 17.4, Paint='#8a4a80') for b in (-18, -9, 0, 9, 18)]; [R.by('Perch1', b, 12.2, 0, Paint=PAINT[k % 6]) for k, b in enumerate(np.linspace(-24, 24, 10))]; [R.mark('mug', *c2(b, 13.2), 0, dy=1.13) for b in (-22, -13, -3, 8, 18)]; R.mark('bell', *c2(14, 13.3), 194, dy=1.13)
     [R.by('NeonSign%d' % k, b, 18.4, up=3.4, solid=0, Neon=n, Neon2=m) for k, b, n, m in ((1, -14, '#ffd060*1', '#ff80c0*1'), (4, 14, '#40f0e0*1', '#ffd060*1'))]
@@ -178,9 +182,9 @@ def neon(L):
     # things to lose your coppers on
     [R.by('Arcade%d' % k, b, 17.2, Paint=p, Fabric=f) for k, b, p, f in ((0, 76.5, '#c84a3a', '#ffd070'), (1, 80.5, '#4a70b0', '#ff9ac8'), (3, 103, '#e0a030', '#c84a3a'), (2, 107, '#3f9a90', '#ffd070'))]; R.by('BonkBox', 91.5, 15.2, Paint='#c84a3a', Fabric='#ffd070', solid=None); R.mark('bonk', *c2(91.5, 15.2), 271.5); R.lamp(*(lambda q: (q[0], 2.6, q[2]))(pt(91.5, 13.6)), LAMP, 6, 1.0)
     R.by('Settle0', 296, 16.8, Quilt='QuiltPlum', Paint='#e0a030'); R.by('Settle0', 312, 16.8, Quilt='QuiltTeal', Paint='#c84a3a'); [R.by('CogTable%d' % k, b, 14.6) for k, b in ((3, 297), (0, 312))]; [R.by('TubSeat', b, 12.4, 0, Paint=PAINT[j]) for j, b in enumerate((293, 303, 313))]; R.by('Vendor0', 286.5, 17.6, Paint='#c84a3a'); R.by('Jukebox', 323, 17.2, Paint='#4a70b0')
-    [R.air('LampJelly%d' % (k % 2), 9 * math.cos(k * 1.3), 7.2 + .5 * (k % 3), 9 * math.sin(k * 1.3), 50 * k, 'Drift', Glow=('#a0f0ff*1', '#ffb0e0*1', '#ffe0a0*1')[k % 3]) for k in range(6)]; R.air('Tinman0', -4.6, 0, 6.4, 120, 'Dance', Paint='#8a4a80'); R.air('Tinman2', 3.4, .16, 1.6, 200, 'Dance', Paint='#c84a3a'); R.air('Tinman0', -2.4, .16, -2.6, 20, 'Dance', Paint='#4a70b0'); R.song(14, (-12, -12), (12, 12), (1.8, 8), 24, '#ff90d0*1'); R.sparks(14, (-14, -14), (14, 14), (1.6, 7), '#90f0ff*1', 24)
+    [R.air('LampJelly%d' % (k % 2), 9 * math.cos(k * 1.3), 8.8 + .5 * (k % 3), 9 * math.sin(k * 1.3), 50 * k, 'Drift', Glow=('#a0f0ff*1', '#ffb0e0*1', '#ffe0a0*1')[k % 3]) for k in range(6)]; R.air('Tinman0', -4.6, 0, 6.4, 120, 'Dance', Paint='#8a4a80'); R.air('Tinman2', 3.4, .16, 1.6, 200, 'Dance', Paint='#c84a3a'); R.air('Tinman0', -2.4, .16, -2.6, 20, 'Dance', Paint='#4a70b0'); R.song(14, (-12, -11), (12, 13), (8.2, 11.6), 24, '#ff90d0*1'); R.sparks(18, (-13, -11), (13, 13), (8.0, 11.6), '#90f0ff*1', 24)          # (all of it over the picture's top)
     [R.lamp(*(lambda q: (q[0], y, q[2]))(pt(b, r)), c, w, s) for b, r, y, c, w, s in ((0, 0, 4, '#ff70d0', 12, 1.4), (180, 11, 4, TEAL, 12, 1.4), (0, 12, 4, '#ffb070', 11, 1.2), (90, 13, 4, PINK, 11, 1.1), (236, 12, 3, TEAL, 10, 1.1), (300, 14, 3.4, '#ffb070', 10, 1.1), (45, 16, 8, PINK, 13, 1.0), (135, 16, 8, TEAL, 13, 1.0), (225, 16, 8, PINK, 13, 1.0), (315, 16, 8, TEAL, 13, 1.0))]
-    R.fill(clutter('cosy', 4), (-18, -18), (18, 18), ok=lambda x, z: 7.0 < math.hypot(x, z) < 17.6, ways=[([c2(262.6, 18.8), c2(262.6, 8), c2(262.6, 0)], 1.7), ([c2(123, 18.8), c2(123, 0)], 1.6), ([c2(61, 18.8), c2(61, 0)], 2.2)] + [([c2(b, 8.8) for b in range(0, 361, 15)], 1.0)], gap=1.1, most=24, seed=24)
+    R.fill(clutter('cosy', 4), (-18, -18), (18, 18), ok=lambda x, z: 7.0 < math.hypot(x, z) < 17.6 and z > -10, ways=[([c2(262.6, 18.8), c2(262.6, 8), c2(262.6, 0)], 1.7), ([c2(123, 18.8), c2(123, 0)], 1.6), ([c2(61, 18.8), c2(61, 0)], 2.2)] + [([c2(b, 8.8) for b in range(0, 361, 15)], 1.0)], gap=1.1, most=24, seed=24)
 
 
 def works(L):
@@ -293,9 +297,9 @@ def shore(L):
         [R.air('CogPad%d' % (j % 2), x + q * .5 * math.cos(j * 2.1 + k), 3.6 - .47, z + q * .5 * math.sin(j * 2.1 + k), 60 * j, 'Drift', .8, Glow='#ffe090*1') for j in range(3)]
     [R.put(m, *c2(b, r), a, scale=s, **{**cap(k), **w}) for k, (m, b, r, a, s, w) in enumerate((('GiantCap1', 211, 60, 0, 1.3, {}), ('GiantCap3', 215, 56.4, 40, 1.4, {}), ('GiantCap2', 253, 59.4, 0, .9, {}), ('GiantCap3', 249, 58, 90, 1.2, {}), ('GiantCap0', 222.5, 61.6, 0, .9, {}), ('Moss1', 218, 58.6, 0, 1.6, {}), ('Moss0', 229, 52, 0, 1.6, {}), ('Moss3', 236, 50.5, 0, 1.6, {}), ('Moss2', 244, 58.4, 0, 1.7, {}), ('Moss1', 256, 56, 0, 1.5, {}), ('Moss0', 209, 52, 0, 1.5, {})))]
     [R.put('Vein0', *c2(b, r), a, up=3.6 + h, scale=s, solid=0, turn=(-90 + t, a, 0), Crystal='#ffcc50*0.8') for b, r, a, s, t, h in ((207, 57, 0, 1.4, 14, 0), (257, 50, 60, 1.2, -10, 0), (232, 44.6, 120, 1.1, 8, 0), (213.6, 47.0, 40, .9, 12, 0), (250.6, 48.6, 10, 1.0, -12, 0))]
-    [R.put(m, *c2(b, r), a, Paint=p, Quilt=q) for m, b, r, a, p, q in (('Pew1', 233.6, 53.4, 60, '#3f9a90', 'QuiltTeal'), ('Hammock0', 238.4, 56.4, 150, '#c84a3a', 'QuiltTeal'), ('Hammock1', 212.6, 53.6, 120, '#4a70b0', 'QuiltTeal'), ('Pew0', 222.0, 45.2, 40, '#e0a030', 'QuiltTeal'), ('Pew0', 236.6, 44.8, 50, '#c84a3a', 'QuiltTeal'), ('Bar0', 229.4, 60.2, 229 + 180, '#3f9a90', 'QuiltTeal'), ('Vendor0', 227.4, 61.6, 228 + 180, '#c84a3a', 'QuiltTeal'), ('Tinman0', 226.8, 58.6, 100, '#3f9a90', 'QuiltTeal'), ('Rail0', 238.6, 60.6, 150, '#8a4a80', 'QuiltTeal'))]; R.put('Perch1', *c2(230.4, 58.6), 230, Paint='#c84a3a'); R.put('Perch1', *c2(228.6, 58.6), 229, Paint='#e0a030')
-    P_ = [c2(b, r) for b, r, _ in POOLS]; R.fill(clutter('green', 3), (-58, -52), (-20, -10), ok=lambda x, z: S.y(x, z) is not None and all(math.hypot(x - a, z - c) > q + .5 for (a, c), (_, _, q) in zip(P_, POOLS)), ways=(([c2(244.5, 57.5), c2(232.7, 55.5), c2(232.7, 61.5)], 2.6), ([c2(232.7, 56), c2(222, 48.5), c2(212, 50)], 1.5), ([c2(238, 54), c2(243, 47.4)], 1.4), ([c2(232.7, 56), c2(218, 57)], 1.2)), gap=1.15, most=60, seed=32)
-    [R.put('StreetLamp%d' % (k % 3), *c2(b, r), b, Paint='#3f9a90', Neon='#80f0ff*1') for k, (b, r) in enumerate(((245.5, 58.0), (235.6, 60.4), (229.6, 61.6), (240.6, 52.4), (221.6, 52.6), (216, 44.6), (252, 46.4)))]
+    [R.put(m, *c2(b, r), a, Paint=p, Quilt=q) for m, b, r, a, p, q in (('Pew1', 239.4, 52.6, 60, '#3f9a90', 'QuiltTeal'), ('Hammock0', 238.4, 56.4, 150, '#c84a3a', 'QuiltTeal'), ('Hammock1', 212.6, 53.6, 120, '#4a70b0', 'QuiltTeal'), ('Pew0', 222.0, 45.2, 40, '#e0a030', 'QuiltTeal'), ('Pew0', 236.6, 44.8, 50, '#c84a3a', 'QuiltTeal'), ('Bar0', 225.6, 61.0, 226 + 180, '#3f9a90', 'QuiltTeal'), ('Vendor0', 223.2, 61.8, 224 + 180, '#c84a3a', 'QuiltTeal'), ('Tinman0', 223.0, 59.4, 100, '#3f9a90', 'QuiltTeal'), ('Rail0', 238.9, 60.8, 150, '#8a4a80', 'QuiltTeal'))]; R.put('Perch1', *c2(226.4, 59.3), 226, Paint='#c84a3a'); R.put('Perch1', *c2(224.8, 59.3), 225, Paint='#e0a030')
+    P_ = [c2(b, r) for b, r, _ in POOLS]; R.fill(clutter('green', 3), (-58, -52), (-20, -10), ok=lambda x, z: S.y(x, z) is not None and all(math.hypot(x - a, z - c) > q + .5 for (a, c), (_, _, q) in zip(P_, POOLS)), ways=(([c2(232.7, 61.5), c2(232.7, 52)], 4.2), ([c2(244.5, 57.5), c2(232.7, 55.5), c2(232.7, 61.5)], 2.6), ([c2(232.7, 56), c2(222, 48.5), c2(212, 50)], 1.5), ([c2(238, 54), c2(243, 47.4)], 1.4), ([c2(232.7, 56), c2(218, 57)], 1.2)), gap=1.15, most=60, seed=32)
+    [R.put('StreetLamp%d' % (k % 3), *c2(b, r), b, Paint='#3f9a90', Neon='#80f0ff*1') for k, (b, r) in enumerate(((245.5, 58.0), (236.6, 61.4), (228.8, 61.4), (240.6, 52.4), (221.6, 52.6), (216, 44.6), (252, 46.4)))]
     [R.air('LampJelly%d' % (k % 2), *(lambda q: (q[0], 3.6 + 3.4 + .7 * (k % 3), q[2]))(pt(212 + 9 * k, 50 + 3 * (k % 3))), 50 * k, 'Drift', Glow='#a0f0ff*1') for k in range(6)]; R.sparks(18, (-54, -50), (-24, -14), (4.6, 9), '#ffe0a0*1', 32); R.song(10, (-50, -46), (-22, -14), (4.4, 9), 32)
     [R.lamp(*(lambda q: (q[0], y, q[2]))(pt(b, r)), c, 11, 1.2) for b, r, y, c in ((232.7, 59, 7.2, LAMP), (213, 58, 6.8, '#a0ffe0'), (251, 56, 6.8, '#a0ffe0'), (222, 50, 6.4, WARM), (240, 48, 6.4, WARM))]; L.mark('mist', tuple(pt(228, 52, y0 + .2)), 0, r=12, colour='#c0f0ff')
 
@@ -319,13 +323,17 @@ def dock(L):
     L.group = 'Airship'; L.put('Bigdig/Airship', (x - 13.1, y + .02, z + 2.6), 0, solid=True, Paint='#c84a3a', Fabric='#f0dcb0', Glass='#ffe0a0*0.9', Neon2='#ff50b0*1'); L.put('Bigdig/Jetty', (x - 9.35, y + .02, z + 1.2), 270, solid=True, scale=(1, 1, 1.35)); [L.mark('seat', (x - 13.1 + q * .9, y, z + 2.6 + d), -90 * q, h=.42) for q in (-1, 1) for d in (-2.6, -1.4, .4, 1.6)]; [L.lamp((x - 13.1, y + 2.2, z + d), LAMP, 7, 1.0) for d in (-1.2, 4)]
     R.mark('balloon', 9.4 + 1.55, -1.0, 270, dy=.05, name='The Second Opinion')          # (the little one, on the other side: the game flies it)
     R.put('Vendor2', -4.4, -4.4, 40, Paint='#c84a3a', Fabric='#ffd070'); R.put('Pew0', 5.2, 4.8, 220, Paint='#3f9a90'); R.put('Settle0', -3.4, 5.4, 150, Quilt='QuiltPlum', Paint='#4a70b0'); R.put('Archrock/Luggage0', 2.6, -6.2, 40); R.put('Archrock/Luggage1', 4.6, -4.8, 110); R.put('Crate1', -6.0, 2.8, 20, Paint='#3f9a90'); R.put('Periscope', 7.4, -4.4, 90, Paint='#c84a3a'); [R.by('StreetLamp1', b, 8.6) for b in (34, 60, 160, 226, 300, 340)]; R.put('PipePot0', -1.0, 7.6, 0, **cap(2)); R.put('PosterPost', 3.0, .6 + 3.2, 0, Paint='#c84a3a')
-    R.mark('sign', *c2(16, 8.8), 16, dy=4.9, text='Highroller Heights', size=.32); R.lamp(0, 4.6, 0, WARM, 12, 1.2); R.sparks(5, (-7, -7), (7, 7), seed=34); R.air('Tinman2', .4, 0, -4.4, 200, 'Dance', Paint='#4a70b0')
+    h = heads('Dock')[1][0]; R.by('PipeArch0', h, 8.9, scale=(.78, .95, 1), solid=0); R.mark('sign', *c2(h, 8.6), h, dy=4.85, text='Highroller Heights', size=.32); R.lamp(0, 4.6, 0, WARM, 12, 1.2); R.sparks(5, (-7, -7), (7, 7), seed=34); R.air('Tinman2', .4, 0, -4.4, 200, 'Dance', Paint='#4a70b0')
     R.fill(clutter('town', 0), (-8.6, -8.6), (8.6, 8.6), ok=lambda x, z: math.hypot(x, z) < 8.3, ways=(([(-2, -9.2), (0, 0), (2, 9.2)], 1.5), ([(0, 0), (-9, 1.2)], 1.2), ([(0, 0), (9, -1)], 1.2)), gap=1.0, most=12, seed=34)
 
 
+def stoop(L):
+    R = on(L, 'Stoop', Paint='#e0a030', Fabric='#e8604c'); [R.by('StreetLamp0', b, 4.35, 180, Paint='#e0a030') for b in (99.5, 279.5)]; [R.by('PipePot2', b, 4.3, Paint=p, **cap(k)) for k, (b, p) in enumerate(((132, '#c84a3a'), (247, '#3f9a90')))]; R.lamp(0, 4.2, 0, '#c0a0ff', 9, 1.1); R.sparks(4, (-4, -4), (4, 4), (1.4, 4), '#d0a0ff*1', 36)          # (a dungeon's sigil lies in the middle: keep it clear)
+
+
 def nest(L):
-    R = on(L, 'Nest', Paint='#c84a3a', Fabric='#ffd070', Neon2='#ff5080*1'); R.put('NestTop', 0, 0, 0, solid=None, Paint='#4a70b0', Fabric='#c84a3a')
-    [L.box(R_(R, (7.4 * math.sin(a), 1.8, 7.4 * math.cos(a))), (.3, 3.6, .3)) for a in np.arange(12) * math.tau / 12]
+    R = on(L, 'Nest', Paint='#c84a3a', Fabric='#ffd070', Neon2='#ff5080*1'); R.put('NestTop', 0, 0, 15, solid=None, Paint='#4a70b0', Fabric='#c84a3a')
+    [L.box(R_(R, (7.4 * math.sin(a), 1.8, 7.4 * math.cos(a))), (.3, 3.6, .3)) for a in np.arange(12) * math.tau / 12 + math.radians(15)]
     for k, b in enumerate((90, 135, 180, 225, 270, 315, 0)):
         R.by(('Settle1', 'Perch2', 'TubSeat')[k % 3], b, 6.6, Quilt=QUILTS[k % 5], Paint=PAINT[k % 6], Fabric=CLOTH[k % 6]); k % 2 == 0 and R.by('Periscope', b + 21, 7.3, 0, Paint=PAINT[(k + 2) % 6]); k % 3 == 1 and R.by('CogTable0', b, 5.6, scale=.7)
     [R.mat(*c2(b, 6.0), 1 if k % 2 else 3, 0, .9, Paint=CLOTH[k], Fabric=PAINT[k]) for k, b in enumerate((112, 202, 292))]; R.mark('fireworks', *c2(338, 6.2), 338); R.by('Engine0', 338, 6.4, scale=.42, Paint='#e0a030'); [R.lamp(*(lambda q: (q[0], 2.9, q[2]))(pt(b, 6.4)), LAMP, 8, 1.1) for b in (30, 120, 210, 300)]; R.sparks(8, (-7, -7), (7, 7), (1.4, 3), '#ffd0a0*1', 35)
@@ -342,11 +350,11 @@ def rimwalk(L):
         R.put('Doorstep', 2.75, -.34, 0, solid=.8, Paint=PAINTS[(n * 3 + 1) % 7], **cap(n)); R.mark('seat', 2.15, -.72, 180, h=.50); m, w = (('PipePot2', cap(n + 1)), ('Perch3', dict(Fabric=CLOTH[n % 6])), ('Crate0', {}), ('Street/Jar0', dict(Pot='#b87840')), ('Tinman1', dict(Paint=PAINT[n % 6])), ('PipePot1', cap(n + 3)))[n % 6]; R.put(m, -5.0, -1.05, 30 * n, scale=.85, Paint=w.pop('Paint', PAINT[(n + 2) % 6]), **w)
         n % 2 == 0 and R.put('Bulbs1', -.4, -4.2, 90, up=4.3, scale=(.80, 1, 1), solid=0); n % 5 == 2 and R.put('Washing%d' % (n % 2), 5.6, -4.3, 90, up=4.0, scale=(.9, 1, 1), solid=0, Paint=PAINT[n % 6], Fabric=CLOTH[n % 6])
         r = np.random.default_rng(n)            # behind: the shelf the houses stand on, before it drops away
-        [R.put(('Moss0', 'Moss1', 'Moss2', 'Moss3')[(n + j) % 4], x, z, 60 * j, solid=0, scale=1.3, up=-.12, Leaf='#48b098', Petal='#ff80c0', **cap(n + j)) for j, (x, z) in enumerate(((-3.6, 10.6), (3.4, 10.9), (.4, 11.6)))]; R.put('GiantCap3' if n % 3 else 'GiantCap1', (-1) ** n * 4.6, 11.4, 50 * n, up=-.15, solid=0, scale=.8, **cap(n)); n % 2 and R.put('Vein0', (-1) ** n * -2.2, 12.0, 0, up=-.1, solid=0, turn=(-80, 40 * n, 0), scale=.9, Crystal='#ffcc50*0.8'); L.group = R.group; R.lamp(0, 1.6, 11.0, ('#80ffe0', '#ffb0e0', '#ffe0a0', '#c0a0ff')[n % 4], 6, 1.2)
+        [R.put(('Moss0', 'Moss1', 'Moss2', 'Moss3')[(n + j) % 4], x, z, 60 * j, solid=0, scale=1.3, up=-.12, Leaf='#48b098', Petal='#ff80c0', **cap(n + j)) for j, (x, z) in enumerate(((-3.6, 10.6), (3.4, 10.9), (.4, 11.6)))]; R.put('GiantCap3' if n % 3 else 'GiantCap1', (-1) ** n * 4.6, 11.4 if n % 3 else 13.0, 50 * n, up=-.15, solid=0, scale=.8, **cap(n)); n % 2 and R.put('Vein0', (-1) ** n * -2.2, 12.0, 0, up=-.1, solid=0, turn=(-80, 40 * n, 0), scale=.9, Crystal='#ffcc50*0.8'); L.group = R.group; R.lamp(0, 1.6, 11.0, ('#80ffe0', '#ffb0e0', '#ffe0a0', '#c0a0ff')[n % 4], 6, 1.2)
     W = Spot(L, 'WalkBits', HUB, lambda x, z: RIM, 70, 70)
     for k in range(36):                         # along the railing
         b = 10 * k + 5; g = 'Walk%02d' % (round((b - 5) / 30) % 12); W.group = g
-        if any(abs(math.radians(off(b, q))) * 60 < w for q, w in ((75, 4.0), (255, 4.0), (262, 3.4), (270.5, 3.4))):
+        if any(abs(math.radians(off(b, q))) * 60 < w for q, w in ((75, 4.0), (255, 4.0), (262, 3.4), (270.5, 3.4), (45, 3.6))):
             continue
         x, z = c2(b, 61.35); m = ('PipePot0', 'Pew1', 'Periscope', 'PipePot0', 'Pew0', 'PosterPost')[k % 6]; W.put(m, x, z, b if m == 'PipePot0' else b + 180, Paint=PAINT[k % 6], Fabric=CLOTH[k % 6], **(cap(k) if 'Pot' in m else {}))
         if k % 9 == 4:                          # a stall every so often
@@ -451,7 +459,7 @@ def air(L):
 
     def open_(x, y, z, m):
         d = math.hypot(x, z)
-        if d < 7 or d > 55 or d > 52 and y > 44 or any(math.hypot(x - a, z - b) < R + m and -5 < y - h < 16 for a, b, h, R, _ in COGS.values()) or abs(math.hypot(x, z) - 55) < 3 and 44 < y < 51:
+        if d < 7 or d > 55 or d > 52 and y > 44 or any(math.hypot(x - a, z - b) < R + m and -5 < y - h < dict(Hotel=31, Library=27, Garden=20).get(n, 16) for n, (a, b, h, R, _) in COGS.items()) or abs(d - 55) < 3 and 46 < y < 53 or abs(x) < 12 + m and z > 39 - m and -7 < y < 19:          # (nor in the picture house)
             return False
         for a, b, p, q, w in WAYS:              # (and off the bridges)
             p, q = np.array(p), np.array(q); t = np.clip(((np.array([x, y, z]) - p) @ (q - p)) / ((q - p) @ (q - p)), 0, 1); c = p + (q - p) * t
@@ -481,10 +489,10 @@ def orbs(L):
 
 def light(L):
     """The hour is whatever the gold says it is: it lights everything from below. A cool breath of the cavern comes down from above; nothing has a shadow to speak of but every lamp's lit."""
-    L.say('sun', '0,-89'); L.say('sunlight', '#ffa840*0.95'); L.say('fill', '40,70'); L.say('filllight', '#8c86d0*0.40'); L.say('sky', '#8478a8'); L.say('horizon', '#9a7078'); L.say('ground', '#c07a40'); L.say('bounce', '#ff9a40*0.30'); L.say('warm', '1.05,0.98,0.90')
+    L.say('sun', '0,-89'); L.say('peoplesun', '35,52'); L.say('sunlight', '#ffa840*0.95'); L.say('fill', '40,70'); L.say('filllight', '#8c86d0*0.40'); L.say('sky', '#8478a8'); L.say('horizon', '#9a7078'); L.say('ground', '#c07a40'); L.say('bounce', '#ff9a40*0.30'); L.say('warm', '1.05,0.98,0.90')
 
 
-OUT = [arrive, square, hotel, neon, works, garden, pit, yard, forge, library, quay, shore, crown, dock, nest, rimwalk, walls, air, orbs]
+OUT = [arrive, square, hotel, neon, works, garden, pit, yard, forge, library, quay, shore, crown, dock, stoop, nest, rimwalk, walls, air, orbs]
 
 
 def outdoors(L, only=None):

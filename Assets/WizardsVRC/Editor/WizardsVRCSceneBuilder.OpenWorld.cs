@@ -54,7 +54,8 @@ namespace WizardsVRC.EditorTools
                 UnityEngine.Rect region = ZoneRect(plan.townPos, tg);
                 plan.rects.Add(region);
                 float floor = plan.townPos.y + tg.minLevel * tg.step;
-                plan.shelfY = floor;
+                bool onPaper = !string.IsNullOrEmpty(town.hubPaper);
+                plan.shelfY = onPaper ? plan.townPos.y : floor;       // (a town in a pit goes down below the streets round it)
                 foreach (var l in town.landmarks)
                 {
                     if (l == null || l.kind != LandmarkKind.StreetGate || string.IsNullOrEmpty(l.targetZone)) continue;
@@ -73,7 +74,7 @@ namespace WizardsVRC.EditorTools
                     Vector3 gate = plan.townPos + mouth;
                     Vector3 target = gate + outward * Mathf.Max(20f, town.openWorldGap);
                     var pos = new Vector3(target.x - home.x, plan.townPos.y + sz.openWorldRise, target.z - home.z);
-                    if (Vector3.Dot(outward, -od) < 0.7f)
+                    if (Vector3.Dot(outward, od) < 0.7f && !sz.dungeonZone)          // (the way in from its entrance goes on the way the gate's tunnel does; a dungeon's has no tunnel to walk)
                         Debug.LogWarning("[WizardsVRC World] " + sz.displayName + "'s entrance (S) isn't on the side facing " + town.displayName +
                                          "'s gate to it, so its tunnel won't face the gate across the rock. Paint its S on that side.");
                     plan.rootPos[sz.zoneKey] = pos;
@@ -81,6 +82,9 @@ namespace WizardsVRC.EditorTools
                     var r = ZoneRect(pos, sg);
                     plan.rects.Add(r);
                     region = UnityEngine.Rect.MinMaxRect(Mathf.Min(region.xMin, r.xMin), Mathf.Min(region.yMin, r.yMin), Mathf.Max(region.xMax, r.xMax), Mathf.Max(region.yMax, r.yMax));
+                    // (A town laid out on paper has its tunnels' mouths where its builder put them: the ridge starts inside its mountain.)
+                    Vector4 seen;
+                    if (onPaper && BigdigMouths.TryGetValue(sz.zoneKey, out seen)) gate = plan.townPos + new Vector3(seen.x, seen.y, seen.z) + Quaternion.Euler(0f, seen.w, 0f) * new Vector3(0f, 0f, 24f);
                     plan.links.Add(new[] { gate, outward, pos + home, -od });
                     floor = Mathf.Min(floor, pos.y + sg.minLevel * sg.step);
                 }

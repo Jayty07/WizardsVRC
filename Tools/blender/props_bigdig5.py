@@ -6,7 +6,7 @@ import numpy as np
 from people import dk, lt
 from props import prop
 from props_archrock4 import cushion
-from props_bigdig import F, TAU, gear, helix, horn, lattice, mats, pipe_rail
+from props_bigdig import F, TAU, dish, gear, lining, helix, horn, lattice, mats, pipe_rail
 from props_bigdig2 import gauge, lampy, lit, port, wheel
 from props_bigdig4 import BACK, _at, bolts, bottle, mug, tin
 from psxkit.paint import C
@@ -84,7 +84,7 @@ def DeepBell(s):
     for q in (-1, 1):
         lattice(s, (q * 2.4, 0, 0), (q * 1.9, 6.0, 0), 1.0, .6, 5, r=.10, rb=.05); s.box((q * 2.4, .12, 0), (1.5, .24, 1.5), 'iron', bevel=.05); bolts(s, [(q * 2.4 + a * .58, .26, b * .58) for a in (-1, 1) for b in (-1, 1)], .08)
     s.box((0, 6.05, 0), (5.0, .50, .60), 'enam', bevel=.05); [gear(s, (q * 1.9, 6.05, .42), .50, .16, 'copper', 11, BACK, spokes=5) for q in (-1, 1)]; s.tube([(0, 5.8, 0), (0, 5.2, 0)], .16, 'iron', n=6); s.ringtube((0, 5.15, 0), .30, .11, 'iron', n=10, k=4)
-    s.lathe([(1.70, 1.5), (1.74, 1.62), (1.50, 1.9), (1.22, 2.7), (1.08, 3.6), (.98, 4.3), (.70, 4.75), (.26, 4.95), (.26, 5.05)], 'gold', n=18, cap0=False); s.lathe([(.60, 4.5), (.95, 3.9), (1.10, 2.8), (1.42, 1.9), (1.66, 1.5)], 'copper', n=18, cap0=False, cap1=False); [s.belt((0, y, 0), r, r, .10, .04, 'brass', n=18) for y, r in ((2.05, 1.44), (4.2, .99))]
+    s.lathe([(1.70, 1.5), (1.74, 1.62), (1.50, 1.9), (1.22, 2.7), (1.08, 3.6), (.98, 4.3), (.70, 4.75), (.26, 4.95), (.26, 5.05)], 'gold', n=18, cap0=False); dish(s, [(1.66, 1.5), (1.42, 1.9), (1.10, 2.8), (.95, 3.9), (.60, 4.5)], 'copper', 18); [s.belt((0, y, 0), r, r, .10, .04, 'brass', n=18) for y, r in ((2.05, 1.44), (4.2, .99))]
     s.tube([(0, 4.4, 0), (0, 1.9, .10)], .06, 'iron', n=5); s.blob((0, 1.60, .10), (.34, .38, .34), 'iron', n=9, k=5); P = bend([(.30, 1.55, 1.70), (.12, 2.1, 1.42), (.34, 2.6, 1.22), (.16, 3.1, 1.13), (.26, 3.5, 1.07)], 8); s.tube(P, [(0, .09), (.6, .05), (1, .01)], 'molten', n=4)
 
 
@@ -459,7 +459,7 @@ def Engine(s, i):
 @prop(F, 64, ground=None)
 def FireDrum(s):
     """An oil drum with holes punched in it and a fire inside. Its flames are the game's ('fire', .9 up). Paint, Glow."""
-    mats(s, 99); s.lathe([(.36, 0), (.38, .04), (.36, .08), (.36, .44), (.38, .47), (.36, .50), (.36, .90), (.38, .92)], 'rust', n=12, cap1=False); s.lathe([(.36, .92), (.33, .90), (.33, .70)], 'night', n=12, cap0=False, cap1=False); s.tube([(0, .68, 0), (0, .74, 0)], .33, 'molten', n=12); [s.box((.365 * math.sin(a), y, .365 * math.cos(a)), (.10, .14, .03), 'molten', rot=(0, math.degrees(a), 0)) for k, a in enumerate(np.arange(6) * TAU / 6) for y in (.24 + .32 * (k % 2),)]; [s.tube([(-.2, .74, -.1 + .1 * k), (.22, .98, .05 - .1 * k)], .04, 'walnut', n=5) for k in range(3)]
+    mats(s, 99); s.lathe([(.36, 0), (.38, .04), (.36, .08), (.36, .44), (.38, .47), (.36, .50), (.36, .90), (.38, .92)], 'rust', n=12, cap1=False); lining(s, [[(q * math.sin(TAU * k / 12), y, q * math.cos(TAU * k / 12)) for k in range(12)] for q, y in ((.36, .92), (.33, .90), (.33, .70))], 'night', lambda c: (0, 1.0, 0), closed=True); s.tube([(0, .68, 0), (0, .74, 0)], .33, 'molten', n=12); [s.box((.365 * math.sin(a), y, .365 * math.cos(a)), (.10, .14, .03), 'molten', rot=(0, math.degrees(a), 0)) for k, a in enumerate(np.arange(6) * TAU / 6) for y in (.24 + .32 * (k % 2),)]; [s.tube([(-.2, .74, -.1 + .1 * k), (.22, .98, .05 - .1 * k)], .04, 'walnut', n=5) for k in range(3)]
 
 
 # ------------------------------------------------------------------ the quay

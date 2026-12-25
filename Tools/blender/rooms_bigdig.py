@@ -113,6 +113,10 @@ def _nest():
     f = Floor(circle(8.5, 28), 'tdeck', 'tside'); f.holes = [circle(4.4, 20)]; return f
 
 
+def _stoop():
+    return Floor(circle(4.9, 20), 'tdeck', 'tside')
+
+
 def _yard():
     f = Floor(circle(11.5, 32), 'tpave', 'tside'); f.area(.02, circle(9.0, 28), 'tplate2', 'tside'); return f
 
@@ -155,7 +159,7 @@ def _boiler():
         for x in (-4.95, 4.95):
             f.area(h + .155, rect(x - .6, x + .6, zz, zz + .5), 'tdeck', 'tside')
     f.deck(4.5, [(-8.2, .4), (8.2, .4), (9.2, 1.4), (9.6, 4), (9.4, 8.6), (3.4, 8.6), (2.6, 7.4), (-2.6, 7.4), (-3.4, 8.6), (-9.4, 8.6), (-9.6, 4), (-9.2, 1.4)], .32, 'tcloth', 'tceil', 'tside'); [f.flight((q * 8.1, 1.6), (q * 8.1, 7.6), 1.35, 0, 4.5, 'tdeck', 'tside', rail=(0, 1) if q > 0 else (1, 0)) if q > 0 else None for q in (-1, 1)]
-    f.D[-1][6].append(rect(7.35, 8.85, 1.7, 7.5)); f.rail([(-9.4, 8.5), (-3.4, 8.5), (-2.6, 7.3), (2.6, 7.3), (3.4, 8.5), (9.4, 8.5)], 4.5, kind='gold', gap=.6); f.rail([(7.3, 7.5), (7.3, 1.65), (8.9, 1.65)], 4.5, kind='gold', gap=.6); return f
+    f.D[-1][6].append(rect(7.35, 8.85, 1.7, 7.5)); f.rail([(-9.4, 8.5), (-3.4, 8.5), (-2.6, 7.3), (2.6, 7.3), (3.4, 8.5), (9.4, 8.5)], 4.5, .60, kind='gold', gap=.6); f.rail([(7.3, 7.5), (7.3, 1.65), (8.9, 1.65)], 4.5, kind='gold', gap=.6); return f
 
 
 def _reading():
@@ -203,7 +207,7 @@ def _shore():
 
 
 POOLS = [(218.5, 49.0, 3.5), (225.5, 55.5, 2.3), (241.5, 47.5, 3.0), (247.0, 53.8, 1.9)]          # bearing, how far out, how big
-FLOORS = dict(Square=_square(), Arrive=_arrive(), Hotel=_hotel(), Neon=_neon(), Works=_works(), Garden=_garden(), Pit=_pit(), Forge=_forge(), Library=_library(), Quay=_quay(), Crown=_crown(), Dock=_dock(), Nest=_nest(), Yard=_yard(),
+FLOORS = dict(Square=_square(), Arrive=_arrive(), Hotel=_hotel(), Neon=_neon(), Works=_works(), Garden=_garden(), Pit=_pit(), Forge=_forge(), Library=_library(), Quay=_quay(), Crown=_crown(), Dock=_dock(), Nest=_nest(), Yard=_yard(), Stoop=_stoop(),
               Outfitters=_outfitters(), Wands=_wands(), Glitter=_glitter(), Potions=_potions(), Lobby=_lobby(), Boiler=_boiler(), Reading=_reading(), Hangar=_hangar(), Canteen=_canteen(), Welcome=_welcome(), Mirrors=_mirrors(), Bilge=_bilge(), Shore=_shore())
 
 
@@ -222,12 +226,12 @@ GALLERIES = dict(Arrive=(3.0, gallery(239.0, 300.0, 'Arrive')), Quay=(-20.0, gal
 
 
 # which tunnels open straight off a cog
-SILLS = dict(Neon='GlimmerMile', Works='SprocketRow', Forge='Rustworks')
+SILLS = dict(Neon='GlimmerMile', Works='SprocketRow', Forge='Rustworks', Stoop='HighrollerHeights')
 
 
 def openings(name):
     """Where a cog's railing leaves a gap: (bearing from its middle, half its width)."""
-    x, z, y, R, well = COGS[name]; out = heads(name)
+    x, z, y, R, well = COGS[name]; out = heads(name) + dict(Nest=[(27.9, .85)], Dock=[(-82.7, 1.15), (95.2, 1.25)]).get(name, [])          # (the scaffold's top; the airship's gangplank and the tub's)
     if name in SILLS:
         b, _ = {n: (b, y) for n, b, y in GATES}[SILLS[name]]; p = pt(b, 62.6); out.append((math.degrees(math.atan2(p[0] - x, p[2] - z)), 2.8))
     if name in GALLERIES:                       # all along where its gallery joins it

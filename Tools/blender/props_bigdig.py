@@ -35,7 +35,8 @@ def mats(s, step=5.0):
 # ------------------------------------------------------------------ the plan
 # the cogs: middle (x, z), how high, how big across half, and the hole the drill goes through
 COGS = dict(Arrive=(-46.0, -3.0, 3.0, 12.0, 0), Square=(0.0, 0.0, 0.0, 26.5, 7.5), Hotel=(-32.5, 32.5, 9.0, 21.5, 0), Neon=(34.0, 27.0, 17.0, 19.0, 0), Works=(45.0, -6.0, 1.0, 17.0, 0), Garden=(40.6, -11.0, 26.0, 19.0, 0), Pit=(29.0, -34.5, -6.0, 17.0, 0),
-            Forge=(-15.0, -41.3, -13.0, 17.0, 0), Library=(1.4, -40.0, 35.0, 15.0, 0), Quay=(-41.4, 7.3, -20.0, 18.0, 0), Crown=(0.0, 0.0, 44.0, 17.0, 6.0), Dock=(5.6, 37.0, 44.0, 9.5, 0), Nest=(0.0, 0.0, 57.0, 8.5, 4.4), Yard=(-35.0, -30.0, 0.5, 11.5, 0))
+            Forge=(-15.0, -41.3, -13.0, 17.0, 0), Library=(1.4, -40.0, 35.0, 15.0, 0), Quay=(-41.4, 7.3, -20.0, 18.0, 0), Crown=(0.0, 0.0, 44.0, 17.0, 6.0), Dock=(5.6, 37.0, 44.0, 9.5, 0), Nest=(0.0, 0.0, 57.0, 8.5, 4.4), Yard=(-35.0, -30.0, 0.5, 11.5, 0),
+            Stoop=(9.47, 56.6, 44.0, 4.9, 0))         # (before the airships' tunnel: whoever's bound for Highroller Heights gathers there)
 NAMES = list(COGS)
 LAKE, SHORE, RIM, TOP = -31.0, -28.0, 53.0, 104.0          # the gold, the shore beside it, the shaft's lip, the derrick's crown
 RW, RG = 63.5, 62.6                             # how far out the wall is, and the faces of what's let into it
@@ -48,11 +49,19 @@ WALK = (59.6, 68.0)                             # the walk round the shaft's lip
 SLOTS, YARDS = 36, (3, 12, 21, 30)              # a house every ten degrees, but for where the derrick's feet stand
 HOUSES = [k for k in range(SLOTS) if k not in YARDS]
 LIFTS = dict(Rim=((262.0, 57.3, 3.0, 53.0), (270.5, 57.3, 3.0, 53.0)), Quay=((255.0, 55.8, -20.0, 3.0),), Crown=((90.0, 4.85, 0.0, 44.0),))          # what goes up and down: bearing, how far out, from, to
-RINGRAIL = (55.2, 47.4)                         # the tram that goes round under the rim: how far out its rail is, how high
+RINGRAIL = (55.2, 50.3)                         # the tram that goes round under the rim: how far out its rail is, how high
 
 
 def pt(b, r, y=0.0):
     a = math.radians(b); return vec(r * math.sin(a), y, r * math.cos(a))
+
+
+ZIP = ((42.85, 53.25, 42.85), (-37.3, 3.25, 1.8), 1.2)          # the quick way down: from the rim to the trams; how much its cable sags
+
+
+def zip_at(u):
+    """Where the chair's footboard is, so far along."""
+    a, b, s = ZIP; return tuple(p + (q - p) * u - (4 * s * u * (1 - u) if k == 1 else 0) for k, (p, q) in enumerate(zip(a, b)))
 
 
 def off(a, b):
@@ -248,6 +257,20 @@ def DerrickTop(s):
             a, b = P[k], P[(k + 1) % 4]; s.tube([a, (a + b) / 2 - [0, .8, 0], b], w, 'iron', n=4)
 
 
+def lining(s, R, mat, to, closed=False, crease=50):
+    """A skin over rings of points that's seen from inside: every face of it looks towards to(its middle)."""
+    R = np.array(R, float); k, n = R.shape[:2]; V = R.reshape(-1, 3); f = []
+    for i in range(k - 1):
+        for j in range(n if closed else n - 1):
+            q = (i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j); c = V[list(q)].mean(0); f.append(q if np.dot(np.cross(V[q[2]] - V[q[0]], V[q[3]] - V[q[1]]), np.array(to(c), float) - c) > 0 else q[::-1])
+    s.mesh(V, f, mat, orient=False, crease=crease)
+
+
+def dish(s, prof, mat, n=10):
+    """The inside of a lampshade: (how wide, how high) from its lip up, seen from below."""
+    lining(s, [[(q * math.sin(TAU * k / n), y, q * math.cos(TAU * k / n)) for k in range(n)] for q, y in prof], mat, lambda c: (0, prof[0][1] - 1.0, 0), closed=True)
+
+
 # ------------------------------------------------------------------ the cogs
 TEETH = {n: int(round(c[3] * 1.25)) * 2 for n, c in COGS.items()}
 
@@ -266,7 +289,7 @@ def CogBody(s, i):
         s.rings([ring(*P[j]), ring(*P[j + 1])], m, cap0=False, cap1=False, crease=25)
     r, h = P[-1]
     if well:
-        s.rings([ring(r, h), ring(well, h), ring(well, 0)], 'tplate', cap0=False, cap1=False, crease=25)
+        lining(s, [ring(r, h), ring(well, h)], 'tplate', lambda c: c - [0, 5, 0], closed=True); lining(s, [ring(well, h), ring(well, -2.0), ring(well, 0)], 'tunder', lambda c: (0, c[1], 0), closed=True, crease=60)          # (what you see down the hole the drill goes through)
     else:
         s.rings([ring(r, h), ring(r * .6, h - 1.2), ring(r * .55, h - 2.2)], 'tplate', cap0=False, cap1=True, crease=25); s.lathe([(r * .30, h - 2.1), (r * .42, h - 2.5), (r * .20, h - 3.1), (.05, h - 3.5)], 'bulb' if R > 14 else 'brass', n=10)
     k = 8 if small else 12 if R < 20 else 16
@@ -295,7 +318,7 @@ def CogRim(s, i):
 WAYS = [('Arrive', 'Square', (-34.7, 3.0, -2.6), (-26.1, 0.0, -1.6), 6.0), ('Arrive', 'Hotel', (-52.3, 3.0, 6.7), (-50.4, 9.0, 21.0), 3.2), ('Hotel', 'Neon', (-12.4, 9.0, 25.9), (15.6, 17.0, 24.6), 3.4), ('Neon', 'Garden', (50.0, 17.0, 16.6), (56.8, 26.0, -1.2), 2.8),
         ('Garden', 'Library', (27.4, 26.0, -24.4), (15.2, 35.0, -35.6), 2.8), ('Library', 'Crown', (-12.6, 35.0, -35.4), (-12.2, 44.0, -11.4), 2.8), ('Square', 'Boiler', (0.0, 0.0, 26.1), (0.0, 0.02, 42.3), 6.4), ('Square', 'Works', (26.0, 0.0, -3.6), (28.6, 1.0, -4.0), 5.0),
         ('Square', 'Pit', (5.6, 0.0, -25.6), (13.4, -6.0, -40.6), 3.4), ('Pit', 'Forge', (14.7, -6.0, -43.2), (1.3, -13.0, -46.0), 3.0), ('Quay', 'Shore', (-46.6, -20.0, -9.6), (-50.6, -28.0, -24.0), 3.0), ('Forge', 'QuayWalk', (-30.9, -13.0, -46.3), (-57.0, -20.0, -18.6), 3.0), ('Crown', 'Dock', (3.6, 44.0, 16.4), (4.9, 44.0, 27.9), 3.0),
-        ('Dock', 'Gate', (7.6, 44.0, 46.0), (10.1, 44.0, 61.0), 3.2), ('Arrive', 'Yard', (-41.6, 3.0, -13.8), (-39.2, 0.5, -19.6), 3.0), ('Crown', 'Rim', (16.2, 44.0, 4.35), (57.8, 53.0, 15.5), 3.2), ('Crown', 'Rim', (-16.2, 44.0, -4.35), (-57.8, 53.0, -15.5), 3.2)]
+        ('Dock', 'Stoop', (7.34, 44.0, 45.83), (8.62, 44.0, 52.28), 3.2), ('Arrive', 'Yard', (-41.6, 3.0, -13.8), (-39.2, 0.5, -19.6), 3.0), ('Crown', 'Rim', (16.2, 44.0, 4.35), (57.8, 53.0, 15.5), 3.2), ('Crown', 'Rim', (-16.2, 44.0, -4.35), (-57.8, 53.0, -15.5), 3.2)]
 
 
 def pipe_rail(s, pts, y, h=1.02, gap=1.9, y1=None, mat='brass', post='iron'):

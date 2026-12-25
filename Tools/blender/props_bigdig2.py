@@ -13,7 +13,7 @@ from props_starfall4 import DOOR, SEA
 from psxkit.sculpt import bend, lerp, vec
 
 X, FR, BK, TALL, T = 5.5, -.3, 9.3, 5.0, .3          # half a house's width, its front's and its back's faces, how high its walls go before the roof, how thick
-GAPS = [(75.0, 1.75), (255.0, 1.75)] + [(b, 1.05) for b, *_ in LIFTS['Rim']]          # where the inside railing's open: bearing, half the width
+GAPS = [(75.0, 1.75), (255.0, 1.75), (45.0, 1.05)] + [(b, 1.05) for b, *_ in LIFTS['Rim']]          # where the inside railing's open: bearing, half the width
 
 
 # ------------------------------------------------------------------ the walk
@@ -25,7 +25,7 @@ def RimWalk(s, i):
         V = [P(b, r) for b in B for r in (a, c)]; s.mesh(np.array(V), [(2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2) for k in range(n)], m, orient=False)
     for r in (r0 + 1.3, r0 + 6.4):              # the kerbs between
         s.rings([[P(b, r - .06, -.05), P(b, r - .06, .05), P(b, r + .06, .05), P(b, r + .06, -.05)] for b in B], 'tplate', closed=False, crease=20, cap0=False, cap1=False)
-    s.rings([[P(b, r0 + .05, .07), P(b, r0 - .12, .07), P(b, r0 - .12, -.62), P(b, r0 + .30, -.62)] for b in B], 'tplate', closed=False, crease=20, cap0=False, cap1=False)
+    s.rings([[P(b, r0 + .05, .07), P(b, r0 - .12, .07), P(b, r0 - .12, -.62), P(b, r0 + .30, -.62)] for b in B], 'tplate', crease=20, cap0=False, cap1=False)
     V = [q for b in B for q in (P(b, r0 + .30, -.62), P(b, wall_r(b, y - 1.0) + .5, -1.0))]; s.mesh(np.array(V), [(2 * k + 2, 2 * k + 3, 2 * k + 1, 2 * k) for k in range(n)], 'tunder', orient=False)
     free = lambda b, more=0.0: all(abs(math.radians(off(b, g))) * r0 > w + more for g, w in GAPS)
     for k in range(6):                          # the teeth
@@ -189,7 +189,7 @@ def RimHouse(s, i):
             port(s, a * 2.6, TALL + 1.62, .40, FR + .02)
         port(s, 0, TALL + 1.75, .62, FR + .01); lit(s, 2.4, 1.2, 2.1, 2.2, arch=.9, nx=2, ny=2); doorway(s, 'copper'); [s.blob((x, .55, FR - .02), (.13, .13, .10), 'brass', n=5, k=3) for x in (-5.1, -.9, .2, 4.6, 5.2)]; gauge(s, 4.55, 3.7, .46, a=60)
         for q in (-1, 1):                       # feet
-            [s.blob((q * (X - .1), .15, z), (.55, .42, .55), 'brass', n=8, k=4) for z in (FR + .5, BK - .5)]
+            [s.blob((q * (X + .22), .15, z), (.46, .42, .50), 'brass', n=8, k=4) for z in (FR + .2, BK - .2)]
 
 
 def _round(x, z0, z1, r, n=3):
@@ -274,7 +274,7 @@ def RingTram(s):
 @prop(F, 64, ground=None)
 def Lift(s):
     """A birdcage of a lift, its floor at y 0, open to -z: brass bars, a cog on its head with the chain through it, a lamp inside. 2 across. Paint, Glow."""
-    mats(s, 99); s.tube([(0, -.22, 0), (0, 0, 0)], [.72, 1.0], 'tplate', n=12); s.tube([(0, 0, 0), (0, .02, 0)], [1.0, 1.0], 'tgrate', n=12); s.ringtube((0, .03, 0), 1.0, .06, 'brass', n=16, k=4, rot=(90, 0, 0)); s.lathe([(.72, -.22), (.30, -.6), (.10, -.72)], 'iron', n=10)
+    mats(s, 99); s.tube([(0, -.22, 0), (0, 0, 0)], [.72, 1.0], 'rust', n=12); s.tube([(0, 0, 0), (0, .02, 0)], [1.0, 1.0], 'plank', n=12); [s.box((x, .025, 0), (.03, .012, 1.7), 'walnuty') for x in np.linspace(-.6, .6, 5)]; s.ringtube((0, .03, 0), 1.0, .06, 'brass', n=16, k=4, rot=(90, 0, 0)); s.lathe([(.72, -.22), (.30, -.6), (.10, -.72)], 'iron', n=10)
     for k in range(16):
         a = TAU * k / 16
         if abs(((math.degrees(a) - 180 + 180) % 360) - 180) > 42:          # (the way in)

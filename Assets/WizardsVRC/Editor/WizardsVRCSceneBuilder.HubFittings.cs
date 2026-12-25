@@ -147,8 +147,8 @@ namespace WizardsVRC.EditorTools
             int made = 0;
             foreach (var kv in groups)
             {
-                int most = others;
-                foreach (var s in share) if (kv.Key.StartsWith(s.Key)) most = s.Value;
+                int most = others, fits = 0;
+                foreach (var s in share) if (kv.Key.StartsWith(s.Key) && s.Key.Length > fits) { most = s.Value; fits = s.Key.Length; }          // ("RoomLodge" goes by its own share, not by "Room"'s)
                 // One by one, always the seat furthest from the ones already taken.
                 var left = kv.Value;
                 var gap = new List<float>();

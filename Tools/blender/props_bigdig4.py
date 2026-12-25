@@ -7,7 +7,7 @@ import numpy as np
 from people import dk, lt
 from props import prop
 from props_archrock4 import cushion
-from props_bigdig import F, TAU, gear, horn, mats
+from props_bigdig import F, TAU, dish, gear, horn, mats
 from props_bigdig2 import gauge, lampy, wheel
 from psxkit.paint import C
 from psxkit.sculpt import bend, curve, lerp, vec
@@ -290,7 +290,7 @@ def StreetLamp(s, i):
     """A lamp for out of doors, 3.6 high: 0 a bent pipe with an enamel shade, 1 three bulbs on a cog, 2 a valve as tall as you on a stand. Paint, Glow, Neon."""
     mats(s, 99); s.lathe([(.26, 0), (.28, .08), (.16, .14), (.13, .42), (.09, .50)], 'iron', n=9)
     if i == 0:
-        s.tube(bend([(0, .4, 0), (0, 2.6, 0), (.06, 3.4, 0), (.42, 3.62, 0), (.72, 3.36, 0)], 9), [(0, .07), (1, .05)], 'enam', n=6); _at(s, (.74, 3.1, 0), lambda: (s.lathe([(.44, 0), (.38, .10), (.10, .28), (.05, .34)], 'enam', n=10, cap0=False), s.lathe([(.05, .33), (.10, .27), (.38, .09), (.44, 0)], 'cream', n=10, cap0=False, cap1=False), s.blob((0, .04, 0), (.20, .16, .20), 'bulb', n=8, k=5))); s.belt((0, 1.4, 0), .085, .085, .10, .02, 'brass', n=7); wheel(s, (0, 1.2, .07), .13, 'enam2', BACK)
+        s.tube(bend([(0, .4, 0), (0, 2.6, 0), (.06, 3.4, 0), (.42, 3.62, 0), (.72, 3.36, 0)], 9), [(0, .07), (1, .05)], 'enam', n=6); _at(s, (.74, 3.1, 0), lambda: (s.lathe([(.44, 0), (.38, .10), (.10, .28), (.05, .34)], 'enam', n=10, cap0=False), dish(s, [(.05, .33), (.10, .27), (.38, .09), (.44, 0)][::-1], 'cream', 10), s.blob((0, .04, 0), (.20, .16, .20), 'bulb', n=8, k=5))); s.belt((0, 1.4, 0), .085, .085, .10, .02, 'brass', n=7); wheel(s, (0, 1.2, .07), .13, 'enam2', BACK)
     elif i == 1:
         s.tube([(0, .4, 0), (0, 3.0, 0)], [.075, .055], 'copper', n=6); gear(s, (0, 3.0, 0), .52, .09, 'brass', 12, rot=(90, 0, 0), spokes=5)
         for k in range(3):
@@ -305,7 +305,7 @@ def Pendant(s, i):
     """A light that hangs, its hook at y 0: 0 an enamel shade on 1.4 of chain, 1 a cog of six bulbs 1.6 down, 2 a cluster of valves, 3 a chandelier of pipes and gauges 2.2 across, 2 down. Paint, Glow, Neon."""
     mats(s, 99); L = (1.4, 1.6, 1.2, 2.0)[i]; s.tube([(0, 0, 0), (0, -L + .1, 0)], .022, 'iron', n=4)
     if i == 0:
-        _at(s, (0, -L - .1, 0), lambda: (s.lathe([(.46, 0), (.40, .10), (.12, .26), (.06, .36)], 'enam', n=11, cap0=False), s.lathe([(.06, .35), (.12, .25), (.40, .09), (.46, 0)], 'cream', n=11, cap0=False, cap1=False), s.blob((0, .02, 0), (.18, .15, .18), 'bulb', n=8, k=5)))
+        _at(s, (0, -L - .1, 0), lambda: (s.lathe([(.46, 0), (.40, .10), (.12, .26), (.06, .36)], 'enam', n=11, cap0=False), dish(s, [(.06, .35), (.12, .25), (.40, .09), (.46, 0)][::-1], 'cream', 11), s.blob((0, .02, 0), (.18, .15, .18), 'bulb', n=8, k=5)))
     elif i == 1:
         gear(s, (0, -L, 0), .80, .10, 'brass', 16, rot=(90, 0, 0), spokes=6); [s.tube([(.70 * math.sin(a), -L, .70 * math.cos(a)), (0, -L + .75, 0)], .014, 'iron', n=3) for a in np.arange(3) * TAU / 3]
         for k in range(6):

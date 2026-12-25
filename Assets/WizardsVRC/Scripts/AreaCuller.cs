@@ -25,6 +25,9 @@ namespace WizardsVRC
         [Tooltip("Per area (same order; empty or 0 = none): it stays on while you're within this many metres of its bounds " +
                  "across the ground (x and z only), so an open world's neighbouring districts show. Its rings sleep unless you're inside it.")]
         public float[] viewMargin;
+        [Tooltip("Places dug so deep that nothing round them can be seen: their middle (x, z), how wide (z here, m from the middle) and how high up (w, " +
+                 "world height). Down one of these, only the areas you're in are on, whatever their view margins.")]
+        public Vector4[] wells;
         [Tooltip("Seconds between checks of where the player is.")]
         public float checkInterval = 0.25f;
         [Tooltip("After a teleport, nothing is switched off for this long (the player's position takes a moment to update).")]
@@ -115,10 +118,23 @@ namespace WizardsVRC
         private bool Near(int i, Vector3 p)
         {
             float m = viewMargin != null && i < viewMargin.Length ? viewMargin[i] : 0f;
-            if (m <= 0f) return Contains(i, p);
+            if (m <= 0f || Down(p)) return Contains(i, p);
             if (boundsMin == null || boundsMax == null || i >= boundsMin.Length || i >= boundsMax.Length) return true;
             Vector3 a = boundsMin[i], b = boundsMax[i];
             return p.x >= a.x - m && p.x <= b.x + m && p.y >= a.y && p.y <= b.y && p.z >= a.z - m && p.z <= b.z + m;
+        }
+
+        /// <summary>Down one of the wells?</summary>
+        private bool Down(Vector3 p)
+        {
+            if (wells == null) return false;
+            for (int k = 0; k < wells.Length; k++)
+            {
+                Vector4 w = wells[k];
+                float dx = p.x - w.x, dz = p.z - w.y;
+                if (p.y < w.w && dx * dx + dz * dz < w.z * w.z) return true;
+            }
+            return false;
         }
 
         /// <summary>Shows or hides an area; its rings wake only while the player is inside it ('occupied').</summary>

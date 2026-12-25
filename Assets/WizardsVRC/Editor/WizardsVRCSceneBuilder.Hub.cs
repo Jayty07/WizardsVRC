@@ -930,13 +930,13 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A Street Gate's tunnel, its stone mouth (unless the hub's own layout has drawn one), its portcullis (down until the gate's quest is done) and its sign, at 'mouth' running 'outward'. Null if its street isn't built.</summary>
-        private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold, bool drawn = false)
+        private static HubGate HubGateway(Transform root, ZoneDefinition z, ZoneLandmark l, Vector3 mouth, Vector3 outward, HubLayout hub, WorldDataStore.Data data, Material gold, bool drawn = false, bool corner = true)
         {
             var target = GateTarget(l, data);
             if (target == null || hub.gates.ContainsKey(target.zoneKey)) return null;
             string key = target.zoneKey;
             var tm = TunnelMats(z);
-            var e = BuildTunnel(root, key, mouth, outward, tm[0], tm[1], tm[2], tm[3], hub.behaviours);
+            var e = BuildTunnel(root, key, mouth, outward, tm[0], tm[1], tm[2], tm[3], hub.behaviours, corner);
 
             string name = string.IsNullOrEmpty(l.label) ? target.displayName : l.label;
             var label = TunnelFacade(e, drawn ? null : tm[0], gold, name, new Color(1f, 0.85f, 0.4f));

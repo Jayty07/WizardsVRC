@@ -7,7 +7,7 @@ import numpy as np
 
 from land import hole, noise, panel, reveal
 from props import prop
-from props_bigdig import BOILER, F, HOTEL, TAU, gear, helix, lattice, mats, pipe_rail, pt, ring_pts
+from props_bigdig import BOILER, F, HOTEL, TAU, gear, helix, lattice, lining, mats, pipe_rail, pt, ring_pts
 from props_bigdig2 import arc, gauge, lampy, lit, port, stack, wheel
 from rooms_bigdig import FLOORS
 from psxkit.sculpt import bend, curve, lerp, vec
@@ -39,15 +39,6 @@ def turn(n, t=.22):
 def lid(s, outline, y, mat, up=True):
     """A flat top or a ceiling."""
     panel(s, [tuple(p) for p in outline][::-1], [], lambda u, v: (u, y, v), mat, (3.0, 3.0), flip=up)
-
-
-def lining(s, R, mat, to, closed=False, crease=50):
-    """A skin over rings of points that's seen from inside: every face of it looks towards to(its middle)."""
-    R = np.array(R, float); k, n = R.shape[:2]; V = R.reshape(-1, 3); f = []
-    for i in range(k - 1):
-        for j in range(n if closed else n - 1):
-            q = (i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j); c = V[list(q)].mean(0); f.append(q if np.dot(np.cross(V[q[2]] - V[q[0]], V[q[3]] - V[q[1]]), np.array(to(c), float) - c) > 0 else q[::-1])
-    s.mesh(V, f, mat, orient=False, crease=crease)
 
 
 def cornice(s, outline, y, mat='brass', out=.18, h=.36, closed=True):
@@ -243,7 +234,7 @@ def Palace(s, i):
     for z, w in zip(Z, Z[1:]):                  # the barrel: quilted low down, plates with a hoop between, ribs with bulbs in
         y0 = H(w + .01) - .2; a0 = math.acos(max(-1, min(1, (y0 - yc) / r))); k = 18; B = np.linspace(-a0, a0, k + 1); lining(s, [[(r * math.sin(a), yc + r * math.cos(a), q) for a in B] for q in (z, w)], 'tpaper', lambda c: (0, yc, c[2]))
         if z > .1:
-            y0 = H(z) - .1; a0 = math.acos(max(-1, min(1, (y0 - yc) / r))); B = np.linspace(-a0, a0, 25); s.rings([[(q * math.sin(a), yc + q * math.cos(a), z + e) for q, e in ((r + .05, -.26), (r - .34, -.20), (r - .34, .20), (r + .05, .26))] for a in B], 'brass', closed=False, cap0=False, cap1=False, crease=25); [s.blob(((r - .38) * math.sin(a), yc + (r - .38) * math.cos(a), z), .12, 'bulb', n=5, k=3) for a in B[3:-3:2]]
+            y0 = H(z) - .1; a0 = math.acos(max(-1, min(1, (y0 - yc) / r))); B = np.linspace(-a0, a0, 25); lining(s, [[(q * math.sin(a), yc + q * math.cos(a), z + e) for a in B] for q, e in ((r + .05, -.26), (r - .34, -.20), (r - .34, .20), (r + .05, .26))], 'brass', lambda c: (0, yc, c[2]), crease=25); [s.blob(((r - .38) * math.sin(a), yc + (r - .38) * math.cos(a), z), .12, 'bulb', n=5, k=3) for a in B[3:-3:2]]
     # its two ends
     D = hole(0, 0, 4.4, 4.2, 1.5); E = lambda y0: [(r * math.sin(a), yc + r * math.cos(a)) for a in np.linspace(math.acos((y0 - yc) / r), -math.acos((y0 - yc) / r), 25)]
     panel(s, E(0), [D], lambda u, v: (u, v, .5), 'tpaper', (2.8, 2.8)); panel(s, E(-2.5), [], lambda u, v: (u, v, 38.2), 'tquilt', (2.8, 2.8), flip=True)

@@ -445,8 +445,9 @@ namespace WizardsVRC.EditorTools
             Vector3 lo = Vector3.one * 1e9f, hi = -lo;
             System.Func<HubMark, Vector3, Vector3> at = (m, p) => root.TransformPoint(m.pos + m.Rot * p);
             Vector3 a0 = new Vector3(-5.5f, -0.7f, -0.1f), b0 = new Vector3(5.5f, 5f, 9.4f);
+            var corners = new[] { a0, b0, new Vector3(a0.x, b0.y, b0.z), new Vector3(b0.x, a0.y, a0.z) };
             foreach (var m in marks)
-                foreach (var p in new[] { at(m, a0), at(m, b0) }) { lo = Vector3.Min(lo, p); hi = Vector3.Max(hi, p); }
+                foreach (var p in corners) { lo = Vector3.Min(lo, at(m, p)); hi = Vector3.Max(hi, at(m, p)); }
             float high = hi.y - lo.y > 8f ? 1f : hi.y - lo.y + 0.01f;          // (rooms at one height need only one storey of plan)
             keeper.planFrom = lo;
             keeper.planCell = new Vector3(1f, high, 1f);
@@ -454,14 +455,25 @@ namespace WizardsVRC.EditorTools
             keeper.planDeep = Mathf.CeilToInt(hi.z - lo.z);
             keeper.planHigh = Mathf.CeilToInt((hi.y - lo.y) / high);
             var plan = new int[keeper.planWide * keeper.planDeep * keeper.planHigh];
-            for (int i = 0; i < plan.Length; i++) plan[i] = -1;
+            var gap = new float[plan.Length];
+            for (int i = 0; i < plan.Length; i++) { plan[i] = -1; gap[i] = 0.8f; }
             foreach (var m in marks)
             {
-                Vector3 p = at(m, a0), q = at(m, b0), l = Vector3.Min(p, q) - lo, h = Vector3.Max(p, q) - lo;
+                Vector3 l = Vector3.one * 1e9f, h = -l;
+                foreach (var p in corners) { l = Vector3.Min(l, at(m, p) - lo); h = Vector3.Max(h, at(m, p) - lo); }
+                Quaternion back = Quaternion.Inverse(root.rotation * m.Rot);
                 for (int y = Mathf.Max(0, Mathf.FloorToInt(l.y / high)); y <= Mathf.Min(keeper.planHigh - 1, Mathf.FloorToInt(h.y / high)); y++)
                     for (int z = Mathf.Max(0, Mathf.FloorToInt(l.z)); z <= Mathf.Min(keeper.planDeep - 1, Mathf.FloorToInt(h.z)); z++)
                         for (int x = Mathf.Max(0, Mathf.FloorToInt(l.x)); x <= Mathf.Min(keeper.planWide - 1, Mathf.FloorToInt(h.x)); x++)
-                            plan[(y * keeper.planDeep + z) * keeper.planWide + x] = (int)m.Num("n");
+                        {
+                            // (A room may stand at any angle: the cell's whichever room's it's deepest in, or nearest to.)
+                            Vector3 p = back * (lo + new Vector3(x + 0.5f, 0f, z + 0.5f) - root.TransformPoint(m.pos));
+                            float d = Mathf.Max(Mathf.Max(a0.x - p.x, p.x - b0.x), Mathf.Max(a0.z - p.z, p.z - b0.z));
+                            int i = (y * keeper.planDeep + z) * keeper.planWide + x;
+                            if (d >= gap[i]) continue;
+                            gap[i] = d;
+                            plan[i] = (int)m.Num("n");
+                        }
             }
             keeper.plan = plan;
         }

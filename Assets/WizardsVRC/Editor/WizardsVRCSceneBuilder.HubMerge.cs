@@ -293,7 +293,7 @@ namespace WizardsVRC.EditorTools
             var o = new List<float>();
             for (int s = 0; s < f.triangles.Length; s++)
             {
-                if (wear != null && (wear[s].skin == HubSkin.Water || wear[s].skin == HubSkin.Cut)) continue;
+                if (wear != null && (wear[s].skin == HubSkin.Water || wear[s].skin == HubSkin.Cut || wear[s].flow > 0f)) continue;          // (nor gold that runs: Bigdig's light comes up out of it)
                 int[] t = f.triangles[s];
                 for (int i = 0; i + 2 < t.Length; i += 3)
                 {

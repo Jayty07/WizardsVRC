@@ -24,6 +24,8 @@ namespace WizardsVRC
         public float hang;
         [Tooltip("Turns the car to face the way it's going.")]
         public bool faces;
+        [Tooltip("Turns the car, as it goes, from the way its first point faces to the way its last does (a lift that lets you off on the other side).")]
+        public bool turns;
         public float sway = 2f;
         public AudioSource sound;
 
@@ -75,6 +77,7 @@ namespace WizardsVRC
             car.position = p;
             float w = _moving ? Mathf.Sin(Time.time * 1.3f) * sway : 0f;
             Quaternion turn = _rest;
+            if (turns) turn = Quaternion.Inverse(car.parent.rotation) * Quaternion.Slerp(way[0].rotation, way[way.Length - 1].rotation, Mathf.Clamp01(u));
             if (faces)
             {
                 Vector3 go = c - b;

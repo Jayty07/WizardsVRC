@@ -115,7 +115,7 @@ class Lay:
             elif q['k'] == 'p':
                 out.append('p|%s|%s|%s|%s' % (trio(q['pos']), q['colour'], num(q['reach']), num(q['strength'])))
             else:
-                out.append('k|%s|%s|%s|%s' % (q['kind'], trio(q['pos']), trio(q['turn']), ';'.join('%s=%s' % (a, val(b)) for a, b in q['kw'].items())))
+                out.append('k|%s|%s|%s|%s' % (q['kind'], trio(q['pos']), trio(q['turn']), ';'.join('%s=%s' % (a, val(b).replace('\n', '\\n')) for a, b in q['kw'].items())))
         return out
 
     def save(self, folder=OUT):

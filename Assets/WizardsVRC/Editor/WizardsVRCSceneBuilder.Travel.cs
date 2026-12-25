@@ -50,7 +50,7 @@ namespace WizardsVRC.EditorTools
         /// points along it, away from the mouth. Lanterns light the bends.
         /// </summary>
         private static TunnelEnd BuildTunnel(Transform parent, string name, Vector3 mouth, Vector3 outward, Material stone, Material floor,
-            Material dark, Material glow, List<UdonSharpBehaviour> behaviours)
+            Material dark, Material glow, List<UdonSharpBehaviour> behaviours, bool corner = true)
         {
             var e = new TunnelEnd();
             Transform t = Child(parent, "Gate_Tunnel_" + name, mouth);
@@ -73,7 +73,8 @@ namespace WizardsVRC.EditorTools
             TBox(t, "TunnelWall", l2 + hw, l2 + hw + th, -0.3f, h, l1 - hw - th, end, stone);
             TBox(t, "TunnelEnd", l2 - hw - th, l2 + hw + th, -0.3f, h + th, end, end + th, dark);
             // Closes the outside corner of the Z (between the mouth and the far stretch) so nobody walks round the tunnel.
-            TBox(t, "TunnelFacade", hw, l2 + hw + th, -0.3f, h + th, 0f, th, stone);
+            // (Not where it opens in a wall of rock that's there already: it would only show through it.)
+            if (corner) TBox(t, "TunnelFacade", hw, l2 + hw + th, -0.3f, h + th, 0f, th, stone);
             // Lanterns at the bends and just inside the mouth; a dark band along the walls' foot.
             foreach (var p in new[] { new Vector3(-hw + 0.12f, 3.1f, l1), new Vector3(l2 + hw - 0.12f, 3.1f, l1), new Vector3(-hw + 0.12f, 3.1f, 2.5f) })
             {

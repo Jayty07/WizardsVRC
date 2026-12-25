@@ -9,7 +9,7 @@ namespace WizardsVRC.EditorTools
     /// whatever it looks like. It stands at its zone's height, the portal room's arch leads to it and an arch leads home, its
     /// tunnels lead to its world's streets, its people, quest things, practice ring, duelling circles and orbs are where its paper
     /// says, and the systems that look after areas (culling, music, the sky, the guide, the map) know it. The place itself, and
-    /// everything there is to do in it, is its own builder's: HubArchrock.cs for World 2.
+    /// everything there is to do in it, is its own builder's: HubArchrock.cs for World 2, HubBigdig.cs for World 3.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -22,6 +22,9 @@ namespace WizardsVRC.EditorTools
             public Bounds all;
             /// <summary>Its duelling circles run High Noon: what shows the hour, and the sun that hangs over them while it lasts.</summary>
             public HubMark noonPost;
+            /// <summary>In an open world: the parts of it its boroughs can see (it stays on for them while the rest is off), and the pit it's in (x, z, how wide, how high up its lip is).</summary>
+            public Transform outside;
+            public Vector4 well;
         }
 
         /// <summary>Builds the town from its paper, if its zone names one we have a builder for. False = build it from its map.</summary>
@@ -29,7 +32,7 @@ namespace WizardsVRC.EditorTools
             PlayerState playerState, List<BattleClient> encounters, WorldBuild wb)
         {
             if (!z.isTown || string.IsNullOrEmpty(z.hubPaper)) return false;
-            if (z.hubPaper != "Archrock")
+            if (z.hubPaper != "Archrock" && z.hubPaper != "Bigdig")
             {
                 Debug.LogError("[WizardsVRC] No builder for a town called '" + z.hubPaper + "' (the Hub Paper of " + z.displayName + "): it's built from its map instead.");
                 return false;
@@ -63,7 +66,7 @@ namespace WizardsVRC.EditorTools
 
             // ---- the place itself, and everything there is to do in it
             _dormKeeper = null;
-            PaperTown about = ArchrockHub(town, paper, wb.data);
+            PaperTown about = z.hubPaper == "Bigdig" ? BigdigHub(town, paper, wb.data) : ArchrockHub(town, paper, wb.data);
             if (_dormKeeper != null) _dormKeeper.playerState = playerState;
 
             // ---- the ways to its streets
@@ -134,6 +137,14 @@ namespace WizardsVRC.EditorTools
             SetupHubOcclusion(root, all);
             wb.cullRoots.Add(root.gameObject);
             wb.cullBounds.Add(all);
+            if (about.outside != null)
+            {
+                wb.cullRoots.Add(about.outside.gameObject);
+                wb.cullBounds.Add(all);
+                if (InOpenWorld(z)) wb.cullMargin[about.outside.gameObject] = OpenWorldViewMargin;
+                about.outside.gameObject.SetActive(false);
+            }
+            if (about.well.z > 0f) wb.wells.Add(new Vector4(root.position.x + about.well.x, root.position.z + about.well.y, about.well.z, root.position.y + about.well.w));
             wb.MusicArea(z, all, z.displayName);
             wb.safeBounds.Add(all);
             wb.safeNames.Add(z.displayName);

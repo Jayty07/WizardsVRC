@@ -43,6 +43,8 @@ namespace WizardsVRC.EditorTools
             public readonly List<Vector2> areaMinXZ = new List<Vector2>(), areaMaxXZ = new List<Vector2>();
             /// <summary>AreaCuller view margins: open-world districts stay on while you're near them.</summary>
             public readonly Dictionary<GameObject, float> cullMargin = new Dictionary<GameObject, float>();
+            /// <summary>Places nothing round them can be seen from (AreaCuller.wells): x, z, how wide, how high up.</summary>
+            public readonly List<Vector4> wells = new List<Vector4>();
             public readonly List<Transform> areaIn = new List<Transform>(), areaOut = new List<Transform>();
             public readonly List<string> areaInNames = new List<string>(), areaOutNames = new List<string>();
             /// <summary>Guide area each area's way in stands in (-1 = the castle, 0 = the keep interior, else 1 + index).</summary>
@@ -884,7 +886,13 @@ namespace WizardsVRC.EditorTools
                 if (!wb.pointTargets.ContainsKey(p.key)) wb.pointTargets[p.key] = holder;
                 GameObject click = null, used = null, hide = null;
                 float labelY = 2.4f;
-                switch (p.look)
+                if (spots != null && spots[n].Num("own") > 0.5f)
+                {
+                    // (Its paper has a model of its own standing there: all it needs is somewhere to touch.)
+                    click = ClickBox(holder, "Touch", new Vector3(0f, 2.6f, 0f), Quaternion.identity, new Vector3(3.8f, 4.4f, 3.4f));
+                    labelY = spots[n].Num("label", 7f);
+                }
+                else switch (p.look)
                 {
                     case ZonePointLook.StreetLamp:
                         // A lamp that has gone out: clicking it brings the flame back into its cage.

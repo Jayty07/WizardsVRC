@@ -462,6 +462,55 @@ def sky(w, h, top, bottom, seed, stars=True, clouds=(255, 255, 255)):
     return img
 
 
+def cavern(w, h, seed):
+    """World 3's, behind its floating cities: no sky at all. A roof of hanging rock with girders under it, wheels turning in the smoke, lamps for stars, and a glow from below."""
+    img = sky(w, h, (34, 22, 40), (206, 112, 52), seed, stars=False, clouds=(255, 190, 120))
+    r = rng_for(seed)
+    back = Image.new("RGBA", (w * 2, h * 2), (0, 0, 0, 0))
+    d = ImageDraw.Draw(back)
+
+    def cog(x, y, q, teeth, c):
+        P = []
+        for k in range(teeth):
+            for da, s in ((-.30, .86), (-.17, 1.0), (.17, 1.0), (.30, .86)):
+                a = (k + da) * 2 * math.pi / teeth
+                P.append((x + q * s * math.cos(a), y + q * s * math.sin(a)))
+        d.polygon(P, fill=c)
+        d.ellipse([x - q * .66, y - q * .66, x + q * .66, y + q * .66], fill=(0, 0, 0, 0))
+        for k in range(5):
+            a = k * 2 * math.pi / 5 + .3
+            d.line([x, y, x + q * .72 * math.cos(a), y + q * .72 * math.sin(a)], fill=c, width=max(3, int(q * .13)))
+        d.ellipse([x - q * .2, y - q * .2, x + q * .2, y + q * .2], fill=c)
+    far, near = (96, 58, 60, 150), (48, 30, 42, 255)
+    for x, y, q, n in ((330, 420, 210, 14), (2080, 360, 260, 16), (1240, 250, 130, 11), (1830, 980, 150, 12), (420, 1180, 170, 12)):
+        cog(x, y, q, n, far)
+    for layer, (c, low, wide, n) in enumerate((((74, 46, 54, 220), 330, 150, 26), (near, 230, 190, 20))):      # the roof
+        for k in range(n):
+            x = (k + r.uniform(.1, .9)) * w * 2 / n
+            q, l = r.uniform(.5, 1.1) * wide, r.uniform(.35, 1.0) * low
+            d.polygon([(x - q, -4), (x + q, -4), (x + q * .35, l * .55), (x + r.uniform(-8, 8), l), (x - q * .3, l * .5)], fill=c)
+    for y0, y1 in ((150, 40), (96, 210)):       # the girders that hold it up
+        n = 24
+        for k in range(n):
+            a, b = k * w * 2 / n, (k + 1) * w * 2 / n
+            ya, yb = y0 + (y1 - y0) * k / n, y0 + (y1 - y0) * (k + 1) / n
+            for q in (0, 44):
+                d.line([a, ya + q, b, yb + q], fill=(120, 74, 52, 255), width=9)
+            d.line([a, ya + (44 if k % 2 else 0), b, yb + (0 if k % 2 else 44)], fill=(96, 58, 46, 255), width=6)
+    for _ in range(46):                         # lamps hung from it, near and far
+        x, y, s = r.uniform(0, w * 2), r.uniform(120, h * 1.25), r.uniform(3, 8)
+        d.line([x, max(0, y - r.uniform(40, 160)), x, y], fill=(40, 26, 36, 190), width=2)
+        for q, a in ((3.4, 36), (2.0, 80), (1.0, 255)):
+            d.ellipse([x - s * q, y - s * q, x + s * q, y + s * q], fill=(255, 206, 110, a))
+    img.alpha_composite(back.resize((w, h), Image.LANCZOS))
+    # the edge again, over everything
+    d = ImageDraw.Draw(img)
+    m = 14
+    d.rectangle([m, m, w - 1 - m, h - 1 - m], outline=(92, 52, 30, 255), width=4)
+    d.rectangle([m + 9, m + 9, w - 1 - m - 9, h - 1 - m - 9], outline=(150, 46, 38, 255), width=2)
+    return img
+
+
 def frame(size=96, border=34):
     """A 9-slice wooden frame: dark carved wood, a gold bead and a red inner lip (the map sits inside)."""
     s = size * 4
@@ -556,6 +605,7 @@ def main(out):
     parchment(W, H).save(os.path.join(out, "MapParchment.png"))
     sky(W, H, (52, 40, 110), (150, 120, 200), 41).save(os.path.join(out, "MapSky1.png"))
     sky(W, H, (60, 50, 120), (245, 170, 110), 42, stars=True, clouds=(255, 220, 190)).save(os.path.join(out, "MapSky2.png"))
+    cavern(W, H, 43).save(os.path.join(out, "MapSky3.png"))
     frame().save(os.path.join(out, "MapFrame.png"))
     tag().save(os.path.join(out, "MapTag.png"))
     title_scroll().save(os.path.join(out, "MapTitle.png"))
