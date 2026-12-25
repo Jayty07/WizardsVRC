@@ -84,7 +84,8 @@ namespace WizardsVRC.EditorTools
                     region = UnityEngine.Rect.MinMaxRect(Mathf.Min(region.xMin, r.xMin), Mathf.Min(region.yMin, r.yMin), Mathf.Max(region.xMax, r.xMax), Mathf.Max(region.yMax, r.yMax));
                     // (A town laid out on paper has its tunnels' mouths where its builder put them: the ridge starts inside its mountain.)
                     Vector4 seen;
-                    if (onPaper && BigdigMouths.TryGetValue(sz.zoneKey, out seen)) gate = plan.townPos + new Vector3(seen.x, seen.y, seen.z) + Quaternion.Euler(0f, seen.w, 0f) * new Vector3(0f, 0f, 24f);
+                    if (!onPaper) gate += outward * 18f;
+                    else if (BigdigMouths.TryGetValue(sz.zoneKey, out seen)) gate = plan.townPos + new Vector3(seen.x, seen.y, seen.z) + Quaternion.Euler(0f, seen.w, 0f) * new Vector3(0f, 0f, 24f);
                     plan.links.Add(new[] { gate, outward, pos + home, -od });
                     floor = Mathf.Min(floor, pos.y + sg.minLevel * sg.step);
                 }
@@ -170,8 +171,9 @@ namespace WizardsVRC.EditorTools
                 var holder = Child(root, "Bridges", Vector3.zero);
                 foreach (var link in plan.links)
                 {
-                    Vector3 a = link[0] - root.position, b = link[2] - root.position;
-                    OpenSpine(holder, a, link[1], b, link[3], rock, rng);
+                    // (from inside one mountain to inside the other: 18 m behind the mouth, clear of the way in)
+                    Vector3 a = link[0] - root.position, b = link[2] + link[3] * 18f - root.position;
+                    OpenSpine(holder, a, b, rock, rng);
                     spines.Add(new[] { a, b });
                 }
                 foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
@@ -198,31 +200,26 @@ namespace WizardsVRC.EditorTools
             return (p - (a + ab * t)).magnitude;
         }
 
+        /// <summary>How far to each side of its middle the rock between two linked tunnels goes, and how far over their mouths' level its shoulders are (its back is 7 m more).</summary>
+        private const float SpineHalf = 11f, SpineRise = 5f;
+
         /// <summary>
-        /// A ridge of rock from one tunnel mouth to the other (local to the open world's root): the tunnels run inside it.
-        /// Its top slopes from one mouth's height to the other's; below it falls sheer to the chasm floor, craggy all over.
+        /// The rock from one district to another (local to the open world's root), from inside one mountain to inside the other:
+        /// the tunnels run in it. Its sides are the boroughs' own cliffs (Scarps), its back is Models/Crag/Ridge0-2, 24 m at a time.
         /// </summary>
-        private static void OpenSpine(Transform holder, Vector3 a, Vector3 outA, Vector3 b, Vector3 outB, Material rock, System.Random rng)
+        private static void OpenSpine(Transform holder, Vector3 a, Vector3 b, Material rock, System.Random rng)
         {
-            float Rr(float lo, float hi) => lo + (float)rng.NextDouble() * (hi - lo);
-            Vector3 flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
-            float len = flat.magnitude;
+            var flat = new Vector3(b.x - a.x, 0f, b.z - a.z);
+            float len = flat.magnitude, top = Mathf.Max(a.y, b.y) + SpineRise;
             if (len < 1f) return;
             Quaternion rot = Quaternion.LookRotation(flat / len);
-            const int segs = 8;
-            for (int i = 0; i < segs; i++)
+            Vector2 side = new Vector2(flat.z, -flat.x) / len * SpineHalf, from = new Vector2(a.x, a.z), to = new Vector2(b.x, b.z);
+            Scarps(holder, new[] { from - side, to - side, to + side, from + side }, top, 0f, rock, rng.Next(1000));
+            int pieces = Mathf.Max(1, Mathf.RoundToInt(len / 24f));
+            for (int i = 0; i < pieces; i++)
             {
-                float t0 = i / (float)segs, t1 = (i + 1) / (float)segs, tm = (t0 + t1) / 2f;
-                Vector3 mid = Vector3.Lerp(a, b, tm);
-                float top = mid.y + 11f + Mathf.Sin(tm * Mathf.PI) * 6f;
-                float w = 20f + Mathf.Sin(tm * Mathf.PI) * 6f;
-                Model(holder, "Far/Terrace" + i % 2, new Vector3(mid.x, 0f, mid.z), rot, new Vector3(w / 10f, top / 10f, (len / segs + 2f) / 10f), "Rock", rock, "Top", rock);
-                for (int k = 0; k < 3; k++)
-                {
-                    Vector3 crag = mid + rot * new Vector3(Rr(-w * 0.4f, w * 0.4f), 0, Rr(-len / segs * 0.5f, len / segs * 0.5f));
-                    RockAt(holder, new Vector3(crag.x, top - 1.5f, crag.z), new Vector3(Rr(7f, 13f), Rr(5f, 10f), Rr(7f, 13f)), rock, Rr(0f, 360f));
-                }
-                if (rng.NextDouble() < 0.5) Crag(holder, new Vector3(mid.x, top - 1f, mid.z) + rot * new Vector3(Rr(-6f, 6f), 0, 0), Rr(9f, 16f), rock, rng);
+                Vector3 mid = Vector3.Lerp(a, b, (i + 0.5f) / pieces);
+                Model(holder, "Crag/Ridge" + (i + pieces) % 3, new Vector3(mid.x, top, mid.z), rot, new Vector3(1f, 1f, len / pieces / 24f), "Rock", rock, "Top", rock, "Glow", new Tint(new Color(1f, 0.72f, 0.32f), 0.9f));
             }
         }
     }

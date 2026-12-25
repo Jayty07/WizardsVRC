@@ -8,8 +8,8 @@ want an FBX or an OBJ, Tools/convert_sunfire_wyrm.py makes those from this file.
                                                       every clip with the dragon the game's own flight model makes
     python3 Tools/export_sunfire_wyrm.py sheet OUT.png   draws frames of each clip from the file
 
-The model is the game's (Tools/make_sunfire_wyrm.py: the same meshes and the same 64 x 64 skin), 1 unit = 1 metre,
-+Y up, facing +Z. It is one skinned mesh of 2,392 triangles, flat-shaded, every vertex on exactly one bone.
+The model is the game's (Tools/blender/props_wyrm.py: the same meshes and the same 256 x 256 skin), 1 unit = 1 metre,
++Y up, facing +Z. It is one skinned mesh of 10,524 triangles, flat-shaded, every vertex on exactly one bone.
 
 The skeleton (Exports/SunfireWyrm/README.md has the same list):
     Root                      where the dragon is (in the Spell clip: where its caster stands)
@@ -32,14 +32,15 @@ The clips, 30 frames a second:
 glTF is right-handed and Unity is left-handed, so everything is mirrored in X on the way out (and each triangle's
 winding turned): the dragon is the same shape, and its left is still its left.
 """
+import io
 import json
 import math
 import os
-import shutil
 import struct
 import sys
 
 import numpy as np
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_sunfire_wyrm as model          # noqa: E402
@@ -377,8 +378,10 @@ def build():
                 channels.append({'sampler': len(samplers) - 1, 'target': {'node': nd, 'path': path}})
         animations.append({'name': name, 'samplers': samplers, 'channels': channels})
 
-    # ---- the skin: the game's own sheet, point-filtered
-    png = open(model.SKIN_OUT, 'rb').read()
+    # ---- the skin: the game's own sheet, point-filtered (without its alpha: in the game that means how much it glows, elsewhere it would mean holes)
+    keep = io.BytesIO()
+    Image.open(model.SKIN_OUT).convert('RGB').save(keep, 'PNG')
+    png = keep.getvalue()
     image_view = b.view(png)
     gltf = {
         'asset': {'version': '2.0', 'generator': 'WizardsVRC Tools/export_sunfire_wyrm.py',
@@ -412,7 +415,7 @@ def write():
     blob, gltf = build()
     with open(OUT, 'wb') as f:
         f.write(blob)
-    shutil.copyfile(model.SKIN_OUT, os.path.join(OUT_DIR, 'WyrmSkin.png'))
+    Image.open(model.SKIN_OUT).convert('RGB').save(os.path.join(OUT_DIR, 'WyrmSkin.png'))
     tris = gltf['accessors'][gltf['meshes'][0]['primitives'][0]['indices']]['count'] // 3
     print('%s: %.0f KB, %d triangles, %d bones, clips: %s' % (
         os.path.relpath(OUT, ROOT), len(blob) / 1024.0, tris, len(JOINTS),

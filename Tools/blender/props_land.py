@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 
+import props_crag as K
 from props import prop
 from props_green import card, rnd
 from props_town import beam, block, panel, panes, quad
@@ -152,9 +153,15 @@ def Log(s):
         s.slab([(.13 * math.cos(a), .13 * math.sin(a)) for a in np.linspace(0, math.pi, 5)], .04, 'white', c=(-.8 + .22 * k, .42 + .1 * (k % 2), .37), rot=(90, 0, 0))
 
 
-@prop(L, 48)
+@prop(L, 64)
 def Stump(s):
-    land(s); s.paint('ring', 'wood', C(.80, .62, .42), grain='r'); trunk(s, [(0, 0, 0), (0, .30, 0), (.02, .55, 0)], [.42, .36, .34], n=8, roots=5); s.slab([(.33 * math.cos(a), .33 * math.sin(a)) for a in np.linspace(0, math.tau, 9)[:-1]], .04, 'ring', c=(.02, .56, 0), rot=(90, 0, 0)); s.spike((-.2, .5, .1), (-.26, .86, .1), .10, 'bark', n=4, steps=1)
+    """What's left of a big tree: broken off ragged, hollow, somebody's lamp lit in it behind a round door, shelves of fungus up one side."""
+    land(s); s.paint('ring', 'wood', C(.80, .62, .42), grain='r'); s.paint('shelf', 'plain', C(.94, .62, .34), brush=.4); s.paint('gill', 'plain', C(.97, .90, .76), brush=.3); g = np.random.default_rng(3); n = 10; A = np.arange(n) * math.tau / n; q = 1 + g.uniform(-.09, .09, n); T = (.62, .84, .58, .98, 1.30, 1.06, .70, .90, .56, .74)
+    P = lambda k, r, y: (r * q[k] * math.cos(A[k]), y, r * q[k] * math.sin(A[k])); s.rings([[P(k, r, y) for k in range(n)] for r, y in ((.60, 0), (.50, .14), (.44, .36))] + [[P(k, .42, T[k]) for k in range(n)], [P(k, .31, T[k] - .05) for k in range(n)], [P(k, .27, .34) for k in range(n)]], ['bark', 'bark', 'bark', 'ring', 'ring'], cap0=False, cap1='dark', crease=30)
+    for k in range(6): a = k * 1.05 + .3; d = vec(math.cos(a), 0, math.sin(a)); l = .52 + .16 * (k % 3); s.tube([d * .38 + (0, .30, 0), d * (.38 + l * .45) + (0, .12, 0), d * (.38 + l) + (.05 * (-1) ** k, .02, 0)], [.15, .10, .02], 'bark', n=5, crease=40)
+    with s.at((0, 0, 0), (0, 200, 0)):          # the door
+        D = [(-.13, .06), (.13, .06), (.15, .24), (.09, .37), (-.09, .37), (-.15, .24)]; s.slab(D, .10, 'wood', c=(0, 0, .47)); s.tube([(x, y, .52) for x, y in D[1:] + D[:1]], .025, 'bark', n=4); s.blob((.08, .20, .53), .018, 'brass', n=5, k=3); s.box((.27, .44, .42), (.11, .13, .06), 'glow', rot=(0, 28, 0))
+    for y, a, r in ((.34, 1.1, .20), (.50, 1.35, .16), (.66, 1.0, .13), (.24, 1.9, .15)): c = vec(.42 * math.cos(a), y, .42 * math.sin(a)); s.rings([[c + vec(r * w * math.cos(b), h, r * w * math.sin(b)) for b in np.arange(7) * math.tau / 7] for w, h in ((.55, -.05), (1.0, 0), (.80, .05), (.2, .07))], ['gill', 'shelf', 'shelf'], cap0='gill', crease=30)
 
 
 # ------------------------------------------------------------------ raised beds and low walls ('=' on the map): 4 m sides, corners, and what fills them
@@ -175,6 +182,52 @@ def stones(s, y0, y1, d=.62, mat='stone', x0=-2.0, x1=2.0, seed=0, big=.62):
         s.box((x + w / 2, (y0 + y1) / 2 + r.uniform(-.03, .03), -d / 2 + .10 + r.uniform(-.03, .03)), (w * .97, y1 - y0, d), mat, rot=(r.uniform(-3, 3), r.uniform(-4, 4), r.uniform(-3, 3)), taper=(.94, .9)); x += w
 
 
+def hedge_corner(s):
+    """The hedge's end, clipped into a cat that sits and watches the street, its tail round its feet."""
+    s.rings([s.ring((-.28, y, -.28), r, r, 8, power=3.4, phase=.5) for y, r in ((0, .50), (.40, .55), (1.05, .52), (1.22, .44))], 'leaf', cap0=False, crease=60)
+    with s.at((-.28, 1.14, -.28), (0, -135, 0)):          # looking out over the corner
+        s.rings([s.ring((0, y, z), a, b, 8) for y, z, a, b in ((0, .04, .40, .42), (.24, .02, .38, .38), (.52, -.06, .25, .25), (.70, -.10, .19, .20), (.84, -.13, .25, .24), (1.02, -.13, .25, .23), (1.14, -.11, .13, .12))], 'leaf', cap0=False, crease=60)
+        [s.spike((q * .15, 1.02, -.10), (q * .21, 1.40, -.08), .10, 'leaf', n=4, steps=1, flat=(1, .6)) for q in (-1, 1)]; s.tube(bend([(.20, .10, .34), (.44, .08, .16), (.40, .08, -.22), (.10, .10, -.42)], 5), [.10, .11, .11, .10, .08, .03], 'leaf', n=5, crease=60)
+
+
+def stone_corner(s):
+    """A cairn: whoever passes puts another stone on it."""
+    g = np.random.default_rng(6); y = 0
+    for k, (h, r) in enumerate(((.52, .50), (.40, .45), (.36, .40), (.26, .46), (.24, .31), (.20, .22), (.17, .13))):
+        q = g.uniform(.86, 1.12, 7); x, z = -.26 + g.uniform(-.05, .05), -.26 + g.uniform(-.05, .05); a = g.uniform(0, 6); t = euler(g.uniform(-7, 7), 0, g.uniform(-7, 7)) if k else np.eye(3)
+        s.rings([[vec(x, y + h * .5, z) + t @ vec(r * w * q[j] * math.cos(a + j * math.tau / 7), h * (u - .5), r * w * q[j] * math.sin(a + j * math.tau / 7)) for j in range(7)] for u, w in ((0, .82), (.34, 1.0), (.74, .96), (1.0, .66))], 'stone', cap0=k > 0, crease=14); y += h * .94
+
+
+def pile_corner(s):
+    """Three piles lashed together at three heights, a net float slung from them."""
+    for x, z, h, r, a in ((-.34, -.36, 1.98, .23, 2), (-.02, -.36, 1.62, .19, 0), (-.30, -.04, 1.38, .19, 0)):
+        s.tube([(x, 0, z), (x * .96, h * .6, z * .96), (x * .90, h, z * .90)], [r * 1.06, r, r * .92], 'trim', n=6, cap0=False, cap1='trim', crease=50); s.rings([s.ring((x * .90, h + y, z * .90), r * q, r * q, 6) for y, q in ((-.05, 1.04), (.06, 1.10), (.12, .84), (.20, .10))], 'iron', cap0=False, crease=20)
+    for y in (.98, 1.09): s.tube([(-.24 + .46 * math.cos(a), y + .03 * math.sin(a * 2), -.24 + .46 * math.sin(a)) for a in np.linspace(0, math.tau, 9)], .055, 'cloth', n=4)
+    s.tube([(.10, 1.02, .10), (.16, .74, .16)], .025, 'cloth', n=3); s.blob((.17, .58, .17), .17, 'glow', n=7, k=4); [s.tube([(.17 + .18 * math.cos(a), .58, .17 + .18 * math.sin(a)), (.17 + .02 * math.cos(a), .77, .17 + .02 * math.sin(a))], .018, 'cloth', n=3) for a in np.arange(4) * math.tau / 4]
+
+
+def brick_corner(s):
+    """A brick pier with a little bottle oven for a cap, its fire in."""
+    R = lambda y, w, p=1.0: [(-.24 + a * w, y, -.24 + b * w) for a, b in ((-1, -p), (-p, -1), (p, -1), (1, -p), (1, p), (p, 1), (-p, 1), (-1, p))]
+    s.rings([R(y, w, .78) for y, w in ((0, .50), (.12, .50), (.18, .43), (1.12, .42), (1.20, .50), (1.34, .50))], ['stone', 'stone', 'wall', 'stone', 'stone'], cap0=False, cap1='stone', crease=20); s.rings([R(y, w, .5) for y, w in ((1.34, .37), (1.56, .41), (1.80, .37), (2.06, .24), (2.30, .13), (2.42, .12), (2.46, .17), (2.54, .17))], 'wall', cap0=False, cap1='dark', crease=30)
+    for a in (0, 90, 180, 270):
+        with s.at((-.24, 1.40, -.24), (0, a, 0)): s.slab([(-.09, 0), (.09, 0), (.09, .13), (0, .21), (-.09, .13)], .06, 'ember', c=(0, 0, .385))
+
+
+def fence_corner(s):
+    """The corner post, that never did stand straight: a boot stuck on it to keep the rain out of the wood, a rope hung over a peg."""
+    s.tube([(-.12, 0, -.12), (-.16, .7, -.10), (-.10, 1.45, -.12), (-.08, 1.80, -.10)], [.22, .19, .17, .15], 'trim', n=6, cap0=False, cap1='trim', crease=40); s.tube([(-.10, 1.28, .02), (-.08, 1.36, .22)], .035, 'wood', n=4)
+    for k in range(3): s.tube([(-.08 + (.15 + .02 * k) * math.cos(a), 1.12 - .22 * math.cos(a * 1.0 + 1.57) ** 2 + .20 * math.sin(a), .13 + .025 * k) for a in np.linspace(0, math.tau, 9)], .024, 'cloth', n=3)
+    with s.at((-.08, 1.60, -.10), (0, 38, 5)): s.rings([s.ring((0, y, z), a, b, 7) for y, z, a, b in ((0, 0, .20, .22), (.10, 0, .18, .20), (.42, 0, .15, .16), (.60, .03, .15, .20), (.70, .10, .14, .27), (.80, .14, .13, .30))], 'wood', cap0=False, crease=35); s.slab([(-.13, -.16), (.13, -.16), (.13, .10), (.15, .32), (.06, .48), (-.06, .48), (-.15, .32), (-.13, .10)], .05, 'dark', c=(0, .83, 0), rot=(90, 0, 0)); s.box((0, .89, -.09), (.22, .10, .14), 'dark')
+
+
+def iron_corner(s):
+    """A riveted pylon, drawn in at the waist, three claws at its top round a ball of something lit."""
+    c = lambda y, w, p=.62: [(-.16 + a * w, y, -.16 + b * w) for a, b in ((-1, -p), (-p, -1), (p, -1), (1, -p), (1, p), (p, 1), (-p, 1), (-1, p))]
+    s.rings([c(y, w) for y, w in ((0, .40), (.14, .40), (.24, .28), (.75, .19), (1.18, .22), (1.30, .33), (1.42, .33), (1.50, .20))], 'metal', cap0=False, crease=24); s.rings([c(y, w) for y, w in ((.68, .20), (.68, .25), (.80, .25), (.80, .20))], 'brass', cap0=False, cap1=False, crease=20)
+    s.blob((-.16, 1.80, -.16), .19, 'neon', n=7, k=4); [s.tube(bend([(-.16 + .16 * math.cos(a), 1.46, -.16 + .16 * math.sin(a)), (-.16 + .34 * math.cos(a), 1.70, -.16 + .34 * math.sin(a)), (-.16 + .26 * math.cos(a), 1.98, -.16 + .26 * math.sin(a)), (-.16 + .08 * math.cos(a), 2.12, -.16 + .08 * math.sin(a))], 5), [.055, .06, .055, .045, .03, .006], 'brass', n=4, crease=30) for a in np.arange(3) * math.tau / 3 + .5]
+
+
 def hedge_side(s, i):
     prof = [(.02, 0), (.10, .35), (.16, .75), (.10, 1.10), (-.10, 1.36), (-.45, 1.42), (-.78, 1.30)]; r = np.random.default_rng(5 + i); nx = 5
     V = [[vec(lerp(-2, 2, k / nx), y + (0 if k in (0, nx) else r.uniform(-.09, .09)) * (y > .5), z + (0 if k in (0, nx) else r.uniform(-.07, .07))) for z, y in prof] for k in range(nx + 1)]
@@ -188,7 +241,7 @@ def hedge_side(s, i):
         s.tube([(0, 0, .02), (0, 1.3, -.05)], .001, 'leaf', n=3) if False else s.blob((.4, 1.42, -.40), (.44, .40, .44), 'leaf', n=8, k=5, crease=60)
 
 
-bed('Hedge', hedge_side, lambda s: (s.box((-.28, .72, -.28), (.86, 1.44, .86), 'leaf', taper=(.86, .86), crease=70), puff(s, (-.28, 1.78, -.28), .56, squash=.95, tufts=0, n=8, droop=1), s.spike((-.28, 2.2, -.28), (-.20, 2.62, -.28), .15, 'leaf', n=5, steps=1)))
+bed('Hedge', hedge_side, hedge_corner)
 
 
 def stone_side(s, i):
@@ -201,7 +254,7 @@ def stone_side(s, i):
         s.box((-.6, .55, .08), (.8, .42, .24), 'stone', rot=(0, 0, 3), taper=(.9, .8)); s.box((.8, .15, .42), (.46, .30, .38), 'stone', rot=(4, 30, 5), taper=(.85, .85))
 
 
-bed('Stone', stone_side, lambda s: (s.box((-.26, .74, -.26), (.80, 1.50, .80), 'stone', taper=(.92, .92)), s.box((-.26, 1.55, -.26), (.96, .18, .96), 'stone', rot=(0, 4, 2)), s.blob((-.26, 1.86, -.26), (.27, .26, .27), 'stone', n=8, k=5, crease=40)))
+bed('Stone', stone_side, stone_corner)
 
 
 def pile_side(s, i):
@@ -215,7 +268,7 @@ def pile_side(s, i):
         s.ringtube((.6, .72, .33), .30, .07, 'cloth', n=10, k=4)
 
 
-bed('Pile', pile_side, lambda s: (s.tube([(-.24, 0, -.24), (-.22, 1.75, -.22)], [.34, .30], 'trim', n=8, cap1='trim', crease=60), s.belt((-.22, 1.42, -.22), .34, .34, .30, .06, 'cloth', n=9)))
+bed('Pile', pile_side, pile_corner)
 
 
 def brick_side(s, i):
@@ -232,7 +285,7 @@ def brick_side(s, i):
         s.box((0, .90, .05), (1.8, .12, .14), 'stone'); s.box((0, .18, .05), (1.8, .12, .14), 'stone')
 
 
-bed('Brick', brick_side, lambda s: (s.box((-.24, .75, -.24), (.84, 1.50, .84), 'wall'), s.box((-.24, 1.55, -.24), (1.0, .16, 1.0), 'stone'), s.rings([[(-.24 + a * w, y, -.24 + b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((1.62, .36), (1.95, .05))], 'stone', cap0=False)))
+bed('Brick', brick_side, brick_corner)
 
 
 def fence_side(s, i):
@@ -245,7 +298,7 @@ def fence_side(s, i):
         s.ringtube((.2, 1.05, .20), .46, .05, 'wood', n=13, k=4); [s.tube([(.2 + .42 * math.cos(a), 1.05 + .42 * math.sin(a), .20), (.2 - .42 * math.cos(a), 1.05 - .42 * math.sin(a), .20)], .025, 'wood', n=3) for a in (0, 1.05, 2.1)]
 
 
-bed('Fence', fence_side, lambda s: (s.tube([(-.12, 0, -.12), (-.10, 1.95, -.10)], [.20, .16], 'trim', n=7, cap1='trim'), s.belt((-.1, 1.5, -.1), .18, .18, .12, .04, 'cloth', n=7)))
+bed('Fence', fence_side, fence_corner)
 
 
 def ledge_side(s, i):
@@ -272,7 +325,7 @@ def iron_side(s, i):
             s.slab([(-.34, -.16), (-.10, -.16), (.34, .16), (.10, .16)], .03, 'heart' if k % 2 else 'dark', c=(-.62 + .30 * k, .68, .04))
 
 
-bed('Iron', iron_side, lambda s: (s.box((-.16, .72, -.16), (.62, 1.44, .62), 'metal'), s.tube([(-.16, 1.4, -.16), (-.16, 1.9, -.16)], .09, 'brass', n=6), s.blob((-.16, 1.98, -.16), .15, 'neon', n=7, k=4)))
+bed('Iron', iron_side, iron_corner)
 
 
 @prop(L, 16, ground=None)
@@ -397,65 +450,90 @@ def crag(s, seed, spires, n=8, mat='rock', cap=None, steps=(0, .14, .30, .50, .7
         s.rings(rings, mat, cap0=False, crease=14)
 
 
+def spire(s, path, R, seed, n=6, beds=5, m='rock', lean=.5, step=.26, flat=(1.0, 1.0), crease=14, top=None):
+    """K.horn() as it looks from the far side of town: two rings to a bed of rock, its foot set in and its brow out."""
+    from psxkit.sculpt import curve
+    g = np.random.default_rng(seed); ang = (np.arange(n) + g.uniform(-.28, .28, n)) * math.tau / n; jit = 1 + g.uniform(-.14, .14, n); A = np.array(bend(path, 40)); T = np.gradient(A, axis=0); ts = np.linspace(0, 1, beds + 1); ts[1:-1] += g.uniform(-.2, .2, beds - 1) / beds
+    def ring(t, q, v=0.0):
+        i = min(int(t * 40), 40); d = T[i] / np.linalg.norm(T[i]); a, b = K.frame(lerp(vec(0, 1, 0), d, lean)); r = curve(R, t); return [A[i] + (a * math.cos(ang[k]) * flat[0] + b * math.sin(ang[k]) * flat[1]) * r * jit[k] * q * (1 + g.uniform(-.05, .05)) + vec(0, g.uniform(-v, v), 0) for k in range(n)]
+    L = np.linalg.norm(np.diff(A, axis=0), axis=1).sum() / beds; rows = []
+    for i in range(beds): rows += [ring(ts[i], 1 - step * .6 if i else 1.05, 0), ring(ts[i + 1] - .02 * (i < beds - 1), 1 + step * .4 * (i < beds - 1), .10 * L * (i < beds - 1))]
+    s.rings(rows, m, cap0=False, cap1=top or True, crease=crease)
+
+
+def shelf(s, c, R, tiers, seed, n=9, hang=.5, lip=.16, crease=14):
+    """K.cake() likewise: tiers of (foot, brow, how wide, (x, z) how far it has slid), each a wall hollowed under its brow with ground on it that hangs over in rags."""
+    g = np.random.default_rng(seed); ang = (np.arange(n) + g.uniform(-.28, .28, n)) * math.tau / n; jit = 1 + g.uniform(-.15, .15, n)
+    for y0, y1, w, (dx, dz) in tiers:
+        j = jit * (1 + g.uniform(-.05, .05, n)); h = y1 - y0; e = 1 + g.uniform(-.05, .05, n); P = lambda k, q, y, out=0.0: (c[0] + dx + (R[0] * w * j[k] * q + out) * math.cos(ang[k]), y, c[1] + dz + (R[1] * w * j[k] * q + out) * math.sin(ang[k]))
+        s.rings([[P(k, 1.04 * e[k], y0) for k in range(n)], [P(k, .90, y0 + .60 * h + g.uniform(-.08, .08) * h) for k in range(n)], [P(k, 1.0, y1) for k in range(n)]], 'rock', cap0=False, cap1=False, crease=crease)
+        s.rings([[P(k, 1.0, y1 - hang * (1.0 if k % 2 else .2) * g.uniform(.7, 1.1), .06) for k in range(n)], [P(k, 1.0, y1 + lip * .4, lip) for k in range(n)], [P(k, .93, y1 + lip) for k in range(n)]], 'top', cap0=False, cap1='top', crease=30)
+
+
 @prop(F, 8, n=3)
 def Crag(s, i):
-    """Leaning blades of rock: 10 m tall, 8 to 10 across."""
-    land(s); crag(s, 40 + i, [[(0, 0, 3.2, 10), (2.6, 1.2, 2.2, 6.6), (-2.4, .8, 2.0, 5.0)], [(-.8, 0, 2.6, 10), (1.6, -.8, 2.8, 7.8), (3.2, 1.4, 1.5, 3.6)], [(0, 0, 3.8, 10), (-3.0, -1.0, 1.7, 7.2), (2.4, 1.8, 1.8, 4.2), (-1.2, 2.6, 1.4, 2.6)]][i])
+    """Rock that stands up by itself, 10 m tall, 8 to 10 across: 0 a hooked horn, two smaller ones leaning after it; 1 a claw, two blades that nearly meet over nothing; 2 an arch the weather has opened under a spire."""
+    land(s)
+    if i == 0:
+        spire(s, [(-.4, 0, 0), (-.5, 3.6, 0), (.5, 7.2, 0), (3.2, 10, .3)], [(0, 2.8), (.30, 2.1), (.62, 1.45), (.86, .72), (1, .10)], 40, 7, 6, lean=.7); spire(s, [(2.6, 0, 1.0), (2.8, 2.4, 1.0), (3.4, 4.6, 1.1), (4.8, 6.0, 1.3)], [(0, 1.9), (.4, 1.3), (.8, .55), (1, .08)], 41, 6, 4, lean=.6); spire(s, [(-2.8, 0, -.8), (-2.9, 1.8, -.8), (-2.2, 3.6, -.7)], [(0, 1.7), (.5, 1.0), (1, .10)], 42, 6, 3, lean=.4)
+    elif i == 1:
+        spire(s, [(-2.4, 0, 0), (-3.2, 3.2, 0), (-2.8, 6.8, 0), (-.5, 10, .1)], [(0, 2.4), (.30, 1.8), (.62, 1.3), (.86, .66), (1, .08)], 43, 7, 6, lean=.7, flat=(1, .8)); spire(s, [(2.4, 0, .5), (3.3, 2.8, .5), (3.0, 5.6, .4), (1.0, 8.2, .2)], [(0, 2.2), (.30, 1.7), (.62, 1.15), (.86, .58), (1, .08)], 44, 6, 5, lean=.7, flat=(1, .8))
+    else:
+        spire(s, [(3.0, 0, 0), (3.3, 2.6, 0), (2.0, 4.9, 0), (-.6, 5.4, 0), (-2.4, 4.0, 0)], [(0, 1.8), (.3, 1.3), (.6, 1.05), (1, 1.5)], 46, 6, 6, lean=1.0, step=.2); spire(s, [(-2.8, 0, .1), (-2.7, 3.4, .2), (-2.3, 7.2, .1), (-1.0, 10, 0)], [(0, 2.4), (.35, 1.8), (.7, .95), (1, .08)], 47, 7, 6, lean=.5)
 
 
 @prop(F, 8, n=2)
 def Rock(s, i):
-    """A boulder as big as a house: about 1 x 1 x 1 m, its foot sunk (scaled up by the game)."""
+    """A boulder as big as a house: about 1 x 1 x 1 m, its foot sunk (scaled up by the game): 0 split down the middle, one half slipped, 1 a slab that came to rest against another."""
     land(s); r = np.random.default_rng(60 + i)
-    s.blob((0, .34, 0), (.52, .62, .48), 'rock', n=8, k=5, power=2.6, crease=14, shape=lambda p: p * (1 + .20 * math.sin(p[0] * 7 + i) * math.cos(p[2] * 8 + 2 * i) + .10 * math.sin(p[1] * 9)))
+    def lump(c, R, n, tilt, lv=((-.16, .78), (.40, 1.0), (.94, .44))):
+        t = euler(*tilt); q = r.uniform(.84, 1.14, (len(lv), n)); s.rings([[vec(*c) + t @ vec(R[0] * w * q[j][k] * math.cos(k * math.tau / n + .3 * j), R[1] * y, R[2] * w * q[j][k] * math.sin(k * math.tau / n + .3 * j)) for k in range(n)] for j, (y, w) in enumerate(lv)], 'rock', cap0=False, crease=12)
+    if i == 0: lump((-.18, 0, 0), (.36, 1.02, .46), 6, (0, 20, 9)); lump((.26, 0, .05), (.27, .74, .38), 5, (0, -10, -16))
+    else: lump((.10, 0, .02), (.42, .72, .46), 6, (4, 0, -6)); lump((-.26, -.04, -.06), (.20, 1.12, .40), 5, (0, 14, -24))
 
 
 @prop(F, 8, n=2)
 def Hill(s, i):
-    """A green hill, 10 across and 4 tall, terraced by sheep, steep on one side."""
-    land(s); n = 12
-    s.rings([s.ring((.5 * u * (-1) ** i, 4 * u, .3 * u), 5 * w, 4.4 * w, n, shape=lambda a, p, j=j: p * (1 + .07 * math.sin(a * 3 + i + j * .3) + .04 * math.cos(a * 5))) for j, (u, w) in enumerate(((-.05, 1.05), (.14, .97), (.17, .88), (.42, .74), (.46, .66), (.72, .47), (.92, .24), (1.0, .02)))], 'top', cap0=False, crease=32)
+    """A green hill, 10 across and 4 tall: 0 blown over into a curl at the top like a wave, 1 two backs, one asleep against the other, sheep-walks round them."""
+    land(s); k = dict(m='top', step=.12, crease=40)
+    if i == 0: spire(s, [(-.6, -.1, 0), (-.7, 1.4, 0), (.2, 3.1, 0), (1.9, 4.0, .1), (3.1, 3.5, .2), (2.9, 2.8, .25)], [(0, 5.0), (.18, 3.9), (.40, 2.2), (.62, 1.05), (.82, .52), (1, .08)], 70, 9, 6, lean=.8, flat=(1, .92), **k)
+    else: spire(s, [(-1.3, -.1, 0), (-1.4, 1.6, 0), (-1.0, 3.0, 0), (-.3, 4.0, .1)], [(0, 3.9), (.35, 3.2), (.70, 1.9), (.90, .8), (1, .10)], 71, 9, 4, lean=.4, **k); spire(s, [(2.2, -.1, .6), (2.2, 1.2, .6), (1.7, 2.4, .5)], [(0, 3.0), (.45, 2.3), (.80, 1.1), (1, .12)], 72, 8, 3, lean=.4, **k)
 
 
 @prop(F, 8, n=4)
 def Butte(s, i):
-    """Banded desert rock, 10 m tall and about 10 across: 0 a mesa, 1 a chimney with a balanced cap, 2 twin fins, 3 a long stepped table."""
-    land(s); r = np.random.default_rng(80 + i); n = 10
-    def col(x, z, prof, sx=1.0, sz=1.0, cap=True, nn=n):
-        q = r.uniform(.86, 1.14, nn); rr = [[(x + sx * w * q[k] * (1 + .05 * r.uniform(-1, 1)) * math.cos(k * math.tau / nn), y, z + sz * w * q[k] * math.sin(k * math.tau / nn)) for k in range(nn)] for y, w in prof]
-        s.rings(rr, 'rock', cap0=False, cap1='top' if cap else True, crease=16)
+    """Banded desert rock, 10 m tall and about 10 across: 0 a mesa with a lower step and a pillar left standing off it, 1 a chimney with a balanced cap, 2 twin fins with a window worn through between them, 3 a long stepped table with an overhang."""
+    land(s)
     if i == 0:
-        col(0, 0, ((-.1, 6.4), (1.5, 4.9), (2.8, 4.2), (3.0, 3.8), (6.2, 3.6), (6.5, 3.95), (7.4, 3.95), (7.6, 3.6), (9.6, 3.5), (10, 3.3)))
+        shelf(s, (-.5, 0), (4.5, 4.2), [(-.1, 3.4, 1.0, (0, 0)), (3.2, 7.4, .80, (-.2, .1)), (7.2, 10.0, .66, (-.3, .1))], 80, 9); spire(s, [(4.2, 0, .8), (4.3, 3.0, .8), (4.2, 5.8, .8)], [(0, 1.5), (.35, .86), (.62, .58), (.76, .95), (1, .55)], 81, 6, 5, lean=.1)
     elif i == 1:
-        col(0, 0, ((-.1, 4.6), (1.4, 3.0), (2.6, 2.1), (4.4, 1.7), (4.7, 1.95), (5.4, 1.95), (5.6, 1.5), (7.6, 1.2), (7.9, .9), (8.1, 1.9), (9.4, 2.2), (10, 1.7)), nn=8)
+        spire(s, [(0, -.1, 0), (.2, 4.0, 0), (-.1, 8.0, 0)], [(0, 4.0), (.18, 2.5), (.36, 1.7), (.62, 1.45), (.86, .80), (1, .70)], 82, 8, 6, lean=.1); r = np.random.default_rng(3); q = r.uniform(.84, 1.14, (4, 8)); s.rings([[(-.1 + 2.5 * w * q[j][m] * math.cos(m * math.tau / 8), y + .10 * math.sin(m * 2), 2.2 * w * q[j][m] * math.sin(m * math.tau / 8)) for m in range(8)] for j, (y, w) in enumerate(((7.9, .32), (8.5, .95), (9.3, 1.0), (10, .45)))], 'rock', cap0=False, crease=12)
     elif i == 2:
-        col(-1.8, 0, ((-.1, 3.6), (1.6, 2.4), (3.0, 2.0), (8.0, 1.5), (9.6, 1.2), (10, .9)), 1.0, 1.5, nn=8); col(2.0, .6, ((-.1, 3.2), (1.5, 2.1), (3.0, 1.7), (6.0, 1.4), (7.0, 1.0), (7.3, .8)), .9, 1.7, nn=8)
-    else:
-        col(0, 0, ((-.1, 6.6), (1.4, 5.4), (1.6, 5.0), (4.2, 4.8), (4.4, 4.1), (4.6, 3.6), (7.2, 3.4), (7.4, 2.4), (9.7, 2.2), (10, 2.0)), 1.15, .8)
+        for x, h, w, sd in ((-2.5, 10, 1.9, 83), (2.7, 8.2, 1.7, 84)): spire(s, [(x, -.1, 0), (x * 1.06, h * .4, 0), (x * .92, h * .75, .1), (x * .66, h, .1)], [(0, w * 1.5), (.2, w * 1.02), (.6, w * .84), (.88, w * .6), (1, w * .34)], sd, 7, 6, step=.22, lean=.35, flat=(.72, 1.5), top='top')
+        spire(s, [(-2.6, 5.4, 0), (-1.2, 6.6, 0), (1.0, 6.6, 0), (2.6, 5.4, 0)], [(0, 1.2), (.5, .72), (1, 1.2)], 85, 6, 3, step=.14, lean=1.0, flat=(1, 1.3)); spire(s, [(-3.2, -.1, 0), (0, 1.2, 0), (3.2, -.1, 0)], [(0, 1.8), (.5, 1.5), (1, 1.8)], 86, 6, 3, step=.14, lean=1.0, flat=(1, 1.4))
+    else: shelf(s, (0, 0), (6.2, 4.0), [(-.1, 2.6, 1.0, (0, 0)), (2.4, 5.4, .78, (-.7, .2)), (5.2, 7.8, .66, (-1.3, .2)), (7.6, 10.0, .40, (-1.9, .1))], 87, 9)
 
 
 @prop(F, 8, n=2)
 def Islet(s, i):
-    """An islet: 10 across, its shoulders of rock at 3 m and a cap of turf on top (4 m). Waterline at y 0."""
-    land(s); r = np.random.default_rng(110 + i); n = 11; q = r.uniform(.84, 1.14, n)
-    R = lambda y, w, k_: [(5 * w * q[k] * math.cos(k * math.tau / n), y + .25 * math.sin(k * 2.1 + i) * (y > 1), 4.3 * w * q[k] * math.sin(k * math.tau / n)) for k in range(n)]
-    s.rings([R(-2.5, 1.08, 0), R(.2, .96, 1), R(1.2, .88, 2), R(2.2, .74, 3), R(2.9, .66, 4)], 'rock', cap0=False, cap1=False, crease=16)
-    s.rings([R(2.65, .76, 4), R(3.05, .74, 5), R(3.5, .52, 6), R(3.9, .22, 7), R(4.0, .02, 8)], 'top', cap0='top', cap1=False, crease=40)
+    """An islet: 10 across, its shoulders of rock at 3 m and turf hanging over them (4 m), 0 with an arch the sea has made at one end, 1 with stacks standing off it. Waterline at y 0."""
+    land(s); shelf(s, (0, 0), (3.9, 3.4), [(-2.5, 1.5, 1.0, (0, 0)), (1.3, 3.3, .82, (-.1, 0))], 110 + i, 9, hang=.7, lip=.22); s.rings([[(-.1 + w * math.cos(a), y, w * .9 * math.sin(a)) for a in np.arange(7) * math.tau / 7] for y, w in ((3.4, 2.1), (3.75, 1.6), (4.0, .5))], 'top', cap0=False, crease=60)
+    if i == 0: spire(s, [(2.6, .9, .3), (4.0, 2.2, .3), (5.2, 1.4, .3), (5.4, -2.0, .3)], [(0, 1.0), (.35, .72), (.65, .72), (1, 1.0)], 112, 6, 5, step=.16, lean=1.0)
+    else: spire(s, [(4.4, -2.2, 1.0), (4.5, .4, 1.0), (4.8, 2.6, .9)], [(0, 1.1), (.5, .72), (1, .14)], 113, 6, 4, lean=.3); spire(s, [(-4.3, -2.2, -1.2), (-4.4, .2, -1.2), (-4.3, 1.8, -1.1)], [(0, 1.0), (.5, .66), (1, .3)], 114, 6, 3, lean=.3, top='top')
 
 
 @prop(F, 8, n=2)
 def Terrace(s, i):
-    """A block of rough rock with the island's ground on top, 10 x 10 x 10 m (the game stretches it): what the neighbourhood stands on."""
-    land(s); r = np.random.default_rng(120 + i); nx, ny = 4, 4
-    for k in range(4):
-        D = r.uniform(-.55, .35, (ny + 1, nx + 1)); D[:, 0] = D[:, -1] = 0; D[-1] = 0
-        with s.at((0, 0, 0), (0, 90 * k, 0)):
-            P = lambda x, y: (-5 + 10 * x / nx, 10 * y / ny + (0 if y in (0, ny) else r.uniform(-.5, .5) * 0), 5 + D[y, x])
-            for y in range(ny):
-                for x in range(nx):
-                    s.mesh(np.array([P(x, y), P(x + 1, y), P(x + 1, y + 1), P(x, y + 1)]), [(0, 1, 2), (0, 2, 3)] if (x + y) % 2 else [(0, 1, 3), (1, 2, 3)], 'rock', orient=False, crease=12)
-            quad(s, (-5.15, 9.7, 5.15), (5.15, 9.7, 5.15), (5.1, 10, 5.1), (-5.1, 10, 5.1), 'top')
-    quad(s, (-5.1, 10, -5.1), (-5.1, 10, 5.1), (5.1, 10, 5.1), (5.1, 10, -5.1), 'top')
+    """What the neighbourhood stands on: a cliff all the way round, 10.4 x 10.4 and 10 m tall (the game stretches it, mostly upwards), in beds, every one hollowed under its brow, clefts down it and buttresses between them, and the island's own ground on top, flat, hanging over the edge in rags."""
+    land(s); g = np.random.default_rng(120 + i); n = 12; Y = np.array([0, 2.9, 6.1, 9.5]); Y[1:-1] += g.uniform(-.4, .4, 2); O = []
+    for k in range(n):          # round a square, three steps a side
+        a, b = divmod(k, 3); u = -1 + (0, .62, 1.38)[b]; p = [(u, 1), (1, -u), (-u, -1), (-1, u)][a]; O.append(np.array(p) * (.95 if b == 0 else 1.0))
+    cleft = set(g.choice([k for k in range(n) if k % 3], 3, replace=False)); dent = [(.17 + .08 * g.random() if k in cleft else .07 * g.random()) if k % 3 else .03 * g.random() for k in range(n)]
+    waist = lambda y: 1 - .075 * math.sin(math.pi * min(1, y / 9.6)); P = lambda k, q, y, d=1.0: vec(O[k][0] * 5.05 * q * waist(y) * (1 - dent[k] * d), y, O[k][1] * 5.05 * q * waist(y) * (1 - dent[k] * d)); rows = []
+    for b in range(3):
+        w = 1 + g.uniform(-.025, .025, n); v = g.uniform(-.3, .3, n) if b < 2 else np.zeros(n); d = 1.0 if b < 2 else .45; rows += [[P(k, (.92 if b else 1.0) * w[k], Y[b] + (.08 + rows[-1][k][1] - Y[b] if b else 0)) for k in range(n)], [P(k, .995, Y[b + 1] + (v[k] - .25 if b < 2 else .06), d) for k in range(n)]]
+    s.rings(rows, 'rock', cap0=False, cap1=False, crease=14); f = [(.8 if k % 2 else .16) * g.uniform(.6, 1.1) for k in range(n)]
+    s.rings([[P(k, 1.0, 9.6 - f[k], .45) for k in range(n)], [P(k, 1.035, 9.86, .40) for k in range(n)], [P(k, .985, 10, .3) for k in range(n)]], 'top', cap0=False, cap1='top', crease=30)
 
 
 @prop(F, 8, n=2, ground=None)

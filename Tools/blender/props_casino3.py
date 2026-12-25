@@ -151,8 +151,13 @@ def Rail(s):
 
 @prop(F, 48)
 def Corner(s):
-    """The roof's corner posts: a gilt pineapple of a lamp on a lacquer block, 3.4 high. @Lacquer; Bulb."""
-    mats(s); shape_box(s, .75, .66, 0, 1.5, .75, .66, 'tlacq'); shape_box(s, .82, .82, 1.5, 1.68, .82, .82, 'gilt'); turned(s, ((.30, 1.68), (.24, 1.85), (.52, 2.15), (.58, 2.5), (.44, 2.9), (.20, 3.1)), 'bulb', n=9); [s.tube([(.55 * math.cos(a), 2.1, .55 * math.sin(a)), (.61 * math.cos(a + .35), 2.5, .61 * math.sin(a + .35)), (.40 * math.cos(a + .8), 2.95, .40 * math.sin(a + .8))], .035, 'gilt', n=3) for a in np.arange(6) * TAU / 6]; [s.spike((.12 * math.cos(a), 3.05, .12 * math.sin(a)), (.34 * math.cos(a), 3.45, .34 * math.sin(a)), .09, 'gilt', n=4) for a in np.arange(5) * TAU / 5]
+    """The roof's corner posts: a gilt pineapple of a lamp on a lacquer block drawn in at the waist, a fan of peacock's feathers up behind it, 3.9 high. @Lacquer; Bulb."""
+    mats(s); Q = lambda y, w, p=.60: [(a * w, y, b * w) for a, b in ((-1, -p), (-p, -1), (p, -1), (1, -p), (1, p), (p, 1), (-p, 1), (-1, p))]; s.rings([Q(y, w) for y, w in ((0, .84), (.16, .84), (.24, .70), (.62, .54), (1.05, .56), (1.38, .72), (1.46, .72))], 'tlacq', cap0=False, crease=26); s.rings([Q(y, w) for y, w in ((1.44, .74), (1.50, .88), (1.64, .88), (1.70, .70))], 'gilt', crease=22); s.rings([Q(y, w) for y, w in ((.72, .55), (.74, .62), (.86, .62), (.88, .55))], 'gilt', cap0=False, cap1=False, crease=22)
+    for a in np.arange(4) * TAU / 4 + TAU / 8: d = np.array([math.cos(a), 0, math.sin(a)]); s.tube([d * .80 + (0, .34, 0), d * 1.02 + (0, .20, 0), d * 1.06 + (0, .04, 0), d * 1.20 + (0, .04, 0)], [.10, .12, .10, .03], 'gilt', n=5)
+    turned(s, ((.30, 1.68), (.24, 1.85), (.52, 2.15), (.58, 2.5), (.44, 2.9), (.20, 3.1)), 'bulb', n=9); [s.tube([(.55 * math.cos(a), 2.1, .55 * math.sin(a)), (.61 * math.cos(a + .35), 2.5, .61 * math.sin(a + .35)), (.40 * math.cos(a + .8), 2.95, .40 * math.sin(a + .8))], .035, 'gilt', n=3) for a in np.arange(6) * TAU / 6]; [s.spike((.12 * math.cos(a), 3.05, .12 * math.sin(a)), (.34 * math.cos(a), 3.45, .34 * math.sin(a)), .09, 'gilt', n=4) for a in np.arange(5) * TAU / 5]
+    for k in range(5):          # the feathers
+        with s.at((0, 1.66, .52), (14, 0, (k - 2) * 24)):
+            l = 1.9 - .16 * abs(k - 2); s.tube([(0, 0, 0), (0, l * .8, .02)], [.035, .02], 'gilt', n=3); s.slab([(0, l * .52), (.15, l * .66), (.20, l * .82), (.13, l * .95), (0, l), (-.13, l * .95), (-.20, l * .82), (-.15, l * .66)], .05, 'pea', c=(0, 0, .02), bulge=.02, crease=30); s.slab([(.10 * math.cos(a), l * .82 + .10 * math.sin(a)) for a in np.arange(6) * TAU / 6], .13, 'eye', c=(0, 0, .02), crease=20)
 
 
 @prop(F, 48, n=3, ground=None)

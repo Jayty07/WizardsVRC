@@ -352,6 +352,24 @@ class Sculpt:
         with self.at(c, rot):
             self.rings(rs, mat, **kw)
 
+    def rubbed(self, c, size, b, mat, rot=(0, 0, 0), **kw):
+        """A box with every edge and corner rubbed off by b: a die, a block that's been handled."""
+        h = np.array(size, float) / 2; at, V = {}, []
+        for a in range(3):
+            for k in range(8):
+                g = np.array([1 if k >> i & 1 else -1 for i in range(3)]); at[a, k] = len(V); V.append(g * np.where(np.arange(3) == a, h, h - b))
+        F = [[at[a, k] for k in range(8) if (k >> a & 1) == q] for a in range(3) for q in (0, 1)]
+        for a, d in ((0, 1), (0, 2), (1, 2)):
+            o = 3 - a - d
+            for p in (0, 1):
+                for q in (0, 1):
+                    k = p << a | q << d; F.append([at[a, k], at[d, k], at[d, k | 1 << o], at[a, k | 1 << o]])
+        F += [[at[0, k], at[1, k], at[2, k]] for k in range(8)]; V, out = np.array(V), []
+        for f in F:             # each goes round so that it faces out
+            m = V[f].mean(0); u = V[f[0]] - m; u /= np.linalg.norm(u); w = np.cross(m / np.linalg.norm(m), u); f = sorted(f, key=lambda i: math.atan2((V[i] - m) @ w, (V[i] - m) @ u)); n = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); out.append(tuple(f if n @ m > 0 else f[::-1]))
+        with self.at(c, rot):
+            self.mesh(V, out, mat, **{**dict(crease=20), **kw})
+
     def slab(self, outline, thick, mat, c=(0, 0, 0), rot=(0, 0, 0), edge=None, back=None, bulge=0.0, inset=0.0, warp=None, **kw):
         """A sheet cut to an outline (x, y points going round), 'thick' deep in z. bulge: how far its middle swells out at the
         front and back. warp(p) bends it afterwards. edge / back: other paints for the rim and the back."""

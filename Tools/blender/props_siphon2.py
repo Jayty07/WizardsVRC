@@ -44,9 +44,11 @@ def Trunk(s):
 
 @prop(F, 48, ground=None)
 def Arm(s):
-    """8 m of the mains that run overhead from every vat to the Medusa's crown: from (0, 0, 0) along +z, a collar at its start, a sight-glass half way. Gold."""
+    """8 m of the mains that run overhead from every vat to the Medusa's crown: from (0, 0, 0) along +z, jointed like a crab's leg, a collar at its start, a sight-glass half way, a thin line wound round it. Gold."""
     mats(s); R_ = lambda q, z, n=7: [(q * math.cos(TAU * k / n), q * math.sin(TAU * k / n), z) for k in range(n)]
-    s.rings([R_(.34, z) for z in (0, 3.6)], 'brass', cap0=False, cap1=False, crease=40); s.rings([R_(.31, z) for z in (3.6, 4.5)], 'gold', cap0=False, cap1=False, crease=40); s.rings([R_(.34, z) for z in (4.5, 8)], 'brass', cap0=False, cap1=False, crease=40); [s.rings([R_(q, z + e) for q, e in ((.36, -.16), (.50, -.12), (.50, .12), (.36, .16))], 'iron', cap0=False, cap1=False, crease=30) for z in (.16, 3.6, 4.5)]
+    for a, b in ((0, 1.8), (1.8, 3.6), (4.5, 6.25), (6.25, 8)): s.rings([R_(q, lerp(a, b, u)) for u, q in ((0, .26), (.07, .37), (.30, .40), (.62, .33), (.90, .29), (1, .26))], 'brass', cap0=False, cap1=False, crease=40)
+    s.rings([R_(q, z) for z, q in ((3.6, .27), (3.8, .33), (4.05, .36), (4.3, .33), (4.5, .27))], 'gold', cap0=False, cap1=False, crease=40); [s.tube([(.38 * math.cos(a), .38 * math.sin(a), z) for z in (3.6, 4.05, 4.5)], .035, 'iron', n=3) for a in np.arange(4) * TAU / 4 + .4]
+    [s.rings([R_(q, z + e) for q, e in ((.30, -.13), (.47, -.09), (.47, .09), (.30, .13))], 'iron', cap0=False, cap1=False, crease=30) for z in (.14, 3.6, 4.5)]; s.tube([(.46 * math.cos(t * 1.9), .46 * math.sin(t * 1.9), t) for t in np.linspace(.3, 3.4, 13)], .045, 'cu', n=4); s.tube([(.46 * math.cos(t * 1.9), .46 * math.sin(t * 1.9), t) for t in np.linspace(4.7, 7.9, 13)], .045, 'cu', n=4)
 
 
 @prop(F, 48, n=3)

@@ -142,9 +142,9 @@ namespace WizardsVRC.EditorTools
         {
             Transform t = e.root;
             float hw = TunW / 2f + TunT;
-            // Tower-footed jambs and a crown of long arch stones (Models/Castle/TunnelMouth), and boxes for the jambs. (A little
-            // out from the tunnel, clear of the rock it goes into.)
-            if (stone != null) Model(t, "Castle/TunnelMouth", new Vector3(0, 0, -0.3f), Quaternion.identity, new Vector3(hw / 2.5f, (TunH + 0.3f) / 4.6f, 1f), "Stone", stone, "Gold", gold);
+            // Two horned piers with their lanterns and a crown of arch stones (Models/Castle/TunnelMouth), and boxes for the piers.
+            // (A little out from the tunnel, clear of the rock it goes into.)
+            if (stone != null) Model(t, "Castle/TunnelMouth", new Vector3(0, 0, -0.3f), Quaternion.identity, new Vector3(hw / 2.5f, (TunH + 0.3f) / 4.6f, 1f), "Stone", stone, "Gold", gold, "Glow", new Tint(new Color(1f, 0.8f, 0.48f), 0.9f));
             foreach (float s in new[] { -1f, 1f }) SolidBox(t, "MouthPillar", new Vector3(s * (hw + 0.75f), 2.4f, -0.6f), new Vector3(1.4f, 5.4f, 1.1f), Quaternion.identity);
             // Read from outside, looking in (+Z): the canvas faces the way the reader looks.
             var label = WorldText(t, "TunnelSign", new Vector3(0f, TunH + 3f, -1.2f), Quaternion.identity, new Vector2(1500, 300), 0.005f, text, 56);
@@ -211,181 +211,25 @@ namespace WizardsVRC.EditorTools
         // ================================================================== mountains
 
         /// <summary>
-        /// Twin rocky peaks with a pass between them, standing over a tunnel (in the tunnel's frame: the mountain begins
-        /// frontZ in front of the mouth and runs back from there). The rock front facing the area is a cliff, open where
-        /// the tunnel goes in; the ground over the whole tunnel is well above its roof; the far sides plunge 'drop' metres
-        /// (into the sea round the castle). Snow on the tops. Scenery only (no colliders).
+        /// The mountain a street's tunnel runs under, in the tunnel's frame (Models/Crag, from Tools/blender/props_crag.py): over
+        /// Starfall's streets two horns of rock with a star hung between them, or a dragon that lay down there and never got up;
+        /// over Dustwind's a butte like a howling coyote, or a great stone arch hung with chimes; under Bigdig a smaller head of
+        /// rock with the old digging engine stuck in it, or one that was put in irons, on a root that goes 'drop' metres down to
+        /// the chasm's floor. A street always has the same one of its pair. Scenery, but for the rock either side of the mouth.
+        /// Returns its middle, in the world.
         /// </summary>
-        private static Vector3 Mountains(Transform parent, string key, TunnelEnd e, float frontZ, float drop, float scale, Material rock, Material snow)
+        private static Vector3 Mountain(ZoneDefinition z, TunnelEnd e, float drop, Material rock, Material top)
         {
-            float Wm = 48f * scale, Dm = 62f * scale;
-            const int nx = 26, nz = 22;
-            var heights = new float[nx + 1, nz + 1];
-            float peak = 0f;
-            float hwT = TunW / 2f + TunT + 1.5f;
-            for (int j = 0; j <= nz; j++)
-                for (int i = 0; i <= nx; i++)
-                {
-                    float x = -Wm + 2f * Wm * i / nx, z = frontZ + Dm * j / nz;
-                    float h = MountainHeight(x, z, frontZ, Wm, Dm, scale);
-                    // Over the tunnel the rock stays well above its roof.
-                    if (x > -hwT - 2f && x < TunL2 + hwT + 2f && z < TunL1 + TunL3 + 3f) h = Mathf.Max(h, TunH + TunT + 2.5f * scale + 1.5f);
-                    // The far sides fall away below the ground (into the sea).
-                    float edge = Mathf.Min((Wm - Mathf.Abs(x)) / Wm, (frontZ + Dm - z) / Dm);
-                    h = Mathf.Lerp(-drop, h, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(edge / 0.18f)));
-                    heights[i, j] = h;
-                    peak = Mathf.Max(peak, h);
-                }
-
-            var verts = new List<Vector3>();
-            var rockTris = new List<int>();
-            var snowTris = new List<int>();
-            for (int j = 0; j <= nz; j++)
-                for (int i = 0; i <= nx; i++)
-                    verts.Add(new Vector3(-Wm + 2f * Wm * i / nx, heights[i, j], frontZ + Dm * j / nz));
-            for (int j = 0; j < nz; j++)
-                for (int i = 0; i < nx; i++)
-                {
-                    int a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1;
-                    // PSX-ish: alternate the diagonal so the facets look chiselled.
-                    int[] tri = (i + j) % 2 == 0 ? new[] { a, c, b, b, c, d } : new[] { a, c, d, a, d, b };
-                    for (int k = 0; k < 6; k += 3)
-                    {
-                        float avg = (verts[tri[k]].y + verts[tri[k + 1]].y + verts[tri[k + 2]].y) / 3f;
-                        var list = avg > peak * 0.7f ? snowTris : rockTris;
-                        list.Add(tri[k]); list.Add(tri[k + 1]); list.Add(tri[k + 2]);
-                    }
-                }
-            // Flat-shaded: every triangle its own vertices.
-            var fv = new List<Vector3>();
-            var fr = new List<int>();
-            var fs = new List<int>();
-            foreach (int idx in rockTris) { fr.Add(fv.Count); fv.Add(verts[idx]); }
-            foreach (int idx in snowTris) { fs.Add(fv.Count); fv.Add(verts[idx]); }
-            var mesh = new Mesh { name = "PSX_Mountain_" + key };
-            mesh.SetVertices(fv);
-            mesh.subMeshCount = 2;
-            mesh.SetTriangles(fr, 0);
-            mesh.SetTriangles(fs, 1);
-            var uv = new List<Vector2>();
-            foreach (var v in fv) uv.Add(new Vector2(v.x + v.z, v.y) * 0.125f);
-            mesh.SetUVs(0, uv);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            Directory.CreateDirectory(MeshesDir);
-            string path = MeshesDir + "/" + mesh.name + ".asset";
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-
-            var go = new GameObject("Mountain_" + key);
-            go.isStatic = true;
-            go.transform.SetParent(e.root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterials = new[] { rock, snow };
-
-            MountainCliff(e, key, heights, nx, Wm, frontZ, drop, scale, rock);
-            return e.root.TransformPoint(new Vector3(TunL2 / 2f, 0f, frontZ + Dm * 0.45f));
-        }
-
-        /// <summary>
-        /// The mountain's front: a crag from its edge down to 'drop' metres below the ground, in ledges and clefts, its foot
-        /// spread a little; open where the tunnel's mouth is (the mouth's own stones cover the edges of the hole).
-        /// </summary>
-        private static void MountainCliff(TunnelEnd e, string key, float[,] heights, int nx, float Wm, float frontZ, float drop, float scale, Material rock)
-        {
-            float hole = TunW / 2f + TunT, lintel = TunH + TunT;
-            var xs = new List<float>();
-            for (int i = 0; i <= nx; i++)
-            {
-                float x = -Wm + 2f * Wm * i / nx;
-                if (Mathf.Abs(Mathf.Abs(x) - hole) > 0.6f) xs.Add(x);
-            }
-            xs.Add(-hole);
-            xs.Add(hole);
-            xs.Sort();
-            System.Func<float, float> top = x =>
-            {
-                float u = (x + Wm) / (2f * Wm) * nx;
-                int i = Mathf.Clamp(Mathf.FloorToInt(u), 0, nx - 1);
-                return Mathf.Lerp(heights[i, 0], heights[i + 1, 0], u - i);
-            };
-            const int rows = 9;
-            var at = new Vector3[xs.Count, rows + 1];
-            for (int i = 0; i < xs.Count; i++)
-            {
-                float x = xs[i], crown = top(x);
-                bool edge = Mathf.Abs(Mathf.Abs(x) - hole) < 0.01f, over = Mathf.Abs(x) < hole + 0.01f;
-                for (int j = 0; j <= rows; j++)
-                {
-                    // Down from the edge: over the mouth, only as far as its lintel; elsewhere the ground's level is always a row.
-                    float y = over ? Mathf.Lerp(Mathf.Max(crown, lintel + 0.5f), lintel, j / (float)rows)
-                        : j <= 5 ? Mathf.Lerp(Mathf.Max(crown, 0.3f), 0f, j / 5f) : Mathf.Lerp(0f, -drop, (j - 5f) / (rows - 5f));
-                    float ledge = Mathf.Sin(x * 0.9f + y * 1.7f) * 0.5f + Mathf.Sin(x * 2.3f - y * 0.8f + 1.3f) * 0.35f + ((i * 7 + j * 13) % 5 - 2) * 0.12f;
-                    float outTo = (j == 0 ? 0f : 0.45f + ledge * 0.55f) * Mathf.Min(1f, scale * 1.2f) + Mathf.Max(0f, -y) * 0.10f;
-                    if (edge || over) outTo = Mathf.Min(outTo, 0.35f);
-                    float side = j == 0 || edge ? 0f : ((i * 11 + j * 5) % 7 - 3) * 0.07f * Wm / nx;
-                    at[i, j] = new Vector3(x + side, y, frontZ - outTo);
-                }
-            }
-            var v = new List<Vector3>();
-            var idx = new List<int>();
-            System.Action<Vector3, Vector3, Vector3> face = (a, b, c) => { foreach (var p in new[] { a, b, c }) { idx.Add(v.Count); v.Add(p); } };
-            for (int i = 0; i + 1 < xs.Count; i++)
-                for (int j = 0; j < rows; j++)
-                {
-                    // (A column that starts at the hole's edge comes down beside it, not across it.)
-                    Vector3 a = at[i, j], b = at[i + 1, j], c = at[i, j + 1], d = at[i + 1, j + 1];
-                    bool leftIn = Mathf.Abs(xs[i]) < hole + 0.01f, rightIn = Mathf.Abs(xs[i + 1]) < hole + 0.01f;
-                    if (leftIn != rightIn)
-                    {
-                        // Beside the mouth: its own rows, straight down the hole's edge.
-                        int k = leftIn ? i : i + 1, far = leftIn ? i + 1 : i;
-                        Vector3 p0 = at[far, j], p1 = at[far, j + 1];
-                        Vector3 q0 = new Vector3(xs[k], j == 0 ? at[k, 0].y : p0.y, frontZ - 0.2f), q1 = new Vector3(xs[k], p1.y, frontZ - 0.2f);
-                        a = leftIn ? q0 : p0; c = leftIn ? q1 : p1; b = leftIn ? p0 : q0; d = leftIn ? p1 : q1;
-                    }
-                    if ((i + j) % 2 == 0) { face(a, b, c); face(b, d, c); }
-                    else { face(a, b, d); face(a, d, c); }
-                }
-            var mesh = new Mesh { name = "PSX_Cliff_" + key };
-            mesh.SetVertices(v);
-            mesh.SetTriangles(idx, 0);
-            var uv = new List<Vector2>();
-            foreach (var p in v) uv.Add(new Vector2(p.x, p.y) * 0.125f);
-            mesh.SetUVs(0, uv);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            string path = MeshesDir + "/" + mesh.name + ".asset";
-            AssetDatabase.DeleteAsset(path);
-            AssetDatabase.CreateAsset(mesh, path);
-            var go = new GameObject("Cliff_" + key);
-            go.isStatic = true;
-            go.transform.SetParent(e.root, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            go.AddComponent<MeshRenderer>().sharedMaterial = rock;
-            // What you'd bump into: the rock either side of the mouth, as high as anybody jumps.
-            foreach (float s in new[] { -1f, 1f }) SolidBox(e.root, "Cliff", new Vector3(s * (Wm + hole) / 2f, 5f, frontZ + 0.3f), new Vector3(Wm - hole, 11f, 1.4f), Quaternion.identity);
-        }
-
-        /// <summary>Two peaks either side of the tunnel's line with a pass over it, plus some rolling rock.</summary>
-        private static float MountainHeight(float x, float z, float frontZ, float Wm, float Dm, float scale)
-        {
-            float h = 0f;
-            var peaks = new[]
-            {
-                new Vector4(-Wm * 0.5f, frontZ + Dm * 0.5f, 56f * scale, Wm * 0.62f),
-                new Vector4(Wm * 0.56f, frontZ + Dm * 0.46f, 47f * scale, Wm * 0.56f),
-                new Vector4(-Wm * 0.1f, frontZ + Dm * 0.92f, 34f * scale, Wm * 0.45f),
-            };
-            foreach (var p in peaks)
-            {
-                float d = new Vector2(x - p.x, z - p.y).magnitude / p.w;
-                if (d < 1f) h = Mathf.Max(h, p.z * Mathf.Pow(1f - d, 1.25f));
-            }
-            // The pass: a low saddle between the peaks, and rough rock everywhere.
-            h = Mathf.Max(h, 9f * scale * Mathf.Clamp01(1f - Mathf.Abs(z - frontZ - Dm * 0.45f) / (Dm * 0.6f)));
-            h += (Mathf.Sin(x * 0.37f + z * 0.21f) + Mathf.Sin(x * 0.11f - z * 0.43f)) * 1.4f * scale;
-            return h;
+            bool under = InOpenWorld(z);
+            int pick = 0;
+            foreach (char c in z.zoneKey) pick += c;
+            string kind = under ? "Iron" : IsDesert(z) ? "Butte" : "Mount";
+            Model(e.root, "Crag/" + kind + pick % 2, Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Top", top, "Glow", new Tint(new Color(1f, 0.8f, 0.48f), 0.9f),
+                "Charm", new Tint(under ? new Color(0.34f, 0.94f, 0.86f) : IsDesert(z) ? new Color(1f, 0.84f, 0.5f) : new Color(0.55f, 0.8f, 1f), 0.9f));
+            if (under) Model(e.root, "Crag/Root", new Vector3(0f, -1.5f, 0f), Quaternion.identity, new Vector3(1f, drop, 1f), "Rock", rock);
+            float half = under ? 20f : 38f, hole = TunW / 2f + TunT;
+            foreach (float s in new[] { -1f, 1f }) SolidBox(e.root, "Cliff", new Vector3(s * (half + hole) / 2f, 5f, 0.5f), new Vector3(half - hole, 11f, 1.4f), Quaternion.identity);
+            return e.root.TransformPoint(new Vector3(TunL2 / 2f, 0f, under ? 12f : 22f));
         }
 
         // ================================================================== sea and surf

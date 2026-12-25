@@ -48,11 +48,11 @@ def CoinAir(s):
 
 @prop(F, 64, ground=None)
 def DiceAir(s):
-    """A die the size of a loaf, .22 m, never the same way up. Paint."""
-    mats(s, 99); s.box((0, 0, 0), (.22, .22, .22), 'pad', rot=(24, 30, 12), bevel=.02)
+    """A die the size of a loaf, .22 m, its corners rubbed round, never the same way up. Paint."""
+    mats(s, 99); s.rubbed((0, 0, 0), (.22, .22, .22), .034, 'pad', rot=(24, 30, 12))
     with s.at((0, 0, 0), (24, 30, 12)):
-        dots = {1: [(0, 0)], 2: [(-.05, -.05), (.05, .05)], 3: [(-.06, -.06), (0, 0), (.06, .06)], 5: [(-.06, -.06), (.06, .06), (-.06, .06), (.06, -.06), (0, 0)]}
-        for n, m in ((1, lambda a, b: (a, .112, b)), (3, lambda a, b: (a, b, -.112)), (5, lambda a, b: (.112, a, b)), (2, lambda a, b: (-.112, a, b)), (3, lambda a, b: (a, b, .112)), (2, lambda a, b: (a, -.112, b))):
+        dots = {1: [(0, 0)], 2: [(-.05, -.05), (.05, .05)], 3: [(-.05, -.05), (0, 0), (.05, .05)], 5: [(-.05, -.05), (.05, .05), (-.05, .05), (.05, -.05), (0, 0)]}
+        for n, m in ((1, lambda a, b: (a, .110, b)), (3, lambda a, b: (a, b, -.110)), (5, lambda a, b: (.110, a, b)), (2, lambda a, b: (-.110, a, b)), (3, lambda a, b: (a, b, .110)), (2, lambda a, b: (a, -.110, b))):
             [s.blob(m(a, b), .018, 'night', n=5, k=3) for a, b in dots[n]]
 
 

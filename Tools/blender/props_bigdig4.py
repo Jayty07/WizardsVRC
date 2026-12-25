@@ -81,6 +81,21 @@ def Pew(s, i):
             cushion(s, (x, .44, .08), .52, .16, .54, 'cloth'); s.slab([(-.25, -.36), (.25, -.36), (.27, .20), (.18, .36), (0, .42), (-.18, .36), (-.27, .20)], .12, 'cloth', c=(x, .86, -.24), rot=(-10, 180, 0), edge='brass', bulge=.05); s.tube([(x, 0, -.10), (x, .38, -.05)], [.13, .07], 'iron', n=7)
 
 
+def goblin_crate(s, c, w, h, a, seed=0, lid=True):
+    """A goblin's idea of a crate: boards of any length nailed round a box that bulges, posts through the corners, a strap that has given up."""
+    g = np.random.default_rng(seed + 40)
+    with s.at(c, (0, a, 0)):
+        s.rings([[(x * w * .46 * q, y, z * w * .46 * q) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, q in ((0, .96), (h * .5, 1.05), (h * .97, .98))], 'night', crease=20); n = 3; b = h / n
+        for k in range(n):
+            q = (.985, 1.06, 1.0)[k]
+            for j in range(4):
+                with s.at((0, 0, 0), (0, 90 * j, 0)): s.box((g.uniform(-.03, .03) * w, b * (k + .5), w * .475 * q), (w * g.uniform(.90, 1.08), b * .86, .045), 'plank', rot=(g.uniform(-3, 3), 0, g.uniform(-3.5, 3.5)))
+        for x in (-1, 1):
+            for z in (-1, 1): s.tube([(x * w * .45, -.0, z * w * .45), (x * w * .50, h * .5, z * w * .50), (x * w * .46, h * g.uniform(1.03, 1.14), z * w * .46)], [.055, .06, .045], 'walnut', n=5)
+        if lid: [s.box((w * (k / 3 - .333), h * 1.0 + .02 + .02 * (k == 2), 0), (w * .32, .05, w * g.uniform(.98, 1.12)), 'plank', rot=(0, g.uniform(-4, 4), g.uniform(-2, 2) + 4 * (k == 2))) for k in range(3)]
+        s.tube([(-w * .52, h * .70, w * .50), (-w * .2, h * .73, w * .555), (w * .2, h * .69, w * .555), (w * .52, h * .74, w * .50)], .018, 'iron', n=4)
+
+
 @prop(F, 64, n=4)
 def Perch(s, i):
     """0 an oil drum with a cushion; 1 a tractor's seat on a spring (for a bar, .80 up); 2 a sack of something soft; 3 a crate with a blanket. Paint, Fabric."""
@@ -93,9 +108,7 @@ def Perch(s, i):
     elif i == 2:
         s.blob((0, .22, 0), (.42, .25, .40), 'cloth', n=10, k=5, shape=lambda p: vec(p[0], max(p[1], -.20) + (.05 if p[1] > .1 and p[2] < 0 else 0), p[2])); s.blob((0, .42, -.24), (.32, .26, .16), 'cloth', n=8, k=4); s.belt((-.20, .66, -.30), .06, .06, .06, .02, 'rope', n=6, tilt=(20, 0, 30)); s.spike((-.20, .62, -.30), (-.28, .82, -.36), .09, 'cloth', n=5)
     else:
-        for y in (.06, .22, .38):
-            s.box((0, y, 0), (.58, .12, .50), 'plank');
-        [s.box((q * .27, .22, p * .23), (.07, .46, .07), 'walnut') for q in (-1, 1) for p in (-1, 1)]; s.sheet(lambda u, v: vec((u - .5) * .50, .475 + (0 if .28 < v < .72 else -abs(v - .5) * .9 + .20), (.28 if v > .72 else -.28 if v < .28 else (v - .5) * 1.18)), 2, 8, .02, 'cloth')
+        goblin_crate(s, (0, 0, 0), .54, .44, 0, 3); s.sheet(lambda u, v: vec((u - .5) * (.46 + .06 * math.sin(v * 9)), .505 + .012 * math.sin(u * 9 + v * 4) - max(0, abs(v - .5) - .24) * 1.25, (v - .5) * 1.0 if abs(v - .5) < .24 else math.copysign(.30 + .05 * abs(v - .5) + .015 * math.sin(u * 14), v - .5)), 4, 8, .02, 'cloth')
 
 
 @prop(F, 64, n=2)
@@ -179,9 +192,10 @@ def LongTable(s, i):
 
 @prop(F, 64, n=3)
 def Bar(s, i):
-    """A length of bar, 2 across and 1.1 high, copper on top, riveted down the front (+z), a rail for your boots: 0 plain, 1 with three taps and a drip, 2 a corner post with a lamp (.5 across). Paint, Glow, Neon."""
-    mats(s, 99); w = 2.0 if i < 2 else .5; s.box((0, .52, 0), (w, 1.02, .52), 'enam'); s.box((0, 1.08, .03), (w + (.0 if i < 2 else .10), .09, .74), 'copper', bevel=.02); s.box((0, .06, .02), (w, .12, .58), 'iron'); s.box((0, .98, .27), (w, .09, .06), 'brass')
+    """A length of bar, 2 across and 1.1 high, copper on top, riveted down the front (+z), a rail for your boots: 0 plain, 1 with three taps and a drip, 2 a corner post with a lamp, its foot spread like a hoof (.5 across). Paint, Glow, Neon."""
+    mats(s, 99); w = 2.0
     if i < 2:
+        s.box((0, .52, 0), (w, 1.02, .52), 'enam'); s.box((0, 1.08, .03), (w, .09, .74), 'copper', bevel=.02); s.box((0, .06, .02), (w, .12, .58), 'iron'); s.box((0, .98, .27), (w, .09, .06), 'brass')
         for x in (-.75, -.25, .25, .75):
             s.box((x, .54, .27), (.42, .66, .03), 'enam2'); bolts(s, [(x + a * .17, .54 + b * .28, .295) for a in (-1, 1) for b in (-1, 1)], .024)
         s.tube([(-1.0, .20, .44), (1.0, .20, .44)], .035, 'brass', n=5); [s.tube([(x, .20, .44), (x, .20, .27)], .025, 'brass', n=4) for x in (-.7, .7)]
@@ -191,7 +205,9 @@ def Bar(s, i):
             s.tube(bend([(x, 1.12, -.10), (x, 1.52, -.10), (x, 1.60, -.02), (x, 1.54, .12)], 5), .035, 'brass', n=6); s.tube([(x, 1.60, -.08), (x, 1.84, -.12)], [.02, .035], ('neon', 'bulb', 'neon2')[k], n=6)
         s.tube([(-.62, 1.50, -.10), (.62, 1.50, -.10)], .045, 'copper', n=6); s.box((0, 1.135, .06), (1.2, .02, .20), 'iron')
     if i == 2:
-        s.box((0, 1.30, .02), (.30, .36, .30), 'brass', bevel=.02); s.blob((0, 1.66, .02), (.17, .20, .17), 'bulb', n=8, k=5); [s.tube(bend([(.17 * math.cos(a), 1.48, .02 + .17 * math.sin(a)), (.20 * math.cos(a), 1.68, .02 + .20 * math.sin(a)), (0, 1.90, .02)], 4), .012, 'iron', n=3) for a in np.arange(4) * TAU / 4]
+        Q = lambda y, a, b, p=.58: [(x * a, y, .02 + z * b) for x, z in ((-1, -p), (-p, -1), (p, -1), (1, -p), (1, p), (p, 1), (-p, 1), (-1, p))]
+        s.rings([Q(y, a, b) for y, a, b in ((0, .30, .33), (.12, .30, .33), (.20, .22, .24), (.52, .17, .19), (.84, .21, .23), (.98, .29, .33))], ['iron', 'enam', 'enam', 'enam', 'brass'], cap0=False, crease=26); s.rings([Q(y, a, b) for y, a, b in ((1.03, .30, .37), (1.06, .33, .40), (1.10, .33, .40), (1.13, .30, .37))], 'copper', crease=24); s.rings([Q(y, a, b) for y, a, b in ((.48, .175, .195), (.49, .215, .235), (.56, .215, .235), (.57, .175, .195))], 'brass', cap0=False, cap1=False, crease=24)
+        s.rings([Q(y, a, a) for y, a in ((1.13, .17), (1.20, .11), (1.32, .10), (1.42, .17), (1.47, .17))], 'brass', cap0=False, crease=26); s.blob((0, 1.66, .02), (.17, .20, .17), 'bulb', n=8, k=5); [s.tube(bend([(.17 * math.cos(a), 1.46, .02 + .17 * math.sin(a)), (.22 * math.cos(a), 1.68, .02 + .22 * math.sin(a)), (0, 1.92, .02)], 4), .014, 'iron', n=3) for a in np.arange(4) * TAU / 4]; s.spike((0, 1.90, .02), (.03, 2.06, .02), .035, 'brass', n=5)
 
 
 @prop(F, 64)

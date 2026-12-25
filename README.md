@@ -1,8 +1,8 @@
 # WizardsVRC
 
-A VRChat **world** project (Unity 2022.3.22f1 + VRChat Worlds SDK 3.10.5, which includes UdonSharp) with a
-character-select room, a hub stub, and a persistent save system built on VRChat PlayerData.
-All art is generic placeholder geometry.
+A VRChat **world** project (Unity 2022.3.22f1 + VRChat Worlds SDK 3.10.5, which includes UdonSharp): a card-duelling adventure
+through three worlds, each with a hub to hang out in, streets, dungeons and a story, saved for each player with VRChat PlayerData.
+All of its art is original: every model is made in Blender by the scripts in `Tools/blender` (see *The models*).
 
 ## Opening the project (Windows, first time)
 
@@ -124,7 +124,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Shaders/PSXSurf.shader` | Surf on a ring round an island: churning foam at the rocks and breaking wave lines rolling in |
 | `Assets/WizardsVRC/Shaders/PSXEyelids.shader` | The opening's eyelids, on an inside-out sphere that follows your head: lids closing from top and bottom, vignette, dream tint and white flash |
 | `Tools/make_intro_audio.py` | Generates the opening's placeholder sounds in `Audio/Intro` (drone, wordless whispers, war drums, vision flash, heartbeat). Replace any with a real recording of the same name |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Travel.cs`, `.Sky.cs` | Tunnels, mountains, the sea's swell and surf; the world's layout and each area's skyline (painted at build time) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Travel.cs`, `.Sky.cs` | Tunnels, the mountains over them (`Models/Crag`: a sleeping dragon, two horns with a star between them, a howling coyote, a stone arch hung with chimes, the old digging engine, a rock in irons), the sea's swell and surf; the world's layout and each area's skyline (painted at build time) |
 | `Assets/WizardsVRC/Shaders/PSXBillboard.shader` | Pixel labels that face each player's camera (GPU only, VR-safe: faces the point between the eyes), stay upright, vertex-snap and dither out with distance |
 | `Assets/WizardsVRC/Fonts/PsxNameFont.txt` | The PSX pixel font for NPC name tags, hint lines and quest markers, as editable `#`/`.` glyph grids (7 rows, or 9 with descenders). The builder bakes each label into `Materials/NameTags/` on rebuild (`WizardsVRCSceneBuilder.NameTags.cs`) |
 | `Assets/WizardsVRC/Fonts/PsxPixel.ttf` | The same pixel font as a real font, used by every word in a battle circle and on every spell card (card faces, which use its school and effect icons U+E000-U+E006 and U+E010-U+E01B, the HUD, overhead names, the banner, floating numbers). Generated from `PsxNameFont.txt` by `python3 Tools/make_pixel_font.py` (needs `pip install fonttools`); re-run it after adding or changing glyphs, then rebuild. The circle's overhead names, banner, clock words, floating numbers and effect icons billboard to face you, turning only about the vertical axis so they never tilt |
@@ -621,8 +621,8 @@ models (256 pixels square), light and shade painted into the corners. The storm 
   (house fronts and roofs, eight town kits), `props_land.py` and `props_green.py` (trees, rocks, plants), `props_castle.py`, `props_rooms.py`,
   `props_sights.py` (quest points and set pieces), `props_quest.py` (quest items), `props_way.py` (tunnels, steps, sign boards),
   `props_keep.py`, `props_pit*.py`, `props_fort*.py`, `props_siphon*.py`, `props_casino*.py` (the five dungeons), `props_chasm.py` (Bigdig's rock and
-  bridges), `props_spire*.py` (the bosses' towers), `props_dream.py` (the title and the visions), `props_place.py` (the portal room, the
-  study, the trains, the drowned ring, the trial arena, the kerb of a duelling ring), `props_fx.py` (what spells are made of),
+  bridges), `props_crag.py` (the mountains the tunnels run under, the cliffs of Bigdig's boroughs), `props_spire*.py` (the bosses' towers), `props_dream.py` (the title and the visions), `props_place.py` (the portal room, the
+  study, the trains, the drowned ring, the trial arena, the kerb of a duelling ring), `props_fx.py` (what spells are made of), `props_wyrm.py` (the Sunfire Wyrm),
   `props_starfall*.py`, `props_archrock*.py`, `props_bigdig*.py`, `props_dorm.py` (the hubs and the private rooms), and `people.py`, `monsters.py`,
   `beasts.py`, `fighters.py`, `critters.py`.
 - **Building them.** `python3 build.py props <Family>` (in `Tools/blender`, with Blender's `bpy` module installed) writes the family's FBX files,
@@ -704,8 +704,8 @@ summons an eastern dragon out of themselves: it twirls round them three times, c
 roars (the end of its display); then it flies at its target and through it (through every target in turn for a cast
 that hits them all), loops round, and breathes fire on them as the hit lands; then it burns away. It sheds fire the
 whole time it is out. `Scripts/SunfireWyrm.cs` flies it; `SpellCinematic` stages and films it (`AnimateWyrm`,
-`WyrmShot`); the dragon is built by `WizardsVRCSceneBuilder.Wyrm.cs` from `Tools/make_sunfire_wyrm.py`'s meshes and
-skin, and the spell's card shows the same dragon. `Tools/preview_sunfire_wyrm.py gif out.gif` draws the whole cast
+`WyrmShot`); the dragon is modelled in `Tools/blender/props_wyrm.py` (`Models/Wyrm`), put together
+by `WizardsVRCSceneBuilder.Wyrm.cs` from `Tools/make_sunfire_wyrm.py`'s measures, and the spell's card shows the same dragon. `Tools/preview_sunfire_wyrm.py gif out.gif` draws the whole cast
 from the film camera without Unity (`card out.png` paints its card); `Tools/sunfire_wyrm_flight.py` checks the
 flight's numbers. Sounds: `Spell_WyrmRoar`, `Spell_WyrmBreath`.
 

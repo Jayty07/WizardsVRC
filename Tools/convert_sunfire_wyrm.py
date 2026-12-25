@@ -137,7 +137,7 @@ def write_obj(path, rig, pos, title):
 
 def write_mtl():
     with open(MTL, 'w', newline='\n') as fh:
-        fh.write('# The Sunfire Wyrm\'s skin: one 64 x 64 sheet of pixel art (keep its filter on nearest / point).\n'
+        fh.write('# The Sunfire Wyrm\'s skin: one 256 x 256 sheet of pixel art (keep its filter on nearest / point).\n'
                  'newmtl WyrmSkin\nKa 0.2 0.2 0.2\nKd 1 1 1\nKs 0 0 0\nKe 0.1 0.035 0.01\nd 1\nillum 1\nmap_Kd %s\n' % SKIN_FILE)
 
 

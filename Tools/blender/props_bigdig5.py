@@ -8,7 +8,7 @@ from props import prop
 from props_archrock4 import cushion
 from props_bigdig import F, TAU, dish, gear, lining, helix, horn, lattice, mats, pipe_rail
 from props_bigdig2 import gauge, lampy, lit, port, wheel
-from props_bigdig4 import BACK, _at, bolts, bottle, mug, tin
+from props_bigdig4 import BACK, _at, bolts, bottle, goblin_crate, mug, tin
 from psxkit.paint import C
 from psxkit.sculpt import bend, curve, lerp, vec
 
@@ -190,15 +190,19 @@ def Decks(s):
 
 @prop(F, 64, n=2)
 def Speaker(s, i):
-    """0 a stack of horns and drums, 1.3 across and 2.9 high; 1 one of them by itself, 1 high. Paint, Fabric, Neon."""
-    mats(s, 99)
-    for k, (y, h) in enumerate(((0, 1.0), (1.0, 1.0), (2.0, .9)) if i == 0 else ((0, 1.0),)):
-        s.box((0, y + h / 2, 0), (1.3 - .1 * k, h - .03, .84 - .08 * k), 'enam', bevel=.04); z = .42 - .04 * k
-        if k < 2:
-            s.ringtube((0, y + .50, z), .38, .045, 'brass', n=16, k=4); s.tube([(0, y + .50, z + .02), (0, y + .50, z - .06)], [.36, .12], 'rubber', n=14); s.blob((0, y + .50, z - .02), (.13, .13, .08), 'steel', n=9, k=4); s.ringtube((0, y + .50, z + .02), .27, .014, 'neon', n=14, k=3)
-        else:
-            [horn(s, [(q * .28, y + .44, z - .10), (q * .28, y + .44, z + .16)], [.06, .24]) for q in (-1, 1)]
-        bolts(s, [(a * .54, y + b, z) for a in (-1, 1) for b in (.12, h - .15)], .032)
+    """0 a stack of them, 1.3 across and 2.9 high, each hung on the one below a little crooked, two horns for ears on the top one and a grin; 1 one by itself, 1 high. Paint, Fabric, Neon."""
+    mats(s, 99); O = lambda w, h, c, z: [(-w + c, h[0], z), (w - c, h[0], z), (w, h[0] + c, z), (w * 1.04, h[1] - c, z), (w * 1.04 - c, h[1], z), (-w * 1.04 + c, h[1], z), (-w * 1.04, h[1] - c, z), (-w, h[0] + c, z)]
+    for k, (y, h, a) in enumerate(((0, 1.0, 0), (1.0, 1.0, 4), (2.0, .9, -5)) if i == 0 else ((0, 1.0, 0),)):
+        w = .64 - .05 * k; d = .42 - .03 * k
+        with s.at((0, y, 0), (0, a, (0, 1.5, -2.5)[k])):
+            H = lambda q: (.02 + (h - .04) * (1 - q) / 2, h - .02 - (h - .04) * (1 - q) / 2); s.rings([O(w * q, H(q2), .13, z) for z, q, q2 in ((-d, .62, .74), (-d * .5, .84, .92), (d * .72, 1.0, 1.0), (d, .98, .985), (d, .86, .88), (d * .84, .84, .86))], ['enam', 'enam', 'enam', 'brass', 'night'], cap1='night', crease=26); z = d * .84
+            if k < 2:
+                s.ringtube((0, h * .5, z + .05), .36, .045, 'brass', n=16, k=4); s.tube([(0, h * .5, z + .07), (0, h * .5, z - .02)], [.34, .12], 'rubber', n=14); s.blob((0, h * .5, z + .02), (.13, .13, .08), 'steel', n=9, k=4); s.ringtube((0, h * .5, z + .07), .26, .014, 'neon', n=14, k=3)
+            else:
+                M = [(-.34, .26), (-.16, .18), (.16, .18), (.34, .26), (.30, .36), (-.30, .36)]; s.slab(M, .05, 'neon', c=(0, 0, z + .01)); [s.spike((x, .37, z + .05), (x, .24 + .03 * (j % 2), z + .06), .045, 'cream', n=4, steps=1) for j, x in enumerate(np.linspace(-.24, .24, 5))]; [(s.ringtube((q * .20, .62, z + .03), .135, .03, 'brass', n=10, k=3), s.blob((q * .20, .62, z + .02), (.10, .10, .07), 'neon', n=8, k=4), s.blob((q * .20 + .02, .61, z + .08), (.035, .045, .03), 'rubber', n=6, k=3)) for q in (-1, 1)]
+                for q in (-1, 1): s.tube(bend([(q * .34, h - .12, 0), (q * .50, h + .16, .0), (q * .70, h + .26, .08), (q * .90, h + .44, .20)], 6), [.05, .06, .075, .10, .15, .22, .32], 'copper', n=9, cap1='night', crease=40)
+            bolts(s, [(b * w * .90, e, d + .005) for b in (-1, 1) for e in (.20, h - .20)], .032)
+        i == 0 and k < 2 and [s.tube([(q * w * 1.02, y + h - .10, .1), (q * w * 1.08, y + h + .0, .12), (q * w * .98, y + h + .12, .1)], .025, 'iron', n=4) for q in (-1, 1)]
 
 
 @prop(F, 64, ground=None)
@@ -370,18 +374,14 @@ def Scrap(s, i):
 
 @prop(F, 64, n=3)
 def Crate(s, i):
-    """0 a crate stencilled with a cog, 1 two and a drum, 2 an open one packed with straw and something that glows. Paint, Glow, Neon."""
+    """0 a crate with a cog on it, 1 two and a drum, 2 an open one packed with straw and something that glows. Paint, Glow, Neon."""
     mats(s, 99)
-
-    def one(c, w, h, a):
-        with s.at(c, (0, a, 0)):
-            s.box((0, h / 2, 0), (w, h, w), 'plank'); [s.box((q * w * .47, h / 2, p * w * .47), (.09, h + .02, .09), 'walnut') for q in (-1, 1) for p in (-1, 1)]; [s.box((0, y, p * w * .49), (w, .08, .05), 'walnut') for y in (.05, h - .05) for p in (-1, 1)]; [s.box((q * w * .49, y, 0), (.05, .08, w), 'walnut') for y in (.05, h - .05) for q in (-1, 1)]
     if i == 0:
-        one((0, 0, 0), .9, .8, 0); gear(s, (0, .40, .46), .22, .02, 'enam', 9, BACK)
+        goblin_crate(s, (0, 0, 0), .9, .8, 0, 0); gear(s, (0, .40, .52), .22, .03, 'enam', 9, BACK)
     elif i == 1:
-        one((-.35, 0, 0), .8, .7, 8); one((-.28, .7, 0), .6, .55, -14); _at(s, (.48, 0, .12), lambda: (s.lathe([(.27, 0), (.29, .03), (.27, .06), (.27, .42), (.29, .45), (.27, .48), (.27, .82), (.29, .85), (.25, .86)], 'enam', n=11), s.tube([(.10, .86, 0), (.10, .90, 0)], .05, 'steel', n=6)))
+        goblin_crate(s, (-.35, 0, 0), .8, .7, 8, 1); goblin_crate(s, (-.28, .74, 0), .6, .52, -14, 2); _at(s, (.48, 0, .12), lambda: (s.lathe([(.27, 0), (.29, .03), (.27, .06), (.27, .42), (.29, .45), (.27, .48), (.27, .82), (.29, .85), (.25, .86)], 'enam', n=11), s.tube([(.10, .86, 0), (.10, .90, 0)], .05, 'steel', n=6)))
     else:
-        s.box((0, .04, 0), (.96, .08, .96), 'plank'); [s.box((0, y, q * .46), (.96, .20, .05), 'plank') for y in (.16, .40, .62) for q in (-1, 1)]; [s.box((q * .46, y, 0), (.05, .20, .92), 'plank') for y in (.16, .40, .62) for q in (-1, 1)]; s.blob((0, .56, 0), (.44, .16, .44), 'rope', n=9, k=4); [s.spike((.38 * math.cos(k), .58, .38 * math.sin(k)), (.56 * math.cos(k + .2), .80 + .05 * (k % 3), .56 * math.sin(k + .2)), .02, 'rope', n=3, steps=1) for k in range(9)]; [_at(s, (x, .62, z), lambda: (s.lathe([(.07, 0), (.12, .10), (.10, .26), (.03, .34)], ('bulb', 'neon', 'bulb')[k], n=8), s.tube([(0, -.04, 0), (0, .02, 0)], .06, 'brass', n=6))) for k, (x, z) in enumerate(((-.16, .05), (.14, -.12), (.08, .20)))]; s.box((.66, .35, .1), (.06, .9, .9), 'plank', rot=(0, 0, -20))
+        goblin_crate(s, (0, 0, 0), .92, .66, 4, 4, lid=False); s.blob((0, .60, 0), (.44, .16, .44), 'rope', n=9, k=4); [s.spike((.38 * math.cos(k), .62, .38 * math.sin(k)), (.56 * math.cos(k + .2), .84 + .05 * (k % 3), .56 * math.sin(k + .2)), .02, 'rope', n=3, steps=1) for k in range(9)]; [_at(s, (x, .66, z), lambda: (s.lathe([(.07, 0), (.12, .10), (.10, .26), (.03, .34)], ('bulb', 'neon', 'bulb')[k], n=8), s.tube([(0, -.04, 0), (0, .02, 0)], .06, 'brass', n=6))) for k, (x, z) in enumerate(((-.16, .05), (.14, -.12), (.08, .20)))]; [s.box((.68, .38, .1 + .29 * (j - 1)), (.05, .92, .26), 'plank', rot=(0, 3 * (j - 1), -20 - 2 * j)) for j in range(3)]
 
 
 @prop(F, 64, n=2)

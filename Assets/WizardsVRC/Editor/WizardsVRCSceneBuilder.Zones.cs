@@ -363,9 +363,8 @@ namespace WizardsVRC.EditorTools
                 var tm = TunnelMats(z);
                 var e = BuildTunnel(root, "Home", mouth, -openDir, TunnelStyle(z), tm[0], tm[1], wb.behaviours);
                 TunnelFacade(e, tm[0], PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)), homeName, new Color(1f, 0.85f, 0.4f));
-                // In an open world, a smaller rock head that falls to the chasm (the rock bridge joins it to the town's).
-                e.mountainCentre = InOpenWorld(z) ? Mountains(root, k + "_Home", e, 0f, root.position.y - OpenFloorY(z) + 2f, 0.42f, tm[5], tm[6])
-                    : Mountains(root, k + "_Home", e, 0f, 12f, 0.8f, tm[5], tm[6]);
+                // (In an open world, a smaller head of rock that goes down to the chasm: the rock bridge joins it to the town's.)
+                e.mountainCentre = Mountain(z, e, InOpenWorld(z) ? root.position.y - OpenFloorY(z) + 2f : 0f, tm[5], tm[6]);
                 // A welcome arch with the street's name a few steps out of the tunnel (Signs.cs).
                 StreetArch(root, mouth + openDir * 6f, openDir, z.displayName, z.levelRange);
                 e.passage.there = gate.tunnel.mid;

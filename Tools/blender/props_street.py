@@ -722,9 +722,9 @@ def PipeRun(s):
 
 @prop(S, 32, ground=None)
 def PipeDrop(s):
-    """A metre of the same pipe down from y 0 (stretched by the game)."""
+    """A metre of the same pipe down from y 0 (stretched by the game): a collar where it leaves the run, a strap half way, a boot at the foot."""
     stuff(s)
-    s.tube([(0, 0, .15), (0, -1.0, .15)], .095, 'brass', n=8)
+    s.rings([s.ring((0, y, .15), r, r, 8) for y, r in ((0, .125), (-.035, .125), (-.045, .095), (-.47, .092), (-.48, .115), (-.52, .115), (-.53, .092), (-.90, .095), (-.93, .135), (-.985, .155), (-1.0, .155))], ['brass', 'brass', 'brass', 'iron', 'iron', 'iron', 'brass', 'rust', 'rust', 'rust'], cap0=False, cap1=False, crease=40); s.box((0, -.50, .035), (.26, .05, .07), 'iron')
 
 
 # ------------------------------------------------------------------ strung across the street (hung from y 0)

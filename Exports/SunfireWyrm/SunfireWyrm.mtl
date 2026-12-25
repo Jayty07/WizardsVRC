@@ -1,4 +1,4 @@
-# The Sunfire Wyrm's skin: one 64 x 64 sheet of pixel art (keep its filter on nearest / point).
+# The Sunfire Wyrm's skin: one 256 x 256 sheet of pixel art (keep its filter on nearest / point).
 newmtl WyrmSkin
 Ka 0.2 0.2 0.2
 Kd 1 1 1

@@ -263,8 +263,10 @@ find a spot), and *Hub Return Position* is where you appear when you come back.
 ### Travel and the sky
 
 Nothing is a portal any more. Every street is reached on foot through a **tunnel**: from the castle's gate (a gatehouse
-in the curtain wall) it bores into a pair of snowy **mountains** with a pass between them, turns twice, and comes out of
-an identical tunnel in another mountainside right behind the street's `S`. Out of sight between the two bends you are
+in the sea wall) it bores into a green headland, turns twice, and comes out of an identical tunnel under a **mountain** right
+behind the street's `S`: over a Starfall street two horns of rock with a star hung between them, or a dragon asleep under the snow;
+over a Dustwind one a butte like a howling coyote, or a great stone arch; under Bigdig the old digging engine, or a rock in irons
+(`Models/Crag`; a street always gets the same one). Out of sight between the two bends you are
 moved from one tunnel to the other (`TunnelPassage`, same spot, turned round), so you just walk on. The castle end has
 a portcullis that stays down until the gate's quest is done. The street's houses keep clear of its tunnel and the map's
 edge opens for it.

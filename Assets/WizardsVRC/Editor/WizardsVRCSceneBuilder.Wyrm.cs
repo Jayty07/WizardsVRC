@@ -11,8 +11,8 @@ namespace WizardsVRC.EditorTools
     /// Sunfire Wyrm's dragon: an eastern dragon in fire colours (long, wingless, antlered, whiskered, a mane and a crest
     /// of flame down its back, four short legs, a tuft of flame for a tail). Original art, made for this world.
     ///
-    /// Its meshes and its skin come from Tools/make_sunfire_wyrm.py (WyrmMeshData.cs and Textures/Spell/WyrmSkin.png:
-    /// one 64 x 64 sheet of pixel art, point-filtered). Here they become:
+    /// It's modelled in Blender with everything else (Models/Wyrm, from Tools/blender/props_wyrm.py); where its parts go is in
+    /// WyrmMeshData.cs (from Tools/make_sunfire_wyrm.py). Here they become:
     ///   - the spell's rig (BuildSunfireWyrm): a head with a jaw that opens and 24 lengths of body, which SunfireWyrm
     ///     flies through the cast; the fire it sheds, its breath, and its voice;
     ///   - the dragon posed as on its card (BuildWyrmPose): what the card's picture is rendered from, and what a
@@ -24,50 +24,16 @@ namespace WizardsVRC.EditorTools
     {
         /// <summary>Sunfire Wyrm's card id.</summary>
         private const int SunfireWyrmCard = 111;
-        private const string WyrmSkinTex = TexturesDir + "/Spell/WyrmSkin.png";
-
-        /// <summary>One of the dragon's meshes as an asset: three vertices a triangle, wound to face outwards, UVs on its skin.</summary>
-        private static Mesh WyrmMesh(string name, float[] v, float[] uv)
-        {
-            Directory.CreateDirectory(MeshesDir);
-            string path = MeshesDir + "/PSX_Wyrm" + name + ".asset";
-            int n = v.Length / 3;
-            var verts = new List<Vector3>(n);
-            var uvs = new List<Vector2>(n);
-            var tris = new List<int>(n);
-            for (int i = 0; i < n; i++)
-            {
-                verts.Add(new Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]));
-                uvs.Add(new Vector2(uv[i * 2], uv[i * 2 + 1]));
-                tris.Add(i);
-            }
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            bool fresh = mesh == null;
-            if (fresh) mesh = new Mesh { name = "PSX_Wyrm" + name };
-            else mesh.Clear();
-            mesh.SetVertices(verts);
-            mesh.SetUVs(0, uvs);
-            mesh.SetTriangles(tris, 0);
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            if (fresh) AssetDatabase.CreateAsset(mesh, path);
-            else EditorUtility.SetDirty(mesh);
-            return mesh;
-        }
 
         /// <summary>
-        /// Its skin: the PSX shader with the sheet on the meshes' own UVs, a faint glow of its own, and drawn after the
-        /// dark of a big spell's charge (the veil is at Transparent-10; this is solid, so it still hides and is hidden
-        /// by the world as usual).
+        /// Its skin: the model's own picture (Models/Wyrm, its flames and eyes lit by themselves), a faint glow of its own all
+        /// over, and drawn after the dark of a big spell's charge (the veil is at Transparent-10; this is solid, so it still
+        /// hides and is hidden by the world as usual).
         /// </summary>
         private static Material WyrmSkinMat()
         {
-            Texture2D skin = PixelTexture(WyrmSkinTex);
-            if (skin == null) Debug.LogWarning("[WizardsVRC] Missing " + WyrmSkinTex + " (run Tools/make_sunfire_wyrm.py).");
-            Material mat = PMatBase("WyrmSkin", Color.white, 1f, new Color(0.1f, 0.035f, 0.01f));
-            if (skin != null) mat.mainTexture = skin;
-            mat.mainTextureScale = Vector2.one;
-            mat.SetFloat("_WorldUV", 0f);
+            Material mat = ModelMat("Wyrm", ModelsDir + "/Wyrm/Wyrm.png", Color.white);
+            mat.SetColor("_EmissionColor", new Color(0.1f, 0.035f, 0.01f));
             mat.renderQueue = 2995;
             mat.enableInstancing = true;
             EditorUtility.SetDirty(mat);
@@ -92,21 +58,17 @@ namespace WizardsVRC.EditorTools
             return new Vector3(a[at], a[at + 1], a[at + 2]);
         }
 
-        private static Mesh[] _wyrmMeshes;
-
-        /// <summary>The dragon's five meshes: head, jaw, a length of body, one with legs, and the tail (made once an editor session).</summary>
+        /// <summary>The dragon's five meshes: head, jaw, a length of body, one with legs, and the tail.</summary>
         private static Mesh[] WyrmMeshes()
         {
-            if (_wyrmMeshes != null && _wyrmMeshes[0] != null && _wyrmMeshes[4] != null) return _wyrmMeshes;
-            _wyrmMeshes = new[]
+            var parts = new[] { "Head", "Jaw", "Segment", "SegmentLegs", "Tail" };
+            var meshes = new Mesh[parts.Length];
+            for (int i = 0; i < parts.Length; i++)
             {
-                WyrmMesh("Head", WyrmMeshData.HeadV, WyrmMeshData.HeadUV),
-                WyrmMesh("Jaw", WyrmMeshData.JawV, WyrmMeshData.JawUV),
-                WyrmMesh("Segment", WyrmMeshData.SegmentV, WyrmMeshData.SegmentUV),
-                WyrmMesh("SegmentLegs", WyrmMeshData.SegmentLegsV, WyrmMeshData.SegmentLegsUV),
-                WyrmMesh("Tail", WyrmMeshData.TailV, WyrmMeshData.TailUV),
-            };
-            return _wyrmMeshes;
+                ModelShape s;
+                if (ShapeOfModel("Wyrm/" + parts[i], out s)) meshes[i] = s.mesh;
+            }
+            return meshes;
         }
 
         /// <summary>Which of WyrmMeshes body segment i wears.</summary>

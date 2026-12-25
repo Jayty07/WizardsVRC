@@ -319,12 +319,19 @@ def BookShelf(s, i):
     s.slab([(-.80, 2.48), (.80, 2.48), (.86, 2.60), (.45, 2.62), (0, 2.80), (-.45, 2.62), (-.86, 2.60)], .46, 'dark', c=(0, 0, .24)); s.blob((0, 2.66, .47), (.05, .05, .02), 'gold', n=6, k=3)
 
 
+def tome(s, c, w, h, t, m, yaw=0.0):
+    """A book lying down: boards that overhang the leaves, a round spine with two ribs (towards -x). w across, h along z, t thick; c is under its middle."""
+    with s.at(c, (0, yaw, 0)):
+        s.box((.006, t * .50, 0), (w * .94, t * .74, h * .94), 'page'); [s.box((.01, t * y, 0), (w, t * .13, h), m) for y in (.065, .935)]; x = -w / 2 + .012
+        s.rings([[(x - d, y * t, z) for d, y in ((-.02, .0), (.018, .10), (.034, .50), (.018, .90), (-.02, 1.0))] for z in (-h / 2, h / 2)], m, crease=60); [s.tube([(x - .012, t * .08, z), (x - .040, t * .50, z), (x - .012, t * .92, z)], .011, 'gold', n=3) for z in (-h * .27, h * .27)]
+
+
 @prop(R, 64, n=2)
 def BookPile(s, i):
     """Books stacked by somebody in a hurry (1: with one left open on top): .55 m."""
-    kit(s); r = np.random.default_rng(5 + i); y = 0
+    kit(s); r = np.random.default_rng(5 + i); y = 0; s.paint('page', 'plain', C(.94, .90, .78), brush=.3)
     for k in range(5):
-        h = r.uniform(.07, .11); s.box((r.uniform(-.03, .03), y + h / 2, r.uniform(-.03, .03)), (.38, h - .004, .52), 'b%d' % ((k * 3 + i) % 7), rot=(0, r.uniform(-24, 24), 0), bevel=.01); y += h
+        h = r.uniform(.07, .11); tome(s, (r.uniform(-.03, .03), y, r.uniform(-.03, .03)), .38 * r.uniform(.88, 1.06), .52 * r.uniform(.88, 1.04), h - .002, 'b%d' % ((k * 3 + i) % 7), r.uniform(-24, 24) + 180 * (k % 2)); y += h
     if i:
         open_book(s, (0, y, 0), .56, .40, (0, 30, 0), 'b4')
     else:
@@ -669,8 +676,8 @@ def CatHead(s):
 
 @prop(R, 32, ground=None)
 def CatTail(s):
-    """The tip of the cat's tail: its pivot at the origin, lying along -X."""
-    kit(s); s.paint('pale', 'fur', C(.98, .92, .82), color2=C(.90, .80, .66)); s.tube([(.04, 0, 0), (-.04, 0, 0), (-.11, .015, .01), (-.16, .02, .03)], [.040, .040, .030, .004], 'pale', n=6)
+    """The tip of the cat's tail: its pivot at the origin, lying along -X, the end of it curled up."""
+    kit(s); s.paint('pale', 'fur', C(.98, .92, .82), color2=C(.90, .80, .66)); s.tube(bend([(.05, 0, 0), (-.05, -.005, 0), (-.13, .01, .02), (-.19, .06, .05), (-.18, .12, .05), (-.14, .14, .04)], 8), [.036, .040, .043, .044, .043, .040, .034, .024, .004], 'pale', n=6)
 
 
 @prop(R, 64)
@@ -898,12 +905,14 @@ def Bed(s):
 
 @prop(R, 64)
 def Nightstand(s):
-    """A bedside cupboard with a candle, a book and somebody's spectacles: .5 wide, .62 high."""
-    kit(s); s.rings([[(.25 * a * w, y, .22 * b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((.10, .92), (.14, 1.0), (.52, 1.02), (.56, 1.12), (.61, 1.12))], 'woody', crease=20); s.box((0, .34, -.225), (.38, .26, .03), 'dark', bevel=.01); s.blob((.10, .34, -.25), .02, 'brass', n=5, k=3)
+    """A bedside cupboard with a candle, a book and somebody's spectacles: .5 wide, .62 high, its front bellied, its legs bent like a hound's, a moon cut for each handle."""
+    kit(s); B = [(-.25, .21), (.25, .21), (.25, -.13), (.17, -.19), (0, -.225), (-.17, -.19), (-.25, -.13)]; s.rings([[(x * w, y, z * (w if z < 0 else 1)) for x, z in B] for y, w in ((.15, .90), (.19, 1.0), (.33, 1.06), (.50, .98), (.54, .98), (.565, 1.13), (.615, 1.13))], 'woody', crease=22)
+    for y0, y1 in ((.215, .345), (.375, .495)):          # two drawers, following the belly of it
+        F = lambda y, o: [(x * 1.02, y, z * (1 + .06 * math.sin((y - .19) / .31 * math.pi)) - o) for x, z in ((-.20, -.165), (-.10, -.205), (0, -.222), (.10, -.205), (.20, -.165))]; V = np.array([F(y0, .004), F(y0 + .012, .016), F(y1 - .012, .016), F(y1, .004)]); s.mesh(V.reshape(-1, 3), [(j * 5 + k, j * 5 + k + 1, j * 5 + k + 6, j * 5 + k + 5) for j in range(3) for k in range(4)], 'dark', orient=False, crease=30); ym = (y0 + y1) / 2; s.tube([(.034 * math.cos(a), ym + .034 * math.sin(a), -.254) for a in np.linspace(.6, 5.1, 7)], [.003, .009, .012, .013, .012, .009, .003], 'brass', n=4)
     for q in (-1, 1):
         for z in (-1, 1):
-            s.tube([(q * .19, .14, z * .17), (q * .22, 0, z * .20)], [.03, .02], 'darkt', n=5)
-    candle(s, (-.12, .61, .06), .20, .03, 'brass'); s.box((.10, .635, .02), (.17, .045, .24), 'b1', rot=(0, 14, 0)); [s.ringtube((.07 + .06 * k, .665, -.03), .024, .005, 'brass', n=7, k=3, rot=(82, 0, 0)) for k in (0, 1)]
+            s.tube(bend([(q * .19, .20, z * .15), (q * .245, .13, z * .185), (q * .205, .05, z * .160), (q * .235, .0, z * .185)], 5), [.036, .036, .028, .020, .018, .028], 'darkt', n=5)
+    candle(s, (-.12, .615, .06), .20, .03, 'brass'); s.paint('page', 'plain', C(.94, .90, .78), brush=.3); tome(s, (.10, .615, .02), .17, .24, .045, 'b1', 14); [s.ringtube((.07 + .06 * k, .668, -.03), .024, .005, 'brass', n=7, k=3, rot=(82, 0, 0)) for k in (0, 1)]
 
 
 @prop(R, 64)

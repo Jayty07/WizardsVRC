@@ -451,7 +451,7 @@ def HangingBasket(s):
 
 # ------------------------------------------------------------------ in pots
 def pot(s, i):
-    """0 a rolled-rim pot, 1 an urn with lugs, 2 a square trough on feet. All about 0.75 m tall (their top is y = .62, .80, .52)."""
+    """0 a rolled-rim pot, 1 an urn with lugs, 2 a square one gone round in the belly, on claws, a stud on each side. All about 0.75 m tall (their top is y = .62, .80, .52)."""
     s.paint('pot', 'stone', C(.94, .94, .94), slot='Pot', crack=9.0); s.paint('soil', 'plain', C(.24, .16, .11), brush=.6)
     if i == 0:
         s.lathe([(.24, 0), (.27, .03), (.33, .44), (.39, .47), (.41, .56), (.37, .62), (.31, .58)], 'pot', n=11, cap1='soil'); s.belt((0, .24, 0), .30, .30, .05, .012, 'pot', n=11); return .58
@@ -460,10 +460,9 @@ def pot(s, i):
         for x in (-1, 1):
             s.tube(bend([(x * .36, .50, 0), (x * .50, .60, 0), (x * .44, .74, 0), (x * .31, .72, 0)], 5), .035, 'pot', n=5)
         return .78
-    s.box((0, .30, 0), (.74, .44, .74), 'pot', bevel=.045, taper=(1.10, 1.10)); s.box((0, .30, 0), (.52, .24, .80), 'pot', bevel=.02); s.box((0, .515, 0), (.66, .02, .66), 'soil')
-    for x in (-1, 1):
-        for z in (-1, 1):
-            s.blob((x * .29, .05, z * .29), .075, 'pot', n=6, k=3)
+    R = lambda y, w, p: [(a * w, y, b * w) for a, b in ((-1, -p), (-p, -1), (p, -1), (1, -p), (1, p), (p, 1), (-p, 1), (-1, p))]; s.rings([R(y, w, p) for y, w, p in ((.10, .22, .6), (.16, .33, .62), (.29, .385, .66), (.40, .345, .70), (.45, .335, .74), (.47, .40, .80), (.55, .40, .80), (.55, .33, .78), (.515, .33, .78))], ['pot'] * 8, cap1='soil', crease=30)
+    for k in range(4):
+        a = k * math.pi / 2; d = vec(math.cos(a + math.pi / 4), 0, math.sin(a + math.pi / 4)); s.tube([d * .30 + (0, .22, 0), d * .42 + (0, .12, 0), d * .40 + (0, .02, 0)], [.05, .06, .045], 'pot', n=5); s.blob(vec(math.cos(a), 0, math.sin(a)) * .385 + (0, .29, 0), (.06, .06, .06), 'pot', n=4, k=2, crease=10)
     return .52
 
 
@@ -487,11 +486,13 @@ def PotFlowers(s, i):
 
 @prop(G, 64, n=2)
 def PotTopiary(s, i):
-    """Clipped: 0 two balls on a stem, 1 a corkscrew."""
+    """Clipped: 0 a hare up on its toes, listening, 1 a corkscrew."""
     greens(s); y = pot(s, 2 if i == 0 else 0)
-    s.tube([(0, y - .05, 0), (.02, y + .5, 0), (0, y + 1.0, 0)], [.045, .035, .03], 'bark', n=5)
+    s.tube([(0, y - .05, 0), (.02, y + .5, 0), (0, y + 1.0, 0)], [.045, .035, .03], 'bark', n=5) if i else s.tube([(0, y - .05, 0), (0, y + .24, 0)], .045, 'bark', n=5)
     if i == 0:
-        s.blob((0, y + .55, 0), .33, 'leaf', n=10, k=6, shape=lambda p: p * (1 + .04 * math.sin(p[0] * 21) * math.cos(p[1] * 19))); s.blob((0, y + 1.06, 0), .20, 'leaf', n=8, k=5); s.blob((0, y + .16, 0), (.26, .08, .26), 'leaf', n=8, k=3)
+        s.rings([s.ring((0, y + h, z), a, b, 9) for h, z, a, b in ((.14, .02, .14, .14), (.20, .03, .27, .28), (.40, .04, .30, .30), (.62, 0, .21, .22), (.76, -.04, .13, .14), (.84, -.07, .17, .19), (.96, -.09, .19, .23), (1.08, -.08, .13, .16), (1.13, -.06, .04, .05))], 'leaf', crease=60)
+        for q in (-1, 1): s.tube(bend([(q * .06, y + 1.06, -.03), (q * .11, y + 1.28, .02), (q * .10, y + 1.52, .02 - .06 * q)], 4), [.045, .075, .080, .060, .012], 'leaf', n=5, flat=(1, .6)); s.blob((q * .13, y + .56, -.20), (.07, .06, .09), 'leaf', n=6, k=3); s.blob((q * .20, y + .24, -.12), (.11, .09, .18), 'leaf', n=6, k=3)
+        s.blob((0, y + .30, .34), .10, 'leaf', n=6, k=3)
     else:
         P = [vec(math.cos(k * .9) * (.24 - .016 * k), y + .16 + .105 * k, math.sin(k * .9) * (.24 - .016 * k)) for k in range(13)]
         s.tube(P, [.02] + [.17 - .009 * k for k in range(11)] + [.01], 'leaf', n=7)

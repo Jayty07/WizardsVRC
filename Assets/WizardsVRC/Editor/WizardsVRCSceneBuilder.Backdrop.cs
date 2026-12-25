@@ -20,6 +20,38 @@ namespace WizardsVRC.EditorTools
         private const float BackdropMargin = 46f;
 
         /// <summary>
+        /// The sides of a borough that stands in the open, from its top down to the chasm's floor: stretches of cliff (Models/Crag/Scarp0-2, 24 m
+        /// along and 24 deep, their faces to -Z) set end to end round its outline and one under another; here and there an iron buttress, a pipe, somebody's hole.
+        /// </summary>
+        private static void Scarps(Transform root, Vector2[] outline, float top, float foot, Material rock, int seed)
+        {
+            var holder = Child(root, "Scarps", Vector3.zero);
+            var middle = Vector2.zero;
+            foreach (var p in outline) middle += p / outline.Length;
+            int rows = Mathf.Max(1, Mathf.RoundToInt((top - foot) / 24f));
+            var rng = new System.Random(seed * 7919);
+            float deep = (top - foot) / rows;
+            for (int i = 0; i < outline.Length; i++)
+            {
+                Vector2 a = outline[i], b = outline[(i + 1) % outline.Length], along = (b - a).normalized;
+                var outward = new Vector3(along.y, 0f, -along.x);
+                if (Vector2.Dot(new Vector2(outward.x, outward.z), (a + b) / 2f - middle) < 0f) outward = -outward;
+                float length = (b - a).magnitude;
+                int cells = Mathf.Max(1, Mathf.RoundToInt(length / 24f));
+                for (int k = 0; k < cells; k++)
+                {
+                    Vector2 p = Vector2.Lerp(a, b, (k + 0.5f) / cells);
+                    for (int r = 0; r < rows; r++)
+                    {
+                        double pick = rng.NextDouble();
+                        Model(holder, "Crag/Scarp" + (pick < 0.6 ? 0 : pick < 0.82 ? 1 : 2), new Vector3(p.x, top - r * deep, p.y), Quaternion.LookRotation(-outward),
+                            new Vector3(length / cells / 24f, deep / 24f, 1f), "Rock", rock, "Glow", new Tint(new Color(1f, 0.72f, 0.32f), 0.9f));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Which sides of a map meet the sea: north, east, south, west (map up = north). A side does when more than 30% of
         /// its outermost row or column is water; never in a desert, a mine, the undercity or an open world (no sea there).
         /// Past such a side there is no island: the map's own sea carries on to the horizon along the whole of it (OuterSea).
@@ -112,7 +144,8 @@ namespace WizardsVRC.EditorTools
                 for (int i = 0; i < line.Length; i++) line[i] = poly[i] + new Vector2(root.position.x, root.position.z);
                 _cityCliffs.Add(new CityCliff { outline = line, top = root.position.y + top });
             }
-            Shape(root, "IsleCliff", PrismMesh("PSX_Isle_" + key, poly, seaY - 4f, top - 0.2f), Vector3.zero, Vector3.one, rock, false, Quaternion.identity);
+            if (under && open) Scarps(root, poly, top, seaY - 4f, rock, z.zoneKey.Length);
+            else Shape(root, "IsleCliff", PrismMesh("PSX_Isle_" + key, poly, seaY - 4f, top - 0.2f), Vector3.zero, Vector3.one, rock, false, Quaternion.identity);
             Shape(root, "IsleTop", PrismMesh("PSX_IsleTop_" + key, poly, top - 0.2f, top), Vector3.zero, Vector3.one, isleTop, false, Quaternion.identity);
             Material sandFloor = PsxTexMat("DesertFloor", new Color(0.85f, 0.62f, 0.42f), TileTexture(TerrainTexDir + "/DesertSand.png"), 6f);
             if (open) { }

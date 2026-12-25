@@ -906,12 +906,18 @@ def Sarcoph(s):
 
 @prop(F, 64)
 def CandleBank(s):
-    """Three steps of candles, fourteen of them, all lit, wax run down everything. 1.5 wide, facing +z. Slot Flame."""
-    stuff(s)
+    """A stand of candles in wrought iron, three tiers bowed like the hem of a robe, fourteen of them, all lit, wax run down everything, and over them a moon with its back to you. 1.5 wide, facing +z. Slot Flame."""
+    stuff(s); s.paint('irony', 'metal', C(.24, .22, .28)); s.paint('gilt', 'metal', C(.94, .74, .34)); A = lambda j, u: (.80 - .06 * j) * vec(math.sin(u), 0, .62 * math.cos(u)) + vec(0, .30 + .24 * j, -.28 - .16 * j + .10)
     for j in range(3):
-        s.box((0, .16 + .22 * j, .34 - .28 * j), (1.5, .32 + .44 * j - .22 * j, .30), 'stone', bevel=.02) if False else s.box((0, (.24 + .24 * j) / 2, .30 - .28 * j), (1.5, .24 + .24 * j, .28), 'stone', bevel=.02)
-        for k in range(5 - j % 2):
-            x = -.6 + 1.2 * k / (4 - j % 2); h = .16 + .10 * ((k * 3 + j) % 4) / 2; y = .24 + .24 * j; z = .30 - .28 * j; s.tube([(x, y, z), (x, y + h, z)], [.045, .038], 'wax', n=6); s.blob((x + .03, y + .01, z + .05), (.07, .02, .06), 'wax', n=6, k=3); s.tube([(x, y + h, z), (x, y + h + .05, z), (x + .01, y + h + .15, z)], [(0, .012), (.4, .030), (1, .001)], 'flame', n=5)
+        U = np.linspace(-1.12, 1.12, 9); s.tube([A(j, u) for u in U], .020, 'irony', n=4); s.tube([A(j, u) + (0, -.10 - .03 * math.cos(u * 9), 0) for u in np.linspace(-1.12, 1.12, 13)], .012, 'irony', n=3)
+        for q in (-1, 1): e = A(j, q * 1.12); s.tube([e + (q * .055 * math.sin(a), .055 * (1 - math.cos(a)), 0) for a in np.linspace(0, 4.6, 6)], .014, 'gilt', n=3)
+        n = 5 - j % 2
+        for k in range(n):
+            p = A(j, -.98 + 1.96 * k / (n - 1)); h = .12 + .05 * ((k * 3 + j) % 4)
+            with s.at(p): s.rings([s.ring((0, y, 0), r, r, 7) for y, r in ((-.02, .015), (.012, .064), (.024, .058))], 'gilt', cap0=False, crease=30); s.tube([(0, .02, 0), (0, .02 + h, 0)], [.036, .030], 'wax', n=6); s.blob((.018, .045, .028), (.034, .05, .026), 'wax', n=5, k=3); s.tube([(0, h + .02, 0), (0, h + .07, 0), (.01, h + .17, 0)], [(0, .012), (.4, .030), (1, .001)], 'flame', n=5)
+    for q in (-1, 1): s.tube(bend([(q * .62, 0, .16), (q * .50, .10, .04), (q * .46, .50, -.12), (q * .40, .92, -.30)], 6), [.03, .024, .02, .02, .02, .018, .014], 'irony', n=4); s.blob((q * .64, .035, .17), (.05, .035, .06), 'gilt', n=6, k=3); s.tube(bend([(q * .40, 0, -.42), (q * .36, .5, -.36), (q * .40, .92, -.30)], 3), .018, 'irony', n=4)
+    s.tube([(0, 0, -.40), (0, 1.16, -.36)], .022, 'irony', n=5); m = 9; O = [(.26 * math.cos(a), .26 * math.sin(a)) for a in np.linspace(math.radians(145), math.radians(395), m)]; I = [(.215 * math.cos(a), .075 + .215 * math.sin(a)) for a in np.linspace(math.radians(398), math.radians(142), m)]
+    s.slab(O + I, .05, 'gilt', c=(0, 1.40, -.36), crease=30); s.blob((0, 1.40, -.36), (.055, .055, .055), 'flame', n=6, k=4)
 
 
 # ------------------------------------------------------------------ games, books, food, music, beds: the rest of the rooms

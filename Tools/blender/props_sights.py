@@ -133,10 +133,12 @@ def ChestPlinth(s):
 
 # ------------------------------------------------------------------ shops
 def counter(s, w, d, h=1.1):
-    s.rings([[(w / 2 * a * k, y, d / 2 * b * k) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, k in ((0, 1.0), (.10, 1.0), (.14, .94), (h - .16, .94), (h - .10, 1.0), (h, 1.06), (h + .07, 1.06))], 'boardy', cap0=False, cap1='wood', crease=20)
+    """A shop's counter: its front bellied and winding, the corners carved as two swans with their necks bent, a brass rail under the lip."""
+    n = 9; F = [(w / 2 * u, d / 2 * (.90 + .10 * math.cos(u * math.pi * 1.5))) for u in np.linspace(1, -1, n)]; O = [(-w / 2, -d / 2), (w / 2, -d / 2)] + F
+    s.rings([[(x * k, y, z * (q if z > 0 else k)) for x, z in O] for y, k, q in ((0, .97, 1.0), (.10, .97, 1.0), (.14, .93, .90), (.42, .94, 1.0), (.78, .92, .86), (h - .10, .97, .98), (h, 1.06, 1.08), (h + .07, 1.06, 1.08))], 'boardy', cap0=False, cap1='wood', crease=24)
     for q in (-1, 1):
-        s.slab([(0, 0), (.16, .10), (.13, .44), (.20, .74), (.10, .94), (-.10, .94), (-.20, .74), (-.13, .44), (-.16, .10)], .08, 'dark', c=(q * (w / 2 - .22), .06, d / 2 - .01)); s.blob((q * (w / 2 - .22), .60, d / 2 + .04), .06, 'gold', n=7, k=4)
-    s.tube([(-w / 2, h - .08, d / 2 + .02), (w / 2, h - .08, d / 2 + .02)], .03, 'gold', n=4)
+        x, z = q * (w / 2 - .20), d / 2 - .02; s.tube(bend([(x, .10, z + .02), (x + q * .10, .30, z + .10), (x - q * .02, .56, z + .08), (x + q * .07, .82, z + .06), (x + q * .02, .98, z + .13), (x - q * .10, .96, z + .16)], 9), [.09, .12, .13, .10, .075, .06, .055, .055, .06, .03], 'dark', n=6, crease=40); s.spike((x - q * .08, .965, z + .155), (x - q * .22, .90, z + .18), .04, 'gold', n=4, steps=1); s.blob((x - q * .02, 1.0, z + .19), .018, 'gold', n=5, k=3); s.rings([[(x + a * .13 * k, y, z + b * .10 * k + .03) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, k in ((0, 1.0), (.09, 1.0), (.13, .7))], 'dark', cap0=False, crease=20)
+    s.tube([(x * 1.0, h - .10, z * 1.02 + .02) for x, z in F], .028, 'gold', n=4)
 
 
 @prop(S, 128)
@@ -211,9 +213,11 @@ def KoboldCart(s):
 
 @prop(S, 96)
 def PanCrate(s):
-    """A crate for a table: a gold pan with colour in it, a mug, a map held down with a rock. .8 across, .9 high."""
-    mats(s); s.box((0, .30, 0), (.62, .60, .60), 'boardy', bevel=.02); [s.box((0, y, z * .31), (.66, .09, .04), 'dark', bevel=.01) for y in (.07, .53) for z in (-1, 1)]; [s.box((q * .32, y, 0), (.04, .09, .62), 'dark', bevel=.01) for y in (.07, .53) for q in (-1, 1)]
-    s.lathe([(.12, .61), (.24, .68), (.26, .69), (.23, .67), (.10, .63)], 'iron', n=11, cap1='soil'); [s.blob((.07 * math.cos(k * 2.1), .645, .07 * math.sin(k * 2.1)), .026, 'coin', n=5, k=3) for k in range(4)]; s.box((.16, .608, -.20), (.30, .01, .20), 'page', rot=(0, 14, 0)); s.blob((.24, .64, -.22), (.05, .035, .045), 'rock', n=5, k=3)
+    """A keg stood on end for a table: a gold pan with colour in it, a mug, a map held down with a rock. .8 across, .7 high."""
+    mats(s); n = 12; s.rings([s.ring((0, y, 0), r, r, n) for y, r in ((0, .27), (.06, .29), (.30, .345), (.54, .29), (.585, .275))], 'boardy', cap0=False, crease=22); [s.rings([s.ring((0, y + a, 0), r + b, r + b, n) for a, b in ((-.03, 0), (-.03, .014), (.03, .014), (.03, 0))], 'iron', cap0=False, cap1=False, crease=20) for y, r in ((.08, .297), (.20, .332), (.40, .332), (.51, .300))]; s.tube([(0, .30, .335), (0, .30, .40)], [.035, .025], 'dark', n=6)
+    for k in range(4): x = -.27 + .18 * k; l = math.sqrt(max(.01, .385 ** 2 - x * x)) * (1.0 + .05 * (-1) ** k); s.box((x, .605, .01 * (-1) ** k), (.172, .035, 2 * l), 'dark' if k % 2 else 'boardy', bevel=.008)
+    s.lathe([(.12, .62), (.24, .69), (.26, .70), (.23, .68), (.10, .64)], 'iron', n=11, cap1='soil'); [s.blob((.07 * math.cos(k * 2.1), .655, .07 * math.sin(k * 2.1)), .026, 'coin', n=5, k=3) for k in range(4)]; s.box((.17, .628, -.21), (.30, .01, .20), 'page', rot=(0, 14, 0)); s.blob((.24, .65, -.22), (.05, .035, .045), 'rock', n=5, k=3)
+    with s.at((-.24, .622, .18), (0, 40, 0)): s.lathe([(.042, 0), (.050, .02), (.046, .10), (.040, .09)], 'iron', n=8, cap1='soil'); s.tube(bend([(.046, .085, 0), (.085, .075, 0), (.080, .035, 0), (.046, .025, 0)], 4), .009, 'iron', n=4)
 
 
 @prop(S, 64)
@@ -581,11 +585,13 @@ def TrainBay(s):
 
 @prop(S, 64)
 def TrainSeat(s):
-    """A pair of plush seats back to back on iron swans, along X (you look out along +Z): 1.6 wide, 1.25 high, .9 deep."""
-    mats(s); s.rings([[(.80 * a * w, y, .02 + .44 * b * d) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w, d in ((.34, .97, .96), (.40, 1.0, 1.0), (.50, 1.0, 1.0), (.54, .95, .94))], 'pad', crease=30); s.slab([(-.80, .46), (.80, .46), (.82, 1.06), (.60, 1.22), (.28, 1.16), (0, 1.26), (-.28, 1.16), (-.60, 1.22), (-.82, 1.06)], .16, 'pad', c=(0, 0, -.38), rot=(-6, 0, 0), bulge=.03)
+    """A plush seat on iron swans, along X (you look out along +Z), 1.6 wide, 1.25 high, .9 deep: a rolled front, a back quilted in channels that goes up in three waves, wings at the ends to sleep against."""
+    mats(s); X = np.linspace(-.78, .78, 11); s.rings([[(x, y + .012 * math.cos(x * 12), z) for y, z in ((.33, -.34), (.34, .30), (.36, .41), (.44, .46), (.52, .42), (.545, .28), (.52, -.10), (.49, -.36))] for x in X], 'pad', crease=50)
+    top = lambda x: 1.07 + .10 * abs(math.cos(x * 5.9)) + .07 * math.cos(x * 1.9); s.rings([[(x, .46, -.44 + .0), (x, .46, -.26), (x, lerp(.46, top(x), .55), -.31 - .030 * math.cos(x * 24)), (x, top(x) - .03, -.37 - .024 * math.cos(x * 24)), (x, top(x), -.43), (x, top(x) - .05, -.49)] for x in np.linspace(-.80, .80, 13)], 'pad', crease=50); [s.blob((x, .82, -.305), .018, 'brass', n=5, k=3) for x in (-.52, -.26, 0, .26, .52)]
     for q in (-1, 1):
-        s.tube(bend([(q * .74, 0, .30), (q * .74, .30, .10), (q * .76, .66, .34), (q * .76, .72, -.10), (q * .76, .70, -.38)], 9), .032, 'iron', n=5); s.tube([(q * .74, 0, -.34), (q * .74, .36, -.30)], .035, 'iron', n=5)
-    s.tube(bend([(-.82, 1.08, -.44), (0, 1.32, -.48), (.82, 1.08, -.44)], 5), .026, 'brass', n=5)
+        s.slab([(-.50, .44), (.34, .44), (.40, .56), (.30, .66), (.04, .68), (-.16, .84), (-.22, 1.10), (-.36, 1.16), (-.50, 1.06)], .10, 'pad', c=(q * .80, 0, 0), rot=(0, -90, 0), bulge=.02, crease=40); s.tube(bend([(q * .80, .67, .34), (q * .80, .715, .16), (q * .80, .72, -.04), (q * .80, .88, -.16)], 5), .030, 'wood', n=5); s.blob((q * .80, .66, .37), .045, 'brass', n=6, k=4)
+        s.tube(bend([(q * .72, .34, .26), (q * .78, .22, .34), (q * .66, .10, .24), (q * .74, 0, .36)], 6), [.04, .045, .04, .035, .035, .04, .05], 'iron', n=5); s.tube(bend([(q * .72, .34, -.30), (q * .74, .16, -.34), (q * .74, 0, -.40)], 3), [.035, .03, .03, .04], 'iron', n=5)
+    s.tube([(-.72, .12, .28), (.72, .12, .28)], .022, 'iron', n=4)
 
 
 # ------------------------------------------------------------------ under the sea
@@ -737,8 +743,9 @@ def Piano(s):
 
 @prop(S, 32, n=2, ground=None)
 def PianoKey(s, i):
-    """A key, .15 wide and .34 long, centred: 0 ivory, 1 ebony."""
-    mats(s); s.box((0, 0, 0), (.145, .05, .33), 'white', bevel=.006) if i == 0 else s.box((0, .025, -.05), (.10, .07, .22), 'ink', bevel=.006)
+    """A key, .15 wide and .34 long, centred: 0 ivory, worn round at the front, its lip turned under, 1 ebony, sloped off."""
+    mats(s); R = lambda z, w, y0, y1, e=.008: [(-w, y0, z), (w, y0, z), (w, y1 - e, z), (w - e, y1, z), (-w + e, y1, z), (-w, y1 - e, z)]
+    s.rings([R(-.165, .0715, -.025, .025), R(.135, .0715, -.025, .025), R(.158, .066, -.022, .020), R(.168, .056, -.004, .010)], 'white', crease=40) if i == 0 else s.rings([R(-.16, .050, -.01, .062), R(.03, .048, -.01, .060), R(.058, .044, -.01, .040), R(.066, .040, -.01, -.002)], 'ink', crease=30)
 
 
 @prop(S, 64)

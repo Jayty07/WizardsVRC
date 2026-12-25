@@ -827,8 +827,10 @@ def TowelShelf(s):
 
 @prop(F, 64)
 def StoneBed(s):
-    """A warm stone to lie on, towel spread, rolled towel for a pillow. 2 m, head at -z. Fabric, @Tile."""
-    mats(s, 99); s.box((0, .18, 0), (.90, .36, 2.0), 'ttile'); s.box((0, .52, -.80), (.90, .38, .40), 'ttile', rot=(-20, 0, 0)); s.sheet(lambda u, v: vec((u - .5) * .74, .40 + .30 * max(0, .30 - v) * 2.2, -.92 + 1.86 * v), 3, 8, .03, 'cloth'); s.tube([(-.34, .74, -.82), (.34, .74, -.82)], .09, 'white', n=8)
+    """A warm stone to lie on, bent to the shape of somebody lying down, tiled, a towel spread on it, another rolled up for a pillow. 2 m, head at -z. Fabric, @Tile."""
+    mats(s, 99); P = [(-1.02, .10), (-1.06, .62), (-1.00, .86), (-.86, .88), (-.60, .60), (-.30, .38), (.02, .33), (.34, .42), (.62, .44), (.90, .32), (1.02, .24), (1.04, .06)]; top = lambda z: np.interp(z, [p[0] for p in P], [p[1] for p in P])
+    s.rings([[(x, y * k, z * (1 if k == 1 else .985)) for z, y in P] + [(x, 0, .92), (x, 0, -.92)] for x, k in ((-.47, .94), (-.43, 1), (.43, 1), (.47, .94))], 'ttile', crease=26)
+    s.sheet(lambda u, v: vec((u - .5) * .74, top(-.92 + 1.84 * v) + .035, -.92 + 1.84 * v), 2, 11, .03, 'cloth'); s.tube([(-.34, .93, -.90), (.34, .93, -.90)], .09, 'white', n=8); s.tube([(q * .34, .93 + .05 * math.sin(a), -.90 + .05 * math.cos(a)) for q in (1,) for a in np.linspace(0, 9, 8)], .012, 'cloth', n=3)
 
 
 @prop(F, 64)

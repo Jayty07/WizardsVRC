@@ -86,6 +86,14 @@ def family_summons(names, sheet, part):
 LOOKS_LIKE = dict(Leaf=(.34, .56, .26), Petal=(1, .55, .75), Tuft=(.46, .66, .28), Rock=(.55, .55, .58), Cap=(.92, .28, .24), Crystal=(.45, .75, 1), Pot=(.80, .46, .30), Pool=(.2, .4, .5), Paint=(.80, .24, .18), Roof=(.55, .30, .25),
                   Globe=(1, .85, .5), Flame=(1, .6, .2), Trim=(.75, .55, .25), Wall=(.80, .74, .64), Cloth=(.3, .35, .65), School=(.6, .4, .9), Glow=(1, .8, .45), Neon=(1, .3, .8), Glass=(1, .82, .45), Stone=(.62, .6, .58), Wood=(.55, .38, .24), Body=(.6, .6, .62))
 _TILES = os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Textures')
+
+
+def picture(name):
+    """One of the game's own tiles, or a picture that only ever goes onto a hub's one big one (a school's banner, its carpet: Tools/blender/pictures)."""
+    f = os.path.join(_TILES, name + '.png')
+    return f if os.path.exists(f) else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'pictures', name + '.png')
+
+
 LOOKS_LIKE.update({'@Wall': (_TILES + '/Street/Adobe.png', (.86, .78, .66), 4.0), '@Roof': (_TILES + '/Street/RoofTiles.png', (.95, .55, .45), 2.6), '@Trim': (_TILES + '/Street/Timber.png', (.80, .60, .45), 1.4), '@Stone': (_TILES + '/Terrain/StoneWall.png', (.75, .73, .72), 2.2), '@Leaf': (_TILES + '/Street/Leaves.png', (.40, .75, .30), 2.2),
                    '@Bark': (_TILES + '/Street/Bark.png', (.72, .48, .32), 1.4), '@Needle': (_TILES + '/Street/Leaves.png', (.20, .58, .36), 1.8), '@Skin': (_TILES + '/Street/Cactus.png', (.45, .70, .38), 1.4),
                    '@Rock': (_TILES + '/Terrain/MountainRock.png', (.78, .70, .66), 4.0), '@Top': (_TILES + '/Terrain/Grass.png', (.55, .80, .35), 3.0), '@Fx': (.75, .55, 1), '@Core': (.4, .9, 1), '@Metal': (_TILES + '/Street/Metal.png', (.62, .56, .55), 2.4)})
@@ -113,8 +121,8 @@ def family_props(names, sheet, part):
             s.thrift = 1.0 if fam in LEAN else 0.0
             make(s)
             s.bones = {}
-            if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works'):
-                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
+            if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
+                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
             if fam in LEAN:
                 finish.drop_hidden(s, o.get('ground', 'foot'))
             while True:                 # (a picture as big as asked for, or twice that if its pieces won't fit)
@@ -182,13 +190,13 @@ def family_hubs(names, sheet, part):
         for k, (page, f) in enumerate(pages.items()):
             a = np.asarray(Image.open(f).convert('RGBA')); h, w = a.shape[:2]; x, y = k % cols * 512, k // cols * 512; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (page, x, H - y - h, w, h))          # (Unity counts a picture's rows from the bottom)
         # Pictures that don't repeat (a school's banner, its carpet) go on it too, eight to a cell. (Its alpha means glow, so theirs is only kept where it cuts the cloth's edge.)
-        cut = {t: int(np.asarray(Image.open(os.path.join(_TILES, q[0] + '.png')).convert('RGBA'))[..., 3].min() < 128) for t, q in L.tiles.items()}
-        once = {q[0]: cut[t] for t, q in sorted(L.tiles.items()) if Image.open(os.path.join(_TILES, q[0] + '.png')).size != (64, 64)}
+        cut = {t: int(np.asarray(Image.open(picture(q[0])).convert('RGBA'))[..., 3].min() < 128) for t, q in L.tiles.items()}
+        once = {q[0]: cut[t] for t, q in sorted(L.tiles.items()) if Image.open(picture(q[0])).size != (64, 64)}
         if len(once) > (cols * rows - n) * 8 or cols * rows * 512 > cols * H:
             while (H // 512 * cols - n) * 8 < len(once):
                 B = np.zeros((H, cols * 512, 4), np.uint8); at = ['|'.join(x.split('|')[:3] + [str(int(x.split('|')[3]) + H)] + x.split('|')[4:]) for x in at]; A = np.concatenate([A, B]); H *= 2
         for k, (pic, c) in enumerate(once.items()):
-            a = np.asarray(Image.open(os.path.join(_TILES, pic + '.png')).convert('RGBA')).copy(); h, w = a.shape[:2]; cell, i = n + k // 8, k % 8; x, y = cell % cols * 512 + i % 4 * 128, cell // cols * 512 + i // 4 * 256
+            a = np.asarray(Image.open(picture(pic)).convert('RGBA')).copy(); h, w = a.shape[:2]; cell, i = n + k // 8, k % 8; x, y = cell % cols * 512 + i % 4 * 128, cell // cols * 512 + i // 4 * 256
             a[..., 3] = np.where(a[..., 3] < 128, 0, 255) if c else 255; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (pic, x, H - y - h, w, h))
         out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, name + 'Atlas.png'))
         lines = L.lines(); lines = lines[:1] + ['i|%d|%d' % (cols * 512, H)] + at + [x + '|%d' % cut[x.split('|')[1]] if x[0] == 't' else x for x in lines[1:]]
@@ -233,7 +241,7 @@ def hub_blend(name, L):
     finish.save_blend(os.path.join(ART, 'Hub_%s.blend' % name)); print('Hub_%s.blend: %d objects' % (name, len(bpy.data.objects)), flush=True)
 
 
-LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land')          # built by the hundred: no more faces than their size needs, and none nobody can see
+LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag')          # built by the hundred: no more faces than their size needs, and none nobody can see
 FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs}
 
 

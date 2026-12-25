@@ -85,9 +85,15 @@ def drum(s, p, r=.38, h=1.05, m='red', rot=(0, 0, 0)):
 
 
 def crate(s, p, w=1.2, h=None, d=None, a=0, m='plank'):
-    h, d = h or w * .85, d or w; x, y, z = p
+    """A crate knocked together in a hurry: boards of uneven length round a dark box, posts at its corners that stand a little proud, a rope for a handle, one lid board sprung."""
+    h, d = h or w * .85, d or w; x, y, z = p; g = np.random.default_rng(int(abs(x * 71 + y * 37 + z * 53 + w * 91) * 10) % 9973)
     with s.at((x, y, z), (0, a, 0)):
-        s.box((0, h / 2, 0), (w, h, d), m); [s.box((q * (w / 2 - .06), h / 2, d / 2 + .01), (.12, h, .05), 'dark') for q in (-1, 1)]; [s.box((0, yy, d / 2 + .02), (w, .11, .05), 'dark') for yy in (.07, h - .07)]; [s.box((q * (w / 2 + .01), h / 2, 0), (.05, .12, d), 'dark') for q in (-1, 1)]
+        s.box((0, h * .5, 0), (w * .93, h * .94, d * .93), 'dark'); n = 3; b = h * .92 / n
+        for k in range(n):
+            yy = h * .04 + b * (k + .5); u, v = g.uniform(.96, 1.06, 2)
+            s.box((g.uniform(-.02, .02), yy, d * .47), (w * u, b * .88, .06), m, rot=(0, 0, g.uniform(-1.6, 1.6))); [s.box((q * w * .47, yy, 0), (.06, b * .88, d * v), m, rot=(g.uniform(-1.6, 1.6), 0, 0)) for q in (-1, 1)]
+        [s.box((q * w * .46, h * .5, d * .46 + .02), (.13, h * g.uniform(1.0, 1.07), .12), 'wood', taper=(.86, .9), rot=(0, 0, g.uniform(-2, 2))) for q in (-1, 1)]; [s.box((w * (k / 3 - .333), h * .98 + (.03 if k == 1 else 0), 0), (w * .31, .06, d * g.uniform(.98, 1.06)), m, rot=(0, g.uniform(-2, 2), 3 if k == 1 else 0)) for k in range(3)]
+        s.tube([(q * w * .15, h * .60 - .10 * (1 - abs(q)) * w, d * .50 + .03 + .05 * (1 - abs(q))) for q in (-1, -.5, 0, .5, 1)], .026, 'sack', n=4)
 
 
 # ------------------------------------------------------------------ the bastions, a length at a time

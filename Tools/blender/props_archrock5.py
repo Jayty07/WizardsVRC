@@ -351,8 +351,14 @@ def card_(s, p, l, q):
 
 @prop(F, 64)
 def Fence(s):
-    """3 m of split-rail fence along x."""
-    mats(s, 99); [s.tube([(x, -.1, 0), (x, 1.25, 0)], .08, 'pole', n=5) for x in (-1.5, 1.5)]; [s.tube([(-1.62, h, d), (1.62, h + .04, d * -.6)], .055, 'pole', n=5) for h, d in ((.40, .06), (.78, -.05), (1.12, .05))]
+    """3 m of fence along x, the sort that's only leaning on itself: crossed poles at the ends, rails split by hand laid in the crooks, no two of them straight, a horseshoe over one."""
+    mats(s, 99); g = np.random.default_rng(5)
+    for x in (-1.5, 1.5):
+        for q in (-1, 1): s.tube([(x + q * .05, -.1, q * .46), (x - q * .02, .72, q * .02), (x - q * .06, 1.36, -q * .28)], [.085, .078, .055], 'pole', n=5, crease=30)
+    for h, d, r in ((.36, .16, .058), (.68, -.12, .062), (.98, .05, .070)):
+        P = [(-1.66, h + g.uniform(-.03, .03), d)] + [(x, h + g.uniform(-.055, .055), d + g.uniform(-.05, .05)) for x in (-.75, .05, .85)] + [(1.66, h + g.uniform(-.03, .03), d)]; s.tube(P, [r * .7, r, r * 1.12, r, r * .75], 'pole', n=5, flat=(1.15, .85), crease=30)
+    for p in ((-1.5, .84, -.02), (1.5, .84, .02)): [s.tube([(p[0] + .10 * math.cos(a), p[1] + .05 * math.sin(a * 2) + .03 * k, p[2] + .13 * math.sin(a)) for a in np.linspace(0, TAU, 7)], .020, 'rope', n=3) for k in range(2)]
+    s.tube([(.42 + .085 * math.cos(a), .90 + .10 * math.sin(a), .13) for a in np.linspace(-1.0, math.pi + 1.0, 8)], .020, 'rustm', n=4)
 
 
 @prop(F, 64)
@@ -371,17 +377,28 @@ def Ramada(s, i):
 
 @prop(F, 64, n=3)
 def Planter(s, i):
-    """A long trough of growing things for a roof or a rail, 2.4 m: 0 cacti and sage, 1 flowers, 2 herbs and a gourd vine. Leaf, Tuft, Petal, Glow."""
-    mats(s, 99); s.box((0, .26, 0), (2.4, .52, .62), 'plank' if i else 'tadobe', bevel=.02); [s.box((q * 1.05, .26, 0), (.08, .56, .66), 'iron') for q in (-1, 1)]; s.box((0, .50, 0), (2.26, .06, .50), 'dark'); r = np.random.default_rng(i + 2); s.paint('moss2', 'plain', C(1, 1, 1), slot='Leaf', brush=.35)
+    """A long tub of growing things for a roof or a rail, 2.4 m: 0 cacti and sage in a clay trough with stepped ends, 1 flowers in a hollowed log on crossed legs, 2 herbs and a gourd vine in an old canoe. Leaf, Tuft, Petal, Glow."""
+    mats(s, 99); r = np.random.default_rng(i + 2); s.paint('moss2', 'plain', C(1, 1, 1), slot='Leaf', brush=.35)
+    if i == 0:
+        E = [(-1.20, 0, .30), (-1.24, .30, .33), (-1.16, .62, .30), (-1.02, .62, .30), (-1.00, .50, .31), (1.00, .50, .31), (1.02, .62, .30), (1.16, .62, .30), (1.24, .30, .33), (1.20, 0, .30)]; s.rings([[(x, y, q * w) for x, y, w in E] for q in (-1, -.86)], 'tadobe', crease=26); s.rings([[(x, y, q * w) for x, y, w in E] for q in (.86, 1)], 'tadobe', crease=26); [s.box((q * 1.10, .30, 0), (.18, .60, .54), 'tadobe') for q in (-1, 1)]; s.box((0, .44, 0), (2.1, .06, .54), 'dark')
+        [s.slab([(.10 * (1 if k % 2 == 0 else .55) * math.cos(k * TAU / 8), .10 * (1 if k % 2 == 0 else .55) * math.sin(k * TAU / 8)) for k in range(8)], .03, 'rustm', c=(x, .26, .335)) for x in (-.72, -.24, .24, .72)]; [s.tube([(q * .8, .03, -.30), (q * .8, .03, .30)], .05, 'pole', n=4) for q in (-1, 1)]
+    elif i == 1:
+        n = 8; H = lambda x, k, w: [(x, .36 + .27 * k * math.sin(a), .33 * k * math.cos(a)) for a in np.linspace(math.pi * 1.06, math.pi * 1.94, n)] + [(x, .36 + .20 * w * math.sin(a), .25 * w * math.cos(a)) for a in np.linspace(math.pi * 1.90, math.pi * 1.10, n)]
+        s.rings([H(x, k, w) for x, k, w in ((-1.20, .86, .86), (-1.12, 1.02, 1), (-.4, .96, 1), (.35, 1.05, 1), (1.12, 1.0, 1), (1.22, .88, .88))], 'pole', crease=36); [s.slab([(.24 * math.cos(a), .20 * math.sin(a)) for a in np.linspace(math.pi, TAU, 7)], .06, 'pole', c=(q * 1.10, .36, 0), rot=(0, 90, 0)) for q in (-1, 1)]; s.box((0, .31, 0), (2.2, .05, .46), 'dark')
+        for x in (-.82, .82): [s.tube([(x, 0, q * .34), (x, .52, -q * .30)], .045, 'pole', n=5) for q in (-1, 1)]; s.tube([(x, .20, -.24), (x, .20, .24)], .022, 'rope', n=3)
+    else:
+        n = 9; L_ = np.linspace(-1, 1, 11); W = lambda u: max(.015, .34 * (1 - abs(u) ** 2.6)); T = lambda u: .46 + .24 * abs(u) ** 3.2; B = lambda u: .06 + .34 * abs(u) ** 3.6
+        s.rings([[(1.26 * u, lerp(T(u), B(u), math.sin(a) ** .8), W(u) * math.cos(a)) for a in np.linspace(0, math.pi, 7)] + [(1.26 * u * .96, lerp(T(u), B(u), math.sin(a) ** .8 * .84), W(u) * .86 * math.cos(a)) for a in np.linspace(math.pi, 0, 7)] for u in L_], 'plank', crease=40); s.box((0, .38, 0), (1.76, .05, .50), 'dark'); [s.tube([(1.26 * u, T(u) + .015, q * W(u)) for u in L_], .024, 'rustm', n=4) for q in (-1, 1)]; [s.box((x, .47, 0), (.10, .035, .62), 'pole') for x in (-.72, .72)]; [s.rings([[(x + a * .06, y, z * w) for a, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((0, .30), (.16, .26))], 'pole', crease=20) for x in (-.62, .62)]; s.tube([(-.3, .52, .38), (.85, .16, .46)], .022, 'pole', n=4); s.slab([(0, -.17), (.08, -.10), (.07, .13), (0, .18), (-.07, .13), (-.08, -.10)], .025, 'pole', c=(.95, .13, .465), rot=(0, 0, 72))
+    base = (.50, .36, .42)[i]; span = (1.0, 1.0, .86)[i]
     for k in range(9):
-        x, z = -1.0 + .25 * k, r.uniform(-.12, .12)
-        if i == 0: 
-            if k % 3 == 0: s.tube([(x, .5, z), (x, .9 + .3 * r.random(), z)], [.09, .08], 'moss2', n=7); s.blob((x, .95, z), (.05, .04, .05), 'blossom', n=5, k=3)
-            elif k % 3 == 1: s.blob((x, .60, z), (.14, .12, .14), 'moss2', n=9, k=5)
-            else: [s.spike((x, .5, z), (x + .22 * math.cos(a), .86, z + .22 * math.sin(a)), .05, 'tuft', n=4, steps=2) for a in np.linspace(0, TAU, 6)[:-1]]
-        elif i == 1: [flower(s, (x + r.uniform(-.1, .1), .5, z), .26 + .22 * r.random(), .09, j) for j in range(2)]; k % 2 or clump(s, (x, .56, z), .14, 'leaf', n=6, b=4)
+        x, z, y = span * (-1.0 + .25 * k), r.uniform(-.10, .10), base
+        if i == 0:
+            if k % 3 == 0: s.tube([(x, y, z), (x, y + .4 + .3 * r.random(), z)], [.09, .08], 'moss2', n=7); s.blob((x, y + .45, z), (.05, .04, .05), 'blossom', n=5, k=3)
+            elif k % 3 == 1: s.blob((x, y + .10, z), (.14, .12, .14), 'moss2', n=9, k=5)
+            else: [s.spike((x, y, z), (x + .22 * math.cos(a), y + .36, z + .22 * math.sin(a)), .05, 'tuft', n=4, steps=2) for a in np.linspace(0, TAU, 6)[:-1]]
+        elif i == 1: [flower(s, (x + r.uniform(-.1, .1), y, z), .32 + .22 * r.random(), .09, j) for j in range(2)]; k % 2 or clump(s, (x, y + .08, z), .15, 'leaf', n=6, b=4)
         else:
-            clump(s, (x, .60, z), .13 + .07 * r.random(), 'leaf', n=6, b=4); k % 4 == 1 and (s.tube(bend([(x, .55, .2), (x + .1, .5, .36), (x + .05, .15, .40)], 5), .02, 'moss', n=3) or s.blob((x + .05, .10, .42), (.11, .13, .11), 'clay', n=7, k=4))
+            clump(s, (x, y + .12, z), .13 + .07 * r.random(), 'leaf', n=6, b=4); k % 4 == 1 and (s.tube(bend([(x, .47, .2), (x + .1, .50, .40), (x + .05, .15, .44)], 5), .02, 'moss', n=3) or s.blob((x + .05, .11, .46), (.11, .13, .11), 'clay', n=7, k=4))
 
 
 @prop(F, 64)

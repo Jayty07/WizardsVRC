@@ -794,11 +794,14 @@ def Party(s):
 
 @prop(F, 64, ground=None)
 def Turret(s):
-    """A storey of the slim round towers that stand between bays: 1.9 in radius, a band at its foot, a slit of light."""
-    mats(s, 5.0); s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((0, 1.95), (3.6, 1.86), (H, 1.92))], 'twall', crease=50, cap0=False, cap1=False); s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((-.18, 1.95), (-.12, 2.12), (.12, 2.12), (.2, 1.95))], 'ttrim', crease=30, cap0=False, cap1=False)
-    for a in (180, 130, 230):
+    """A storey of the slim round towers that stand between bays: 1.9 in radius, drawn in at the waist, four ribs up it that spread at the foot and carry the course above, slits of light under pointed hoods, a sill with something growing on it."""
+    mats(s, 5.0); s.rings([s.ring((0, y, 0), q, q, 12) for y, q in ((0, 1.95), (.9, 1.80), (3.4, 1.72), (5.9, 1.76), (H - .5, 1.86), (H, 1.92))], 'twall', crease=50, cap0=False, cap1=False); s.rings([s.ring((0, y, 0), q, q, 12) for y, q in ((-.18, 1.95), (-.12, 2.14), (.12, 2.14), (.22, 1.95))], 'ttrim', crease=30, cap0=False, cap1=False); s.rings([s.ring((0, y, 0), q, q, 12) for y, q in ((H - 1.10, 1.78), (H - .98, 1.95), (H - .84, 1.95), (H - .76, 1.82))], 'ttrim', crease=30, cap0=False, cap1=False)
+    for a in (20, 95, 155, 205, 265, 340):          # ribs
+        with s.at((0, 0, 0), (0, a, 0)): s.rings([[(-w, y, 1.62), (-w, y, z), (w, y, z), (w, y, 1.62)] for y, w, z in ((.10, .24, 2.26), (.80, .20, 2.04), (1.4, .15, 1.93), (H - 1.5, .15, 1.93), (H - 1.0, .20, 2.08))], 'ttrim', crease=24, cap0=False)
+    for a in (180, 126, 234):
         with s.at((0, 0, 0), (0, a, 0)):
-            quadz(s, [(-.24, 2.6, 1.90), (.24, 2.6, 1.90), (.24, 4.4, 1.90), (0, 4.9, 1.90), (-.24, 4.4, 1.90)], 'lampg', (0, 0, 1)); s.tube([(x, y, 1.92) for x, y in arch_pts(0, .64, 2.55, 2.5, 'point', 4)], .10, 'ttrim', n=4)
+            quadz(s, [(-.26, 2.6, 1.84), (.26, 2.6, 1.84), (.26, 4.4, 1.84), (0, 4.95, 1.84), (-.26, 4.4, 1.84)], 'lampg', (0, 0, 1)); s.tube([(x, y, 1.86) for x, y in arch_pts(0, .68, 2.55, 2.5, 'point', 4)], .10, 'ttrim', n=4); s.tube([(x * 1.45, y + .30, 1.92) for x, y in arch_pts(0, .68, 4.05, 1.0, 'point', 4)], .085, 'ttrim', n=4); s.box((0, 2.42, 1.98), (1.0, .20, .46), 'ttrim', bevel=.03); s.tube([(0, 2.65, 1.88), (0, 4.8, 1.88)], .025, 'iron', n=3)
+    with s.at((0, 0, 0), (0, 180, 0)): [clump(s, (x, 2.62, 2.08), r, 'moss', n=6, b=3) for x, r in ((-.32, .17), (0, .20), (.30, .16))]
 
 
 @prop(F, 64, n=4, ground=None)
@@ -969,15 +972,19 @@ def Causeway(s):
 SEATS_SEA = (-18.2, -10.4, -3.0, 4.6, 11.6, 19.2)          # the benches along it, degrees from its middle
 
 
-@prop(F, 32, ground=-999)
+@prop(F, 64, ground=-999)
 def SeaWall(s):
-    """An eighth of the parapet's lamps and seats along the sea walk (r 131 to 134, 45 degrees round north): stone benches between the posts, a brass spyglass."""
+    """An eighth of the parapet's lamps and seats along the sea walk (r 131 to 134, 45 degrees round north): seahorses cast in iron on scalloped stone feet, a lantern hung from each one's nose; stone benches between them, a brass spyglass."""
     mats(s, 6)
     for b in (-19.6, -12, -4.5, 3.4, 11.4, 18):          # (clear of the ways to the dorm houses)
         with s.at(pt(133.8, b, HALL + 1.1), (0, b, 0)):
-            s.box((0, .4, 0), (1.0, .9, 1.0), 'ttrim', bevel=.03); s.tube([(0, .8, 0), (0, 2.6, 0)], [.10, .07], 'iron', n=5); s.blob((0, 3.0, 0), (.30, .38, .30), 'lampg', n=7, k=4); s.spike((0, 3.3, 0), (0, 3.7, 0), .30, 'gold', n=6, steps=1); s.lathe([(.12, 2.52), (.30, 2.62), (.26, 2.70)], 'gold', n=6)
+            s.rings([[(r * (1 if k % 2 else sc) * math.sin(k * TAU / 12), y, r * (1 if k % 2 else sc) * math.cos(k * TAU / 12)) for k in range(12)] for y, r, sc in ((0, .66, .86), (.16, .66, .86), (.26, .48, .88), (.56, .30, .94), (.74, .34, 1.0), (.84, .50, 1.0), (.96, .50, 1.0))], 'ttrim', cap0=False, crease=24)
+            P = bend([(0, 1.12, -.10), (0, 1.00, .10), (0, 1.16, .26), (0, 1.44, .18), (0, 1.82, -.06), (0, 2.22, .02), (0, 2.56, .12), (0, 2.80, .02), (0, 2.80, -.20), (0, 2.68, -.42)], 14); s.tube(P, [.03, .05, .065, .08, .10, .135, .165, .17, .155, .13, .115, .12, .105, .055, .035], 'iron', n=6, crease=40)
+            s.slab([(0, -.34), (.20, -.20), (.26, .02), (.18, .24), (0, .34)], .04, 'gold', c=(0, 1.98, .06), rot=(0, -90, 0), crease=20); [s.spike((0, 2.84 - .07 * j, .06 + .08 * j), (0, 3.04 - .10 * j, .12 + .13 * j), .045, 'gold', n=4, steps=1) for j in range(3)]; [s.blob((q * .095, 2.80, -.06), (.03, .035, .035), 'lampg', n=6, k=3) for q in (-1, 1)]; [s.tube([(q * r_, y, z) for q in (-1, 0, 1)], .022, 'gold', n=3) for y, z, r_ in ((1.62, -.10, .13), (1.80, -.20, .14), (1.98, -.19, .13))]
+            s.tube([(0, 2.67, -.41), (0, 2.52, -.44)], .014, 'gold', n=3); s.rings([s.ring((0, y, -.44), r, r, 6) for y, r in ((2.54, .04), (2.44, .21), (2.38, .21))], 'gold', cap0=False, crease=24); s.rings([s.ring((0, y, -.44), r, r, 6) for y, r in ((2.38, .15), (2.18, .20), (1.96, .13))], 'lampg', cap0=False, crease=30); s.rings([s.ring((0, y, -.44), r, r, 6) for y, r in ((1.98, .17), (1.92, .18), (1.82, .04))], 'gold', cap0='gold', crease=24)
     for b in SEATS_SEA:
         with s.at(pt(132.3, b, HALL), (0, b, 0)):
-            s.box((0, .44, 0), (3.4, .20, .9), 'ttrim', bevel=.03); [s.box((q * 1.3, .18, 0), (.4, .36, .7), 'tstone', bevel=.03) for q in (-1, 1)]
+            s.rings([[(x, y + .05 * (x / 1.7) ** 2, z) for y, z in ((.34, -.40), (.34, .40), (.44, .46), (.52, .42), (.54, .30), (.52, 0), (.54, -.30), (.52, -.42), (.44, -.46))] for x in (-1.70, -.85, 0, .85, 1.70)], 'ttrim', crease=30); [s.tube([(q * 1.74, .56, -.43), (q * 1.74, .56, .43)], .10, 'ttrim', n=7) for q in (-1, 1)]
+            for q in (-1, 1): s.rings([[(q * 1.2 + a * w, y, c * d) for a, c in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w, d in ((0, .24, .40), (.08, .24, .40), (.18, .13, .26), (.28, .16, .30), (.36, .26, .40))], 'tstone', cap0=False, crease=22)
     with s.at(pt(132.2, 1.4, HALL), (0, 1.4, 0)):
         [s.tube([(0, 1.1, 0), (.45 * math.cos(a), 0, .45 * math.sin(a))], .05, 'dark', n=4) for a in (0, 2.1, 4.2)]; s.tube([(0, 1.25, -.5), (0, 1.45, .1), (0, 1.62, .6)], [.09, .12, .15], 'brass', n=8, cap1='glass')

@@ -123,8 +123,11 @@ def p_skin(t, s):
 def p_scales(t, s):
     """Overlapping scales, or a lizard's pebbled hide."""
     f = s.get('freq', 26.0)
-    u = np.arctan2(t.N[:, 0], t.N[:, 2]) * 0.16 * f + 0.5 * (np.floor(t.P[:, 1] * f) % 2)
-    v = t.P[:, 1] * f
+    if s.get('axis') == 2:          # (a body that lies along z, its head at +z)
+        v = -t.P[:, 2] * f; u = np.arctan2(t.N[:, 0], t.N[:, 1]) * 0.16 * f + 0.5 * (np.floor(v) % 2)
+    else:
+        u = np.arctan2(t.N[:, 0], t.N[:, 2]) * 0.16 * f + 0.5 * (np.floor(t.P[:, 1] * f) % 2)
+        v = t.P[:, 1] * f
     fu, fv = u - np.floor(u) - 0.5, v - np.floor(v)
     arc = fv - (1 - np.sqrt(np.clip(1 - 4 * fu * fu, 0, 1))) * 0.45
     x = light(t, 0.14, 8.0, 0.3) + np.where(arc < 0.12, -0.2, 0.05) + (cell(u, v) - 0.5) * 0.16

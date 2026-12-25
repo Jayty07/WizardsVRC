@@ -164,9 +164,8 @@ namespace WizardsVRC.EditorTools
                 for (int side = -1; side <= 1; side += 2)
                     for (float t = Rr(0.18f, 0.3f); t < 0.86f; t += Rr(18f, 30f) / Mathf.Max(20f, along.magnitude))
                     {
-                        float arch = Mathf.Sin(t * Mathf.PI) * 6f;          // (OpenSpine's shape)
                         Vector3 mid = Vector3.Lerp(s[0], s[1], t);
-                        Hang(new Vector2(mid.x, mid.z) + across * (side * (9.6f + arch * 0.5f)), across * side, mid.y + 11f + arch);
+                        Hang(new Vector2(mid.x, mid.z) + across * (side * SpineHalf), across * side, Mathf.Max(s[0].y, s[1].y) + SpineRise);
                     }
             }
 

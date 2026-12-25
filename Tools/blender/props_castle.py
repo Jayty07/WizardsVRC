@@ -637,16 +637,26 @@ def TownArch(s):
     s.gem((0, 6.65, .82), .30, .8, 'tgold', n=6)
 
 
-@prop(K, 16, behind=[((-20, -20, .02), (20, 30, 9))])
+@prop(K, 64, behind=[((-20, -20, .02), (20, 30, 9))])
 def TunnelMouth(s):
-    """The stone front of a street tunnel seen from -Z (the tunnel runs to +Z): a hole 5 wide and 5 tall, in tower-footed jambs with a crown of
-    long arch stones. The game stretches it to the tunnel."""
-    mats(s, 2.4)
+    """The stone front of a street tunnel seen from -Z (the tunnel runs to +Z): a hole 5 wide and 5 tall between two piers of heavy courses, each stone laid a little out of true, a curled horn of rock on
+    either pier, a lantern under it, and a crown of long and short arch stones with a traveller's star on the one that holds the rest. The game stretches it to the tunnel. Slots @Stone, @Gold, Glow."""
+    mats(s, 2.4); g = np.random.default_rng(12); s.paint('iron', 'metal', C(.24, .23, .28))
+    def stone(x, y0, y1, w, d, e=.07, k=.93):          # one stone of a pier: its edges worn, its back in the hill
+        s.rings([[(x + a * w * q, y, z * q) for a, z in ((-1, 0), (-1, d), (1, d), (1, 0))] for y, q in ((y0, k), (y0 + e, 1.0), (y1 - e, 1.0), (y1, k))], 'tstone', closed=False, cap0=False, cap1=True, crease=20)
     with s.at((0, 0, 0), (0, 180, 0)):
         for q in (-1, 1):
-            s.rings([[(q * 3.25 + a * w, y, z) for a, z in ((-1, 0), (-1, d), (1, d), (1, 0))] for y, w, d in ((-.3, .85, 1.35), (1.0, .72, 1.05), (4.2, .66, .95), (4.4, .82, 1.15), (4.9, .82, 1.15))], 'tstone', closed=False, cap0=False, cap1=True, crease=20); s.rings([[(q * 3.25 + a * w, y, .55 + b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((4.9, .60), (6.1, .50), (6.2, .62), (7.3, .05))], 'tstone', cap0=False, crease=20)
-        for k in range(9):
-            a0, a1 = math.pi * (k + .04) / 9, math.pi * (k + .96) / 9; P = lambda a, r: (r * math.cos(a) * 1.0, 4.35 + r * .62 * math.sin(a)); beam(s, P(a0, 2.95), P(a1, 2.95), 1.0 if k != 4 else 1.4, .75 if k != 4 else .95, 'tstone' if k != 4 else 'tgold')
+            Y = (-.3, .62, 1.50, 2.28, 3.06, 3.74, 4.36)
+            for j in range(6): u = j / 5; stone(q * (3.30 - .04 * u) + g.uniform(-.05, .05), Y[j], Y[j + 1] - .02, (.90 - .20 * u) * g.uniform(.95, 1.05), (1.42 - .40 * u) * g.uniform(.95, 1.05))
+            stone(q * 3.26, 4.34, 4.62, .84, 1.16); stone(q * 3.26, 4.60, 4.98, .98, 1.32, .09)
+            s.tube(bend([(q * 3.30, 4.9, .62), (q * 3.36, 5.8, .62), (q * 3.72, 6.7, .60), (q * 4.40, 7.35, .58), (q * 4.95, 7.25, .56)], 7), [.66, .60, .52, .42, .32, .21, .11, .02], 'tstone', n=6, cap0=False, crease=16); [s.rings([s.ring((q * (3.30 + .05 * k), y + a, .62), r + b, r + b, 6) for a, b in ((-.09, 0), (-.05, .09), (.05, .09), (.09, 0))], 'tgold', cap0=False, cap1=False, crease=20) for k, (y, r) in enumerate(((5.20, .64), (5.52, .61)))]
+            s.tube([(q * 3.26, 4.05, 1.0), (q * 3.26, 4.12, 1.72), (q * 3.26, 3.95, 1.80)], .05, 'iron', n=4)
+            with s.at((q * 3.26, 0, 1.80)): s.rings([s.ring((0, y, 0), r, r, 6) for y, r in ((3.96, .05), (3.80, .27), (3.72, .27))], 'iron', cap0=False, crease=20); s.rings([s.ring((0, y, 0), r, r, 6) for y, r in ((3.72, .17), (3.50, .22), (3.22, .15))], 'glow', cap0=False, crease=30); s.rings([s.ring((0, y, 0), r, r, 6) for y, r in ((3.24, .20), (3.16, .22), (3.04, .06))], 'iron', cap0='iron', crease=20)
+        n = 11; I = lambda a: vec(2.52 * math.cos(a), 4.34 + .72 * math.sin(a)); N = lambda a: vec(.66 * math.cos(a), math.sin(a)) / math.hypot(.66 * math.cos(a), math.sin(a))
+        for k in range(n):
+            a0, a1 = math.pi * (k + .05) / n, math.pi * (k + .95) / n; key = k == n // 2; l = 1.62 if key else (1.18, .90)[k % 2] * g.uniform(.95, 1.05); w = .16 if key else 0; O = [I(a0), I(a1), I(a1) + N(a1 + w) * l, I(a0) + N(a0 - w) * l]
+            s.slab([tuple(p) for p in O], 1.10 if key else (.92, .80)[k % 2], 'tstone', c=(0, 0, .56 if key else .46), inset=.12, bulge=.07, crease=16)
+        c = (0, 5.86, 1.22); s.slab([((.50 if k % 4 == 0 else .30 if k % 2 == 0 else .13) * math.sin(k * math.tau / 16), (.50 if k % 4 == 0 else .30 if k % 2 == 0 else .13) * math.cos(k * math.tau / 16)) for k in range(16)], .10, 'tgold', c=c, bulge=.10, crease=10); s.tube([(c[0] + .40 * math.cos(a), c[1] + .40 * math.sin(a), c[2] - .01) for a in np.linspace(0, math.tau, 13)], .045, 'tgold', n=4)
 
 
 @prop(K, 16, ground=None)

@@ -8,7 +8,7 @@ The dragon from the Sunfire Wyrm spell as files to use anywhere. Original art, m
 | `SunfireWyrm.fbx` | FBX 7.4 (binary): the same model, skeleton, skin weights and four animations (as takes). Its skin is `WyrmSkin.png`, beside it |
 | `SunfireWyrm.obj` + `SunfireWyrm.mtl` | The model alone, laid out straight. OBJ holds no bones and no animation; each bone's part is a group (`Head`, `Jaw`, `Body_00` ... `Body_23`). Its skin is `WyrmSkin.png` |
 | `SunfireWyrm_Reared.obj` | The model alone in its card's pose: reared out of a coil, jaws open |
-| `WyrmSkin.png` | The 64 x 64 skin. Keep it in the same folder as the `.fbx` and the `.obj`s (the `.glb` carries its own copy) |
+| `WyrmSkin.png` | The 256 x 256 skin. Keep it in the same folder as the `.fbx` and the `.obj`s (the `.glb` carries its own copy) |
 
 The `.glb` is written by `python3 Tools/export_sunfire_wyrm.py` from the game's own meshes and flight, so it is the
 dragon the game has, not a copy drawn again; `python3 Tools/convert_sunfire_wyrm.py` writes the `.fbx` and the `.obj`s
@@ -24,7 +24,7 @@ anything, that is worth knowing.
 
 ## What is in it
 
-- **Model**: one skinned mesh, 2,392 triangles, flat-shaded (PS1 style), one material. Laid out straight the
+- **Model**: one skinned mesh, 10,524 triangles, flat-shaded (PS1 style), one material. Laid out straight the
   dragon is 11.6 m from its nose to the tip of its tail flame and 1.3 m across its legs, facing +Z, +Y up. The `.glb`
   and the `.obj`s are in metres; the `.fbx` is in centimetres, FBX's usual unit (the file says so, and importers
   convert). The skin is pixel art: keep its filter on **nearest / point**.

@@ -7,6 +7,7 @@ import math
 import numpy as np
 
 from people import dk, lt
+import props_crag as K
 from props import prop
 from props_green import card, clump, flower
 from props_starfall import F, TAU, arch_pts, half, leaded, mats, pierced, pt, quadz, surround
@@ -55,6 +56,10 @@ def DormBase(s):
         s.box((x, .42, 1.4), (.34, .86, 3.5), 'tstone'); s.box((x, .90, 1.4), (.52, .14, 3.6), 'ttrim', bevel=.03); s.box((x, .62, Z0 - .15), (.62, 1.26, .62), 'ttrim', bevel=.03); s.blob((x, 1.42, Z0 - .15), (.27, .27, .27), 'trim2', n=8, k=5)
     # the bastion
     P = lambda q, y: [(-X - q, y, Z0 + .1), (X + q, y, Z0 + .1), (X + q, y, Z1 + q), (-X - q, y, Z1 + q)]; s.rings([P(1.0, -18), P(.75, -9), P(.42, -3), P(.16, -.35)], 'tstone', crease=20, cap0=False, cap1=False); s.rings([P(.16, -.35), P(.34, -.30), P(.34, -.02), P(.10, .16)], 'ttrim', crease=20, cap0=False, cap1=False)
+    s.rings([P(.52, -5.9), P(.74, -5.8), P(.74, -5.5), P(.50, -5.4)], 'ttrim', crease=20, cap0=False, cap1=False)
+    for q in (-1, 1):          # buttresses at its corners and up its sides, stepped, spreading into the sea
+        for z, w in ((Z1 - .1, 1.15), ((Z0 + Z1) / 2 + 1.9, .8), ((Z0 + Z1) / 2 - 2.3, .8)):
+            s.rings([[(q * (X - .2), y, z - w), (q * (X + o), y, z - w), (q * (X + o), y, z + w + (o * .9 if w > 1 else 0)), (q * (X - .2), y, z + w + (o * .9 if w > 1 else 0))] for y, o in ((-18, 2.9), (-9, 2.3), (-8.2, 1.7), (-4.4, 1.35), (-3.7, .95), (-1.4, .75), (-.7, .2))], 'tstone', crease=20, cap0=False)
     for x, z, a in ((-X - .44, 8.2, -90), (X + .44, 8.2, 90), (0, Z1 + .46, 0)):              # cellar lights, lit
         with s.at((x, -3.6, z), (0, a, 0)):
             for u in ((-1.9, 1.9) if a == 0 else (0,)):
@@ -219,25 +224,53 @@ def porthole_side(s, q, z):
 
 
 # ------------------------------------------------------------------ rock over the tunnels
-@prop(F, 16, n=3, ground=-999)
+def headland(s, seed, L=(4.6, 9.0), R=(5.6, 9.6), deck=8.4):
+    """What the three have in common, in the tunnel's own frame: crags either side of the mouth, a green shelf over it, the back of it going down to the sea in steps."""
+    k = dict(top='tgrass', hang=1.0, lip=.4); S = -20
+    K.cake(s, (-8.6, 6.2), (5.6, 5.6), [(-9, L[0], 1.0, (0, 0)), (L[0] - .4, L[1], .76, (-.4, 1.4))], seed, 11, cut=K.front(.8, x1=-3.05), **k); K.cake(s, (-10.6, 17), (6.4, 9.0), [(S, 6.4, 1.0, (0, 0)), (6.0, 11.0, .74, (.6, 1.4))], seed + 1, 12, bed=3.4, cut=lambda p: vec(min(p[0], -3.2) if p[1] < 5.2 and p[2] < 17 else p[0], p[1], p[2]), **k)
+    K.cake(s, (4.6, 10.0), (10.4, 9.4), [(5.25, deck, 1.0, (0, 0))], seed + 2, 14, cut=K.front(.9), ground=5, **k); r = np.random.default_rng(seed); X = [(2.95, .9), (4.6, .25), (6.6, .9), (8.4, .3), (10.6, 1.1), (12.9, .5), (13.4, 5.6), (3.05, 6.2)]
+    s.rings([[(x + (r.uniform(-.2, .2) if 0 < j < 6 else 0), y, z + o + r.uniform(-.15, .2)) for j, (x, z) in enumerate(X)] for y, o in ((-9, 0), (-.6, 0), (1.0, .35), (2.1, -.05), (2.25, .22), (3.7, .45), (4.9, 0), (5.7, .1))], 'trock', cap0=False, crease=14)
+    K.cake(s, (18.0, 7.4), (5.2, 6.6), [(-9, R[0], 1.0, (0, 0)), (R[0] - .4, R[1], .74, (.2, 1.4))], seed + 3, 11, cut=K.front(1.6, x0=12.95), **k); K.cake(s, (19.6, 20), (6.6, 9.6), [(S, 7.6, 1.0, (0, 0))], seed + 4, 12, bed=3.4, cut=lambda p: vec(max(p[0], 13.1) if p[1] < 5.2 and p[2] < 17 else p[0], p[1], p[2]), **k)
+    K.cake(s, (3.0, 29), (16.0, 11.0), [(S, 4.6, 1.0, (0, 0)), (4.2, 8.8, .80, (0, -1.6))], seed + 5, 15, bed=3.4, cut=lambda p: vec(p[0], p[1], max(p[2], 16.2) if p[1] < 5.2 else p[2]), **k); K.cake(s, (4.0, 38), (9.0, 6.4), [(S, -3.0, 1.0, (0, 0))], seed + 6, 12, bed=3.4, **k)
+    [K.boulder(s, vec(x, y, z), (q, q * .9, q), seed + 10 + j) for j, (x, y, z, q) in enumerate(((-16, -13.6, 27, 3.0), (-11, -13.6, 37, 2.6), (15, -13.6, 41, 3.0), (25.4, -13.6, 30, 2.8), (-12.0, 0, 1.5, 1.2), (15.0, 0, 1.6, 1.3)))]
+
+
+def fall(s, p, w, h, seed=0):
+    """A stream that goes over the edge: a sheet of water, whiter where it breaks, and the foam it stands in."""
+    g = np.random.default_rng(seed); n = 5; V = [[(p[0] + w * (u - .5) * (1 + .25 * v), p[1] - h * v + (.5 if v == 0 else 0), p[2] + (1.6 if v == 0 else -.60 - .35 * v - .25 * (j % 2) + g.uniform(-.1, .1))) for j, u in enumerate(np.linspace(0, 1, n))] for v in (0, .06, .3, .62, 1.0)]
+    K.leaf(s, V, (0, 0, .35), 'stream', crease=30); [s.tube([(p[0] + w * u, p[1] + .1, p[2] - .5), (p[0] + w * u * 1.1, p[1] - h * .45, p[2] - .85), (p[0] + w * u * 1.2, p[1] - h, p[2] - 1.0)], [.10, .16, .22], 'foam', n=4) for u in (-.34, -.05, .26)]; [s.blob((p[0] + w * .62 * math.cos(a), p[1] - h + .1, p[2] - .9 + .7 * math.sin(a)), (.6, .4, .5), 'foam', n=6, k=3) for a in np.arange(6) * TAU / 6]
+
+
+@prop(F, 128, n=3, ground=None, reach=14)
 def Headland(s, i):
-    """The rock a tunnel goes into, a gate's frame (the tunnel's mouth at z 1.6, its bend to +x): twin crags with a saddle between, sheer at the front, falling into the sea behind, green on the shelves."""
-    mats(s, 7); r = np.random.default_rng(60 + i); xs = [-17.0, -14, -11, -8, -5.2, -2.95, 0, 2.95, 5.2, 8, 11, 14, 17.5, 21, 24.5, 27.5]; zs = [1.5, 4.5, 8, 12, 16, 20.5, 25, 30, 35, 40, 44]; pk = [((-9.5, 15, 25, 13), (15, 18, 32, 15), (3, 33, 17, 15)), ((-8, 19, 33, 14), (17, 14, 22, 13), (6, 31, 20, 14)), ((-10, 13, 21, 12), (10, 24, 35, 16), (20, 12, 19, 10))][i]
-    def h(x, z):
-        y = max([0] + [t * max(0, 1 - math.hypot(x - a, z - b) / w) ** 1.15 for a, b, t, w in pk]); y = max(y, 7.4 + 1.2 * math.sin(x * .5 + i) + 1.0 * math.sin(z * .45 + x * .2)) if z < 26 else y + 3 * math.sin(x * .3)
-        e = min((x + 17) / 7, (27.5 - x) / 7, (44 - z) / 9, 1); e = max(0, e); y = lerp(-19, y, math.sin(e * math.pi / 2) ** .8) + (1.0 * math.sin(x * 1.3 + z * .9 + i * 2) if 0 < e < 1 else 0)
-        return max(y, 6.4) if -4.5 < x < 14.6 and z < 18.5 else y
-    H = np.array([[h(x, z) for z in zs] for x in xs]); V = lambda a, b: np.array([xs[a] + (.7 * math.sin(a * 2.1 + b * 1.7) if 0 < b and 0 < a < len(xs) - 1 else 0), H[a, b], zs[b] + (.8 * math.sin(a * 1.3 + b * 2.9) if 0 < b < len(zs) - 1 else 0)])
-    for a in range(len(xs) - 1):
-        for b in range(len(zs) - 1):
-            for T in (((a, b), (a, b + 1), (a + 1, b + 1)), ((a, b), (a + 1, b + 1), (a + 1, b))) if (a + b) % 2 else (((a, b), (a, b + 1), (a + 1, b)), ((a + 1, b), (a, b + 1), (a + 1, b + 1))):
-                P = np.array([V(*t) for t in T]); n = np.cross(P[1] - P[0], P[2] - P[0]); n = n if n[1] > 0 else -n; quadz(s, P, 'tgrass' if n[1] / (np.linalg.norm(n) + 1e-9) > .80 and P[:, 1].mean() > -3 else 'trock', n)
-        x0, x1 = xs[a], xs[a + 1]; y0, y1 = H[a, 0], H[a + 1, 0]; foot = 5.1 if -3 < (x0 + x1) / 2 < 3 else -9          # the front, open where the tunnel goes in
-        Y = [lerp(foot, 1, u) for u in (0,)]
-        for u0, u1 in ((0, .5), (.5, 1)):
-            f = lambda x, y, u: (x, lerp(foot, y, u), 1.5 - (.9 * math.sin(u * math.pi) * (1 + .5 * math.sin(x * 1.7)) if foot < 0 else 0)); quadz(s, [f(x0, y0, u0), f(x1, y1, u0), f(x1, y1, u1), f(x0, y0, u1)], 'trock', (0, 0, -1))
-    for k in range(7):          # boulders at its feet
-        x = r.uniform(-20, 30); s.blob((x, -9 + r.uniform(0, 2), r.uniform(8, 42) if -14 < x < 25 else r.uniform(4, 30)), (r.uniform(2, 4.5), r.uniform(3, 7), r.uniform(2, 4.5)), 'trock', n=7, k=4, power=2.6, crease=25) if not -12 < x < 22 else None
+    """The rock a gate's tunnel goes into (the tunnel's mouth at z 1.6, its bend to +x), falling into the sea behind, green on every shelf: 0 the Beacon, a stack of ledges with a stair cut up it and a lamp at the top for whoever's late;
+    1 the Bell Arch, a bridge of rock over the pass with a bell in it that rings by itself when somebody's homesick; 2 the Old Hat, a peak that the wind has bent over like a hat somebody sat on, a lantern on its end."""
+    mats(s, 9.0); [s.paint(n, k, C(*c), **kw) for n, k, c, kw in (('pine', 'plain', (.22, .46, .30), dict(brush=.5)), ('pine2', 'plain', (.34, .58, .34), dict(brush=.5)), ('wall', 'stone', (.80, .72, .76), dict(crack=3)), ('roof', 'wood', (.44, .24, .62), {}), ('roof2', 'wood', (.72, .26, .24), {}), ('iron', 'metal', (.28, .27, .33), {}), ('stream', 'plain', (.46, .74, .94), dict(brush=.6)), ('foam', 'plain', (.92, .97, 1.0), dict(brush=.3)), ('charm', 'glow', (.62, .84, 1.0), {}), ('stoneb', 'stone', (.74, .68, .74), dict(crack=2)))]
+    pines = lambda P: [K.pine(s, vec(x, y, z), h, j + 30 * i, ('pine', 'pine2')[j % 3 == 1]) for j, (x, y, z, h) in enumerate(P)]; tuft = lambda P: [clump(s, vec(*p) + (0, .3, 0), .9 + .3 * (j % 3), 'pine2', n=7, b=3) for j, p in enumerate(P)]
+    with s.at((0, 0, 1.55)):
+        if i == 0:
+            headland(s, 201, (4.6, 9.2), (6.2, 11.0)); K.cake(s, (15.6, 21), (8.6, 8.0), [(5, 13.0, 1.0, (0, 0)), (12.6, 18.0, .76, (.8, .4)), (17.6, 22.4, .54, (1.4, .6))], 211, 12, bed=2.8, top='tgrass', hang=1.0); K.horn(s, [(-9.0, 6, 20), (-10.0, 14, 21), (-8.0, 21, 21), (-3.6, 25.4, 20)], [(0, 6.2), (.35, 4.4), (.7, 2.4), (1, .4)], 212, 9, 7, soil='tgrass', step=.18)
+            c = vec(17.4, 23.0, 22.0)          # the light
+            s.rings([s.ring(c + vec(.10 * (y > 3) * y * .2, y, 0), r, r, 10) for y, r in ((-.6, 2.9), (0, 2.7), (.5, 2.3), (3.2, 1.95), (6.4, 1.75), (6.6, 2.4), (7.0, 2.4))], ['stoneb', 'stoneb', 'wall', 'roof2', 'wall', 'stoneb'], cap0=False, cap1='stoneb', crease=30); s.blob(c + vec(.25, 8.2, 0), (1.05, 1.25, 1.05), 'lampg', n=8, k=5); [s.tube([c + vec(.25 + 1.5 * math.cos(a), 6.9, 1.5 * math.sin(a)), c + vec(.25 + 1.45 * math.cos(a), 9.6, 1.45 * math.sin(a))], .10, 'gold', n=4) for a in np.arange(8) * TAU / 8]
+            s.rings([s.ring(c + vec(.25 + .5 * max(0, y - 10) * .5, y, 0), r, r, 10) for y, r in ((9.4, 2.3), (9.6, 2.35), (10.6, 1.35), (11.8, .7), (13.6, .05))], 'roof', cap0='dark', crease=30); s.blob(c + vec(1.15, 13.8, 0), .26, 'gold', n=6, k=3); s.box(c + vec(0, 1.3, -2.25), (1.0, 2.1, .4), 'dark'); [s.box(c + vec(1.9 * math.sin(a), y, -1.9 * math.cos(a)), (.5, .8, .3), 'glow', rot=(0, -math.degrees(a), 0)) for a, y in ((-.7, 3.4), (.6, 4.6))]
+            for j in range(26):          # the stair, up and round
+                a = -2.0 + j * .145; q = 8.4 - j * .19; y = 8.7 + j * .56; s.box((15.8 + q * math.cos(a), y, 21 + q * math.sin(a) * .96), (1.9, .34, .9), 'stoneb', rot=(0, -math.degrees(a), 0))
+            K.perch(s, (-9.0, 9.7, 7.4), 14, 3.0, 2.8, 2, legs=4.0, seed=1); fall(s, (7.6, 8.4, .55), 1.9, 8.2, 1); pines(((-6.0, 9.4, 5.6, 4.4), (-11.4, 9.4, 9.8, 5.2), (-12.8, 11.4, 18.4, 6.0), (-6.4, 11.4, 21.4, 5.0), (1.4, 8.8, 8.2, 4.4), (4.2, 8.8, 13.4, 5.6), (10.4, 13.4, 16.6, 4.4), (21.2, 13.4, 19.0, 4.8), (19.0, 11.4, 8.6, 4.4), (-2.0, 9.2, 27, 6.0), (6.0, 9.2, 31, 5.0), (21.8, 7.9, 26, 5.4)))
+        elif i == 1:
+            headland(s, 221, (5.8, 10.0), (4.8, 8.2)); K.cake(s, (-10.0, 20), (7.2, 7.0), [(8, 14.6, 1.0, (0, 0))], 231, 11, bed=2.8, top='tgrass', hang=1.0); K.cake(s, (19.4, 21), (6.8, 7.4), [(5, 12.4, 1.0, (0, 0))], 232, 11, bed=2.8, top='tgrass', hang=1.0)
+            arch = K.horn(s, [(-11.4, 12, 20), (-10.8, 18, 20), (-6.0, 24.6, 20), (2.6, 28.2, 20), (11.8, 26.4, 20.4), (18.4, 19.6, 21), (20.2, 10, 21)], [(0, 5.6), (.18, 4.3), (.36, 3.1), (.50, 2.5), (.64, 2.9), (.82, 4.3), (1, 5.6)], 233, 10, 13, step=.16, lean=1.0, flat=(1, 1.25), jag=.10); K.drift(s, arch, .22, .78, 3, 7, 'tgrass', .45, 13, .012)
+            g = np.random.default_rng(4); [s.tube(bend([p, p + vec(g.uniform(-.3, .3), -l * .5, 0), p + vec(g.uniform(-.2, .2), -l, 0)], 4), [.16, .13, .10, .07, .02], 'pine2', n=4) for p, l in ((arch(t, k, 1.0), g.uniform(1.6, 4.4)) for t in np.linspace(.26, .74, 9) for k in (2, 8))]
+            b = vec(3.0, 24.6, 20); s.box(b + vec(0, .5, 0), (.5, .5, 3.4), 'wood'); s.rings([s.ring(b + vec(0, y, 0), r, r, 12) for y, r in ((.1, .3), (-.3, .9), (-1.1, 1.3), (-2.6, 1.6), (-3.4, 2.1), (-3.7, 2.35), (-3.7, 2.0), (-2.4, 1.3))], 'gold', cap0='gold', cap1='night', crease=30); s.tube([b + vec(0, -2.4, 0), b + vec(.2, -4.3, 0)], .12, 'dark', n=5); s.blob(b + vec(.2, -4.5, 0), .42, 'dark', n=7, k=4); s.tube([b + vec(.2, -4.8, 0), b + vec(.5, -8.4, 0)], .05, 'rope', n=3); s.slab(crescent(.8), .26, 'gold', c=b + vec(.3, -9.2, 0))
+            K.perch(s, (17.8, 8.7, 9.0), -14, 3.0, 2.8, 1, roof='roof2', legs=3.6, seed=2); K.perch(s, (-9.4, 10.5, 8.0), 12, 2.8, 2.8, 1, legs=3.6, seed=3); K.perch(s, (-11.8, 15.1, 21.0), 24, 2.8, 2.8, 2, roof='roof2', legs=0, seed=4);
+            fall(s, (8.2, 8.4, .55), 1.7, 8.2, 2); pines(((-6.6, 10.2, 5.8, 4.4), (-13.2, 11.2, 14.0, 5.0), (-7.0, 15.0, 17.4, 5.0), (.6, 8.8, 7.0, 4.0), (3.4, 8.8, 11.6, 5.6), (9.6, 8.8, 8.4, 4.8), (6.8, 8.8, 15.6, 6.4), (20.8, 12.8, 18.4, 5.2), (17.6, 12.8, 24.0, 4.4), (21.4, 8.6, 9.4, 4.6), (-4.0, 9.2, 28, 5.6), (4.0, 9.2, 32, 6.2), (11.0, 9.2, 28, 5.0)))
+        else:
+            headland(s, 241, (5.0, 8.0), (7.0, 10.4), 7.8); K.cake(s, (4.4, 23), (15.0, 9.6), [(5, 11.6, 1.0, (0, 0))], 251, 15, bed=2.8, top='tgrass', hang=1.3)          # its brim
+            hat = K.horn(s, [(4.8, 9, 23.4), (4.4, 15.5, 23.4), (5.8, 22.0, 23.2), (10.6, 28.0, 22.6), (17.6, 30.2, 21.8), (22.8, 27.2, 21.0)], [(0, 9.4), (.16, 7.6), (.36, 5.6), (.56, 4.0), (.74, 2.6), (.90, 1.3), (1, .35)], 252, 11, 12, soil=None, step=.15, lean=.9, jag=.12); K.drift(s, hat, .44, .92, 4, 7, 'tgrass', .4, 9, .014)
+            [K.shard(s, vec(4.6 + 7.4 * math.cos(a), 13.6 + .5 * math.sin(a * 5), 23.4 + 7.2 * math.sin(a)), 2.2 + .7 * math.sin(j * 2.3), .52, ('charm', 'lampg')[j % 3 == 1], (24 * math.sin(a), 0, -24 * math.cos(a))) for j, a in enumerate(np.arange(15) * TAU / 15 + .1)]          # the band round it: crystal, grown
+            e = vec(22.8, 27.0, 21.0); s.tube([e, e - vec(0, 1.7, 0)], .08, 'iron', n=3); s.rings([s.ring(e - vec(0, y, 0), r, r, 8) for y, r in ((1.6, .2), (2.1, 1.1), (2.3, 1.1))], 'roof', cap1='dark', crease=20); s.blob(e - vec(0, 3.3, 0), (.95, 1.1, .95), 'lampg', n=8, k=5); s.rings([s.ring(e - vec(0, y, 0), r, r, 8) for y, r in ((4.2, .9), (4.5, 1.0), (4.8, .4))], 'gold', cap0='gold', crease=20)
+            K.perch(s, (-9.0, 8.5, 7.6), 12, 3.0, 2.8, 2, legs=3.6, seed=5); K.perch(s, (18.0, 10.9, 9.0), -16, 3.0, 2.8, 1, roof='roof2', legs=4.0, seed=6); K.perch(s, (-5.4, 12.2, 19.6), 10, 2.8, 2.7, 1, roof='roof2', legs=0, seed=7); fall(s, (7.8, 7.8, .55), 2.0, 7.6, 3); K.bridge(s, (-6.6, 8.6, 9.6), (-4.8, 12.0, 16.4), .5, .7, 6)
+            pines(((-6.2, 8.2, 5.4, 4.2), (-11.8, 8.2, 9.8, 5.0), (-12.6, 11.4, 18.8, 6.0), (.2, 8.2, 7.0, 4.2), (4.2, 8.2, 9.8, 5.0), (12.6, 12.0, 16.4, 4.6), (15.8, 12.0, 20.0, 5.8), (-8.4, 12.0, 24.0, 5.0), (.8, 12.0, 15.4, 4.0), (20.6, 10.8, 10.2, 4.6), (22.0, 7.9, 20.0, 5.0), (.0, 9.2, 33, 5.6)))
+        tuft(((-3.8, (9.4, 10.2, 8.2)[i], 4.4), (-10.4, (9.4, 10.2, 8.2)[i], 5.0), (2.0, (8.7, 8.7, 8.1)[i], 3.0), (7.4, (8.7, 8.7, 8.1)[i], 4.0), (11.6, (8.7, 8.7, 8.1)[i], 6.4), (16.4, (11.2, 8.4, 10.6)[i], 6.4), (20.0, (11.2, 8.4, 10.6)[i], 7.2)))
 
 
 # ------------------------------------------------------------------ for the workings of the place (put there by the game, not the layout)
@@ -267,7 +300,7 @@ def LiftBubble(s):
 @prop(F, 32, ground=None)
 def Die(s):
     """A die, 12 cm, its corners rubbed round, gilt pips: 1 up (+y), 6 down, 2 front (+z), 5 back, 3 right (+x), 4 left. Slot Paint."""
-    mats(s, 9); s.hewn = 0; h = .06; s.box((0, 0, 0), (2 * h, 2 * h, 2 * h), 'paint', bevel=.012); P = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (-1, -1), (1, -1), (0, 0)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
+    mats(s, 9); s.hewn = 0; h = .06; s.rubbed((0, 0, 0), (2 * h, 2 * h, 2 * h), .017, 'paint'); P = {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 4: [(-1, 1), (1, 1), (-1, -1), (1, -1)], 5: [(-1, 1), (1, 1), (-1, -1), (1, -1), (0, 0)], 6: [(-1, 1), (1, 1), (-1, 0), (1, 0), (-1, -1), (1, -1)]}
     for n, rot in ((1, (-90, 0, 0)), (6, (90, 0, 0)), (2, (0, 0, 0)), (5, (0, 180, 0)), (3, (0, 90, 0)), (4, (0, -90, 0))):
         with s.at((0, 0, 0), rot):
-            [s.slab([(.0105 * math.cos(a), .0105 * math.sin(a)) for a in np.linspace(0, TAU, 7)[:-1]], .004, 'gold', c=(x * .032, y * .032, h + .001)) for x, y in P[n]]
+            [s.slab([(.0095 * math.cos(a), .0095 * math.sin(a)) for a in np.linspace(0, TAU, 7)[:-1]], .004, 'gold', c=(x * .026, y * .026, h + .001)) for x, y in P[n]]

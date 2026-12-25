@@ -219,9 +219,9 @@ worked out a little each frame through the charge.
 the dragon flies. `Tools/preview_sunfire_wyrm.py` draws the whole cast from the film camera without Unity (a GIF, a
 contact sheet or one frame) from that flight, the game's own meshes and skin, and SpellCinematic's numbers; the
 wizard, the monsters and the scenery in it are stand-ins. It also paints the spell's card the way the builder does.
-`Tools/make_sunfire_wyrm.py` makes the dragon itself: its skin (`Textures/Spell/WyrmSkin.png`, one 64 x 64 sheet of
-pixel art), its five meshes and its pose on its card (`Editor/WyrmMeshData.cs`), which
-`WizardsVRCSceneBuilder.Wyrm.cs` turns into the rig. Its card's picture is rendered from that posed dragon, like every
+The dragon itself is modelled in Blender: `Tools/blender/props_wyrm.py` (family Wyrm: its head, its jaw, a length of body, one
+with legs, its tail). `Tools/make_sunfire_wyrm.py` has its measures and its pose on its card (`Editor/WyrmMeshData.cs`), by which
+`WizardsVRCSceneBuilder.Wyrm.cs` puts the rig together. Its card's picture is rendered from that posed dragon, like every
 creature spell's.
 
 ## Blades, traps and shields
