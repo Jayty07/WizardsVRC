@@ -43,7 +43,12 @@ RW, RG = 63.5, 62.6                             # how far out the wall is, and t
 GATES = [('GlimmerMile', 54.5, 17.0), ('SprocketRow', 97.6, 1.0), ('Rustworks', 203.0, -13.0), ('DeepSeams', 232.7, -28.0), ('FusewickCanals', 277.0, -20.0), ('HighrollerHeights', 9.5, 44.0)]
 DENS = dict(Welcome=(247.0, 3.0, 11.0, 12.0), Mirrors=(292.0, 3.0, 11.0, 12.0), Bilge=(263.5, -20.0, 11.0, 13.0))          # bearing, floor, width, depth
 BOILER = (5.5, 10.8, 42.0, 82.0)                # the picture palace: a boiler lying in the north wall: its axis' height, its half width, from z to z
-HOTEL = dict(R=18.3, base=9.0, floors=(17.4, 22.8, 28.2), roof=33.6, hall=7.55)          # the tower on the hotel's cog: five rooms to a floor round a hall
+HOTEL = dict(R=18.3, base=9.0, hall=8.1, tiers=((18.3, 17.4), (14.6, 23.4), (10.8, 29.0)))          # the tower on the hotel's cog: its lobby's height, and how wide and how high its storeys are
+WALK = (59.6, 68.0)                             # the walk round the shaft's lip: its railing, and the fronts of the private rooms that stand along it
+SLOTS, YARDS = 36, (3, 12, 21, 30)              # a house every ten degrees, but for where the derrick's feet stand
+HOUSES = [k for k in range(SLOTS) if k not in YARDS]
+LIFTS = dict(Rim=((262.0, 57.3, 3.0, 53.0), (270.5, 57.3, 3.0, 53.0)), Quay=((255.0, 55.8, -20.0, 3.0),), Crown=((90.0, 4.85, 0.0, 44.0),))          # what goes up and down: bearing, how far out, from, to
+RINGRAIL = (55.2, 47.4)                         # the tram that goes round under the rim: how far out its rail is, how high
 
 
 def pt(b, r, y=0.0):
@@ -145,11 +150,11 @@ def Lake(s):
 @prop(F, 32, n=8, ground=None)
 def Massif(s, i):
     """An eighth of the mountain the shaft is in, as the boroughs see it: from its lip down to the chasm's floor. @Rock3."""
-    mats(s, 60); n = 9; P = [(63.3, 53.0), (66.5, 54.6), (72, 52.4), (80, 44), (88, 33), (99, 20), (109, 4), (118, -14), (126, -36), (131, -62), (136, -96)]; V = []
+    mats(s, 60); n = 12; P = [(63.3, 52.8), (70, 52.8), (78, 52.8), (81.5, 52.4), (84.5, 45), (90, 33), (99, 20), (109, 4), (118, -14), (126, -36), (131, -62), (136, -96)]; V = []
     for j in range(n + 1):
         b = 45 * (i + j / n); c, q = math.sin(math.radians(b)), math.cos(math.radians(b))
         for k, (r, y) in enumerate(P):
-            t = k / (len(P) - 1); sq = 1 / (abs(c) ** 2.8 + abs(q) ** 2.8) ** (1 / 2.8); r = r * (1 + (sq - 1) * t) * (1 - .10 * t * abs(q)); r += (0 if k < 2 else 7 * (noise(c * 3.1 + 5, y * .05, q * 3.1, 4) - .5) + 2.5 * (noise(c * 9, y * .16, q * 9, 6) - .5)); V.append((r * c, y + (0 if k < 2 else 3.0 * (noise(c * 6, k * .7, q * 6, 9) - .5)), r * q))
+            t = k / (len(P) - 1); sq = 1 / (abs(c) ** 2.8 + abs(q) ** 2.8) ** (1 / 2.8); r = r * (1 + (sq - 1) * t) * (1 - .10 * t * abs(q)); r += (0 if k < 3 else 1.6 * noise(c * 9, .4, q * 9, 6) if k == 3 else 7 * (noise(c * 3.1 + 5, y * .05, q * 3.1, 4) - .5) + 2.5 * (noise(c * 9, y * .16, q * 9, 6) - .5)); V.append((r * c, y + (0 if k < 3 else 3.0 * (noise(c * 6, k * .7, q * 6, 9) - .5)), r * q))
     m = len(P); f = [q for a in range(n) for b in range(m - 1) for q in ((a * m + b, a * m + m + b, a * m + b + 1), (a * m + b + 1, a * m + m + b, a * m + m + b + 1))]; V = np.array(V)
     f = [q if np.dot(np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]), V[q[0]] * [1, 0, 1] + [0, 60, 0]) > 0 else q[::-1] for q in f]; s.mesh(V, f, 'trock3', orient=False)
 
@@ -161,6 +166,26 @@ def helix(s, r0, r1, y0, y1, turns, w, mat, n=40, up=True, a0=0.0):
     for k in range(n + 1):
         t = k / n; a = a0 + TAU * turns * t; y = y0 + (y1 - y0) * t; c, q = math.sin(a), math.cos(a); ra, rb = (r(t) if callable(r) else r for r in (r0, r1)); R.append([(ra * c, y - w / 2, ra * q), (rb * c, y - w * .12, rb * q), (rb * c, y + w * .12, rb * q), (ra * c, y + w / 2, ra * q)])
     s.rings(R, mat, closed=False, crease=25)
+
+
+def gear(s, c, r, w, mat='brass', teeth=10, rot=(0, 0, 0), hub='iron', spokes=0, turn=0.0):
+    """A cogwheel, its face to -z: a solid one with a boss, or (with spokes) a rim you can see through."""
+    P = [(k + da + turn, q) for k in range(teeth) for da, q in ((-.30, .84), (-.17, 1.0), (.17, 1.0), (.30, .84))]; O = [(math.sin(a * TAU / teeth) * r * q, math.cos(a * TAU / teeth) * r * q) for a, q in P]
+    with s.at(c, rot):
+        if not spokes:
+            s.slab(O, w, mat); s.tube([(0, 0, -w * .85), (0, 0, w * .85)], r * .26, hub, n=8); s.ringtube((0, 0, -w * .5), r * .58, r * .06, mat, n=10, k=3)
+        else:
+            q = .66; I = [(x * q * (1 if j % 4 in (1, 2) else 1 / .84), y * q * (1 if j % 4 in (1, 2) else 1 / .84)) for j, (x, y) in enumerate(O)]; h = w / 2
+            s.rings([[(x, y, z) for x, y in L] for L, z in ((O, -h), (O, h), (I, h), (I, -h), (O, -h))], mat, cap0=False, cap1=False, crease=30)
+            for k in range(spokes):
+                a = TAU * k / spokes; s.box((math.sin(a) * r * .38, math.cos(a) * r * .38, 0), (r * .16, r * .62, w * .7), mat, rot=(0, 0, -math.degrees(a)))
+            s.tube([(0, 0, -w * .9), (0, 0, w * .9)], r * .22, hub, n=8)
+
+
+def horn(s, path, radii, mat='brass', n=9, dark='night'):
+    """A tube that ends open: dark a little way down its throat."""
+    s.tube(path, radii, mat, n=n, cap1=False); a, b = np.array(path[-2], float), np.array(path[-1], float); r = radii[-1] if np.ndim(radii[0]) == 0 else radii[-1][1]; q = radii[-2] if np.ndim(radii[0]) == 0 else radii[-2][1]; d = b - a
+    s.tube([a + d * .60, a + d * .66], (q + (r - q) * .66) * .97, dark, n=n)
 
 
 @prop(F, 64, ground=None)
@@ -269,8 +294,8 @@ def CogRim(s, i):
 # ------------------------------------------------------------------ the ways between them: from, to (x, y, z), how wide
 WAYS = [('Arrive', 'Square', (-34.7, 3.0, -2.6), (-26.1, 0.0, -1.6), 6.0), ('Arrive', 'Hotel', (-52.3, 3.0, 6.7), (-50.4, 9.0, 21.0), 3.2), ('Hotel', 'Neon', (-12.4, 9.0, 25.9), (15.6, 17.0, 24.6), 3.4), ('Neon', 'Garden', (50.0, 17.0, 16.6), (56.8, 26.0, -1.2), 2.8),
         ('Garden', 'Library', (27.4, 26.0, -24.4), (15.2, 35.0, -35.6), 2.8), ('Library', 'Crown', (-12.6, 35.0, -35.4), (-12.2, 44.0, -11.4), 2.8), ('Square', 'Boiler', (0.0, 0.0, 26.1), (0.0, 0.02, 42.3), 6.4), ('Square', 'Works', (26.0, 0.0, -3.6), (28.6, 1.0, -4.0), 5.0),
-        ('Square', 'Pit', (5.6, 0.0, -25.6), (13.4, -6.0, -40.6), 3.4), ('Pit', 'Forge', (14.7, -6.0, -43.2), (1.3, -13.0, -46.0), 3.0), ('Quay', 'Shore', (-46.6, -20.0, -9.6), (-50.6, -28.0, -24.0), 3.0), ('Crown', 'Dock', (3.6, 44.0, 16.4), (4.9, 44.0, 27.9), 3.0),
-        ('Dock', 'Gate', (7.6, 44.0, 46.0), (10.1, 44.0, 61.0), 3.2)]
+        ('Square', 'Pit', (5.6, 0.0, -25.6), (13.4, -6.0, -40.6), 3.4), ('Pit', 'Forge', (14.7, -6.0, -43.2), (1.3, -13.0, -46.0), 3.0), ('Quay', 'Shore', (-46.6, -20.0, -9.6), (-50.6, -28.0, -24.0), 3.0), ('Forge', 'QuayWalk', (-30.9, -13.0, -46.3), (-57.0, -20.0, -18.6), 3.0), ('Crown', 'Dock', (3.6, 44.0, 16.4), (4.9, 44.0, 27.9), 3.0),
+        ('Dock', 'Gate', (7.6, 44.0, 46.0), (10.1, 44.0, 61.0), 3.2), ('Crown', 'Rim', (16.2, 44.0, 4.35), (57.8, 53.0, 15.5), 3.2), ('Crown', 'Rim', (-16.2, 44.0, -4.35), (-57.8, 53.0, -15.5), 3.2)]
 
 
 def pipe_rail(s, pts, y, h=1.02, gap=1.9, y1=None, mat='brass', post='iron'):

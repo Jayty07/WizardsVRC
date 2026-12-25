@@ -25,8 +25,18 @@ def heads(name):
     return out
 
 
+# where the buildings that stand on a cog are, in the cog's own place: the middle of the front, and which way is in
+STANDS = dict(Outfitters=('Square', tuple(pt(45, SHOP_R)[[0, 2]]), 45), Wands=('Square', tuple(pt(135, SHOP_R)[[0, 2]]), 135), Glitter=('Square', tuple(pt(225, SHOP_R)[[0, 2]]), 225), Potions=('Square', tuple(pt(315, SHOP_R)[[0, 2]]), 315),
+              Hangar=('Works', (-11.9, 1.59), 97.6), Canteen=('Forge', (-1.5, 2.5), 0))
+
+
+def stand(name, outline):
+    """A building's footprint on its cog: the cog has no floor there, the building brings its own."""
+    _, (x, z), yaw = STANDS[name]; c, s = math.cos(math.radians(yaw)), math.sin(math.radians(yaw)); return [(x + a * c + b * s, z - a * s + b * c) for a, b in outline]
+
+
 def _square():
-    f = Floor(circle(26.5, 64), 'tpave', 'tside'); f.holes = [circle(7.5, 32)]
+    f = Floor(circle(26.5, 64), 'tpave', 'tside'); f.holes = [circle(7.5, 32), stand('Outfitters', rect(-5.3, 5.3, .05, 9.9)), stand('Wands', [(x, z + 5) for x, z in circle(5.2, 20)]), stand('Potions', rect(-5.3, 5.3, .05, 9.9)), stand('Glitter', [(-5.3, .05), (5.3, .05), (5.3, 8.0), (3.4, 9.9), (-3.4, 9.9), (-5.3, 8.0)])]
     for b in SHOPS.values():                    # boards for the shops to stand on, a listening place let down round the drill
         f.area(.14, sector(0, 0, 14.0, 26.0, b - 24, b + 24, 8), 'tdeck', 'tside')
     for b in (45, 135, 225, 315):
@@ -51,7 +61,7 @@ def _neon():
 
 
 def _works():
-    return Floor(circle(17.0, 44), 'tpave', 'tside')
+    f = Floor(circle(17.0, 44), 'tpave', 'tside'); f.holes = [stand('Hangar', rect(-10.45, 10.45, .05, 23.95))]; return f
 
 
 def _garden():
@@ -77,7 +87,7 @@ def _pit():
 
 
 def _forge():
-    return Floor(circle(17.0, 44), 'tpave', 'tside')
+    f = Floor(circle(17.0, 44), 'tpave', 'tside'); f.holes = [stand('Canteen', rect(-5.05, 5.05, .05, 13.05))]; return f
 
 
 def _library():
@@ -151,7 +161,7 @@ def _reading():
 
 def _hangar():
     f = Floor(rect(-10.4, 10.4, 0, 24.0), 'tpave', 'tside')          # its own frame: x across it, z the way to the street
-    f.area(-.6, rect(-8.6, -3.4, 8.4, 15.6), 'thazard', 'tplate'); f.area(-.3, rect(-7.0, -5.0, 7.7, 8.4), 'tgrate', 'tplate')          # the pit the walker's built over
+    f.area(-.6, rect(-9.6, -2.6, 7.8, 16.6), 'thazard', 'tplate'); f.area(-.3, rect(-7.2, -4.8, 7.1, 7.8), 'tgrate', 'tplate')          # the pit the walker's built over
     f.area(.22, rect(3.2, 10.4, 2.0, 11.0), 'tdeck', 'tside'); f.deck(4.3, rect(5.4, 10.2, 1.0, 23.0), .30, 'tdeck', 'tceil', 'tside'); f.flight((4.5, 21.0), (4.5, 14.4), 1.5, 0, 4.3, 'tgrate', 'tside', rail=(1, 0)); f.deck(4.3, rect(3.7, 5.4, 12.4, 14.5), .30, 'tdeck', 'tceil', 'tside')
     f.rail([(5.5, 1.1), (5.5, 12.4), (3.8, 12.4), (3.8, 14.4)], 4.3, kind='gold', gap=.6); f.rail([(5.5, 14.5), (5.5, 22.9)], 4.3, kind='gold', gap=.6); [f.post(5.5, z, 0 if z > 11 else .22, 4.0, .3, 'twood') for z in (1.3, 6.6, 11.6, 17.4, 22.7)]; return f
 
@@ -204,4 +214,22 @@ def gallery(b0, b1, near=None, r0=57.0):
     return inner + [tuple(pt(b, 63.6)[[0, 2]]) for b in A[::-1]]
 
 
-GALLERIES = dict(Arrive=(3.0, gallery(239.0, 300.0, 'Arrive')), Quay=(-20.0, gallery(255.0, 284.0, 'Quay', 56.5)))
+GALLERIES = dict(Arrive=(3.0, gallery(239.0, 300.0, 'Arrive')), Quay=(-20.0, gallery(252.0, 284.0, 'Quay', 56.9)))
+
+
+# which tunnels open straight off a cog
+SILLS = dict(Neon='GlimmerMile', Works='SprocketRow', Forge='Rustworks')
+
+
+def openings(name):
+    """Where a cog's railing leaves a gap: (bearing from its middle, half its width)."""
+    x, z, y, R, well = COGS[name]; out = heads(name)
+    if name in SILLS:
+        b, _ = {n: (b, y) for n, b, y in GATES}[SILLS[name]]; p = pt(b, 62.6); out.append((math.degrees(math.atan2(p[0] - x, p[2] - z)), 2.8))
+    if name in GALLERIES:                       # all along where its gallery joins it
+        r0 = 57.0 if name == 'Arrive' else 56.9; A = [a for a in range(0, 360, 2) if math.hypot(x + (R - .2) * math.sin(math.radians(a)), z + (R - .2) * math.cos(math.radians(a))) > r0 - .1]
+        u = sum(math.sin(math.radians(a)) for a in A); v = sum(math.cos(math.radians(a)) for a in A); m = math.degrees(math.atan2(u, v)); h = max(abs((a - m + 180) % 360 - 180) for a in A); out.append((m, math.radians(h + 1) * R))
+    return out
+
+
+WELLS = dict(Square=[(90.0, 1.15)], Crown=[(90.0, 1.15)], Nest=[])          # the same for the railing round the drill

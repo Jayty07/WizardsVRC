@@ -893,6 +893,519 @@
 "Archrock/Wreckage0": [],
 "Archrock/Wreckage1": [],
 "Archrock/Wreckage2": [],
+"Bigdig/AirBit0": [],
+"Bigdig/AirBit1": [],
+"Bigdig/AirBit2": [],
+"Bigdig/AirBit3": [
+"Neon",
+"Paint"
+],
+"Bigdig/AirBit4": [],
+"Bigdig/AirBit5": [
+"Glow"
+],
+"Bigdig/AirBit6": [],
+"Bigdig/AirBit7": [
+"Paint"
+],
+"Bigdig/Arcade0": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Arcade1": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Arcade2": [
+"Fabric",
+"Glow",
+"Neon2",
+"Paint"
+],
+"Bigdig/BackBar": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Bar0": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Bar1": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Bar2": [
+"Glow",
+"Paint"
+],
+"Bigdig/Bench0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Bench1": [
+"Fabric",
+"Glass",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Bench2": [
+"Fabric",
+"Glow",
+"Neon2",
+"Paint"
+],
+"Bigdig/Bunk": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/ChainHoist0": [
+"@Hazard",
+"Paint"
+],
+"Bigdig/ChainHoist1": [
+"@Hazard",
+"Paint"
+],
+"Bigdig/Clockwork0": [
+"Glow",
+"Paint"
+],
+"Bigdig/Clockwork1": [
+"Fabric",
+"Glow",
+"Neon2"
+],
+"Bigdig/Clockwork2": [
+"Glow"
+],
+"Bigdig/Clockwork3": [
+"Glass",
+"Neon",
+"Paint"
+],
+"Bigdig/CogTable0": [
+"Glass",
+"Paint"
+],
+"Bigdig/CogTable1": [
+"Glow",
+"Paint"
+],
+"Bigdig/CogTable3": [
+"Paint"
+],
+"Bigdig/Crate0": [
+"Paint"
+],
+"Bigdig/Crate1": [
+"Paint"
+],
+"Bigdig/Crate2": [
+"Glow",
+"Neon"
+],
+"Bigdig/Engine0": [
+"Paint"
+],
+"Bigdig/Engine1": [
+"Glow",
+"Neon",
+"Paint"
+],
+"Bigdig/Engine2": [
+"Paint"
+],
+"Bigdig/FishTank": [
+"@Quilt",
+"Glow",
+"Neon",
+"Paint"
+],
+"Bigdig/GemCase0": [
+"Crystal",
+"Fabric",
+"Paint"
+],
+"Bigdig/GemCase1": [
+"Crystal"
+],
+"Bigdig/Hammock0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Jukebox": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/KeyEngine": [
+"Fabric",
+"Glow",
+"Neon2",
+"Paint"
+],
+"Bigdig/Lift": [
+"@Grate",
+"@Plate",
+"Glow",
+"Paint"
+],
+"Bigdig/LongTable2": [
+"Glow",
+"Paint"
+],
+"Bigdig/Mannequin0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Mannequin1": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Mannequin2": [
+"Fabric",
+"Neon2",
+"Paint"
+],
+"Bigdig/Mat0": [
+"@Cloth",
+"Fabric"
+],
+"Bigdig/Mat1": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Mat2": [
+"@Cloth",
+"Fabric"
+],
+"Bigdig/Mat3": [
+"Fabric",
+"Paint"
+],
+"Bigdig/MineCart0": [
+"Crystal",
+"Paint"
+],
+"Bigdig/MineCart1": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Moss3": [
+"Glow"
+],
+"Bigdig/Pendant0": [
+"Glow",
+"Paint"
+],
+"Bigdig/Pendant1": [
+"Glow"
+],
+"Bigdig/Pendant2": [
+"Glow",
+"Neon"
+],
+"Bigdig/Pendant3": [
+"Glow",
+"Paint"
+],
+"Bigdig/Perch0": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Perch1": [
+"Paint"
+],
+"Bigdig/Perch2": [
+"Fabric"
+],
+"Bigdig/Perch3": [
+"Fabric"
+],
+"Bigdig/Pew0": [
+"Paint"
+],
+"Bigdig/Pew2": [
+"Fabric"
+],
+"Bigdig/PipePot0": [
+"Cap",
+"Glow",
+"Leaf"
+],
+"Bigdig/PipePot1": [
+"Cap",
+"Glow",
+"Paint"
+],
+"Bigdig/PosterPost": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Projector": [
+"Glow",
+"Paint"
+],
+"Bigdig/Rail0": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Rail1": [
+"Paint"
+],
+"Bigdig/Scrap0": [],
+"Bigdig/Scrap1": [],
+"Bigdig/Scrap2": [],
+"Bigdig/Scrap3": [
+"Crystal",
+"Paint"
+],
+"Bigdig/SetEngine": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Settle0": [
+"@Quilt",
+"Paint"
+],
+"Bigdig/Settle1": [
+"@Quilt",
+"Paint"
+],
+"Bigdig/Settle2": [
+"@Quilt",
+"Paint"
+],
+"Bigdig/Shelf0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Shelf1": [
+"Glow",
+"Paint"
+],
+"Bigdig/Shelf2": [
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Shelf3": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Shelf4": [
+"Fabric",
+"Paint"
+],
+"Bigdig/Smithing0": [],
+"Bigdig/Smithing1": [
+"Paint"
+],
+"Bigdig/Smithing3": [],
+"Bigdig/SongNote0": [
+"Glow"
+],
+"Bigdig/SongNote1": [
+"Glow"
+],
+"Bigdig/SongNote2": [
+"Glow"
+],
+"Bigdig/Stall1": [
+"Fabric",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/TableLamp0": [
+"Glow"
+],
+"Bigdig/TableLamp1": [
+"Neon"
+],
+"Bigdig/TableLamp2": [
+"Glow"
+],
+"Bigdig/Till0": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Till1": [
+"Crystal",
+"Fabric",
+"Glass",
+"Glow",
+"Paint"
+],
+"Bigdig/Till2": [
+"Fabric",
+"Neon",
+"Paint"
+],
+"Bigdig/Tinman0": [
+"Glow",
+"Paint"
+],
+"Bigdig/Tinman1": [
+"Glow",
+"Paint"
+],
+"Bigdig/Tinman2": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/ToyBalloon0": [
+"Paint"
+],
+"Bigdig/ToyBalloon1": [
+"Fabric",
+"Paint"
+],
+"Bigdig/TubSeat": [
+"Paint"
+],
+"Bigdig/Vat0": [
+"Glow"
+],
+"Bigdig/Vat1": [
+"Glow",
+"Neon",
+"Neon2"
+],
+"Bigdig/Vat2": [
+"Glow",
+"Paint"
+],
+"Bigdig/Vein0": [
+"Crystal",
+"Rock"
+],
+"Bigdig/Vendor0": [
+"Fabric",
+"Glass",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/Vendor1": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Vendor2": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Bigdig/Walker": [
+"Fabric",
+"Glass",
+"Glow",
+"Neon",
+"Neon2",
+"Paint"
+],
+"Bigdig/WalkerLeg": [
+"Neon",
+"Paint"
+],
+"Bigdig/WallBit0": [
+"Neon2",
+"Paint"
+],
+"Bigdig/WallBit1": [
+"Glow",
+"Paint"
+],
+"Bigdig/WallBit10": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallBit11": [],
+"Bigdig/WallBit12": [
+"Paint"
+],
+"Bigdig/WallBit13": [
+"Paint"
+],
+"Bigdig/WallBit14": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallBit15": [],
+"Bigdig/WallBit16": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallBit2": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallBit3": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallBit4": [
+"Glow"
+],
+"Bigdig/WallBit5": [],
+"Bigdig/WallBit6": [
+"Paint"
+],
+"Bigdig/WallBit7": [
+"Glow"
+],
+"Bigdig/WallBit8": [
+"Glow"
+],
+"Bigdig/WallBit9": [
+"Fabric",
+"Paint"
+],
+"Bigdig/WallCog0": [
+"Paint"
+],
+"Bigdig/WallCog1": [
+"Paint"
+],
+"Bigdig/WandRack0": [
+"Glass",
+"Glow",
+"Neon",
+"Neon2"
+],
+"Bigdig/WandRack1": [
+"Neon",
+"Neon2"
+],
 "Green/Agave": [],
 "Green/BarrelCactus": [],
 "Green/Boulder0": [
@@ -979,6 +1492,9 @@
 ],
 "Room/Stool": [],
 "Room/TeaTable": [],
+"Room/Tome": [
+"Paint"
+],
 "Room/Trunk": [],
 "Room/WritingDesk": [
 "Glow"

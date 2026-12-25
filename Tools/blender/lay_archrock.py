@@ -69,6 +69,7 @@ class Place:
     """Somewhere with a floor: whatever's put down stands at whatever height the floor has there, wears the place's colours, gives its light and can be sat on."""
     family = 'Archrock'                         # whose things it means when it only says their name (another hub has a Place of its own, and its own tables)
     tables = lambda self: (SEATS, LIGHTS, SOLID)
+    hung = 'WallThing%d'                        # ... and what it has for bare walls
 
     def __init__(self, L, group, frame, floor=None, w=8.0, d=14.0, **wear):
         self.L, self.group, self.frame, self.F, self.w, self.d, self.c = L, group, frame, floor, w, d, wear; L.group = group
@@ -255,7 +256,7 @@ class Place:
                 while i < len(U):
                     pick = None
                     for j in rng.permutation(len(picks)):
-                        c = picks[j]; a, b = (np.array(q) for q in fill.size(self.family + '/WallThing%d' % c)); wd, hh = b[0] - a[0], (b[1] - a[1]) / 2; vv = v(i)
+                        c = picks[j]; a, b = (np.array(q) for q in fill.size(self.family + '/' + self.hung % c)); wd, hh = b[0] - a[0], (b[1] - a[1]) / 2; vv = v(i)
                         if hh > tall or c in last or vv > 50 or U[i] + wd > U[-1] + .3:
                             continue
                         i1 = min(len(U) - 1, i + int(wd / .2) + 1); vs = [v(q) for q in range(i, i1 + 1)]
@@ -264,7 +265,7 @@ class Place:
                         pick = (c, wd, hh, vv, a, b); break
                     if pick is None:
                         i += 1; continue
-                    c, wd, hh, vv, a, b = pick; x, z = at(U[i] + wd / 2, .012); yaw = dict(n=180, w=90, e=270)[side]; self.put('WallThing%d' % c, x, z, yaw, up=vv - (a[1] + b[1]) / 2, solid=0, Paint=paints[k % len(paints)], Fabric=paints[(k + 2) % len(paints)] if c != 4 else '#ffd070'); B.append((U[i], U[i] + wd, vv - hh, vv + hh)); last = (last + [c])[-4:]; k += 1; i += int((wd + float(rng.uniform(.35, .8))) / .2) + 1
+                    c, wd, hh, vv, a, b = pick; x, z = at(U[i] + wd / 2, .012); yaw = dict(n=180, w=90, e=270)[side]; self.put(self.hung % c, x, z, yaw, up=vv - (a[1] + b[1]) / 2, solid=0, Paint=paints[k % len(paints)], Fabric=paints[(k + 2) % len(paints)] if c != 4 else '#ffd070'); B.append((U[i], U[i] + wd, vv - hh, vv + hh)); last = (last + [c])[-4:]; k += 1; i += int((wd + float(rng.uniform(.35, .8))) / .2) + 1
         return k
 
 

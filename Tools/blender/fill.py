@@ -37,7 +37,8 @@ def size(model):
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
 SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
 SKIN2 = ('Shell', 'Floor', 'Canyon', 'Desert', 'Arch', 'Falls', 'Steam', 'Well', 'CliffFront', 'CliffNook', 'Chimney', 'HangWalk', 'Crown', 'RopeBridge', 'Gangway', 'BowStage', 'Platform', 'FlagLine', 'PepperLights', 'PaperLine', 'HangLamps', 'LongBanner', 'Carriage', 'RailRun', 'GhostFall', 'Ramada', 'WheelFrame', 'Culvert')          # (Archrock's)
-SKIN3 = ('Shell', 'Floor', 'Shaft', 'Belts', 'Cog', 'Way', 'Lake', 'Massif', 'Derrick', 'Drill', 'Hotel', 'Boiler', 'Dome', 'Canopy', 'Chain', 'Den', 'Gallery', 'Shore', 'Rail', 'Hung', 'Sill', 'Mouth', 'HomeArch', 'ArchVeil')          # (Bigdig's)
+SKIN3 = ('Shell', 'Floor', 'Shaft', 'Belts', 'CogBody', 'CogRim', 'CogRail', 'CogStay', 'Cables', 'Way0', 'Way1', 'Way2', 'Way3', 'Way4', 'Way5', 'Way6', 'Way7', 'Way8', 'Way9', 'Lake', 'Massif', 'Derrick', 'Drill', 'Hotel', 'Palace', 'Library', 'Glasshouse', 'Hangar', 'Canteen', 'Shop', 'Den', 'Rim', 'Ring',
+         'Lift', 'Nest', 'Gallery', 'Sill', 'Jetty', 'Tunnel', 'NeonRibs', 'Needle', 'Wall', 'Fan', 'Spout', 'Gold', 'Vein', 'Bucket', 'Airship', 'Mat', 'Bulbs', 'Pendant', 'Washing', 'Dangle', 'PipeArch', 'MirrorBall', 'SkyTub', 'CapStem', 'Chain', 'ClockHand', 'SongNote')          # (Bigdig's)
 skin = lambda model: model.startswith('Archrock') and model.split('/')[1].startswith(SKIN2) or model.startswith('Bigdig') and model.split('/')[1].startswith(SKIN3)
 
 
