@@ -64,6 +64,24 @@ namespace WizardsVRC.EditorTools
             public Dictionary<Vector2Int, int> steps;
             /// <summary>The highest floor inside (zone-local, the top of the paving).</summary>
             public float floor;
+            /// <summary>The way straight on from the way in, as a step on the map.</summary>
+            public Vector2Int ahead;
+            /// <summary>The way on foot from the way in to the last boss, cell by cell: nothing's set down on it.</summary>
+            public List<Vector2Int> way = new List<Vector2Int>();
+            /// <summary>Its open halls and courts, biggest first: whole rectangles of floor at one height, five cells or more each way.</summary>
+            public List<RectInt> rooms = new List<RectInt>();
+            /// <summary>What stands out on the floor, away from the walls: pillars, wrecks, machines. Decided before the duel rings are laid, which keep clear of it.</summary>
+            public readonly List<ArtThing> things = new List<ArtThing>();
+        }
+
+        /// <summary>Something standing out on a dungeon's floor: what it is, where, how much room it takes, and (a pillar) which corner of the map it's on.</summary>
+        private struct ArtThing
+        {
+            public string what;
+            public int kind;
+            public Vector3 at;
+            public float radius, yaw;
+            public Vector2Int corner;
         }
 
         /// <summary>A wall face of a dungeon: 'cell' is inside, the next cell along 'dir' can't be walked on.</summary>
@@ -78,6 +96,8 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>The cells of the dungeon being dressed by a look, for the street dressing to leave alone (null if none).</summary>
         private static HashSet<Vector2Int> _dungeonArtCells;
+        /// <summary>What stands on that dungeon's floor (null if none): no duel ring is laid over it (StreetRingCells).</summary>
+        private static List<ArtThing> _dungeonArtThings;
 
         private static DungeonLook DungeonLookFor(ZoneDefinition z)
         {
@@ -107,9 +127,11 @@ namespace WizardsVRC.EditorTools
         /// Measures the zone's dungeon for its look (null if it has none, or its look is Plain). Called before the houses
         /// go up: the buildings a look builds itself are added to 'noHouse'.
         /// </summary>
-        private static DungeonArtPlan PlanDungeonArt(ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, HashSet<Vector2Int> noHouse)
+        private static DungeonArtPlan PlanDungeonArt(ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, HashSet<Vector2Int> noHouse,
+            HashSet<Vector2Int> stairCells)
         {
             _dungeonArtCells = null;
+            _dungeonArtThings = null;
             if (z.isHub || z.isTown) return null;
             Vector2Int innerStart;
             Vector3 away;
@@ -179,16 +201,180 @@ namespace WizardsVRC.EditorTools
             if (plan.ownsShell) foreach (var c in plan.shell) noHouse.Add(c);
             else if (plan.look == DungeonLook.TimberMine && plan.endWall.x >= 0) noHouse.Add(plan.endWall);
             _dungeonArtCells = cells;
+
+            float ahead = float.MinValue;
+            foreach (var d in ZoneGrid.Dirs)
+            {
+                float dot = Vector3.Dot(ZoneGrid.ToLocalDir(d), plan.inward);
+                if (dot > ahead) { ahead = dot; plan.ahead = d; }
+            }
+            plan.rooms = ArtRooms(g, cells, stairCells, 5);
+            plan.way = ArtWay(plan.steps, plan.boss);
+            switch (plan.look)
+            {
+                case DungeonLook.RuinedKeep: KeepThings(g, plan, stairCells); break;
+            }
+            _dungeonArtThings = plan.things;
             return plan;
+        }
+
+        /// <summary>The big open rectangles of a dungeon's floor, biggest first: each at one height, 'least' cells or more both ways, none overlapping.</summary>
+        private static List<RectInt> ArtRooms(ZoneGrid g, HashSet<Vector2Int> cells, HashSet<Vector2Int> stairCells, int least)
+        {
+            var left = new HashSet<Vector2Int>(cells);
+            left.ExceptWith(stairCells);
+            var rooms = new List<RectInt>();
+            while (true)
+            {
+                var best = new RectInt();
+                int most = 0;
+                foreach (var c in left)
+                {
+                    int level = g.Level(c), wide = 99;
+                    for (int h = 1; ; h++)
+                    {
+                        int w = 0;
+                        while (w < wide && left.Contains(new Vector2Int(c.x + w, c.y + h - 1)) && g.Level(c.x + w, c.y + h - 1) == level) w++;
+                        wide = w;
+                        if (wide < least) break;
+                        if (h < least || (wide * h < most || (wide * h == most && (c.y > best.yMin || (c.y == best.yMin && c.x > best.xMin))))) continue;
+                        most = wide * h;
+                        best = new RectInt(c.x, c.y, wide, h);
+                    }
+                }
+                if (most == 0) return rooms;
+                rooms.Add(best);
+                for (int y = best.yMin; y < best.yMax; y++)
+                    for (int x = best.xMin; x < best.xMax; x++) left.Remove(new Vector2Int(x, y));
+            }
+        }
+
+        /// <summary>
+        /// How big a thing could stand at a spot on the floor (its radius, under 0 = none): clear of the walls and what's
+        /// dressed along them, painted duel rings, patrols' paths, stairs and steps, anybody and anything of the quests',
+        /// and whatever stands there already.
+        /// </summary>
+        private static float ArtRoomAt(ZoneGrid g, DungeonArtPlan plan, HashSet<Vector2Int> stairCells, Vector3 p, float wallGap)
+        {
+            float cs = g.cell, free = 99f;
+            int cx = Mathf.RoundToInt(p.x / cs + g.width * 0.5f - 0.5f), cy = Mathf.RoundToInt(g.height * 0.5f - 0.5f - p.z / cs), level = g.Level(cx, cy);
+            for (int y = cy - 4; y <= cy + 4; y++)
+                for (int x = cx - 4; x <= cx + 4; x++)
+                {
+                    var c = new Vector2Int(x, y);
+                    Vector3 q = g.Local(c);
+                    float dx = Mathf.Abs(q.x - p.x), dz = Mathf.Abs(q.z - p.z), mid = Mathf.Sqrt(dx * dx + dz * dz);
+                    float ex = Mathf.Max(0f, dx - cs * 0.5f), ez = Mathf.Max(0f, dz - cs * 0.5f), edge = Mathf.Sqrt(ex * ex + ez * ez);
+                    char ch = g.At(x, y);
+                    if (!plan.cells.Contains(c)) { free = Mathf.Min(free, edge - wallGap); continue; }
+                    if (g.Level(c) != level || stairCells.Contains(c)) free = Mathf.Min(free, edge - 0.5f);
+                    if (ZoneGrid.IsRingDigit(ch)) free = Mathf.Min(free, mid - DuelCircleRadius - 0.5f);
+                    else if (ch == 'S' || g.IsCustom(ch)) free = Mathf.Min(free, mid - 5f);
+                    else if (ZoneGrid.IsPatrolLetter(ch))
+                    {
+                        free = Mathf.Min(free, mid - 2f);
+                        foreach (var d in ZoneGrid.Dirs)
+                        {
+                            if (g.At(x + d.x, y + d.y) != ch) continue;
+                            Vector3 run = ZoneGrid.ToLocalDir(d) * cs, to = p - q;
+                            to.y = 0f;
+                            free = Mathf.Min(free, (to - run * Mathf.Clamp01(Vector3.Dot(to, run) / (cs * cs))).magnitude - 2f);
+                        }
+                    }
+                }
+            foreach (var t in plan.things)
+            {
+                Vector3 d = t.at - p;
+                d.y = 0f;
+                free = Mathf.Min(free, d.magnitude - t.radius - 2.5f);
+            }
+            return free;
+        }
+
+        /// <summary>
+        /// Sets things down in a room one after another, each where there's most room left for it (a little by chance), off
+        /// the way through and facing it. items: what, which kind, how much room it takes. Stops where nothing fits. Returns how many.
+        /// </summary>
+        private static int ArtScatter(ZoneGrid g, DungeonArtPlan plan, HashSet<Vector2Int> stairCells, RectInt room, float wallGap, int salt, int most, params ArtThing[] items)
+        {
+            int set = 0;
+            for (int i = 0; i < items.Length && set < most; i++)
+            {
+                float need = items[i].radius, best = 0f;
+                Vector3 at = Vector3.zero, to = Vector3.forward;
+                for (int y = room.yMin * 2; y <= room.yMax * 2 - 2; y++)
+                    for (int x = room.xMin * 2; x <= room.xMax * 2 - 2; x++)
+                    {
+                        Vector3 p = (g.Local(x / 2, y / 2) + g.Local((x + 1) / 2, (y + 1) / 2)) * 0.5f;
+                        Vector3 near;
+                        if (ArtOffWay(g, plan, p, out near) < need + 2.4f) continue;
+                        float free = Mathf.Min(ArtRoomAt(g, plan, stairCells, p, wallGap), need + 5f);
+                        if (free < need) continue;
+                        free += g.Hash(x, y, salt + i) * 2.5f;
+                        if (free > best) { best = free; at = p; to = near - p; }
+                    }
+                if (best <= 0f) continue;
+                var t = items[i];
+                t.at = at + new Vector3(0, Lift, 0);
+                to.y = 0f;
+                t.yaw = to.sqrMagnitude > 0.01f ? Quaternion.LookRotation(to).eulerAngles.y + (g.Hash((int)at.x, (int)at.z, salt) - 0.5f) * 50f : 0f;
+                plan.things.Add(t);
+                set++;
+            }
+            return set;
+        }
+
+        private static ArtThing ArtItem(string what, int kind, float radius) { return new ArtThing { what = what, kind = kind, radius = radius }; }
+
+        /// <summary>How far a spot is from the way through the dungeon, and the nearest point of it.</summary>
+        private static float ArtOffWay(ZoneGrid g, DungeonArtPlan plan, Vector3 p, out Vector3 near)
+        {
+            float best = 999f;
+            near = p + Vector3.forward;
+            for (int i = 0; i < plan.way.Count; i++)
+            {
+                Vector3 a = g.Local(plan.way[i]), b = g.Local(plan.way[Mathf.Min(i + 1, plan.way.Count - 1)]), run = b - a, to = p - a;
+                run.y = to.y = 0f;
+                Vector3 q = a + run * (run.sqrMagnitude < 0.01f ? 0f : Mathf.Clamp01(Vector3.Dot(to, run) / run.sqrMagnitude)), d = p - q;
+                d.y = 0f;
+                if (d.magnitude < best) { best = d.magnitude; near = q; }
+            }
+            return best;
+        }
+
+        /// <summary>The middle of a map corner (where cells x, y and x + 1, y + 1 meet), on the floor there.</summary>
+        private static Vector3 ArtCornerAt(ZoneGrid g, Vector2Int corner)
+        {
+            Vector3 p = (g.Local(corner) + g.Local(corner + Vector2Int.one)) * 0.5f;
+            p.y = g.Elevation(corner.x, corner.y) + Lift;
+            return p;
+        }
+
+        /// <summary>Something round to bump into: a pillar, a turret, a tank.</summary>
+        private static GameObject SolidPost(Transform parent, string name, Vector3 foot, float radius, float height)
+        {
+            var go = Child(parent, name, foot).gameObject;
+            go.isStatic = true;
+            var post = go.AddComponent<CapsuleCollider>();      // (its round ends are under the floor and over its top)
+            post.radius = radius;
+            post.height = height + radius * 2f;
+            post.center = new Vector3(0f, height * 0.5f, 0f);
+            return go;
         }
 
         /// <summary>Builds the dungeon's look. Called once the duel ring spots are known, just before the street is dressed.</summary>
         private static void BuildDungeonArt(Transform layout, ZoneGrid g, ZoneDefinition z, DungeonArtPlan plan, List<Vector2Int> rings,
             HashSet<Vector2Int> stairCells)
         {
+            _dungeonArtThings = null;
             if (plan == null) return;
             Transform holder = Child(layout, "DungeonArt", Vector3.zero);
             Transform fx = Child(layout, "DungeonArtFx", Vector3.zero);
+            // Its lamps light it, and away from them it's dim (WizardsVRCSceneBuilder.LampLight.cs).
+            var dim = new HashSet<Vector2Int>(plan.cells);
+            dim.UnionWith(plan.shell);
+            _lampsHere = new LampPlace { root = layout.parent != null ? layout.parent : layout, g = g, cells = z.dungeonZone ? null : dim, gloom = ArtGloom(plan.look) };
+            _lampPlaces.Add(_lampsHere);
             var faces = ArtFaces(g, plan.cells);
             switch (plan.look)
             {
@@ -198,12 +384,23 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.SiphonWorks: SiphonArt(holder, fx, g, z, plan, faces, stairCells); break;
                 case DungeonLook.GildedCasino: CasinoArt(holder, fx, g, z, plan, faces, stairCells); break;
             }
+            _lampsHere = null;
             int pieces = 0;
             foreach (var r in holder.GetComponentsInChildren<MeshRenderer>(true)) { r.gameObject.isStatic = true; pieces++; }
             int emitters = fx.GetComponentsInChildren<ParticleSystem>(true).Length;
             if (emitters > 0) DressFxCulling(fx, Mathf.Max(70f, z.detailDistance) * 1.25f);
             Debug.Log("[WizardsVRC World] " + plan.name + ": dungeon look " + plan.look + " over " + plan.cells.Count + " cells (" + pieces + " pieces, " +
                       emitters + " particle effects" + (plan.ownsShell ? ", " + plan.shell.Count + " buildings round it built as its own walls" : "") + ").");
+        }
+
+        /// <summary>How dark it is in a dungeon away from its lamps (multiplied into the light on everything there).</summary>
+        private static Color ArtGloom(DungeonLook look)
+        {
+            switch (look)
+            {
+                case DungeonLook.RuinedKeep: return new Color(0.82f, 0.76f, 0.94f);
+                default: return Color.white;
+            }
         }
 
         // ------------------------------------------------------------------ measuring

@@ -153,14 +153,19 @@ namespace WizardsVRC.EditorTools
 
         [StructLayout(LayoutKind.Sequential)] private struct SceneCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public ushort u, v; }
         [StructLayout(LayoutKind.Sequential)] private struct WideCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public Vector2 uv; }
+        // (in a dungeon, with the light its lamps throw on it: LampLight.cs)
+        [StructLayout(LayoutKind.Sequential)] private struct LitCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public ushort u, v; public Color32 lamp; }
+        [StructLayout(LayoutKind.Sequential)] private struct WideLitCorner { public Vector3 at; public sbyte nx, ny, nz, nw; public Color32 colour; public Vector2 uv; public Color32 lamp; }
 
-        private static VertexAttributeDescriptor[] SceneLayout(VertexAttributeFormat spot)
+        private static VertexAttributeDescriptor[] SceneLayout(VertexAttributeFormat spot, bool lit)
         {
-            return new[]
+            var l = new List<VertexAttributeDescriptor>
             {
                 new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Normal, VertexAttributeFormat.SNorm8, 4),
                 new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4), new VertexAttributeDescriptor(VertexAttribute.TexCoord0, spot, 2),
             };
+            if (lit) l.Add(new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm8, 4));
+            return l.ToArray();
         }
 
         /// <summary>The meshes made by combining scenery in this rebuild (nothing but a renderer uses them).</summary>
@@ -181,23 +186,30 @@ namespace WizardsVRC.EditorTools
             foreach (var q in uv) { low = Mathf.Min(low, Mathf.Min(q.x, q.y)); high = Mathf.Max(high, Mathf.Max(q.x, q.y)); }
             bool one = low >= 0f && high <= 1f, wide = low < -16f || high > 16f;      // (half floats are exact enough up to there)
             var triangles = new List<int>(mesh.GetTriangles(0));
-            var small = wide ? null : new SceneCorner[at.Length];
-            var large = wide ? new WideCorner[at.Length] : null;
+            Color32[] lamp;
+            bool lit = _lampLaid.TryGetValue(mesh, out lamp) && lamp.Length == at.Length;
+            var small = wide || lit ? null : new SceneCorner[at.Length];
+            var large = wide && !lit ? new WideCorner[at.Length] : null;
+            var smallLit = lit && !wide ? new LitCorner[at.Length] : null;
+            var largeLit = lit && wide ? new WideLitCorner[at.Length] : null;
             for (int i = 0; i < at.Length; i++)
             {
                 Vector3 f = n[i].normalized * 127f;
                 sbyte x = (sbyte)Mathf.RoundToInt(f.x), y = (sbyte)Mathf.RoundToInt(f.y), z = (sbyte)Mathf.RoundToInt(f.z);
                 Color32 colour = c.Length == at.Length ? (Color32)c[i] : new Color32(255, 255, 255, 255);
-                if (wide) large[i] = new WideCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, uv = uv[i] };
-                else
-                    small[i] = new SceneCorner
-                    {
-                        at = at[i], nx = x, ny = y, nz = z, colour = colour,
-                        u = one ? (ushort)Mathf.RoundToInt(uv[i].x * 65535f) : Mathf.FloatToHalf(uv[i].x), v = one ? (ushort)Mathf.RoundToInt(uv[i].y * 65535f) : Mathf.FloatToHalf(uv[i].y),
-                    };
+                if (wide)
+                {
+                    if (lit) largeLit[i] = new WideLitCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, uv = uv[i], lamp = lamp[i] };
+                    else large[i] = new WideCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, uv = uv[i] };
+                    continue;
+                }
+                ushort u = one ? (ushort)Mathf.RoundToInt(uv[i].x * 65535f) : Mathf.FloatToHalf(uv[i].x), v = one ? (ushort)Mathf.RoundToInt(uv[i].y * 65535f) : Mathf.FloatToHalf(uv[i].y);
+                if (lit) smallLit[i] = new LitCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, u = u, v = v, lamp = lamp[i] };
+                else small[i] = new SceneCorner { at = at[i], nx = x, ny = y, nz = z, colour = colour, u = u, v = v };
             }
-            return wide ? PackCorners(mesh.name, large, triangles, SceneLayout(VertexAttributeFormat.Float32))
-                        : PackCorners(mesh.name, small, triangles, SceneLayout(one ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float16));
+            var layout = SceneLayout(wide ? VertexAttributeFormat.Float32 : one ? VertexAttributeFormat.UNorm16 : VertexAttributeFormat.Float16, lit);
+            if (lit) return wide ? PackCorners(mesh.name, largeLit, triangles, layout) : PackCorners(mesh.name, smallLit, triangles, layout);
+            return wide ? PackCorners(mesh.name, large, triangles, layout) : PackCorners(mesh.name, small, triangles, layout);
         }
 
         /// <summary>Combines static scenery renderers (see the class summary). Returns how many renderers it removed.</summary>
@@ -291,7 +303,7 @@ namespace WizardsVRC.EditorTools
             var sociable = new HashSet<MeshRenderer>();
             foreach (var kv in groups)
                 foreach (var e in kv.Value)
-                    if (kv.Value.Count > 1) sociable.Add(e.Key); else lonely.Add(e.Key);
+                    if (kv.Value.Count > 1 || InLampPlace(e.Key.transform)) sociable.Add(e.Key); else lonely.Add(e.Key);   // (where there's lamplight to lay on, even one of a kind)
             lonely.ExceptWith(sociable);
 
             var newByLod = new Dictionary<LODGroup, List<Renderer>>();
@@ -357,6 +369,7 @@ namespace WizardsVRC.EditorTools
                 removed++;
                 if (go.transform.childCount == 0 && go.GetComponents<Component>().Length == 1 && !referenced.Contains(go)) Object.DestroyImmediate(go);
             }
+            LayLamplight();
             // Pack everything that's been combined.
             int corners = 0, packed = 0;
             foreach (var root in scene.GetRootGameObjects())
@@ -368,6 +381,8 @@ namespace WizardsVRC.EditorTools
                     mf.sharedMesh = Slim(mf.sharedMesh);
                 }
             _combined.Clear();
+            _lampLaid.Clear();
+            _lampPlaces.Clear();
             Debug.Log("[WizardsVRC] Merged " + removed + " static scenery renderers into " + made + " meshes (" + before + " mesh renderers before, " +
                       (before - removed + made) + " after), and packed " + packed + " meshes of " + (corners / 1000) + "k corners.");
             return removed - made;

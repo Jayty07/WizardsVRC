@@ -321,7 +321,7 @@ namespace WizardsVRC.EditorTools
                     }
             // A dungeon with a look of its own is measured now: the buildings it raises itself get no house
             // (WizardsVRCSceneBuilder.DungeonArt.cs; the look is built further down, once the duel rings are placed).
-            DungeonArtPlan dungeonArt = PlanDungeonArt(g, z, start, openDir, noHouse);
+            DungeonArtPlan dungeonArt = PlanDungeonArt(g, z, start, openDir, noHouse, stairCells);
             Houses(layout, g, z, RectsAt(g, (x, y) => g.At(x, y) == '#' && !noHouse.Contains(new Vector2Int(x, y)), 3, 3));   // WizardsVRCSceneBuilder.Houses.cs
             RaisedBeds(layout, g, z);   // WizardsVRCSceneBuilder.Land.cs
             // A forest street grows a whole wood instead (WizardsVRCSceneBuilder.Forest.cs).
@@ -983,6 +983,8 @@ namespace WizardsVRC.EditorTools
             bool Fits(Vector2Int c)
             {
                 if (!reach.Contains(c) || !g.RingFits(c, DuelCircleRadius)) return false;
+                if (_dungeonArtThings != null)      // (a pillar, a wreck: WizardsVRCSceneBuilder.DungeonArt.cs)
+                    foreach (var t in _dungeonArtThings) if ((Flat(c) - new Vector2(t.at.x, t.at.z)).magnitude < DuelCircleRadius + t.radius + 0.3f) return false;
                 int r = Mathf.CeilToInt(DuelCircleRadius / g.cell) + 1;
                 float half = g.cell * 0.5f;
                 for (int yy = c.y - r; yy <= c.y + r; yy++)

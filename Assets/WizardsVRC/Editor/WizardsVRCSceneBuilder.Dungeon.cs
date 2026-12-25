@@ -119,7 +119,7 @@ namespace WizardsVRC.EditorTools
             Text status;
             Transform outside;
             Material idle, taken;
-            Transform sigilRoot = DungeonSigilPlates(root, sc, face, 0f, name, stone, gold, 4f, out pads, out padRenderers, out runeStone, out status,
+            Transform sigilRoot = DungeonSigilPlates(root, sc, face, 0f, name, DungeonLookFor(z), 4f, out pads, out padRenderers, out runeStone, out status,
                 out outside, out idle, out taken);
 
             // ---- the referee: under Systems (synced things stay on when the street is switched off for you)
@@ -188,7 +188,7 @@ namespace WizardsVRC.EditorTools
             Text status;
             Transform outside;
             Material idle, taken;
-            Transform sigilRoot = DungeonSigilPlates(gate.tunnel.root, new Vector3(0f, 0f, -DungeonZoneSigilOut), Vector3.forward, 45f, name, stone, gold,
+            Transform sigilRoot = DungeonSigilPlates(gate.tunnel.root, new Vector3(0f, 0f, -DungeonZoneSigilOut), Vector3.forward, 45f, name, DungeonLookFor(z),
                 4.5f, out pads, out padRenderers, out runeStone, out status, out outside, out idle, out taken);
 
             // ---- the referee: under Systems
@@ -306,8 +306,7 @@ namespace WizardsVRC.EditorTools
         /// the way in ('face' points at it), and the spot you come out at, 'outsideBack' metres back from the middle,
         /// facing it. Returns the sigil's root.
         /// </summary>
-        private static Transform DungeonSigilPlates(Transform parent, Vector3 centre, Vector3 face, float padAngle, string name, Material stone,
-            Material gold, float outsideBack, out Transform[] pads, out Renderer[] padRenderers, out GameObject runeStone, out Text status,
+        private static Transform DungeonSigilPlates(Transform parent, Vector3 centre, Vector3 face, float padAngle, string name, DungeonLook look, float outsideBack, out Transform[] pads, out Renderer[] padRenderers, out GameObject runeStone, out Text status,
             out Transform outside, out Material idle, out Material taken)
         {
             Transform sigilRoot = Child(parent, "DungeonSigil", centre + new Vector3(0, RingLift, 0));
@@ -327,9 +326,8 @@ namespace WizardsVRC.EditorTools
                 pads[i] = Child(sigilRoot, "Pad" + i, dir * 2.4f);
                 padRenderers[i] = FlatDecal(pads[i], "PadRing", new Vector3(0, 0.03f, 0), 1.8f, idle).GetComponent<Renderer>();
             }
-            runeStone = Deco(sigilRoot, PrimitiveType.Cube, "RuneStone", new Vector3(0, 0.7f, 0), new Vector3(0.8f, 1.4f, 0.8f), stone, Quaternion.identity, true);
-            Deco(sigilRoot, PrimitiveType.Cube, "RuneStoneCap", new Vector3(0, 1.47f, 0), new Vector3(1.05f, 0.14f, 1.05f), gold, Quaternion.identity, false);
-            Shape(sigilRoot, "Crystal", GemMesh(), new Vector3(0, 2.0f, 0), new Vector3(0.45f, 0.75f, 0.45f), PMat("Crystal_Dungeon", purple, 1f, purple * 0.6f), false, Quaternion.identity);
+            runeStone = Waystone(sigilRoot, look);
+            FxAt(sigilRoot, "Crystal", "Shard", new Vector3(0, 2.0f, 0), new Vector3(0.5f, 0.85f, 0.5f), PMat("Crystal_Dungeon", purple, 1f, purple * 0.6f), Quaternion.identity);
             // Canvas +Z = the way the viewer looks: someone at the sigil looking at the way in.
             Quaternion toFace = Quaternion.LookRotation(face);
             status = WorldText(parent, "DungeonStatus", centre + new Vector3(0, 3.4f, 0) + face * 1.5f, toFace, new Vector2(1500, 260), 0.0045f, name, 44);
@@ -337,6 +335,14 @@ namespace WizardsVRC.EditorTools
             outside = Child(parent, "DungeonOutside", centre - face * outsideBack + new Vector3(0, 0.1f, 0));
             outside.localRotation = toFace;
             return sigilRoot;
+        }
+
+        /// <summary>The stone in the middle of a dungeon's sigil, to click: made of what the place it leads to is made of.</summary>
+        private static GameObject Waystone(Transform parent, DungeonLook look)
+        {
+            var go = Solid(Model(parent, "Keep/Waystone", Vector3.zero, 0f, 1f, KeepWear()));
+            go.name = "RuneStone";
+            return go;
         }
 
         /// <summary>The ways out painted inside: a glowing doorway on each exit cell, facing back the way the party came; click it to leave.</summary>

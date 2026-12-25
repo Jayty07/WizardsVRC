@@ -4,6 +4,8 @@
 //   - "hand-painted" vertex colour: each vertex a touch lighter or darker, warmer or cooler, so big flat faces get the
 //     soft colour gradients of baked PS1 levels
 //   - light baked into the corners of buildings (vertex colours painted by Tools/blender), as those PS1 levels had it
+//   - in a dungeon, every lamp's own light on what's round it, laid on when the world is built (LampLight.cs): no lights
+//     in play, only a second colour on each corner, which breathes where the lamp is a fire
 //   - vertices snapped to a coarse screen grid (the PS1 wobble), partly affine texture mapping (the texture swim)
 //   - point-filtered textures, per-vertex fog, and 15-bit colour with the PS1's 4x4 ordered dither
 // Built-in pipeline, VR-safe (single-pass instanced).
@@ -64,6 +66,7 @@ Shader "WizardsVRC/PSX"
                 float3 normal : NORMAL;
                 float2 uv : TEXCOORD0;
                 fixed4 color : COLOR;
+                float4 lamp : TEXCOORD1;            // lamplight, square root of it over 2.4; alpha: how much of it is fire, halved (1 = nothing laid on here)
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
@@ -119,6 +122,13 @@ Shader "WizardsVRC/PSX"
                 // Light baked into a building's corners by Tools/blender (its alpha says how much it counts; a mesh without
                 // vertex colours is untouched).
                 light *= lerp(float3(1, 1, 1), v.color.rgb, v.color.a);
+                if (v.lamp.a < 0.75)
+                {
+                    // (Firelight breathes: a slow swell and a quick shiver, not in step from one lamp to the next.)
+                    float t = _Time.y + dot(floor(wp / 9.0), float3(3.7, 1.9, 5.3));
+                    float f = sin(t * 2.3) * 0.5 + sin(t * 9.1 + sin(t * 3.7) * 2.0) * 0.3 + sin(t * 17.0) * 0.2;
+                    light += v.lamp.rgb * v.lamp.rgb * 2.4 * (1.0 + v.lamp.a * 0.36 * f);
+                }
                 // The PS1 modulated texture by vertex colour up to 2x brightness.
                 o.light = clamp(light, 0, 2);
 
