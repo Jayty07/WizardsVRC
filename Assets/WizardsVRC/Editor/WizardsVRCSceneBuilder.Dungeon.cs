@@ -346,6 +346,7 @@ namespace WizardsVRC.EditorTools
             {
                 case DungeonLook.TimberMine: family = "Pit"; wear = MineWear(z); break;
                 case DungeonLook.IronFortress: family = "Fort"; wear = FortWear(z); break;
+                case DungeonLook.SiphonWorks: family = "Siphon"; wear = SiphonWear(); break;
                 default: wear = KeepWear(); break;
             }
             var go = Solid(Model(parent, family + "/Waystone", Vector3.zero, 0f, 1f, wear));
@@ -357,8 +358,7 @@ namespace WizardsVRC.EditorTools
         private static void DungeonExits(Transform root, ZoneGrid g, List<Vector2Int> exits, Vector3 away, DungeonSigil sigil, string name,
             Material stone, Material gold, List<UdonSharpBehaviour> behaviours)
         {
-            Color purple = new Color(0.65f, 0.4f, 1f);
-            Material glow = PMat("DungeonExitGlow", purple, 1f, purple * 1.2f);
+            Material glow = VeilMat("WayOut", new Color(0.65f, 0.4f, 1f), new Color(0.13f, 0.06f, 0.32f));
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(sigil);
             away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = Vector3.forward;

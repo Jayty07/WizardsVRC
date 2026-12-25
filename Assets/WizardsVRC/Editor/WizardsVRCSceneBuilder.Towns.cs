@@ -68,7 +68,7 @@ namespace WizardsVRC.EditorTools
             if (!drawn)          // (a hub made in Blender has its own arch there)
             {
                 var rock = PsxTexMat("ArchSandstone", new Color(0.78f, 0.45f, 0.3f), TileTexture(TerrainTexDir + "/RedRock.png"), 2.5f);
-                var veil = PMat("TownArchVeil", new Color(1f, 0.7f, 0.4f), 1f, new Color(1f, 0.55f, 0.25f) * 1.5f);
+                var veil = VeilMat("TownArch", new Color(1f, 0.62f, 0.3f), new Color(0.4f, 0.12f, 0.1f));
                 var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
                 Model(arch, "Castle/TownArch", Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Gold", gold);
                 FxAt(arch, "ArchVeil", "Veil", new Vector3(0, 2.8f, 0), new Vector3(4.2f, 5.7f, 1f), veil, Quaternion.identity);

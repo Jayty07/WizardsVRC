@@ -106,7 +106,7 @@ namespace WizardsVRC.EditorTools
 
             var bubble = Child(root, "AirBubble", new Vector3(-7f, 1.2f, -12.5f));
             bubble.localRotation = Quaternion.LookRotation(new Vector3(0.5f, 0, 1f));
-            if (desert) FxAt(bubble, "GhostDoor", "Veil", new Vector3(0, 1.6f, 0), new Vector3(2.2f, 3.3f, 1f), PMat("GhostDoor", new Color(0.6f, 1f, 0.9f), 1f, new Color(0.3f, 0.75f, 0.65f)), Quaternion.identity);
+            if (desert) FxAt(bubble, "GhostDoor", "Veil", new Vector3(0, 1.6f, 0), new Vector3(2.2f, 3.3f, 1f), VeilMat("Ghost", new Color(0.45f, 0.95f, 0.82f), new Color(0.04f, 0.22f, 0.26f)), Quaternion.identity);
             else FxAt(bubble, "Bubble", "Bubble", new Vector3(0, 1.6f, 0), new Vector3(2.6f, 3.2f, 2.6f), PMat("AirBubble", new Color(0.75f, 0.92f, 1f), 1f, new Color(0.45f, 0.7f, 0.85f)), Quaternion.identity);
             var bcol = bubble.gameObject.AddComponent<BoxCollider>();
             bcol.center = new Vector3(0, 1.6f, 0);

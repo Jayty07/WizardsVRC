@@ -222,7 +222,7 @@ namespace WizardsVRC.EditorTools
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
             var banner = PMat("TowerBanner_" + SchoolLabels[Mathf.Clamp(school, 0, 6)], Color.Lerp(col, Color.black, 0.25f), 1f);
             var flame = PMat("Flame", new Color(1f, 0.55f, 0.1f), 1f, new Color(1f, 0.4f, 0.05f));
-            var veilMat = PMat("TowerVeil", new Color(0.65f, 0.4f, 1f), 1f, new Color(0.65f, 0.4f, 1f) * 1.2f);
+            var veilMat = VeilMat("WayOut", new Color(0.65f, 0.4f, 1f), new Color(0.13f, 0.06f, 0.32f));
             var slit = PMat("TowerWindowNight", new Color(0.12f, 0.14f, 0.3f), 1f, new Color(0.1f, 0.12f, 0.32f));
 
             var arrivals = new Transform[floors + 1];
@@ -526,7 +526,7 @@ namespace WizardsVRC.EditorTools
             // The arch up (north): where the party goes on to once the floor is won.
             Vector3 n = TPolar(Vector3.zero, r - 0.3f, 90f, 0f);
             Model(room, "Castle/PortalArch", n - new Vector3(0, 0, 0.3f), Quaternion.Euler(0f, 180f, 0f), Vector3.one, "Stone", stone, "Gold", gold);
-            FxAt(room, "ArchDark", "Veil", n + new Vector3(0, 2.2f, 0), new Vector3(3f, 4.6f, 0.2f), PMat("TunnelDark", new Color(0.05f, 0.04f, 0.08f), 1f), Quaternion.identity);
+            FxAt(room, "ArchDark", "Veil", n + new Vector3(0, 2.2f, 0), new Vector3(3f, 4.6f, 0.2f), VeilMat("Asleep", new Color(0.12f, 0.09f, 0.2f), new Color(0.03f, 0.02f, 0.06f), true), Quaternion.identity);
             // A dim cool fill from above, so the far side of the room isn't pitch black.
             PointLight(room, new Vector3(0, h - 2f, 0), new Color(0.55f, 0.5f, 0.75f), r * 1.5f, isTop ? 0.7f : 0.45f);
             Motes(room, "TowerDust", new Vector3(0, 3f, 0), new Vector3(r * 1.6f, 4f, r * 1.6f), new Color(1f, 0.75f, 0.45f), 6f, 6f, 10f,

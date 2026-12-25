@@ -25,8 +25,8 @@ namespace WizardsVRC.EditorTools
             var stone = PMat("PortalStone", new Color(0.42f, 0.4f, 0.5f), 3f);
             var floor = PMat("PortalFloor", new Color(0.3f, 0.28f, 0.38f), 6f);
             var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
-            var dark = PMat("PortalDark", new Color(0.04f, 0.03f, 0.07f), 1f);
-            var veil = PMat("PortalVeil", new Color(0.7f, 0.6f, 1f), 1f, new Color(0.6f, 0.5f, 1f) * 1.6f);
+            var dark = VeilMat("Asleep", new Color(0.12f, 0.09f, 0.2f), new Color(0.03f, 0.02f, 0.06f), true);
+            var veil = VeilMat("Portal", new Color(0.66f, 0.56f, 1f), new Color(0.16f, 0.1f, 0.42f));
             const float h = 8f;
 
             // ---- the round chamber

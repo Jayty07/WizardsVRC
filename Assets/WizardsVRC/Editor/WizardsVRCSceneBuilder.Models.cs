@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -112,6 +113,32 @@ namespace WizardsVRC.EditorTools
             go.isStatic = false;
             go.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             return go;
+        }
+
+        /// <summary>
+        /// The light in a portal (Shaders/PSXVeil): a slow whirl of 'light' on 'deep' round a bright eye. Asleep, it's all but
+        /// dark and hardly turns: a portal that hasn't opened yet.
+        /// </summary>
+        private static Material VeilMat(string name, Color light, Color deep, bool asleep = false)
+        {
+            var shader = Shader.Find("WizardsVRC/PSXVeil");
+            if (shader == null) { Debug.LogError("[WizardsVRC] Shader WizardsVRC/PSXVeil is missing; the portals are plain."); return PMat(name, light, 1f, light); }
+            Directory.CreateDirectory(MaterialsDir);
+            string path = MaterialsDir + "/PSX_Veil_" + name + ".mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.shader = shader;
+            mat.SetColor("_Color", light);
+            mat.SetColor("_DeepColor", deep);
+            mat.SetColor("_HotColor", asleep ? Color.Lerp(light, Color.white, 0.25f) : Color.Lerp(light, Color.white, 0.85f));
+            mat.SetFloat("_Speed", asleep ? 0.02f : 0.12f);
+            mat.SetFloat("_SnapRes", PsxShake);
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         /// <summary>Whether there's a model by this name (say, one of several variants).</summary>

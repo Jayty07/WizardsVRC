@@ -17,8 +17,8 @@ namespace WizardsVRC.EditorTools
     ///   - Iron Fortress (DungeonArt.Fortress.cs): the buildings round it become armour-plate bastions under spikes;
     ///     its longest wall is a war train on a raised track bed, a boar's head on its engine; watchtowers at the corners;
     ///     a drill the shape of a great iron heron over the end wall. Laid out from its outline.
-    ///   - Siphon Works (DungeonArt.Siphon.cs): glowing channels in the floor run from vats along the walls to the last
-    ///     boss's ring, where a great siphon hangs; mains fan out overhead from it back to every vat. Laid out from the
+    ///   - Siphon Works (DungeonArt.Siphon.cs): glowing channels in the floor run from vats and stills to the last boss's
+    ///     ring, where a brass jellyfish of a siphon hangs; mains run overhead to it from every vat. Laid out from the
     ///     distance to that ring.
     ///   - Gilded Casino (DungeonArt.Casino.cs): carpet, velvet and gold on every wall, chandeliers, a wheel of fortune,
     ///     a round vault door, and a tower over the city. Laid out cell by cell.
@@ -197,9 +197,8 @@ namespace WizardsVRC.EditorTools
                         if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height || noHouse.Contains(n)) continue;
                         if (g.At(n.x, n.y) == '#') plan.shell.Add(n);
                     }
-            // Who builds what: the keep, the mine and the fortress raise their own walls; the works and the casino clad the
-            // walls that are there.
-            plan.ownsShell = plan.look == DungeonLook.RuinedKeep || plan.look == DungeonLook.IronFortress || plan.look == DungeonLook.TimberMine;
+            // Who builds what: every look raises its own walls but the casino, which clads the ones that are there.
+            plan.ownsShell = plan.look != DungeonLook.GildedCasino;
             if (plan.look == DungeonLook.TimberMine)        // (under its mountain nothing else is built)
                 foreach (var c in cells)
                     for (int dy = -2; dy <= 2; dy++)
@@ -224,6 +223,7 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.RuinedKeep: KeepThings(g, plan, stairCells); break;
                 case DungeonLook.TimberMine: MineThings(g, z, plan, stairCells); break;
                 case DungeonLook.IronFortress: FortressThings(g, plan, stairCells); break;
+                case DungeonLook.SiphonWorks: SiphonThings(g, plan, stairCells); break;
             }
             _dungeonArtThings = plan.things;
             return plan;
@@ -430,6 +430,7 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.RuinedKeep: return new Color(0.82f, 0.76f, 0.94f);
                 case DungeonLook.TimberMine: return new Color(0.5f, 0.46f, 0.52f);
                 case DungeonLook.IronFortress: return new Color(0.78f, 0.74f, 0.84f);
+                case DungeonLook.SiphonWorks: return new Color(0.56f, 0.55f, 0.6f);
                 default: return Color.white;
             }
         }
