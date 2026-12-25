@@ -372,14 +372,25 @@ namespace WizardsVRC.EditorTools
             LayLamplight();
             // Pack everything that's been combined.
             int corners = 0, packed = 0;
+            var wearers = new Dictionary<Mesh, List<MeshFilter>>();
             foreach (var root in scene.GetRootGameObjects())
                 foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     if (mf.sharedMesh == null || !_combined.Contains(mf.sharedMesh)) continue;
-                    corners += mf.sharedMesh.vertexCount;
-                    packed++;
-                    mf.sharedMesh = Slim(mf.sharedMesh);
+                    List<MeshFilter> l;
+                    if (!wearers.TryGetValue(mf.sharedMesh, out l)) wearers[mf.sharedMesh] = l = new List<MeshFilter>();
+                    l.Add(mf);
                 }
+            foreach (var kv in wearers)
+            {
+                corners += kv.Key.vertexCount;
+                packed++;
+                Mesh small = Slim(kv.Key);
+                if (small == kv.Key) continue;
+                foreach (var mf in kv.Value) mf.sharedMesh = small;
+                _lampLaid.Remove(kv.Key);
+                Object.DestroyImmediate(kv.Key);        // (gone at once: the world's meshes twice over is a lot to hold)
+            }
             _combined.Clear();
             _lampLaid.Clear();
             _lampPlaces.Clear();

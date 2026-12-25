@@ -185,13 +185,13 @@ def lamps(s, spots, y, drop=1.6):
 
 @prop(F, 48, n=3)
 def Set(s, i):
-    """A timber set across a gallery: 0 one cell wide, 1 three, 2 five (with two posts inside it, 12 m out). Its cap is 10.9 m up; what's over it props the roof. Its span runs along x. Glow."""
-    mats(s); H = (3.55, 11.4, 19.4)[i]; y = 11.0; r = np.random.default_rng(740 + i); posts = [-H, H] + ([-12.0, 12.0] if i == 2 else [])
+    """A timber set across a gallery: 0 one cell wide, 1 three, 2 five (with two posts inside it, 12 m out); the end posts stand 1.8 m off the walls and the cap runs on into the rock. Its cap is 10.9 m up; what's over it props the roof. Its span runs along x. Glow."""
+    mats(s); H = (2.45, 10.2, 18.2)[i]; y = 11.0; r = np.random.default_rng(740 + i); posts = [-H, H] + ([-12.0, 12.0] if i == 2 else [])
     for x in posts:
         log(s, (x + (.12 if x < 0 else -.12), -.1, 0), (x, y - .3, 0), .46 if i else .36, n=8); s.box((x, .12, 0), (1.5, .26, 1.3), 'old', rot=(0, 5, 0)); s.belt((x, 2.2, 0), .46, .46, .22, .06, 'iron', n=8); s.box((x, y - .42, 0), (1.5 if i else 1.0, .34, .95), 'beam')
         for q in ((1,) if x == -H else (-1,) if x == H else (-1, 1)):      # knees
             L = 2.4 if i else 1.5; log(s, (x + q * .3, y - L - .5, 0), (x + q * L, y - .45, 0), .24, n=6)
-    log(s, (-H - .7, y, 0), (.4, y + .04, 0), .40 if i else .32, n=8); log(s, (-.5, y - .02, .12), (H + .7, y + .02, .12), .40 if i else .32, n=8); [s.box((x, y, .06), (.18, .98, 1.02), 'iron') for x in (-.4, .4)]
+    log(s, (-H - 1.8, y, 0), (.4, y + .04, 0), .40 if i else .32, n=8); log(s, (-.5, y - .02, .12), (H + 1.8, y + .02, .12), .40 if i else .32, n=8); [s.box((x, y, .06), (.18, .98, 1.02), 'iron') for x in (-.4, .4)]
     if i:                                       # a truss over it, and props to the roof
         bays = [(-H, H)] if i == 1 else [(-H, -12.0), (-12.0, 12.0), (12.0, H)]
         for a, b in bays:

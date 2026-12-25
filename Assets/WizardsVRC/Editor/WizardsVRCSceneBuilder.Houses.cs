@@ -116,13 +116,13 @@ namespace WizardsVRC.EditorTools
                 case "Lodge": wallTex = TerrainTexDir + "/StoneWall.png"; wallTile = 3.2f; trim = new Color(0.52f, 0.36f, 0.22f); stone = z.buildingColor * 0.85f; break;
                 case "Front": wallTex = StreetTexDir + "/Clapboard.png"; wallTile = 3f; trim = new Color(0.52f, 0.38f, 0.26f); stone = new Color(0.62f, 0.5f, 0.4f); break;
                 case "Pueblo": wallTex = StreetTexDir + "/Stucco.png"; wallTile = 4f; trim = new Color(0.5f, 0.35f, 0.22f); stone = new Color(0.72f, 0.5f, 0.36f); break;
-                case "Crag": wallTex = TerrainTexDir + "/MineRock.png"; wallTile = 4f; trim = new Color(0.5f, 0.36f, 0.24f); stone = new Color(0.45f, 0.4f, 0.38f); break;
+                case "Crag": wallTex = TerrainTexDir + "/MountainRock.png"; wallTile = 4.5f; trim = new Color(0.5f, 0.36f, 0.24f); stone = new Color(0.45f, 0.4f, 0.38f); break;
                 case "Rust": wallTex = StreetTexDir + "/Corrugated.png"; wallTile = 2.6f; trim = new Color(0.42f, 0.3f, 0.22f); stone = new Color(0.4f, 0.37f, 0.38f); break;
                 case "Petal": wallTex = StreetTexDir + "/Stucco.png"; wallTile = 4f; trim = new Color(0.62f, 0.44f, 0.28f); stone = new Color(0.72f, 0.68f, 0.66f); break;
                 default: wallTex = StreetTexDir + "/Stucco.png"; wallTile = 4f; trim = new Color(0.42f, 0.28f, 0.19f); stone = new Color(0.55f, 0.53f, 0.56f); break;
             }
             // Two shades of wall to a street: its own, and one leaning towards its lamplight.
-            Color b = z.buildingColor, b2 = Color.Lerp(b * 1.06f, new Color(z.accentColor.r, z.accentColor.g, z.accentColor.b) * (b.maxColorComponent + 0.12f), 0.24f);
+            Color b = m.kit == "Crag" ? MineStone(z) : z.buildingColor, b2 = Color.Lerp(b * 1.06f, new Color(z.accentColor.r, z.accentColor.g, z.accentColor.b) * (b.maxColorComponent + 0.12f), 0.24f);
             Texture2D wt = TileTexture(wallTex);
             m.wall = new[] { PsxTexMat(k + "_House", b, wt, wallTile), PsxTexMat(k + "_HouseB", b2, m.kit == "Pueblo" ? TileTexture(StreetTexDir + "/Adobe.png") : wt, wallTile) };
             m.roof = roof;

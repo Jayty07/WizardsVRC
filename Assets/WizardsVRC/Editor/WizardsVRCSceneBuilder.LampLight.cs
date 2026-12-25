@@ -20,7 +20,7 @@ namespace WizardsVRC.EditorTools
         {
             public Transform root;
             public ZoneGrid g;
-            /// <summary>The cells it's dim in (the dungeon and the walls round it); null = the whole zone.</summary>
+            /// <summary>The cells it's dim in; null = the whole zone.</summary>
             public HashSet<Vector2Int> cells;
             public Color gloom;
             public readonly List<HubLamp> lamps = new List<HubLamp>();
@@ -67,17 +67,32 @@ namespace WizardsVRC.EditorTools
                 return false;
             }
 
-            /// <summary>How much the point is in the dungeon: 1 inside, fading to 0 over the last cell where it opens on the rest of a street.</summary>
+            /// <summary>Its roof, if it has one (the height over a spot, both in the zone's own frame): what's above that is out in the daylight.</summary>
+            public System.Func<float, float, float> roof;
+
+            /// <summary>How much the point is in the dungeon: 1 inside and in its walls, fading to 0 seven metres out where it opens on the rest of a street.</summary>
             public float Dim(Vector3 world)
             {
                 Vector3 p = _toLocal.MultiplyPoint3x4(world);
-                float x = p.x / g.cell + g.width * 0.5f - 0.5f, y = g.height * 0.5f - 0.5f - p.z / g.cell;
-                if (cells == null) return x > -3f && y > -3f && x < g.width + 2f && y < g.height + 2f ? 1f : 0f;
-                int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
-                float fx = x - x0, fy = y - y0, sum = 0f;
-                for (int k = 0; k < 4; k++)
-                    if (cells.Contains(new Vector2Int(x0 + (k & 1), y0 + (k >> 1)))) sum += ((k & 1) == 1 ? fx : 1f - fx) * (k >> 1 == 1 ? fy : 1f - fy);
-                return Mathf.Clamp01(sum * 1.6f - 0.3f);
+                float x = p.x / g.cell + g.width * 0.5f - 0.5f, y = g.height * 0.5f - 0.5f - p.z / g.cell, w = 1f;
+                if (cells == null) { if (x < -3f || y < -3f || x > g.width + 2f || y > g.height + 2f) return 0f; }
+                else
+                {
+                    int cx = Mathf.RoundToInt(x), cy = Mathf.RoundToInt(y);
+                    if (!cells.Contains(new Vector2Int(cx, cy)))
+                    {
+                        float near = 9f;
+                        for (int dy = -1; dy <= 1; dy++)
+                            for (int dx = -1; dx <= 1; dx++)
+                                if (cells.Contains(new Vector2Int(cx + dx, cy + dy)))
+                                {
+                                    float ex = Mathf.Max(0f, Mathf.Abs(x - cx - dx) - 0.5f) * g.cell, ey = Mathf.Max(0f, Mathf.Abs(y - cy - dy) - 0.5f) * g.cell;
+                                    near = Mathf.Min(near, Mathf.Sqrt(ex * ex + ey * ey));
+                                }
+                        w = Mathf.Clamp01((7f - near) / 2.8f);
+                    }
+                }
+                return w > 0f && roof != null && p.y > roof(p.x, p.z) + 1.2f ? 0f : w;
             }
         }
 

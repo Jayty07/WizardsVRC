@@ -118,19 +118,6 @@ namespace WizardsVRC.EditorTools
             "1", "7 banner armour", "2 cage", "6 king|2", "0 creeper", "7 household|7 banner", "1 creeper", "4", "7 banner guard", "6 king|2", "5|1", "2", "3 sconces", "1", "7 household|0", "0 cage",
         };
 
-        /// <summary>Whether a wall can be seen from that side: anything but another building stands there (a low wall, a bed, a tree).</summary>
-        private static bool KeepOpen(ZoneGrid g, Vector2Int c)
-        {
-            return c.x >= 0 && c.y >= 0 && c.x < g.width && c.y < g.height && g.At(c.x, c.y) != '#';
-        }
-
-        /// <summary>A cell with the way in, an NPC, a quest point or a landmark on it.</summary>
-        private static bool KeepSpecial(ZoneGrid g, Vector2Int c)
-        {
-            char ch = g.At(c.x, c.y);
-            return ch == 'S' || g.IsCustom(ch);
-        }
-
         /// <summary>The buildings round the keep as curtain wall (see the class summary). arched: the faces an arch's pier stands against.</summary>
         private static void KeepCurtain(Transform holder, Transform fx, ZoneGrid g, DungeonArtPlan plan, HashSet<Vector2Int> stairCells, object[] wear, object[] warm, HashSet<long> arched, bool throne)
         {
@@ -172,7 +159,7 @@ namespace WizardsVRC.EditorTools
                     Vector3 dir = ZoneGrid.ToLocalDir(d);
                     Quaternion rot = Quaternion.LookRotation(dir);
                     Vector3 face = g.Local(s) + dir * (cs * 0.5f);
-                    if (!KeepOpen(g, n))
+                    if (!ArtOpen(g, n))
                     {
                         // The far side, or the part of a taller wall that shows over a lower one.
                         float low;
@@ -213,12 +200,12 @@ namespace WizardsVRC.EditorTools
                         Vector2Int al = new Vector2Int(d.y, -d.x) * q, a = s + al, b = n + al, corner = s * 2 + d + al;
                         float other;
                         bool on = top.TryGetValue(a, out other);
-                        if (on && (!KeepOpen(g, b) || Mathf.Abs(other - h) < 0.1f)) continue;
+                        if (on && (!ArtOpen(g, b) || Mathf.Abs(other - h) < 0.1f)) continue;
                         if (!on) other = 0f;
                         if (!posts.Add(corner)) continue;
                         Vector3 side = ZoneGrid.ToLocalDir(al), at = g.Local(s) + (dir + side) * (cs * 0.5f);
                         at.y = foot;
-                        bool tower = !on && KeepOpen(g, a) && KeepOpen(g, b) && !KeepSpecial(g, n) && !KeepSpecial(g, a) && !KeepSpecial(g, b);
+                        bool tower = !on && ArtOpen(g, a) && ArtOpen(g, b) && !ArtSpecial(g, n) && !ArtSpecial(g, a) && !ArtSpecial(g, b);
                         float hash = g.Hash(corner.x, corner.y, 100);
                         if (tower)
                         {
@@ -332,7 +319,7 @@ namespace WizardsVRC.EditorTools
                     if (n > 3) continue;
                     Vector2Int last = c + across * (n - 1), after = c + across * n;
                     if (g.At(after.x, after.y) != '#' || !plan.shell.Contains(after)) continue;
-                    if (g.Level(c) != g.Level(last) || KeepSpecial(g, c) || KeepSpecial(g, last)) continue;
+                    if (g.Level(c) != g.Level(last) || ArtSpecial(g, c) || ArtSpecial(g, last)) continue;
 
                     Vector3 ax = ZoneGrid.ToLocalDir(across), mid = (g.Local(c) + g.Local(last)) * 0.5f;
                     mid.y = g.Elevation(c.x, c.y) + Lift;
@@ -553,14 +540,6 @@ namespace WizardsVRC.EditorTools
         {
             float cs = g.cell;
             var laid = new List<Vector3>();
-            System.Func<Vector3, float, bool> clear = (p, r) =>
-            {
-                foreach (var t in plan.things) { Vector3 d = t.at - p; d.y = 0f; if (d.magnitude < t.radius * 0.8f + r) return false; }
-                foreach (var q in laid) if ((q - p).magnitude < r + 4f) return false;
-                Vector3 way = p - g.Local(plan.start), dir = ZoneGrid.ToLocalDir(plan.ahead);
-                way.y = 0f;
-                return Vector3.Cross(way, dir).magnitude > r + 2f;                               // (off the carpet)
-            };
             int mosaics = 0, cracks = 0;
             foreach (var room in plan.rooms)
             {
@@ -570,7 +549,7 @@ namespace WizardsVRC.EditorTools
                     var c = new Vector2Int(room.xMin + (int)((room.width - 1) * (wide ? q : 0.5f)), room.yMin + (int)((room.height - 1) * (wide ? 0.5f : q)));
                     Vector3 p = g.Local(c);
                     p.y = g.Elevation(c.x, c.y) + Lift;
-                    if (!plan.cells.Contains(c) || !clear(p, 3.6f)) continue;
+                    if (!plan.cells.Contains(c) || !ArtBare(g, plan, laid, p, 3.6f)) continue;
                     Model(holder, "Keep/Mosaic" + mosaics % 2, p, 15f * (mosaics % 3), 1f, wear);
                     Lamp(holder, p + new Vector3(0, 0.6f, 0), KeepPale, 0.6f, 4f, false);
                     laid.Add(p);
@@ -579,12 +558,12 @@ namespace WizardsVRC.EditorTools
             }
             foreach (var c in plan.cells)
             {
-                if (g.Hash(c.x, c.y, 330) > 0.085f || stairCells.Contains(c) || KeepSpecial(g, c)) continue;
+                if (g.Hash(c.x, c.y, 330) > 0.085f || stairCells.Contains(c) || ArtSpecial(g, c)) continue;
                 bool open = true;
                 foreach (var d in ZoneGrid.Dirs) open &= plan.cells.Contains(c + d) && !stairCells.Contains(c + d) && g.Level(c + d) == g.Level(c);
                 Vector3 p = g.Local(c);
                 p.y = g.Elevation(c.x, c.y) + Lift;
-                if (!open || !clear(p, 3.4f)) continue;
+                if (!open || !ArtBare(g, plan, laid, p, 3.4f)) continue;
                 float yaw = g.Hash(c.x, c.y, 331) * 360f;
                 Model(holder, "Keep/Fissure" + cracks % 3, p, yaw, 1f, wear);
                 foreach (float s in new[] { -1.8f, 1.2f }) Lamp(holder, p + Quaternion.Euler(0, yaw, 0) * new Vector3(0, 0.5f, s), KeepViolet, 1.1f, 4.5f);

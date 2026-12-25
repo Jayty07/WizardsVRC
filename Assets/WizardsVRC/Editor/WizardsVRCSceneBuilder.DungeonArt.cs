@@ -11,9 +11,9 @@ namespace WizardsVRC.EditorTools
     ///   - Ruined Keep (DungeonArt.Keep.cs): the buildings round it become battlemented curtain walls with turrets at
     ///     their corners; pointed arch ribs stand across every narrow passage; a carpet runs from the way in to a throne
     ///     in an apse under a rose window. Laid out from the walls and the long axis.
-    ///   - Timber Mine (DungeonArt.Mine.cs): a rock roof closes it in; a mine railway follows the way from the mouth to
-    ///     every ring; stulls with lanterns cross the galleries; a headframe stands over the mouth and a smelter glows in
-    ///     the end wall. Laid out from the paths through it.
+    ///   - Timber Mine (DungeonArt.Mine.cs): a cavern's roof closes over it, high in the caves and low in the galleries; a
+    ///     mine railway follows the way from the mouth to every ring; timber sets with lanterns cross the galleries; a mole's
+    ///     head stands over the mouth and a salamander of a furnace glows in the end wall. Laid out from the paths through it.
     ///   - Iron Fortress (DungeonArt.Fortress.cs): the buildings round it become armour-plate bastions under spikes;
     ///     its longest wall is a war train on a raised track bed; watchtowers at the corners; a great drill in a derrick
     ///     over the end wall. Laid out from its outline.
@@ -66,8 +66,10 @@ namespace WizardsVRC.EditorTools
             public float floor;
             /// <summary>The way straight on from the way in, as a step on the map.</summary>
             public Vector2Int ahead;
-            /// <summary>The way on foot from the way in to the last boss, cell by cell: nothing's set down on it.</summary>
-            public List<Vector2Int> way = new List<Vector2Int>();
+            /// <summary>The ways through it, cell by cell, that nothing's set down on: on foot from the way in to the last boss, and whatever more a look adds.</summary>
+            public readonly List<List<Vector2Int>> ways = new List<List<Vector2Int>>();
+            /// <summary>It's a painted inner part of a zone, with a street or a camp outside it (not a whole zone).</summary>
+            public bool inner;
             /// <summary>Its open halls and courts, biggest first: whole rectangles of floor at one height, five cells or more each way.</summary>
             public List<RectInt> rooms = new List<RectInt>();
             /// <summary>What stands out on the floor, away from the walls: pillars, wrecks, machines. Decided before the duel rings are laid, which keep clear of it.</summary>
@@ -136,7 +138,7 @@ namespace WizardsVRC.EditorTools
             Vector2Int innerStart;
             Vector3 away;
             var cells = PaintedDungeonInside(g, z, out innerStart, out away);
-            var plan = new DungeonArtPlan { start = innerStart, inward = away };
+            var plan = new DungeonArtPlan { start = innerStart, inward = away, inner = cells != null };
             if (cells == null)
             {
                 if (!z.dungeonZone) return null;
@@ -195,11 +197,18 @@ namespace WizardsVRC.EditorTools
                         if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height || noHouse.Contains(n)) continue;
                         if (g.At(n.x, n.y) == '#') plan.shell.Add(n);
                     }
-            // Who builds what: the keep and the fortress raise their own walls; the mine keeps its rock but hollows its
-            // smelter out of the end wall; the works and the casino clad the walls that are there.
-            plan.ownsShell = plan.look == DungeonLook.RuinedKeep || plan.look == DungeonLook.IronFortress;
+            // Who builds what: the keep, the mine and the fortress raise their own walls; the works and the casino clad the
+            // walls that are there.
+            plan.ownsShell = plan.look == DungeonLook.RuinedKeep || plan.look == DungeonLook.IronFortress || plan.look == DungeonLook.TimberMine;
+            if (plan.look == DungeonLook.TimberMine)        // (under its mountain nothing else is built)
+                foreach (var c in cells)
+                    for (int dy = -2; dy <= 2; dy++)
+                        for (int dx = -2; dx <= 2; dx++)
+                        {
+                            var n = new Vector2Int(c.x + dx, c.y + dy);
+                            if (n.x >= 0 && n.y >= 0 && n.x < g.width && n.y < g.height && g.At(n.x, n.y) == '#' && !noHouse.Contains(n)) plan.shell.Add(n);
+                        }
             if (plan.ownsShell) foreach (var c in plan.shell) noHouse.Add(c);
-            else if (plan.look == DungeonLook.TimberMine && plan.endWall.x >= 0) noHouse.Add(plan.endWall);
             _dungeonArtCells = cells;
 
             float ahead = float.MinValue;
@@ -209,10 +218,11 @@ namespace WizardsVRC.EditorTools
                 if (dot > ahead) { ahead = dot; plan.ahead = d; }
             }
             plan.rooms = ArtRooms(g, cells, stairCells, 5);
-            plan.way = ArtWay(plan.steps, plan.boss);
+            plan.ways.Add(ArtWay(plan.steps, plan.boss));
             switch (plan.look)
             {
                 case DungeonLook.RuinedKeep: KeepThings(g, plan, stairCells); break;
+                case DungeonLook.TimberMine: MineThings(g, z, plan, stairCells); break;
             }
             _dungeonArtThings = plan.things;
             return plan;
@@ -331,14 +341,15 @@ namespace WizardsVRC.EditorTools
         {
             float best = 999f;
             near = p + Vector3.forward;
-            for (int i = 0; i < plan.way.Count; i++)
-            {
-                Vector3 a = g.Local(plan.way[i]), b = g.Local(plan.way[Mathf.Min(i + 1, plan.way.Count - 1)]), run = b - a, to = p - a;
-                run.y = to.y = 0f;
-                Vector3 q = a + run * (run.sqrMagnitude < 0.01f ? 0f : Mathf.Clamp01(Vector3.Dot(to, run) / run.sqrMagnitude)), d = p - q;
-                d.y = 0f;
-                if (d.magnitude < best) { best = d.magnitude; near = q; }
-            }
+            foreach (var way in plan.ways)
+                for (int i = 0; i < way.Count; i++)
+                {
+                    Vector3 a = g.Local(way[i]), b = g.Local(way[Mathf.Min(i + 1, way.Count - 1)]), run = b - a, to = p - a;
+                    run.y = to.y = 0f;
+                    Vector3 q = a + run * (run.sqrMagnitude < 0.01f ? 0f : Mathf.Clamp01(Vector3.Dot(to, run) / run.sqrMagnitude)), d = p - q;
+                    d.y = 0f;
+                    if (d.magnitude < best) { best = d.magnitude; near = q; }
+                }
             return best;
         }
 
@@ -348,6 +359,25 @@ namespace WizardsVRC.EditorTools
             Vector3 p = (g.Local(corner) + g.Local(corner + Vector2Int.one)) * 0.5f;
             p.y = g.Elevation(corner.x, corner.y) + Lift;
             return p;
+        }
+
+        /// <summary>A smooth unevenness, 0 to 1, the same every time: a number at every whole step, blended between.</summary>
+        private static float ArtRise(ZoneGrid g, float x, float y, int salt)
+        {
+            int x0 = Mathf.FloorToInt(x), y0 = Mathf.FloorToInt(y);
+            float u = x - x0, v = y - y0;
+            u = u * u * (3f - 2f * u);
+            v = v * v * (3f - 2f * v);
+            return Mathf.Lerp(Mathf.Lerp(g.Hash(x0, y0, salt), g.Hash(x0 + 1, y0, salt), u), Mathf.Lerp(g.Hash(x0, y0 + 1, salt), g.Hash(x0 + 1, y0 + 1, salt), u), v);
+        }
+
+        /// <summary>Whether a spot's free for something flat on the floor (r across from its middle): off the ways, clear of what stands there and what's been laid.</summary>
+        private static bool ArtBare(ZoneGrid g, DungeonArtPlan plan, List<Vector3> laid, Vector3 p, float r)
+        {
+            foreach (var t in plan.things) { Vector3 d = t.at - p; d.y = 0f; if (d.magnitude < t.radius * 0.8f + r) return false; }
+            foreach (var q in laid) if ((q - p).magnitude < r + 4f) return false;
+            Vector3 near;
+            return ArtOffWay(g, plan, p, out near) > r + 1.9f;
         }
 
         /// <summary>Something round to bump into: a pillar, a turret, a tank.</summary>
@@ -371,9 +401,7 @@ namespace WizardsVRC.EditorTools
             Transform holder = Child(layout, "DungeonArt", Vector3.zero);
             Transform fx = Child(layout, "DungeonArtFx", Vector3.zero);
             // Its lamps light it, and away from them it's dim (WizardsVRCSceneBuilder.LampLight.cs).
-            var dim = new HashSet<Vector2Int>(plan.cells);
-            dim.UnionWith(plan.shell);
-            _lampsHere = new LampPlace { root = layout.parent != null ? layout.parent : layout, g = g, cells = z.dungeonZone ? null : dim, gloom = ArtGloom(plan.look) };
+            _lampsHere = new LampPlace { root = layout.parent != null ? layout.parent : layout, g = g, cells = plan.inner ? plan.cells : null, gloom = ArtGloom(plan.look) };
             _lampPlaces.Add(_lampsHere);
             var faces = ArtFaces(g, plan.cells);
             switch (plan.look)
@@ -399,6 +427,7 @@ namespace WizardsVRC.EditorTools
             switch (look)
             {
                 case DungeonLook.RuinedKeep: return new Color(0.82f, 0.76f, 0.94f);
+                case DungeonLook.TimberMine: return new Color(0.5f, 0.46f, 0.52f);
                 default: return Color.white;
             }
         }
@@ -471,6 +500,19 @@ namespace WizardsVRC.EditorTools
             }
             way.Reverse();
             return way;
+        }
+
+        /// <summary>Whether a wall can be seen from that side: anything but another building stands there (a low wall, a bed, a tree).</summary>
+        private static bool ArtOpen(ZoneGrid g, Vector2Int c)
+        {
+            return c.x >= 0 && c.y >= 0 && c.x < g.width && c.y < g.height && g.At(c.x, c.y) != '#';
+        }
+
+        /// <summary>A cell with the way in, an NPC, a quest point or a landmark on it.</summary>
+        private static bool ArtSpecial(ZoneGrid g, Vector2Int c)
+        {
+            char ch = g.At(c.x, c.y);
+            return ch == 'S' || g.IsCustom(ch);
         }
 
         /// <summary>A plain open cell with nothing special on it or beside it: the only kind a standing thing is set down in.</summary>
