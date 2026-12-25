@@ -73,6 +73,7 @@ namespace WizardsVRC.EditorTools
             /// <summary>How much the point is in the dungeon: 1 inside and in its walls, fading to 0 seven metres out where it opens on the rest of a street.</summary>
             public float Dim(Vector3 world)
             {
+                if (g == null) return 1f;       // (a place of its own, with no map: the casino's roof)
                 Vector3 p = _toLocal.MultiplyPoint3x4(world);
                 float x = p.x / g.cell + g.width * 0.5f - 0.5f, y = g.height * 0.5f - 0.5f - p.z / g.cell, w = 1f;
                 if (cells == null) { if (x < -3f || y < -3f || x > g.width + 2f || y > g.height + 2f) return 0f; }

@@ -5,7 +5,7 @@
 
 Starfall: star mosaic, ring paving, herringbone, parquet, chequer, starry and damask paper, castle stone, fish-scale roof, marble, ivy.
 Archrock: sun paving, painted tile, canyon strata, hull planks, woven stripes, decking, reed thatch, painted siding and planks, adobe mud, road dust, pressed tin, striped paper, pale floorboards.
-Bigdig: hex grating, riveted plate, hazard stripe, sooty brick, patched tin, neon carpet, pipework, copper shingle.
+Bigdig: hex grating, riveted plate, hazard stripe, sooty brick, patched tin, neon and peacock carpet, pipework, copper shingle.
 """
 import math
 import os
@@ -273,6 +273,17 @@ def NeonCarpet():
     grain(im, .10); return im
 
 
+def PeacockCarpet():
+    """The Golden Seam Casino's: fans of feathers in rows, an eye in each."""
+    im = blank((.40, .07, .13)); own = np.full((N, N), 99.0); ang = np.zeros((N, N))
+    for k in range(6):                          # rows from the back to the front; each covers the one behind
+        for cx in (0, 32, 64) if k % 2 else (16, 48):
+            dx, dy = X + .5 - cx, Y + .5 - (16 * k - 8); d = np.hypot(dx, dy); on = d < 16; own = np.where(on, d, own); ang = np.where(on, np.arctan2(dx, -dy), ang)
+    vein = np.abs(np.sin(ang * 9)) < .30
+    mix(im, (.90, .66, .26), own > 14.4); mix(im, (.20, .05, .17), (own > 12.8) & (own <= 14.4)); mix(im, (.66, .30, .20), (own > 8.6) & (own <= 12.8) & vein); mix(im, (.90, .66, .26), (own > 7.4) & (own <= 8.6)); mix(im, (.07, .40, .44), own <= 7.4); mix(im, (.90, .72, .32), own <= 5.0); mix(im, (.24, .10, .38), own <= 3.4); mix(im, (.40, .86, .82), own <= 1.5)
+    grain(im, .07); return im
+
+
 def Pipework():
     im = blank((.22, .17, .20)); shade(im, .8 + .4 * noise(8, 43)); r = np.random.default_rng(2)
     for x, w, col in ((6, 9, (.80, .46, .30)), (18, 6, (.52, .56, .58)), (29, 12, (.86, .66, .32)), (44, 7, (.36, .56, .46)), (56, 9, (.62, .34, .26))):
@@ -331,7 +342,7 @@ def Panelling():
     im = blank((.40, .24, .20)); u, v = X % 32, Y % 32; q = np.maximum(np.abs(u - 15.5), np.abs(v - 15.5)); shade(im, 1 + .14 * np.sin(Y * .7 + noise(8, 91) * 9 + (X // 32) * 3)); shade(im, np.where(q > 14.6, .62, np.where(q > 13.4, 1.22, 1))); mix(im, (.86, .62, .28), (q > 10.4) & (q < 11.6)); shade(im, np.where((q > 9.4) & (q <= 10.4), .70, 1)); shade(im, np.where(q < 9.4, 1.08, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, Pipework, CopperShingle, Veil, Lode, VeinRock, CogTile, Quilted, Tartan, DanceTile, Panelling]
+ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, PeacockCarpet, Pipework, CopperShingle, Veil, Lode, VeinRock, CogTile, Quilted, Tartan, DanceTile, Panelling]
 
 
 def quant(im, levels=26):

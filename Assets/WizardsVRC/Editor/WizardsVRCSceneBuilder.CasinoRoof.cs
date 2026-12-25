@@ -11,8 +11,9 @@ namespace WizardsVRC.EditorTools
     /// Rooftop fights (a zone encounter with Arena = Rooftop): World 3's finale, Marshal Brannoch on the roof of the Golden
     /// Seam Casino, the very top of Bigdig, with the whole city spread out below (its own sky: CaveSky's view from the top).
     /// The encounter's ring, inside the casino dungeon's high-roller vault, becomes a brass cage lift up. On the roof: a
-    /// gold-trimmed deck ringed by a parapet of marquee lights, the casino's tower with its dome and spire rising behind the
-    /// duel ring, searchlights raking the cavern roof, the building dropping away in tiers below the edge. The boss waits
+    /// deck of black lacquer ringed by a parapet of lights, a roulette wheel's pockets let into it round the duel ring; behind
+    /// the ring the high rollers' penthouse and the great peacock in neon on top of it; a bottle of champagne for a water
+    /// tank, searchlights raking the cavern roof, the building dropping away in tiers below the edge. The boss waits
     /// across the ring and has its say as you arrive (its Intro Lines); step into the ring to fight. Win and the lift takes
     /// you back down to the vault (the lever and the Mother Lode are there); lose and you wake at the dungeon's start.
     /// The roof is its own area far from everything, and counts as inside the dungeon for the party.
@@ -36,25 +37,15 @@ namespace WizardsVRC.EditorTools
             // ---- the lift in the vault
             Vector3 toMiddle = new Vector3(-liftAt.x, 0f, -liftAt.z);
             Vector3 face = toMiddle.sqrMagnitude > 0.01f ? toMiddle.normalized : Vector3.forward;
-            var brass = UnderBrass();
-            var iron = UnderIron();
-            var gold = UnderGold();
+            object[] wear = CasinoWear(z);
             var lift = Child(zoneRoot, "RoofLift", liftAt);
             lift.localRotation = Quaternion.LookRotation(face);
-            foreach (float sx in new[] { -1.4f, 1.4f })
-                foreach (float sz in new[] { -1.4f, 1.4f })
-                    Deco(lift, PrimitiveType.Cylinder, "LiftPost", new Vector3(sx, 2f, sz), new Vector3(0.18f, 2f, 0.18f), brass, Quaternion.identity, true);
-            Deco(lift, PrimitiveType.Cube, "LiftFloor", new Vector3(0, 0.08f, 0), new Vector3(3f, 0.16f, 3f), gold, Quaternion.identity, false);
-            Deco(lift, PrimitiveType.Cube, "LiftTop", new Vector3(0, 4.05f, 0), new Vector3(3.1f, 0.2f, 3.1f), brass, Quaternion.identity, false);
-            for (int k = 0; k < 5; k++)
-                Deco(lift, PrimitiveType.Cube, "LiftBars", new Vector3(-1.2f + k * 0.6f, 2f, -1.4f), new Vector3(0.06f, 3.9f, 0.06f), iron, Quaternion.identity, false);
-            Deco(lift, PrimitiveType.Cylinder, "LiftCable", new Vector3(0, 9f, 0), new Vector3(0.1f, 5f, 0.1f), iron, Quaternion.identity, false);
-            Shape(lift, "LiftLamp", GemMesh(), new Vector3(0, 4.6f, 0), new Vector3(0.5f, 0.7f, 0.5f), NeonMat(0), false, Quaternion.identity);
+            Model(lift, "Casino/Cage", new Vector3(0, 0.02f, 0), 0f, 1f, wear);
             var hit = lift.gameObject.AddComponent<BoxCollider>();
             hit.isTrigger = false;
-            hit.center = new Vector3(0, 1.5f, 0);
-            hit.size = new Vector3(2.6f, 3f, 2.6f);
-            var liftSign = WorldText(lift, "LiftSign", new Vector3(0, 5.4f, 1.6f), Quaternion.identity, new Vector2(1200, 220), 0.0042f, "Roof Lift\n(click to go up to " + bossName + ")", 44);
+            hit.center = new Vector3(0, 1.6f, 0);
+            hit.size = new Vector3(3f, 3.2f, 3f);
+            var liftSign = WorldText(lift, "LiftSign", new Vector3(0, 6.6f, 0.6f), Quaternion.identity, new Vector2(1200, 220), 0.0042f, "Roof Lift\n(click to go up to " + bossName + ")", 44);
             liftSign.color = new Color(1f, 0.85f, 0.4f);
             DressSign(liftSign, 1100f, 200f);
             Transform vaultReturn = Child(zoneRoot, "RoofLiftReturn", liftAt + face * 3.2f + new Vector3(0, 0.1f, 0));
@@ -67,7 +58,7 @@ namespace WizardsVRC.EditorTools
             AmbientBed(root, AmbientFor(z), 0.4f);
             Transform arrival = Child(root, "RoofArrival", new Vector3(0, 0.1f, -RoofHalf + 5f));
             arrival.localRotation = Quaternion.identity;   // facing the ring and the tower (+Z)
-            RoofDeck(root, z);
+            RoofDeck(root, wear);
 
             var up = UdonSharpUndo.AddComponent<TeleportHelper>(lift.gameObject);
             up.defaultTarget = arrival;
@@ -78,10 +69,7 @@ namespace WizardsVRC.EditorTools
             // The lift back down, at the deck's south-west corner.
             var down = Child(root, "RoofLiftDown", new Vector3(-RoofHalf + 4f, 0f, -RoofHalf + 4f));
             down.localRotation = Quaternion.LookRotation(new Vector3(1f, 0f, 1f));
-            foreach (float sx in new[] { -1.4f, 1.4f })
-                foreach (float sz in new[] { -1.4f, 1.4f })
-                    Deco(down, PrimitiveType.Cylinder, "LiftPost", new Vector3(sx, 2f, sz), new Vector3(0.18f, 2f, 0.18f), brass, Quaternion.identity, true);
-            Deco(down, PrimitiveType.Cube, "LiftTop", new Vector3(0, 4.05f, 0), new Vector3(3.1f, 0.2f, 3.1f), brass, Quaternion.identity, false);
+            Model(down, "Casino/Cage", new Vector3(0, 0.02f, 0), 0f, 1f, wear);
             var downHit = down.gameObject.AddComponent<BoxCollider>();
             downHit.center = new Vector3(0, 1.5f, 0);
             downHit.size = new Vector3(2.6f, 3f, 2.6f);
@@ -90,7 +78,7 @@ namespace WizardsVRC.EditorTools
             UdonBehaviour backBacking = UdonSharpEditorUtility.GetBackingUdonBehaviour(back);
             if (backBacking != null) backBacking.interactText = "Back down to the vault";
             wb.behaviours.Add(back);
-            var downSign = WorldText(down, "LiftSign", new Vector3(0, 5f, 0), Quaternion.identity, new Vector2(1000, 160), 0.004f, "Lift down to the vault", 44);
+            var downSign = WorldText(down, "LiftSign", new Vector3(0, 6.6f, 0), Quaternion.identity, new Vector2(1000, 160), 0.004f, "Lift down to the vault", 44);
             downSign.color = new Color(1f, 0.85f, 0.4f);
             DressSign(downSign, 900f, 150f);
 
@@ -176,103 +164,125 @@ namespace WizardsVRC.EditorTools
             Debug.Log("[WizardsVRC World] " + z.displayName + ": " + bossName + " fought on the casino roof (lift at column " + cells[0].x + ", row " + cells[0].y + ").");
         }
 
-        private static Vector3 AbsV(Vector3 v) { return new Vector3(Mathf.Abs(v.x), Mathf.Abs(v.y), Mathf.Abs(v.z)); }
-
         /// <summary>
-        /// The casino's roof: a gold-trimmed deck with a roulette inlay round the duel ring, a parapet of marquee lights, the
-        /// tower with its dome and spire behind the ring, searchlights, vents and a water tank, and the building falling
-        /// away in neon-ringed tiers below the edge (nothing else near: past it, the sky's city).
+        /// The casino's roof (Models/Casino): the deck and the pockets of a roulette wheel round the duel ring, the parapet
+        /// (and an unseen wall over it: nobody falls off the top of Bigdig), the penthouse behind the ring with the great
+        /// peacock on it, and what the high rollers keep up here; below the edge the building falls away in three tiers, lit.
+        /// Nothing else is near: past it, there's the sky's city.
         /// </summary>
-        private static void RoofDeck(Transform root, ZoneDefinition z)
+        private static void RoofDeck(Transform root, object[] wear)
         {
-            Material gold = UnderGold(), brass = UnderBrass(), iron = UnderIron();
-            Material deck = PsxTexMat("CasinoRoofDeck", new Color(0.26f, 0.18f, 0.2f), TileTexture(TerrainTexDir + "/DeckPlate.png"), 3f);
-            Material velvet = PsxTexMat("CasinoWall", new Color(0.4f, 0.06f, 0.1f), TileTexture(StreetTexDir + "/Velvet.png"), 2f);
-            Material goldPlate = PsxTexMat("CasinoGoldPlate", new Color(0.95f, 0.75f, 0.32f), TileTexture(StreetTexDir + "/Metal.png"), 2.4f);
-            float h = RoofHalf;
-            Block(root, "RoofDeck", new Vector3(0, -0.5f, 0), new Vector3(h * 2f, 1f, h * 2f), deck);
-            // The roulette inlay round the ring: alternating crimson and black wedges, a gold rim.
-            var mb = new MeshBuilder();
-            for (int i = 0; i < 36; i++)
-                SectorPrism(mb, new Vector3(0, 0, 2f), DuelCircleRadius + 0.4f, DuelCircleRadius + 2.4f, i * 10f, i * 10f + 10f, 0f, 0.03f, 1);
-            TavernMesh(root, "RouletteRing", mb, PMat("RouletteRed", new Color(0.55f, 0.06f, 0.08f), 1f), false);
-            var mb2 = new MeshBuilder();
-            for (int i = 0; i < 36; i += 2)
-                SectorPrism(mb2, new Vector3(0, 0, 2f), DuelCircleRadius + 0.4f, DuelCircleRadius + 2.4f, i * 10f, i * 10f + 10f, 0.03f, 0.04f, 1);
-            TavernMesh(root, "RouletteBlack", mb2, PMat("RouletteBlack", new Color(0.05f, 0.04f, 0.05f), 1f), false);
-            var mb3 = new MeshBuilder();
-            SectorPrism(mb3, new Vector3(0, 0, 2f), DuelCircleRadius + 2.4f, DuelCircleRadius + 2.8f, 0f, 360f, 0f, 0.06f, 48);
-            TavernMesh(root, "RouletteRim", mb3, gold, false);
+            const float h = RoofHalf;
+            Transform holder = Child(root, "Roof", Vector3.zero), fx = Child(root, "RoofFx", Vector3.zero);
+            _lampsHere = new LampPlace { root = root, g = null, gloom = new Color(0.6f, 0.54f, 0.66f) };
+            _lampPlaces.Add(_lampsHere);
+            SolidBox(holder, "RoofFloor", new Vector3(0, -0.5f, 0), new Vector3(h * 2f + 1.2f, 1f, h * 2f + 1.2f), Quaternion.identity);
+            const int across = 6;
+            float tile = h * 2f / across, wide = tile / 8f;
+            for (int y = 0; y < across; y++)
+                for (int x = 0; x < across; x++)
+                    Model(holder, "Casino/Plate", new Vector3(-h + tile * (x + 0.5f), -0.01f, -h + tile * (y + 0.5f)), Quaternion.Euler(0, 90f * ((x * 3 + y) % 4), 0), new Vector3(wide, 1f, wide), wear);
+            Model(holder, "Casino/Inlay", new Vector3(0, 0.005f, 2f), 0f, 1f, wear);
+            for (int k = 0; k < 12; k++) Lamp(holder, new Vector3(0, 1.1f, 2f) + Quaternion.Euler(0, 30f * k, 0) * Vector3.forward * 11.2f, CasinoGold, 1.3f, 7f, false);
 
-            // The parapet, its marquee bulbs, and an invisible wall over it (nobody falls off the top of Bigdig).
             for (int side = 0; side < 4; side++)
             {
                 Quaternion rot = Quaternion.Euler(0, side * 90f, 0);
-                Vector3 edge = rot * new Vector3(0, 0, h);
-                Deco(root, PrimitiveType.Cube, "Parapet", edge + new Vector3(0, 0.6f, 0), AbsV(rot * new Vector3(h * 2f + 1f, 1.2f, 0.8f)), velvet, Quaternion.identity, true);
-                Deco(root, PrimitiveType.Cube, "ParapetCap", edge + new Vector3(0, 1.25f, 0), AbsV(rot * new Vector3(h * 2f + 1.4f, 0.15f, 1.1f)), gold, Quaternion.identity, false);
-                for (int k = 0; k < 26; k++)
+                for (int k = 0; k < across; k++)
                 {
-                    Vector3 at = rot * new Vector3(-h + 1f + k * (h * 2f - 2f) / 25f, 1.45f, h);
-                    Shape(root, "MarqueeBulb", GemMesh(), at, new Vector3(0.25f, 0.3f, 0.25f), k % 2 == 0 ? NeonMat(2) : NeonMat(0), false, Quaternion.identity);
+                    Vector3 at = rot * new Vector3(-h + tile * (k + 0.5f), 0f, h);
+                    Model(holder, "Casino/Rail", at, rot, new Vector3(wide, 1f, 1f), wear);
+                    Lamp(holder, at - rot * Vector3.forward * 1.6f + new Vector3(0, 2f, 0), k % 2 == 0 ? CasinoGold : CasinoPink, 1.8f, 9f, false);
                 }
-                var wall = Child(root, "EdgeWall", edge + new Vector3(0, 3f, 0));
-                var wc = wall.gameObject.AddComponent<BoxCollider>();
-                wc.size = AbsV(rot * new Vector3(h * 2f + 2f, 6f, 1f));
-                // The building falling away below the edge in tiers, each ringed with neon.
-                for (int t = 1; t <= 3; t++)
+                Vector3 corner = rot * new Vector3(h, 0f, h);
+                Model(holder, "Casino/Corner", corner, rot, Vector3.one, wear);
+                Lamp(holder, corner * 0.92f + new Vector3(0, 3f, 0), CasinoGold, 2.6f, 13f);
+                SolidBox(holder, "Parapet", rot * new Vector3(0, 0.7f, h), new Vector3(h * 2f + 1f, 1.4f, 0.8f), rot);
+                var wall = Child(root, "EdgeWall", rot * new Vector3(0, 4f, h));
+                wall.localRotation = rot;
+                wall.gameObject.AddComponent<BoxCollider>().size = new Vector3(h * 2f + 2f, 8f, 1f);
+                for (int t = 0; t < 3; t++)
                 {
-                    float drop = t * 14f, out_ = t * 6f;
-                    Vector3 c = rot * new Vector3(0, -drop, h + out_ * 0.5f);
-                    Deco(root, PrimitiveType.Cube, "Tier", c, AbsV(rot * new Vector3(h * 2f + out_ * 2f, 14f, out_ + 2f)), t % 2 == 0 ? goldPlate : velvet, Quaternion.identity, false);
-                    Deco(root, PrimitiveType.Cube, "TierNeon", c + rot * new Vector3(0, 6.9f, out_ * 0.5f + 1.05f), AbsV(rot * new Vector3(h * 2f + out_ * 2f, 0.3f, 0.1f)),
-                        NeonMat(t), Quaternion.identity, false);
+                    float out_ = h + 0.7f + t * 5.6f, top = -0.35f - t * 14f - side % 2 * 0.012f;
+                    int n = Mathf.RoundToInt(out_ * 2f / 8.4f);
+                    for (int k = 0; k < n; k++)
+                    {
+                        Vector3 at = rot * new Vector3(-out_ + out_ * 2f * (k + 0.5f) / n, top, out_);
+                        Model(holder, "Casino/Tier" + (t + (k % 4 == 2 ? 1 : 0)) % 3, at, rot, new Vector3(out_ * 2f / n / 8f, 1f, 1f), wear);
+                        if (k % 2 == 0) Lamp(holder, at + rot * new Vector3(0, -5f, 4f), CasinoGold, 1.8f, 13f, false);
+                    }
                 }
             }
 
-            // The tower behind the ring: crimson with gold edges and neon bands, the dome, the spire and its gem, the blade sign.
-            Vector3 tower = new Vector3(0, 0, h - 8f);
-            const float towerH = 30f;
-            Deco(root, PrimitiveType.Cube, "CasinoTower", tower + Vector3.up * (towerH / 2f), new Vector3(12f, towerH, 10f), velvet, Quaternion.identity, true);
-            foreach (float sx in new[] { -6f, 6f })
-                Deco(root, PrimitiveType.Cube, "TowerEdge", tower + new Vector3(sx, towerH / 2f, -5f), new Vector3(1.2f, towerH, 1.2f), goldPlate, Quaternion.identity, false);
-            for (float y = 6f; y < towerH; y += 6f)
-                Deco(root, PrimitiveType.Cube, "TowerBand", tower + new Vector3(0, y, -5.05f), new Vector3(12.2f, 0.35f, 0.1f), NeonMat(y % 12f < 1f ? 0 : 2), Quaternion.identity, false);
-            Shape(root, "CasinoDome", BlobMesh(), tower + Vector3.up * (towerH + 3.5f), new Vector3(13f, 10f, 11f), gold, false, Quaternion.identity);
-            Shape(root, "CasinoSpire", ConeMesh(), tower + Vector3.up * (towerH + 14f), new Vector3(2.6f, 14f, 2.6f), gold, false, Quaternion.identity);
-            Shape(root, "SpireGem", GemMesh(), tower + Vector3.up * (towerH + 22f), new Vector3(2.6f, 3.4f, 2.6f), NeonMat(0), false, Quaternion.identity);
-            var blade = WorldText(root, "CasinoBlade", tower + new Vector3(0, towerH * 0.55f, -5.2f), Quaternion.LookRotation(Vector3.forward), new Vector2(3600, 500), 0.0065f,
-                "THE GOLDEN SEAM", 300);
-            blade.color = new Color(1f, 0.82f, 0.3f);
-            PointLight(root, tower + new Vector3(0, 8f, -8f), new Color(1f, 0.75f, 0.4f), 34f, 1.6f);
-            PointLight(root, new Vector3(0, 6f, 2f), new Color(1f, 0.4f, 0.8f), 30f, 1.1f);
-            PointLight(root, new Vector3(0, 5f, -h + 6f), new Color(1f, 0.85f, 0.6f), 24f, 1f);
+            // Behind the ring: the penthouse, its doors toward it, and the bird on its roof.
+            Quaternion back = Quaternion.Euler(0, 180f, 0);
+            Vector3 house = new Vector3(0, 0, 18.7f);
+            Model(holder, "Casino/Penthouse", house, back, Vector3.one, wear);
+            SolidBox(holder, "Penthouse", house + new Vector3(0, 4.5f, 3.5f), new Vector3(26.4f, 9f, 7f), Quaternion.identity);
+            SolidBox(holder, "PenthouseSteps", house + new Vector3(0, 0.26f, -0.9f), new Vector3(8f, 0.52f, 1.9f), Quaternion.identity);
+            Model(holder, "Casino/Bird", house + new Vector3(0, 9.6f, 3.6f), back, Vector3.one * 0.66f, wear);
+            foreach (float x in new[] { -9.1f, 0f, 9.1f }) Lamp(holder, house + new Vector3(x, 4.4f, -2.6f), CasinoGold, 2.4f, 13f, false);
+            foreach (float x in new[] { -3f, 3f }) Lamp(holder, house + new Vector3(x, 8.4f, -3f), CasinoPink, 1.8f, 10f, false);
+            for (int k = 0; k < 7; k++)
+            {
+                Vector3 o = Quaternion.Euler(0, 0, -75f + 25f * k) * Vector3.up * 10.6f;
+                Lamp(holder, house + new Vector3(o.x, 10.6f + o.y, 0.4f), k % 2 == 0 ? CasinoTeal : CasinoPink, 2.4f, 10f, false);
+            }
+            Lamp(holder, house + new Vector3(0, 13.5f, -1.6f), CasinoGold, 2.6f, 11f, false);
+            var name = WorldText(root, "CasinoName", house + new Vector3(0, 8f, -1.36f), Quaternion.identity, new Vector2(3200, 640), 0.0025f, "THE GOLDEN SEAM", 270);
+            name.color = new Color(1f, 0.82f, 0.3f);
+            PointLight(root, new Vector3(0, 7f, 2f), new Color(1f, 0.7f, 0.6f), 34f, 1.2f);       // (for the people up here: scenery has its lamps)
 
-            // Searchlights on the four corners, raking the cavern roof.
-            Material beam = PMat("CasinoSearchlight", new Color(1f, 0.95f, 0.75f), 1f, new Color(0.9f, 0.85f, 0.6f));
+            // Searchlights on the corners of the deck, raking the cavern roof.
             for (int k = 0; k < 4; k++)
             {
+                if (k == 0) continue;           // (the lift's corner)
                 float sx = k % 2 == 0 ? -1f : 1f, sz = k < 2 ? -1f : 1f;
-                Vector3 baseAt = new Vector3(sx * (h - 2.5f), 0.9f, sz * (h - 2.5f));
-                Shape(root, "Searchlight", CylMesh(), baseAt, new Vector3(1.8f, 0.9f, 1.8f), brass, true, Quaternion.identity);
-                Vector3 dir = (Vector3.up * 2.4f + new Vector3(sx, 0, sz) * 0.8f).normalized;
-                const float len = 80f;
-                Shape(root, "SearchlightBeam", ConeMesh(), baseAt + Vector3.up * 0.6f + dir * (len / 2f), new Vector3(7f, len, 7f), beam, false,
-                    Quaternion.FromToRotation(Vector3.down, dir));
+                Vector3 at = new Vector3(sx * (h - 2.4f), 0f, sz * (h - 2.4f));
+                SolidPost(holder, "Searchlight", at, 0.95f, 1.6f);
+                CasinoSearchlight(holder, root, at, (Vector3.up * 2.4f + new Vector3(sx, 0, sz) * 0.8f).normalized, 80f, wear);
             }
-            // Rooftop clutter: vents, a water tank on legs, a gold slot machine on a plinth.
-            Shape(root, "WaterTank", CylMesh(), new Vector3(h - 6f, 6f, -h + 7f), new Vector3(4f, 2.2f, 4f), iron, true, Quaternion.identity);
-            foreach (float sx in new[] { -1.4f, 1.4f })
-                foreach (float sz in new[] { -1.4f, 1.4f })
-                    Deco(root, PrimitiveType.Cylinder, "TankLeg", new Vector3(h - 6f + sx, 1.9f, -h + 7f + sz), new Vector3(0.25f, 1.9f, 0.25f), iron, Quaternion.identity, true);
+
+            // What the high rollers keep up here.
+            Vector3 tank = new Vector3(h - 6.5f, 0, -h + 9.5f);
+            Model(holder, "Casino/Bottle", tank, 200f, 1f, wear);
+            SolidPost(holder, "ChampagneTank", tank, 2.2f, 3.4f);
+            Lamp(holder, tank + new Vector3(-2f, 5.2f, 2f), CasinoTeal, 2f, 9f, false);
+            Vector3 jackpot = new Vector3(-h + 6f, 0, h - 9.5f);
+            Solid(Model(holder, "Casino/Jackpot", jackpot, 140f, 1f, wear), 0.8f);
+            Lamp(holder, jackpot + new Vector3(1.8f, 3.6f, -2.2f), CasinoGold, 2.4f, 10f, false);
+            Vector3 dice = new Vector3(h - 6f, 0, h - 9.5f);
+            Solid(Model(holder, "Casino/Dice", dice, 215f, 1f, wear), 0.8f);
+            Lamp(holder, dice + new Vector3(-2f, 3.4f, -2f), CasinoGold, 1.8f, 9f, false);
+            foreach (var at in new[] { new Vector3(-h + 5f, 0, -5f), new Vector3(h - 4.5f, 0, 3f) })
+            {
+                Model(holder, "Casino/Booth", at, at.x * 3f, 1f, wear);
+                SolidPost(holder, "Booth", at, 2f, 0.2f);
+                Lamp(holder, at + new Vector3(0, 3.2f, 2.4f), CasinoGold, 1.6f, 9f, false);
+            }
             for (int k = 0; k < 4; k++)
             {
-                Vector3 at = new Vector3((k % 2 == 0 ? -1f : 1f) * (h - 5f), 0.8f, -4f + k * 5f);
-                Deco(root, PrimitiveType.Cube, "Vent", at, new Vector3(2.2f, 1.6f, 2.2f), iron, Quaternion.identity, true);
-                Deco(root, PrimitiveType.Cylinder, "VentCap", at + new Vector3(0, 1.1f, 0), new Vector3(1.2f, 0.3f, 1.2f), brass, Quaternion.identity, false);
+                Vector3 at = new Vector3(k < 2 ? -h + 2.6f : h - 2.6f, 0, new[] { 3f, 10.5f, -9f, 10.5f }[k]);
+                Quaternion turn = Quaternion.Euler(0, k < 2 ? 90f : -90f, 0);
+                Solid(Model(holder, "Casino/Vent", at, turn, Vector3.one, wear), 0.8f);
+                StreetFx(fx, new StreetFxSpec
+                {
+                    name = "RoofSteam", mat = ArtFxPuff(), box = Vector3.one * 0.2f, rate = 3f, life0 = 1.6f, life1 = 2.8f, size = new Vector2(0.4f, 0.7f),
+                    vel = turn * new Vector3(0f, 0.9f, 1.1f), jitter = new Vector3(0.15f, 0.15f, 0.15f), grow = 3f, spin = 40f, alpha = 0.45f, c0 = new Color(0.9f, 0.86f, 0.9f), c1 = Color.white,
+                }, at + turn * new Vector3(0, 1.8f, 1.1f));
             }
-            Deco(root, PrimitiveType.Cube, "SlotPlinth", new Vector3(-h + 7f, 0.6f, h - 9f), new Vector3(2.4f, 1.2f, 2.4f), velvet, Quaternion.identity, true);
-            Shape(root, "GoldSlot", BlobMesh(), new Vector3(-h + 7f, 2.6f, h - 9f), new Vector3(1.6f, 2.6f, 1.2f), gold, false, Quaternion.identity);
+            for (int k = 0; k < 5; k++)
+            {
+                Vector3 at = new Vector3(-14f + 7f * k, 0, -h + 1.9f);
+                if (Mathf.Abs(at.x) < 1f) continue;       // (where you step out)
+                Solid(Model(holder, "Casino/Goods" + new[] { 3, 2, 0, 1, 3 }[k], at, 0f, 1f, wear), 0.8f);
+            }
+            StreetFx(fx, new StreetFxSpec
+            {
+                name = "RoofGoldLeaf", mat = ArtFxGlow(), box = new Vector3(h * 2f, 1f, h * 2f), rate = 9f, life0 = 8f, life1 = 12f, size = new Vector2(0.05f, 0.13f),
+                vel = new Vector3(0.3f, -0.9f, 0f), jitter = new Vector3(0.25f, 0.1f, 0.25f), noise = 0.4f, c0 = CasinoGold, c1 = Color.white,
+            }, new Vector3(0, 11f, 0));
+            _lampsHere = null;
         }
     }
 }

@@ -546,7 +546,7 @@ namespace WizardsVRC.EditorTools
 
             // The dungeon's own look: the keep's ribs and throne, the mine's roof and railway, the fortress's train and
             // drill, the works' siphon, the casino's velvet and gold (WizardsVRCSceneBuilder.DungeonArt.cs).
-            BuildDungeonArt(layout, g, z, dungeonArt, ringCells, stairCells);
+            BuildDungeonArt(layout, g, z, dungeonArt, ringCells, stairCells, wb.behaviours);
             // Foliage, rounded props and drifting particles, so the street feels lived in (WizardsVRCSceneBuilder.Dressing.cs).
             // Last of all the scenery: it works round whatever has been built by now.
             DressStreet(root, layout, g, z, start, stairCells, noHouse, ringCells, towerSite, glow, roof);

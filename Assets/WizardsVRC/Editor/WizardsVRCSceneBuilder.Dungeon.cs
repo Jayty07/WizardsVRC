@@ -347,6 +347,7 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.TimberMine: family = "Pit"; wear = MineWear(z); break;
                 case DungeonLook.IronFortress: family = "Fort"; wear = FortWear(z); break;
                 case DungeonLook.SiphonWorks: family = "Siphon"; wear = SiphonWear(); break;
+                case DungeonLook.GildedCasino: family = "Casino"; wear = CasinoWear(z); break;
                 default: wear = KeepWear(); break;
             }
             var go = Solid(Model(parent, family + "/Waystone", Vector3.zero, 0f, 1f, wear));

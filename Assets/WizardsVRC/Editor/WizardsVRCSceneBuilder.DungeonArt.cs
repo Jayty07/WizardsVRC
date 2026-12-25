@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UdonSharp;
 using UnityEngine;
 using WizardsVRC.EditorTools.WorldData;
 
@@ -48,8 +49,6 @@ namespace WizardsVRC.EditorTools
             public HashSet<Vector2Int> cells;
             /// <summary>Buildings ('#') touching those cells, corners included (not the tunnel home's footprint).</summary>
             public HashSet<Vector2Int> shell = new HashSet<Vector2Int>();
-            /// <summary>The look builds those buildings itself (no houses are built there).</summary>
-            public bool ownsShell;
             /// <summary>Where the party comes in, and the way they face there (flat, unit).</summary>
             public Vector2Int start;
             public Vector3 inward;
@@ -197,8 +196,6 @@ namespace WizardsVRC.EditorTools
                         if (n.x < 0 || n.y < 0 || n.x >= g.width || n.y >= g.height || noHouse.Contains(n)) continue;
                         if (g.At(n.x, n.y) == '#') plan.shell.Add(n);
                     }
-            // Who builds what: every look raises its own walls but the casino, which clads the ones that are there.
-            plan.ownsShell = plan.look != DungeonLook.GildedCasino;
             if (plan.look == DungeonLook.TimberMine)        // (under its mountain nothing else is built)
                 foreach (var c in cells)
                     for (int dy = -2; dy <= 2; dy++)
@@ -207,7 +204,7 @@ namespace WizardsVRC.EditorTools
                             var n = new Vector2Int(c.x + dx, c.y + dy);
                             if (n.x >= 0 && n.y >= 0 && n.x < g.width && n.y < g.height && g.At(n.x, n.y) == '#' && !noHouse.Contains(n)) plan.shell.Add(n);
                         }
-            if (plan.ownsShell) foreach (var c in plan.shell) noHouse.Add(c);
+            foreach (var c in plan.shell) noHouse.Add(c);       // (every look raises its own walls)
             _dungeonArtCells = cells;
 
             float ahead = float.MinValue;
@@ -224,6 +221,7 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.TimberMine: MineThings(g, z, plan, stairCells); break;
                 case DungeonLook.IronFortress: FortressThings(g, plan, stairCells); break;
                 case DungeonLook.SiphonWorks: SiphonThings(g, plan, stairCells); break;
+                case DungeonLook.GildedCasino: CasinoThings(g, z, plan, stairCells); break;
             }
             _dungeonArtThings = plan.things;
             return plan;
@@ -395,8 +393,9 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>Builds the dungeon's look. Called once the duel ring spots are known, just before the street is dressed.</summary>
         private static void BuildDungeonArt(Transform layout, ZoneGrid g, ZoneDefinition z, DungeonArtPlan plan, List<Vector2Int> rings,
-            HashSet<Vector2Int> stairCells)
+            HashSet<Vector2Int> stairCells, List<UdonSharpBehaviour> behaviours)
         {
+            _casinoScripts = behaviours;
             _dungeonArtThings = null;
             if (plan == null) return;
             Transform holder = Child(layout, "DungeonArt", Vector3.zero);
@@ -419,7 +418,7 @@ namespace WizardsVRC.EditorTools
             int emitters = fx.GetComponentsInChildren<ParticleSystem>(true).Length;
             if (emitters > 0) DressFxCulling(fx, Mathf.Max(70f, z.detailDistance) * 1.25f);
             Debug.Log("[WizardsVRC World] " + plan.name + ": dungeon look " + plan.look + " over " + plan.cells.Count + " cells (" + pieces + " pieces, " +
-                      emitters + " particle effects" + (plan.ownsShell ? ", " + plan.shell.Count + " buildings round it built as its own walls" : "") + ").");
+                      emitters + " particle effects, " + plan.shell.Count + " cells of wall).");
         }
 
         /// <summary>How dark it is in a dungeon away from its lamps (multiplied into the light on everything there).</summary>
@@ -431,6 +430,7 @@ namespace WizardsVRC.EditorTools
                 case DungeonLook.TimberMine: return new Color(0.5f, 0.46f, 0.52f);
                 case DungeonLook.IronFortress: return new Color(0.78f, 0.74f, 0.84f);
                 case DungeonLook.SiphonWorks: return new Color(0.56f, 0.55f, 0.6f);
+                case DungeonLook.GildedCasino: return new Color(0.6f, 0.54f, 0.64f);
                 default: return Color.white;
             }
         }
@@ -550,23 +550,6 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>One number for a pair of cells (or a cell and a direction moved to 1..3): for sets of track lengths, channels, wall faces.</summary>
         private static long ArtKey(Vector2Int a, Vector2Int b) { return ((long)a.x << 48) | ((long)a.y << 32) | ((long)b.x << 16) | (long)b.y; }
-
-        /// <summary>A box from a to b (its long axis), 'wide' across and 'deep' the other way, with 'up' as near its second axis as can be.</summary>
-        private static GameObject ArtBeam(Transform parent, string name, Vector3 a, Vector3 b, float wide, float deep, Material mat, Vector3 up, bool collide)
-        {
-            Vector3 d = b - a;
-            if (d.sqrMagnitude < 0.0001f) d = Vector3.forward * 0.01f;
-            Vector3 hint = Mathf.Abs(Vector3.Dot(d.normalized, up.normalized)) > 0.98f ? Vector3.Cross(d, Vector3.right + Vector3.forward * 0.3f) : up;
-            return Deco(parent, PrimitiveType.Cube, name, (a + b) * 0.5f, new Vector3(wide, deep, d.magnitude), mat, Quaternion.LookRotation(d, hint), collide);
-        }
-
-        /// <summary>A round bar from a to b.</summary>
-        private static GameObject ArtPipe(Transform parent, string name, Vector3 a, Vector3 b, float thick, Material mat)
-        {
-            Vector3 d = b - a;
-            if (d.sqrMagnitude < 0.0001f) d = Vector3.up * 0.01f;
-            return Shape(parent, name, CylMesh(), (a + b) * 0.5f, new Vector3(thick, d.magnitude * 0.5f, thick), mat, false, Quaternion.FromToRotation(Vector3.up, d.normalized));
-        }
 
         /// <summary>The particle sprites the looks use (the street dressing's own: soft glow, spark, dot, puff, drip).</summary>
         private static Material ArtFxGlow() { return StreetFxMat("StreetFxGlow", AuraGlowTex, true); }
