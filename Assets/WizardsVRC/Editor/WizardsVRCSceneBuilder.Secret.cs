@@ -24,7 +24,7 @@ namespace WizardsVRC.EditorTools
         private static int _secretCount;
 
         private static void BuildSecretBoss(Transform zoneRoot, ZoneGrid g, ZoneDefinition z, Vector2Int start, List<Vector2Int> ringCells,
-            Transform systems, CardDatabase cardDb, ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb)
+            Transform systems, CardDatabase cardDb, ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb, HubMark at = null)
         {
             var sb = z.secretBoss;
             if (sb == null || !sb.enabled || sb.roster == null || sb.roster.Count == 0) return;
@@ -33,7 +33,8 @@ namespace WizardsVRC.EditorTools
             // A desert street has no sea: its way in stands on its own map symbol (the old station's bell).
             bool desert = IsDesert(z);
             var marked = string.IsNullOrEmpty(sb.entranceSymbol) ? new List<Vector2Int>() : g.Find(sb.entranceSymbol[0]);
-            if (marked.Count > 0)
+            if (at != null) { cell = Vector2Int.zero; toWater = Vector2Int.up; }
+            else if (marked.Count > 0)
             {
                 cell = marked[0];
                 // It faces out: toward a wall beside it if there is one, otherwise toward the map's nearest edge.
@@ -56,8 +57,8 @@ namespace WizardsVRC.EditorTools
             int boss = sb.roster[0];
 
             // ---- on the dock: a crane with the diving bell hanging over the water
-            Vector3 p = g.Local(cell);
-            Vector3 water = ZoneGrid.ToLocalDir(toWater);
+            Vector3 p = at != null ? at.pos : g.Local(cell);
+            Vector3 water = at != null ? at.Forward : ZoneGrid.ToLocalDir(toWater);
             Quaternion face = Quaternion.LookRotation(water);
             var dock = Child(zoneRoot, "SecretWay_" + sb.displayName.Replace(" ", ""), p);
             dock.localRotation = face;

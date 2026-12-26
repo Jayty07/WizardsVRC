@@ -58,7 +58,7 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>A boss's walk-up cutscene from its encounter's Intro Lines (null when it has none).</summary>
         private static EncounterIntro BuildEncounterIntro(Transform root, ZoneGrid g, ZoneEncounter e, Vector2Int cell, BattleClient client, QuestManager qm,
-            Transform spawn, WorldBuild wb)
+            Transform spawn, WorldBuild wb, Vector3? at = null)
         {
             if (e == null || e.introLines == null || !HasLines(e.introLines) || qm == null || qm.cutscenePlayer == null) return null;
             var lines = new List<string>();
@@ -69,7 +69,7 @@ namespace WizardsVRC.EditorTools
                 MonsterEntry m = _monsterCatalog.Find(e.roster[0]);
                 if (m != null) boss = m.name;
             }
-            Vector3 ring = g.Local(cell);
+            Vector3 ring = at.HasValue ? at.Value : g.Local(cell);
             Vector3 toward = spawn != null ? spawn.localPosition - ring : Vector3.back;
             toward.y = 0f;
             if (toward.sqrMagnitude < 0.01f) toward = Vector3.back;

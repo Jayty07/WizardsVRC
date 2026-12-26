@@ -240,8 +240,9 @@ namespace WizardsVRC.EditorTools
                 Debug.LogError("[WizardsVRC World] Zone '" + z.zoneKey + "' has no map or no S entrance; skipped.");
                 return;
             }
-            // A town laid out on paper and modelled in Blender instead (WizardsVRCSceneBuilder.HubTowns.cs).
+            // A town, or a street, laid out on paper and modelled in Blender instead (WizardsVRCSceneBuilder.HubTowns.cs, Streets.cs).
             if (BuildPaperTown(z, g, systems, qm, cardDb, itemDb, playerState, encounters, wb)) return;
+            if (BuildPaperStreet(z, g, systems, qm, cardDb, itemDb, playerState, encounters, wb, hub)) return;
             if (z.isTown)
             {
                 Debug.LogError("[WizardsVRC World] The town '" + z.zoneKey + "' has no paper (its Hub Paper field), so there's no town to build.");
@@ -1083,10 +1084,11 @@ namespace WizardsVRC.EditorTools
 
         private static List<BattleClient> BuildZoneEncounter(Transform root, ZoneGrid g, ZoneDefinition z, ZoneEncounter e, Transform spawn,
             Transform systems, CardDatabase cardDb, ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb,
-            List<Transform> streetSpots, Dictionary<Vector2Int, Transform> ringByCell)
+            List<Transform> streetSpots, Dictionary<Vector2Int, Transform> ringByCell, StreetPlan plan = null)
         {
             var lanes = new List<BattleClient>();
-            var spots = g.Find(e.Symbol);
+            // (A street laid out on paper says where its fights are itself: WizardsVRCSceneBuilder.Streets.cs.)
+            var spots = plan != null ? new List<Vector2Int> { Vector2Int.zero } : g.Find(e.Symbol);
             if (spots.Count == 0 || e.roster == null || e.roster.Count == 0 || streetSpots.Count == 0) return lanes;
             var roster = new List<int>();
             foreach (int id in e.roster) if (id > 0 && roster.Count < BattleManager.SIDE) roster.Add(id);
@@ -1097,7 +1099,8 @@ namespace WizardsVRC.EditorTools
             // the free one nearest the wizard who touched a monster; monsters take the side away from the entrance.
             var ringSpots = streetSpots.ToArray();
             Transform home;
-            if (!ringByCell.TryGetValue(spots[0], out home) || home == null)
+            if (plan != null) home = plan.homes[e.ringSymbol];
+            else if (!ringByCell.TryGetValue(spots[0], out home) || home == null)
             {
                 // No ring fits at the group's painted spot: it still circles / is guided to there; fights form elsewhere.
                 home = Child(root, "Home_" + e.key, g.Local(spots[0]));
@@ -1128,9 +1131,9 @@ namespace WizardsVRC.EditorTools
                 client.hubReturn = null;
                 client.defeatReturn = spawn;
                 // In a dungeon, defeat sends you back to the dungeon's start, not out of it.
-                if (_dungeonStart != null && _dungeonCells != null && _dungeonCells.Contains(spots[0])) client.defeatReturn = _dungeonStart;
+                if (_dungeonStart != null && (plan != null || _dungeonCells != null && _dungeonCells.Contains(spots[0]))) client.defeatReturn = _dungeonStart;
                 // ...or, in a dungeon zone's inner part, to that part's own start (not all the way back to the entrance).
-                if (_dungeonInnerStart != null && _dungeonInnerCells != null && _dungeonInnerCells.Contains(spots[0])) client.defeatReturn = _dungeonInnerStart;
+                if (_dungeonInnerStart != null && (plan != null ? plan.inner.Contains(e.ringSymbol) : _dungeonInnerCells != null && _dungeonInnerCells.Contains(spots[0]))) client.defeatReturn = _dungeonInnerStart;
                 lanes.Add(client);
             }
             var laneManagers = new BattleManager[lanes.Count];
@@ -1146,16 +1149,26 @@ namespace WizardsVRC.EditorTools
             if (e.wanderers > 0)
             {
                 bool loop, ok;
-                var route = g.PatrolRoute(e.PatrolSymbol, out loop, out ok);
-                Transform patrol = Child(root, "Patrol_" + e.key, Vector3.zero);
-                if (route != null && route.Count >= 2)
+                var corners = new List<Vector3>();
+                if (plan != null)
                 {
-                    var corners = ZoneGrid.Corners(route, loop);
+                    loop = plan.loops.Contains(e.ringSymbol);
+                    List<Vector3> beat;
+                    if (plan.beats.TryGetValue(e.ringSymbol, out beat)) corners = beat;
+                }
+                else
+                {
+                    var route = g.PatrolRoute(e.PatrolSymbol, out loop, out ok);
+                    if (route != null && route.Count >= 2) foreach (var c in ZoneGrid.Corners(route, loop)) corners.Add(g.Local(c));
+                }
+                Transform patrol = Child(root, "Patrol_" + e.key, Vector3.zero);
+                if (corners.Count >= 2)
+                {
                     var path = new Transform[corners.Count];
                     float length = 0f;
                     for (int i = 0; i < corners.Count; i++)
                     {
-                        path[i] = Child(patrol, "Waypoint" + i, g.Local(corners[i]));
+                        path[i] = Child(patrol, "Waypoint" + i, corners[i]);
                         if (i > 0) length += Vector3.Distance(path[i - 1].localPosition, path[i].localPosition);
                     }
                     if (loop) length += Vector3.Distance(path[corners.Count - 1].localPosition, path[0].localPosition);
@@ -1195,6 +1208,8 @@ namespace WizardsVRC.EditorTools
             {
                 wd.laneManagers = laneManagers;
                 wd.laneClients = laneClients;
+                // (Where walks and bridges pass over a beat, only those down on its own floor are met.)
+                if (plan != null) wd.aggroHeight = 2.4f;
             }
             foreach (int id in roster) if (!wb.monsterTargets.ContainsKey(id)) wb.monsterTargets[id] = guideTarget;
             return lanes;

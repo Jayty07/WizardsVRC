@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 43;
+        public const int CurrentVersion = 44;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -145,6 +145,8 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             var z = ScriptableObject.CreateInstance<ZoneDefinition>();
             fill(z);
+            // A street with a layout of its own in WorldData/Streets is built from that; the map painted in it is what it was before.
+            if (!z.isHub && !z.isTown && string.IsNullOrEmpty(z.hubPaper) && File.Exists(StreetMap.Folder + "/" + z.zoneKey + ".txt")) z.hubPaper = z.zoneKey;
             AssetDatabase.CreateAsset(z, AssetDatabase.GenerateUniqueAssetPath(Folder + "/" + file + ".asset"));
         }
 
@@ -215,6 +217,45 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 41) UpgradeTo41();
             if (from < 42) UpgradeTo42();
             if (from < 43) UpgradeTo43();
+            if (from < 44) UpgradeTo44();
+        }
+
+        /// <summary>A zone as it's shipped (not an asset: only to compare with), or null if there's no such one.</summary>
+        private static ZoneDefinition DefaultZone(string key)
+        {
+            var fills = new List<System.Action<ZoneDefinition>> { WorldDefaults.FillSunpetalGardens, WorldDefaults.FillLanternRow };
+            foreach (var nz in World1Zones) fills.Add(nz.fill);
+            foreach (var nz in World2Zones) fills.Add(nz.fill);
+            foreach (var nz in World3Zones) fills.Add(nz.fill);
+            foreach (var fill in fills)
+            {
+                var z = ScriptableObject.CreateInstance<ZoneDefinition>();
+                fill(z);
+                if (z.zoneKey == key) return z;
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// v44: the streets laid out free of the grid: roads that wind and climb, squares, courts, stairs and bridges, modelled in
+        /// Blender (each zone's Hub Paper names its layout; what's painted in its map isn't built any more). Enemies walk on dead flat
+        /// roads only, with room for a duelling ring anywhere along their beat. For everybody; a street that had been edited is kept,
+        /// as text, in WorldData/Backup. Its people, quest things, fights and colours stay as they are.
+        /// </summary>
+        private static void UpgradeTo44()
+        {
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                if (z == null || z.isHub || z.isTown || !string.IsNullOrEmpty(z.hubPaper)) continue;
+                if (!File.Exists(StreetMap.Folder + "/" + z.zoneKey + ".txt")) continue;          // (a zone of your own)
+                var was = DefaultZone(z.zoneKey);
+                bool edited = was == null || Normalize(z.map) != Normalize(was.map) || Normalize(z.heightMap) != Normalize(was.heightMap);
+                string kept = edited ? KeepCopy(z, "v43") : null;
+                z.hubPaper = z.zoneKey;
+                EditorUtility.SetDirty(z);
+                Debug.Log("[WizardsVRC] Upgraded world data (v44): " + z.displayName + " is laid out anew, free of the grid." +
+                          (kept == null ? "" : " Yours had been edited: what it was is kept in " + kept + ". To build it again from its map, empty its Hub Paper."));
+            }
         }
 
         /// <summary>

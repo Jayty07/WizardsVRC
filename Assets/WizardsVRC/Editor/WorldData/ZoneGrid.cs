@@ -4,6 +4,106 @@ using UnityEngine;
 namespace WizardsVRC.EditorTools.WorldData
 {
     /// <summary>
+    /// The map a street laid out on paper carries with it (WorldData/Streets/&lt;zone&gt;.txt, made by Tools/blender/way_*.py): rows of
+    /// the same signs a painted map has, a few metres a square, and how high each square is. Read again whenever the paper changes.
+    /// </summary>
+    public sealed class StreetMap
+    {
+        public const string Folder = "Assets/WizardsVRC/WorldData/Streets";
+        public string[] rows;
+        public int[,] levels;
+        public float cell, step;
+        /// <summary>Where everybody and everything is: a kind (npc, point, spot, patrol...), a place, and what it says (key=..., n=...).</summary>
+        public readonly List<Mark> marks = new List<Mark>();
+        /// <summary>What's drawn on its map in the book (WizardsVRCSceneBuilder.StreetMaps.cs), line by line.</summary>
+        public readonly List<string[]> things = new List<string[]>();
+        private System.DateTime _of;
+        private static readonly Dictionary<string, StreetMap> Known = new Dictionary<string, StreetMap>();
+
+        public sealed class Mark
+        {
+            public string kind;
+            public Vector3 pos;
+            public readonly Dictionary<string, string> says = new Dictionary<string, string>();
+            public string Say(string key) { string v; return says.TryGetValue(key, out v) ? v : ""; }
+        }
+
+        /// <summary>The marks of a kind that say this (every one of the kind, if no key is given).</summary>
+        public List<Mark> Marks(string kind, string key = null, string value = null)
+        {
+            return marks.FindAll(m => m.kind == kind && (key == null || m.Say(key) == value));
+        }
+
+        /// <summary>A mark's path: "x,y,z/x,y,z/...".</summary>
+        public static List<Vector3> PathOf(string said)
+        {
+            var l = new List<Vector3>();
+            foreach (string q in said.Split('/')) if (q.Length > 0) l.Add(Trio(q));
+            return l;
+        }
+
+        private static Vector3 Trio(string s)
+        {
+            string[] f = s.Split(',');
+            var v = Vector3.zero;
+            for (int i = 0; i < 3 && i < f.Length; i++) { float n; float.TryParse(f[i], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out n); v[i] = n; }
+            return v;
+        }
+
+        /// <summary>The map of a street that has a paper, or null (it's built from the map painted in its zone).</summary>
+        public static StreetMap Of(ZoneDefinition z)
+        {
+            if (z == null || z.isHub || z.isTown || string.IsNullOrEmpty(z.hubPaper)) return null;
+            string path = Folder + "/" + z.hubPaper + ".txt";
+            if (!System.IO.File.Exists(path)) return null;
+            System.DateTime of = System.IO.File.GetLastWriteTimeUtc(path);
+            StreetMap m;
+            if (Known.TryGetValue(path, out m) && m._of == of) return m;
+            var rows = new List<string>();
+            var high = new List<string>();
+            m = new StreetMap { _of = of, cell = 4f, step = 0.5f };
+            foreach (string raw in System.IO.File.ReadLines(path))
+            {
+                string line = raw.TrimEnd('\r');
+                if (line.StartsWith("r|")) rows.Add(line.Substring(2));
+                else if (line.StartsWith("h|")) high.Add(line.Substring(2));
+                else if (line.StartsWith("q|"))
+                {
+                    string[] f = line.Split('|');
+                    float.TryParse(f[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out m.cell);
+                    float.TryParse(f[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out m.step);
+                }
+                else if (line.StartsWith("o|")) m.things.Add(line.Split('|'));
+                else if (line.StartsWith("k|"))
+                {
+                    string[] f = line.Split('|');
+                    var k = new Mark { kind = f[1], pos = f.Length > 2 ? Trio(f[2]) : Vector3.zero };
+                    if (f.Length > 4)
+                        foreach (string pair in f[4].Split(';'))
+                        {
+                            int eq = pair.IndexOf('=');
+                            if (eq > 0) k.says[pair.Substring(0, eq)] = pair.Substring(eq + 1);
+                        }
+                    m.marks.Add(k);
+                }
+            }
+            if (rows.Count == 0) m = null;
+            else
+            {
+                m.rows = rows.ToArray();
+                m.levels = new int[rows[0].Length, rows.Count];
+                for (int y = 0; y < high.Count && y < rows.Count; y++)
+                {
+                    string[] f = high[y].Split(' ');
+                    for (int x = 0; x < f.Length && x < rows[0].Length; x++) int.TryParse(f[x], out m.levels[x, y]);
+                }
+            }
+            Known[path] = m;
+            return m;
+        }
+    }
+
+    /// <summary>
     /// Reads a zone's text map and height map: cell classes, cell levels and positions, which moves are possible (stairs
     /// join paved cells across level changes) and patrol routes. Shared by the builder, the validator and the inspector.
     /// </summary>
@@ -26,9 +126,32 @@ namespace WizardsVRC.EditorTools.WorldData
         /// <summary>Most steps a staircase climbs (more is a wall you can't get up).</summary>
         public const int MaxStairSteps = 2;
 
+        /// <summary>The map comes with the street's own paper (it's laid out free of any grid: these squares only say roughly where things are).</summary>
+        public readonly StreetMap Paper;
+        public bool OnPaper { get { return Paper != null; } }
+
         public ZoneGrid(ZoneDefinition zone)
         {
             this.zone = zone;
+            StreetMap paper = StreetMap.Of(zone);
+            if (paper != null)
+            {
+                Paper = paper;
+                rows = paper.rows;
+                height = rows.Length;
+                width = rows[0].Length;
+                cell = paper.cell;
+                step = paper.step;
+                _levels = paper.levels;
+                for (int y = 0; y < height; y++)
+                    for (int x = 0; x < width; x++)
+                    {
+                        minLevel = Mathf.Min(minLevel, _levels[x, y]);
+                        maxLevel = Mathf.Max(maxLevel, _levels[x, y]);
+                    }
+                landMinLevel = minLevel;
+                return;
+            }
             rows = zone.Rows();
             height = rows.Length;
             width = height > 0 ? rows[0].Length : 0;
@@ -161,6 +284,7 @@ namespace WizardsVRC.EditorTools.WorldData
         /// </summary>
         public bool IsVoid(int x, int y)
         {
+            if (OnPaper) return At(x, y) == ' ';
             if (!zone.roundCastle || !zone.castleStyle) return false;
             float dx = (x + 0.5f - width * 0.5f), dy = (y + 0.5f - height * 0.5f);
             float r = Mathf.Min(width, height) * 0.5f;

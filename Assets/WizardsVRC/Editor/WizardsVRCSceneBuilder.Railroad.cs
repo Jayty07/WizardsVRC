@@ -112,15 +112,15 @@ namespace WizardsVRC.EditorTools
         /// A whistle stop by a Dustwind street's way in (its S): a signpost with the stop's name. Walking in reaches it;
         /// clicking it rides you back to town (or anywhere else you've reached).
         /// </summary>
-        private static void WhistleStop(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, Transform spawn, WorldDataStore.Data data)
+        private static void WhistleStop(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, Transform spawn, WorldDataStore.Data data, HubMark mark = null)
         {
             int index = StopIndex(z, data);
             if (index <= 0) return;
             float cs = g.cell;
             Vector3 side = Vector3.Cross(Vector3.up, openDir);
-            Vector3 at = g.Local(start) + openDir * (cs * 0.9f) + side * (cs * 0.38f);
+            Vector3 at = mark != null ? mark.pos : g.Local(start) + openDir * (cs * 0.9f) + side * (cs * 0.38f);
             var t = Child(root, "WhistleStop", at);
-            t.localRotation = Quaternion.LookRotation(-side);
+            t.localRotation = mark != null ? mark.Rot : Quaternion.LookRotation(-side);
             var board = Solid(Model(t, "Sight/StopSign", Vector3.zero), 0.95f);
             var sign = WorldText(t, "StopSign", new Vector3(0, 4.7f, 0.1f), Quaternion.Euler(0, 180f, 0), new Vector2(1100, 200), 0.0035f, "Whistle Stop\n(click to ride the train)", 48);
             sign.color = new Color(1f, 0.92f, 0.65f);
@@ -128,7 +128,7 @@ namespace WizardsVRC.EditorTools
             var d = Depot(index, z.displayName);
             d.arrival = spawn;
             d.clicks.Add(board);
-            var trig = Child(root, "WhistleStopTrigger", g.Local(start) + openDir * (cs * 0.5f) + new Vector3(0, 1.5f, 0));
+            var trig = Child(root, "WhistleStopTrigger", (mark != null ? mark.pos + mark.Forward * 2.5f : g.Local(start) + openDir * (cs * 0.5f)) + new Vector3(0, 1.5f, 0));
             trig.gameObject.layer = 2;
             var box = trig.gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;

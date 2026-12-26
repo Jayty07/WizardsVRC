@@ -129,8 +129,9 @@ namespace WizardsVRC.EditorTools
         private static void BuildWanderingOrbs(Transform root, ZoneGrid g, string key, List<HubOrb> seeds, int perKind, PlayerState playerState,
             List<RestoreOrb> output, WorldBuild wb)
         {
-            var reach = new List<Vector2Int>(g.Reachable());
-            if (reach.Count < 4 || (seeds.Count == 0 && perKind <= 0)) return;
+            bool routed = seeds.Count > 0 && seeds.TrueForAll(o => o.route != null && o.route.Count >= 3);
+            var reach = routed ? new List<Vector2Int>() : new List<Vector2Int>(g.Reachable());
+            if (!routed && reach.Count < 4 || (seeds.Count == 0 && perKind <= 0)) return;
             reach.Sort((a, b) => a.y != b.y ? a.y.CompareTo(b.y) : a.x.CompareTo(b.x));
             var rng = new System.Random(StableHash(key) ^ 0x51ed);
             var all = new List<HubOrb>(seeds);
@@ -151,6 +152,9 @@ namespace WizardsVRC.EditorTools
             {
                 string name = (o.mana ? "ManaOrb" : "HealthOrb") + n;
                 // The loop: from its start to a few random reachable places within ~10 cells, then home, by walkable paths.
+                var round = o.route != null ? new List<Vector3>(o.route) : new List<Vector3>();
+                if (o.route == null)
+                {
                 Vector2Int start = reach.Contains(o.cell) ? o.cell : NearestOf(reach, o.cell);
                 var near = reach.FindAll(c => Mathf.Abs(c.x - start.x) + Mathf.Abs(c.y - start.y) <= 10);
                 var loopCells = new List<Vector2Int> { start };
@@ -165,21 +169,22 @@ namespace WizardsVRC.EditorTools
                 }
                 var back = GridPath(g, at, start);
                 if (back != null) for (int q = 1; q < back.Count - 1; q++) loopCells.Add(back[q]);
+                if (loopCells.Count >= 3) foreach (var c in ZoneGrid.Corners(loopCells, true)) round.Add(g.Local(c));
+                }
 
                 Transform t = Child(holder, name, o.pos);
                 Transform[] path = null;
                 float length = 0f;
-                if (loopCells.Count >= 3)
+                if (round.Count >= 2)
                 {
-                    var corners = ZoneGrid.Corners(loopCells, true);
                     Transform r = Child(routes, name + "Route", Vector3.zero);
-                    path = new Transform[corners.Count];
-                    for (int q = 0; q < corners.Count; q++)
+                    path = new Transform[round.Count];
+                    for (int q = 0; q < round.Count; q++)
                     {
-                        path[q] = Child(r, "P" + q, g.Local(corners[q]));
+                        path[q] = Child(r, "P" + q, round[q]);
                         if (q > 0) length += Vector3.Distance(path[q - 1].localPosition, path[q].localPosition);
                     }
-                    if (corners.Count > 1) length += Vector3.Distance(path[corners.Count - 1].localPosition, path[0].localPosition);
+                    length += Vector3.Distance(path[round.Count - 1].localPosition, path[0].localPosition);
                 }
 
                 // A heart (health) or a moon-cradled drop (mana) turning in a cage of two hoops, four stars round it.

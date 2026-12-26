@@ -160,7 +160,7 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static void DungeonZone(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int start, Vector3 openDir, Transform spawn, HubGate gate,
             TunnelEnd home, Material stone, Material gold, float width, float depth, QuestManager qm, WorldDataStore.Data data,
-            List<UdonSharpBehaviour> behaviours)
+            List<UdonSharpBehaviour> behaviours, HubPaper paper = null)
         {
             string name = z.displayName;
             var exits = new List<Vector2Int>();
@@ -169,13 +169,22 @@ namespace WizardsVRC.EditorTools
                     if (l != null && l.kind == LandmarkKind.DungeonExit) exits.AddRange(g.Find(l.Symbol));
 
             // ---- the inside: the whole zone; the party arrives at its entrance
-            _dungeonCells = DungeonInside(g, start, new HashSet<Vector2Int>());
+            // (One laid out on paper marks them itself: 'innerstart', 'exit'.)
+            _dungeonCells = paper != null ? new HashSet<Vector2Int>() : DungeonInside(g, start, new HashSet<Vector2Int>());
             _dungeonStart = spawn;
             // ---- its inner part, if one is painted: no sigil and no bars, but its own start for wizards defeated in it
             Vector2Int innerStart;
             Vector3 innerAway;
-            _dungeonInnerCells = PaintedDungeonInside(g, z, out innerStart, out innerAway);
+            innerStart = Vector2Int.zero;
+            innerAway = Vector3.forward;
+            _dungeonInnerCells = paper != null ? null : PaintedDungeonInside(g, z, out innerStart, out innerAway);
             _dungeonInnerStart = null;
+            HubMark innerMark = paper != null ? paper.Mark("innerstart") : null;
+            if (innerMark != null)
+            {
+                _dungeonInnerStart = Child(root, "DungeonStart", innerMark.pos + new Vector3(0, 0.1f, 0));
+                _dungeonInnerStart.localRotation = innerMark.Rot;
+            }
             if (_dungeonInnerCells != null)
             {
                 _dungeonInnerStart = Child(root, "DungeonStart", g.Local(innerStart) + new Vector3(0, 0.1f, 0));
@@ -231,7 +240,8 @@ namespace WizardsVRC.EditorTools
             // ---- and the tunnel at the entrance is the way out
             home.passage.leaveBy = sigil;
 
-            DungeonExits(root, g, exits, openDir, sigil, name, stone, gold, behaviours);
+            if (paper != null) DungeonExits(root, g, new List<Vector2Int>(), openDir, sigil, name, stone, gold, behaviours, paper.Marks("exit"));
+            else DungeonExits(root, g, exits, openDir, sigil, name, stone, gold, behaviours);
             Debug.Log("[WizardsVRC World] " + name + " is a dungeon zone: its sigil stands before the tunnel in " + gate.tunnel.root.parent.name +
                       ", and the party arrives at its entrance (" + _dungeonCells.Count + " cells" +
                       (_dungeonInnerCells != null ? ", " + _dungeonInnerCells.Count + " of them its inner part" : "") + ", " + exits.Count + " exit" +
@@ -359,17 +369,19 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>The ways out painted inside: a glowing doorway on each exit cell, facing back the way the party came; click it to leave.</summary>
         private static void DungeonExits(Transform root, ZoneGrid g, List<Vector2Int> exits, Vector3 away, DungeonSigil sigil, string name,
-            Material stone, Material gold, List<UdonSharpBehaviour> behaviours)
+            Material stone, Material gold, List<UdonSharpBehaviour> behaviours, List<HubMark> marks = null)
         {
             Material glow = VeilMat("WayOut", new Color(0.65f, 0.4f, 1f), new Color(0.13f, 0.06f, 0.32f));
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(sigil);
             away.y = 0f;
             if (away.sqrMagnitude < 0.01f) away = Vector3.forward;
-            foreach (var c in exits)
+            var at = new List<KeyValuePair<Vector3, Quaternion>>();
+            foreach (var c in exits) at.Add(new KeyValuePair<Vector3, Quaternion>(g.Local(c), Quaternion.LookRotation(-away.normalized)));
+            if (marks != null) foreach (var m in marks) at.Add(new KeyValuePair<Vector3, Quaternion>(m.pos, m.Rot));
+            foreach (var q in at)
             {
-                Vector3 p = g.Local(c);
-                Transform door = Child(root, "DungeonExit", p);
-                door.localRotation = Quaternion.LookRotation(-away.normalized);
+                Transform door = Child(root, "DungeonExit", q.Key);
+                door.localRotation = q.Value;
                 GameObject veil = ExitVeil(door, stone, gold, glow);
                 var relay = UdonSharpUndo.AddComponent<EventRelay>(veil);
                 relay.target = sigil;
@@ -380,7 +392,7 @@ namespace WizardsVRC.EditorTools
                 WorldText(door, "ExitSign", new Vector3(0, 4.2f, -0.3f), Quaternion.identity, new Vector2(1000, 160), 0.004f, "Leave " + name + " (click)", 44)
                     .color = new Color(0.85f, 0.75f, 1f);
             }
-            if (exits.Count > 0 && target == null) Debug.LogWarning("[WizardsVRC World] Couldn't wire the dungeon exits of " + name + ".");
+            if (at.Count > 0 && target == null) Debug.LogWarning("[WizardsVRC World] Couldn't wire the dungeon exits of " + name + ".");
         }
     }
 }

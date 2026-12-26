@@ -70,6 +70,69 @@ namespace WizardsVRC.EditorTools
             Debug.Log("[WizardsVRC] Wrote " + _lookSpecs.Count + " looks and " + _monsterSpecs.Count + " monsters to " + SpecDir + ".");
         }
 
+        /// <summary>
+        /// Who and what is in every zone, for the scripts that lay the streets out (Tools/blender/way_*.py): they check that everybody
+        /// and everything a quest needs has a place. After adding a person, a quest point or a fight to a street: export these, give it
+        /// a place in the street's script, and run Tools/blender/build.py streets for it.
+        /// </summary>
+        [MenuItem("WizardsVRC/Export/Zone Specs (for Tools/blender)")]
+        private static void ExportZoneSpecs()
+        {
+            var data = WorldDataStore.Load();
+            var kinds = new Dictionary<int, MonsterEntry>();
+            if (data.monsters != null) foreach (var m in data.monsters.monsters) if (m != null) kinds[m.id] = m;
+            var zones = new SortedDictionary<string, object>(System.StringComparer.Ordinal);
+            foreach (var z in data.zones)
+            {
+                if (z == null || !z.includeInBuild) continue;
+                // (how many of each quest point the longest step wants, and how many the map has)
+                var g = new ZoneGrid(z);
+                var need = new Dictionary<string, int>();
+                foreach (var ql in data.questlines)
+                    if (ql != null)
+                        foreach (var q in ql.quests)
+                            if (q != null)
+                                foreach (var st in q.steps)
+                                {
+                                    int n;
+                                    if (st != null && !string.IsNullOrEmpty(st.point) && (st.kind == QuestStepKind.Interact || st.kind == QuestStepKind.Explore))
+                                        need[st.point] = Mathf.Max(Mathf.Max(1, st.count), need.TryGetValue(st.point, out n) ? n : 0);
+                                }
+                var people = new Dictionary<string, object>();
+                foreach (var n in z.npcs) if (n != null) people[n.symbol] = new Dictionary<string, object> { { "key", n.key }, { "name", n.displayName }, { "from", n.showFromQuest }, { "until", n.hideAfterQuest } };
+                var points = new Dictionary<string, object>();
+                foreach (var p in z.points)
+                    if (p != null)
+                        points[p.symbol] = new Dictionary<string, object> { { "key", p.key }, { "kind", p.kind.ToString() }, { "look", p.look.ToString() }, { "label", p.label }, { "size", p.triggerSizeCells * z.cellSize }, { "places", g.Find(p.Symbol).Count }, { "need", need.ContainsKey(p.key) ? need[p.key] : 0 } };
+                var fights = new Dictionary<string, object>();
+                foreach (var e in z.encounters)
+                {
+                    if (e == null) continue;
+                    var names = new List<string>();
+                    bool boss = false;
+                    foreach (int id in e.roster) { MonsterEntry m; if (kinds.TryGetValue(id, out m)) { names.Add(m.name + (m.isBoss ? " (boss)" : m.isElite ? " (elite)" : "")); boss |= m.isBoss; } }
+                    fights[e.ringSymbol] = new Dictionary<string, object>
+                    {
+                        { "key", e.key }, { "monsters", string.Join(", ", names) }, { "walkers", e.wanderers }, { "speed", e.patrolSpeed }, { "fights", e.maxFights }, { "arena", e.arena }, { "boss", boss },
+                        { "speaks", e.introLines != null && e.introLines.Length > 0 },
+                    };
+                }
+                var marks = new Dictionary<string, object>();
+                if (z.landmarks != null)
+                    foreach (var l in z.landmarks) if (l != null) marks[l.symbol] = new Dictionary<string, object> { { "kind", l.kind.ToString() }, { "label", l.label }, { "to", l.targetZone }, { "places", g.Find(l.Symbol).Count } };
+                zones[z.zoneKey] = new Dictionary<string, object>
+                {
+                    { "name", z.displayName }, { "world", z.world }, { "levels", z.levelRange }, { "dungeon", z.dungeonZone }, { "look", z.dungeonLook.ToString() }, { "style", z.textureStyle.ToString() },
+                    { "town", z.isTown || z.isHub }, { "people", people }, { "points", points }, { "fights", fights }, { "landmarks", marks },
+                    { "secret", z.secretBoss != null && z.secretBoss.enabled ? z.secretBoss.displayName : "" }, { "secretAt", z.secretBoss != null && z.secretBoss.enabled ? z.secretBoss.entranceSymbol : "" },
+                    { "sky", z.skyTopColor }, { "horizon", z.skyHorizonColor }, { "fog", z.fogColor }, { "accent", z.accentColor }, { "road", z.roadColor }, { "building", z.buildingColor }, { "roof", z.roofColor }, { "ground", z.groundColor }, { "grass", z.grassColor }, { "tree", z.treeColor },
+                };
+            }
+            Directory.CreateDirectory(SpecDir);
+            File.WriteAllText(SpecDir + "/zones.json", SpecJson(zones));
+            Debug.Log("[WizardsVRC] Wrote " + zones.Count + " zones to " + SpecDir + "/zones.json.");
+        }
+
         private static string SpecJson(object o)
         {
             var sb = new StringBuilder();

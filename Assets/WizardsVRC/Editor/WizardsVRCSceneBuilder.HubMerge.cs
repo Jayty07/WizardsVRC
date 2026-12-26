@@ -19,7 +19,7 @@ namespace WizardsVRC.EditorTools
     {
         private const string HubMeshDir = "Assets/WizardsVRC/Generated/Hubs";
         /// <summary>Change this when the code here (or in HubLight.cs) makes something different from the same paper.</summary>
-        private const string HubMeshVersion = "1";
+        private const string HubMeshVersion = "2";
 
         /// <summary>The ways loose things move, by the name they have on the paper, in the order Shaders/PSXHub.shader knows them.</summary>
         private static readonly string[] HubCharms =

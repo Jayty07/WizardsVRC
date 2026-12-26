@@ -25,18 +25,18 @@ namespace WizardsVRC.EditorTools
         private const float RoofHalf = 26f;
 
         private static void BuildRooftopFight(Transform zoneRoot, ZoneGrid g, ZoneDefinition z, ZoneEncounter e, Transform systems, CardDatabase cardDb,
-            ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb)
+            ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb, HubMark at = null)
         {
             var cells = g.Find(e.Symbol);
-            if (cells.Count == 0 || e.roster == null || e.roster.Count == 0) return;
+            if (at == null && cells.Count == 0 || e.roster == null || e.roster.Count == 0) return;
             int index = _roofCount++;
             int boss = e.roster[0];
             string bossName = MonsterLabel(boss);
-            Vector3 liftAt = g.Local(cells[0]);
+            Vector3 liftAt = at != null ? at.pos : g.Local(cells[0]);
 
             // ---- the lift in the vault
             Vector3 toMiddle = new Vector3(-liftAt.x, 0f, -liftAt.z);
-            Vector3 face = toMiddle.sqrMagnitude > 0.01f ? toMiddle.normalized : Vector3.forward;
+            Vector3 face = at != null ? at.Forward : toMiddle.sqrMagnitude > 0.01f ? toMiddle.normalized : Vector3.forward;
             object[] wear = CasinoWear(z);
             var lift = Child(zoneRoot, "RoofLift", liftAt);
             lift.localRotation = Quaternion.LookRotation(face);

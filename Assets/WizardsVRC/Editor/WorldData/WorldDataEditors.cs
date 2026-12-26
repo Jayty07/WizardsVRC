@@ -93,9 +93,19 @@ namespace WizardsVRC.EditorTools.WorldData
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Map", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(ZoneDefinition.Legend, MessageType.None);
-            DrawBrushes(z);
-            DrawPreview(z);
+            if (new ZoneGrid(z).OnPaper)
+            {
+                // Laid out free of the grid: this is only what it looks like from above.
+                EditorGUILayout.HelpBox("This street is laid out free of the grid, by Tools/blender/way_" + z.hubPaper.ToLowerInvariant() + ".py (its paper is " + StreetMap.Folder + "/" + z.hubPaper +
+                                        ".txt). Below is its plan; painting here changes nothing. To build it from its own painted map again, empty Hub Paper.", MessageType.Info);
+                DrawPreview(z);
+            }
+            else
+            {
+                EditorGUILayout.HelpBox(ZoneDefinition.Legend, MessageType.None);
+                DrawBrushes(z);
+                DrawPreview(z);
+            }
             _showHeights = EditorGUILayout.ToggleLeft("Shade by height (lighter = higher; white edges = stairs, black = walls)", _showHeights);
             _showText = EditorGUILayout.Foldout(_showText, "Edit map and height map as text", true);
             if (_showText)
@@ -189,9 +199,10 @@ namespace WizardsVRC.EditorTools.WorldData
                     bool marked = c == 'S' || ZoneGrid.IsRingDigit(c) || g.IsCustom(c) || (!ZoneGrid.IsBuiltIn(c) && !g.IsCustom(c));
                     if (marked && px >= 11f) GUI.Label(r, c.ToString(), WorldEditorUI.CellLabel);
                 }
-            EditorGUILayout.LabelField(g.width + " x " + g.height + " cells = " + (g.width * z.cellSize) + " m x " + (g.height * z.cellSize)
+            EditorGUILayout.LabelField(g.width + " x " + g.height + " cells = " + (g.width * g.cell) + " m x " + (g.height * g.cell)
                                        + " m. North is up. Red tint = a path that can't be reached from S (lawns may be scenery).", EditorStyles.miniLabel);
 
+            if (g.OnPaper) return;
             Event e = Event.current;
             if ((e.type == EventType.MouseDown || e.type == EventType.MouseDrag) && e.button == 0 && area.Contains(e.mousePosition))
             {

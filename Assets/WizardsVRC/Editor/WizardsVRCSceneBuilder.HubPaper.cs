@@ -15,7 +15,7 @@ namespace WizardsVRC.EditorTools
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
-        private const string HubPaperDir = "Assets/WizardsVRC/WorldData/Hubs";
+        private const string HubPaperDir = "Assets/WizardsVRC/WorldData/Hubs", StreetPaperDir = "Assets/WizardsVRC/WorldData/Streets";
 
         /// <summary>A picture that repeats over walls, floors and roofs, in one colour, so many metres a tile.</summary>
         private sealed class HubTile
@@ -74,6 +74,8 @@ namespace WizardsVRC.EditorTools
         private sealed class HubPaper
         {
             public string name, text;
+            /// <summary>The picture its painted things share (Models/Hubs): a world's town and streets all wear the one.</summary>
+            public string atlas;
             public int atlasWide, atlasHigh;
             /// <summary>How many of its repeating pictures keep still (HubTiles counts them; the ones that move come after).</summary>
             public int stills;
@@ -137,16 +139,16 @@ namespace WizardsVRC.EditorTools
             return d;
         }
 
-        /// <summary>A hub's paper, or null (with an error in the Console) if it isn't there.</summary>
-        private static HubPaper ReadHubPaper(string hub)
+        /// <summary>A hub's or a street's paper, or null (with an error in the Console) if it isn't there.</summary>
+        private static HubPaper ReadHubPaper(string hub, string folder = HubPaperDir)
         {
-            string path = HubPaperDir + "/" + hub + ".txt";
+            string path = folder + "/" + hub + ".txt";
             if (!File.Exists(path))
             {
-                Debug.LogError("[WizardsVRC] No plan for the hub at " + path + ". Get it from the repo, or lay it out with Tools/blender/build.py hubs " + hub + ".");
+                Debug.LogError("[WizardsVRC] No plan at " + path + ". Get it from the repo, or lay it out with Tools/blender/build.py " + (folder == HubPaperDir ? "hubs " : "streets ") + hub + ".");
                 return null;
             }
-            var p = new HubPaper { name = hub, text = File.ReadAllText(path) };
+            var p = new HubPaper { name = hub, text = File.ReadAllText(path), atlas = hub + "Atlas" };
             string group = "Hub";
             var fires = new List<Vector3>();
             foreach (string raw in p.text.Split('\n'))
@@ -156,7 +158,7 @@ namespace WizardsVRC.EditorTools
                 string[] f = line.Split('|');
                 switch (line[0])
                 {
-                    case 'i': p.atlasWide = (int)HubNum(f[1]); p.atlasHigh = (int)HubNum(f[2]); break;
+                    case 'i': p.atlasWide = (int)HubNum(f[1]); p.atlasHigh = (int)HubNum(f[2]); if (f.Length > 3 && f[3].Length > 0) p.atlas = f[3]; break;
                     case 'a':
                         p.pages[f[1]] = new Vector4(HubNum(f[2]) / p.atlasWide, HubNum(f[3]) / p.atlasHigh, HubNum(f[4]) / p.atlasWide, HubNum(f[5]) / p.atlasHigh);
                         break;
@@ -238,7 +240,7 @@ namespace WizardsVRC.EditorTools
             if (paper.shine == null)
             {
                 int w, h;
-                Color32[] px = PicturePixels(ModelsDir + "/Hubs/" + paper.name + "Atlas.png", out w, out h);
+                Color32[] px = PicturePixels(ModelsDir + "/Hubs/" + paper.atlas + ".png", out w, out h);
                 if (px == null || w != paper.atlasWide || h != paper.atlasHigh) { paper.shine = new bool[1]; return false; }
                 paper.shine = new bool[px.Length];
                 for (int i = 0; i < px.Length; i++) paper.shine[i] = px[i].a < 128;
@@ -492,7 +494,7 @@ namespace WizardsVRC.EditorTools
         private static HubMats HubMaterials(HubPaper paper, Texture2DArray stack)
         {
             var m = new HubMats();
-            string atlasPath = ModelsDir + "/Hubs/" + paper.name + "Atlas.png";
+            string atlasPath = ModelsDir + "/Hubs/" + paper.atlas + ".png";
             // Every painted thing in the hub wears this one picture: kept at its full size, texels hard, and smaller copies for far off.
             var importer = AssetImporter.GetAtPath(atlasPath) as TextureImporter;
             if (importer != null && (importer.maxTextureSize != 4096 || importer.filterMode != FilterMode.Point || !importer.mipmapEnabled || importer.textureCompression != TextureImporterCompression.Uncompressed ||

@@ -13,6 +13,9 @@ One thing a line, fields split by '|', places in metres, turns in degrees as Uni
     b|place|turn|size|name                                                             something solid you can't see
     p|place|colour|reach|strength                                                      a lamp's light
     k|kind|place|turn|key=value;...                                                    a mark for the hub's builder
+    i|wide|high|name, a|page|x|y|wide|high, u|family                                   the picture everything painted shares, where each page is on it (build.py: world_atlas), families used without being laid
+    q|metres a square|metres a step, r|row, h|heights                                  a street's map for the arrows and the book, north at the top (ways.py: raster)
+    o|kind|...                                                                         and what's drawn on that map (ways.py: chart)
 A slot's value: #rrggbb or #rrggbb*glow for a painted part, a tiling material's name for a tiled one."""
 import math
 import os
@@ -21,6 +24,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', '..', 'Assets', 'WizardsVRC', 'WorldData', 'Hubs')
+STREETS = os.path.join(HERE, '..', '..', 'Assets', 'WizardsVRC', 'WorldData', 'Streets')
 
 
 def num(x):
@@ -50,8 +54,8 @@ def angles(m):
 
 
 class Lay:
-    def __init__(self, name):
-        self.name, self.items, self.tiles, self.look, self._at, self.said = name, [], {}, {}, [(np.eye(3), np.zeros(3))], {}
+    def __init__(self, name, script=None):
+        self.script = script or 'lay_%s.py' % name.lower(); self.name, self.items, self.tiles, self.look, self._at, self.said = name, [], {}, {}, [(np.eye(3), np.zeros(3))], {}
         self.group = 'Hub'
 
     # ---- the materials
@@ -102,7 +106,7 @@ class Lay:
 
     # ---- to paper
     def lines(self):
-        out = ['# %s, laid out by Tools/blender/lay_%s.py. Don\'t edit here: change the script (or the .blend) and build it again.' % (self.name, self.name.lower())]
+        out = ['# %s, laid out by Tools/blender/%s. Don\'t edit here: change the script and build it again (build.py %s %s).' % (self.name, self.script, 'streets' if self.script.startswith('way_') else 'hubs', self.name)]
         out += ['t|%s|%s|%s|%s|%s' % (n, p, c, num(m), num(g)) for n, (p, c, m, g) in self.tiles.items()] + ['d|%s|%s' % kv for kv in self.look.items()] + ['s|%s|%s' % kv for kv in self.said.items()]; last = None; val = lambda v: v if isinstance(v, str) else num(v)
         for i in sorted(range(len(self.items)), key=lambda i: (self.items[i]['group'], i)):
             q = self.items[i]

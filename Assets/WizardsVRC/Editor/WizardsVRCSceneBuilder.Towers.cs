@@ -131,7 +131,7 @@ namespace WizardsVRC.EditorTools
 
         private static void BuildZoneTower(Transform zoneRoot, ZoneGrid g, ZoneDefinition z, Vector2Int start, List<Vector2Int> ringCells,
             Transform systems, CardDatabase cardDb, ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb,
-            Vector2Int site)
+            Vector2Int site, HubMark towerMark = null, HubMark sigilMark = null)
         {
             var regulars = new List<int>();
             var elites = new List<int>();
@@ -147,7 +147,7 @@ namespace WizardsVRC.EditorTools
                     var home = g.Find(e.Symbol);
                     if (home.Count > 0 && _dungeonCells.Contains(home[0])) return;
                 }
-            Vector2Int cell = site.x >= 0 ? site : TowerSigilCell(g, start, ringCells);
+            Vector2Int cell = towerMark != null ? Vector2Int.zero : site.x >= 0 ? site : TowerSigilCell(g, start, ringCells);
             if (cell.x < 0)
             {
                 Debug.LogWarning("[WizardsVRC World] " + z.displayName + ": no open level spot (about 7 m across) for the boss tower's sigil; no tower built.");
@@ -242,7 +242,15 @@ namespace WizardsVRC.EditorTools
             Vector3 face = toStart.sqrMagnitude > 0.01f ? -toStart.normalized : Vector3.forward;   // a reader coming from the start looks this way
             Vector3 towerPos;
             float towerR;
-            if (site.x >= 0)
+            if (towerMark != null)
+            {
+                // A street laid out on paper: where its marks say, as broad as there's room for.
+                face = -towerMark.Forward;
+                towerPos = towerMark.pos;
+                towerR = towerMark.Num("r", 4f);
+                sc = sigilMark != null ? sigilMark.pos : towerPos - face * (towerR + 5f);
+            }
+            else if (site.x >= 0)
             {
                 // The boss's old ring plaza (3 x 3 cells open): the tower at its far side, the sigil at its near side.
                 towerPos = sc + face * (g.cell * 0.7f);

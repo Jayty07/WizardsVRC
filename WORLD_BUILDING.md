@@ -44,6 +44,10 @@ Menu items: **WizardsVRC > World Data > New Zone / New Questline / Validate Worl
 
 ## Zones (streets, dungeons)
 
+The streets the game comes with are laid out free of any grid, in Blender: see *Streets laid out on paper*, below. Everything in a
+zone's asset still counts for them (its people, points, fights, colours, story), except its map and heights. A zone of your own
+starts as a painted map, and that works as it always has:
+
 A zone is drawn as a **text map**. Each character is one square cell (`Cell Size` metres, 8 by default). North is the top.
 In the inspector you can **paint** on the coloured map preview with a brush, or open *Edit map as text*.
 
@@ -254,6 +258,29 @@ The story order the defaults set up (nothing with real monsters until the castle
 | 12 | Out Into the World | Bramwell sends you to Gardener Moss |
 | 13-15 | Weeds in the Garden, Pest Control, The Briar Heart | Sunpetal Gardens (Lv 1-3), boss Old Briarwick (attack, blade, and Mend as his only heal). **15 opens the Lantern Row gate and the boss arena.** |
 | 2-7 | Lantern Row | now Lv 4-6, after the gardens |
+
+### Streets laid out on paper
+
+Every street in the game has its own layout script, `Tools/blender/way_<zone>.py`, and its zone's **Hub Paper** says so. Its painted map
+isn't built any more (the inspector shows its plan instead). Upgrading a project to this version sets the Hub Paper of all of them; if
+you had edited a street, what it was is kept as text in `WorldData/Backup`. **To have a street built from its painted map again, empty
+its Hub Paper.**
+
+A layout says things like these, in metres, x east, z north, from the middle of the zone:
+
+```python
+w.floor('Wick', 0).road([(12, -116), (0, -102), (-22, -92), (-48, -90), (-72, -82), (-86, -66)], 19)     # a road 19 m wide, at height 0
+w.floor('Tallow', 5).round(-74, -14, 18.5)                                                               # a square 5 m up
+w.stairs('TallowSteps', 'Wick', 'Tallow', [(-91, -57), (-95, -46), (-89, -34)], 9.5, rests=(.5,))        # and the way between them
+w.beat(1, 'Wick', (0, .22, .52))                                                                         # fight 1 walks along this much of the road
+w.person('T', .8, -125.4, 72)                                                                            # the zone's NPC with the symbol T
+```
+
+- `python3 build.py streets LanternRow` in `Tools/blender` models it and writes its paper (it needs `bpy`, `numpy`, `Pillow`, `scipy` and
+  `shapely`). It stops, and says where, if a beat isn't flat all along, a ring would stick out of the road or hang under a bridge
+  that's too low, a stair doesn't reach its floor, somebody has no place to stand, or something can't be walked to.
+- **WizardsVRC > Export > Zone Specs** writes what every zone holds (people, points, fights) to `Tools/blender/specs/zones.json`, which
+  is what the layouts are checked against. Export it again after adding an NPC, a point or a fight to a street, then give it a place.
 
 ### Placement
 

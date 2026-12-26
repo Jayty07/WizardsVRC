@@ -170,40 +170,93 @@ def family_props(names, sheet, part):
             finish.save_blend(os.path.join(ART, fam + '.blend'))
 
 
-def family_hubs(names, sheet, part):
-    """The hubs laid out: the text the game reads, the one picture its painted pieces share, its map, and (without --quick) the whole place put together in Blender."""
-    import importlib
+HUBS = {1: 'Starfall', 2: 'Archrock', 3: 'Bigdig'}         # each world's town; its streets wear the same picture
+
+
+def streets_of(world):
+    """The streets there's a script for: {zone key: its module's name}."""
+    import re
+    out = {}
+    for f in sorted(os.listdir(HERE)):
+        if f.startswith('way_') and f.endswith('.py'):
+            m = re.search(r"ways\.Way\('(\w+)',\s*(?:'[^']*'|\"[^\"]*\"),\s*(\d)", open(os.path.join(HERE, f)).read())
+            if m and (world is None or int(m.group(2)) == world):
+                out[m.group(1)] = f[:-3]
+    return out
+
+
+def world_atlas(world):
+    """The one picture everything painted in a world's town and streets shares, made afresh from what their papers use, and where each page went written back into every paper."""
+    import re
     import numpy as np
     from PIL import Image
     import hublay
-    for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); used = sorted({q['model'] for q in L.items if q['k'] == 'm'} | set(getattr(mod, 'ALSO', lambda: [])()))
-        # ---- every page those models wear, side by side on one picture (cells of 512), and where each went
-        pages = {}
-        for fam in sorted({m.split('/')[0] for m in used}):
-            d = os.path.join(MODELS, fam)
+    papers = [os.path.join(hublay.OUT, HUBS[world] + '.txt')] + [os.path.join(hublay.STREETS, k + '.txt') for k in streets_of(world)]; papers = [p for p in papers if os.path.exists(p)]; text = {p: open(p).read().split('\n') for p in papers}; fams, once = set(), {}
+    for lines in text.values():
+        for l in lines:
+            if l.startswith('m|'):
+                fams.add(l[2:].split('/')[0])
+            elif l.startswith('u|'):
+                fams.add(l[2:])
+            elif l.startswith('t|'):                # (pictures that don't repeat, a school's banner or its carpet, go on it too)
+                q = l.split('|')[2]
+                if Image.open(picture(q)).size != (64, 64):
+                    once[q] = True
+    pages = {}
+    for fam in sorted(fams):
+        d = os.path.join(MODELS, fam)
+        if os.path.isdir(d):
             pages.update({f[:-4]: os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.png')})
-        n = len(pages); cols = 8 if n > 16 else 4; rows = -(-n // cols); H = 512
-        while H < rows * 512:
-            H *= 2
-        A = np.zeros((H, cols * 512, 4), np.uint8); at = []
-        for k, (page, f) in enumerate(pages.items()):
-            a = np.asarray(Image.open(f).convert('RGBA')); h, w = a.shape[:2]; x, y = k % cols * 512, k // cols * 512; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (page, x, H - y - h, w, h))          # (Unity counts a picture's rows from the bottom)
-        # Pictures that don't repeat (a school's banner, its carpet) go on it too, eight to a cell. (Its alpha means glow, so theirs is only kept where it cuts the cloth's edge.)
-        cut = {t: int(np.asarray(Image.open(picture(q[0])).convert('RGBA'))[..., 3].min() < 128) for t, q in L.tiles.items()}
-        once = {q[0]: cut[t] for t, q in sorted(L.tiles.items()) if Image.open(picture(q[0])).size != (64, 64)}
-        if len(once) > (cols * rows - n) * 8 or cols * rows * 512 > cols * H:
-            while (H // 512 * cols - n) * 8 < len(once):
-                B = np.zeros((H, cols * 512, 4), np.uint8); at = ['|'.join(x.split('|')[:3] + [str(int(x.split('|')[3]) + H)] + x.split('|')[4:]) for x in at]; A = np.concatenate([A, B]); H *= 2
-        for k, (pic, c) in enumerate(once.items()):
-            a = np.asarray(Image.open(picture(pic)).convert('RGBA')).copy(); h, w = a.shape[:2]; cell, i = n + k // 8, k % 8; x, y = cell % cols * 512 + i % 4 * 128, cell // cols * 512 + i // 4 * 256
-            a[..., 3] = np.where(a[..., 3] < 128, 0, 255) if c else 255; A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (pic, x, H - y - h, w, h))
-        out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, name + 'Atlas.png'))
-        lines = L.lines(); lines = lines[:1] + ['i|%d|%d' % (cols * 512, H)] + at + [x + '|%d' % cut[x.split('|')[1]] if x[0] == 't' else x for x in lines[1:]]
-        os.makedirs(hublay.OUT, exist_ok=True)
-        with open(os.path.join(hublay.OUT, name + '.txt'), 'w', newline='\n') as f:
-            f.write('\n'.join(lines) + '\n')
-        say = '%s: %d pieces of %d kinds, %d pages on %d x %d, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len(used), n, cols * 512, H, sum(q['k'] == 'k' for q in L.items))
+    todo = [(n, Image.open(f).convert('RGBA'), False) for n, f in pages.items()] + [(n, Image.open(picture(n)).convert('RGBA'), True) for n in sorted(once)]; free, spots, cells = [], {}, 0
+    for n, im, _ in sorted(todo, key=lambda q: (-max(q[1].size), q[0])):          # (a square of a power of two each, cut out of cells of 512)
+        k = 512
+        while k // 2 >= max(im.size):
+            k //= 2
+        c = min((q for q in free if q[2] >= k), key=lambda q: q[2], default=None)
+        if c is None:
+            c = (0, cells, 512); cells += 1; c = (c[1], (0, 0), 512)
+        else:
+            free.remove(c)
+        cell, (x, y), size = c
+        while size > k:
+            size //= 2; free += [(cell, (x + size, y), size), (cell, (x, y + size), size), (cell, (x + size, y + size), size)]
+        spots[n] = (cell, x, y)
+    cols = 8 if cells > 16 else 4; rows = -(-cells // cols); H = 512
+    while H < rows * 512:
+        H *= 2
+    if H > 4096:
+        raise SystemExit('World %d wears %d pages of 512: more than a picture of 4096 x 4096 holds' % (world, cells))
+    A = np.zeros((H, cols * 512, 4), np.uint8); at = []
+    for n, im, own in todo:
+        a = np.asarray(im).copy(); h, w = a.shape[:2]; cell, x, y = spots[n]; x += cell % cols * 512; y += cell // cols * 512
+        if own:             # (its alpha means glow on here, so theirs is only kept where it cuts the cloth's edge)
+            a[..., 3] = np.where(a[..., 3] < 128, 0, 255) if a[..., 3].min() < 128 else 255
+        A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (n, x, H - y - h, w, h))          # (Unity counts a picture's rows from the bottom)
+    out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, HUBS[world] + 'Atlas.png'))
+    for p, lines in text.items():
+        rest = [l for l in lines[1:] if l[:2] not in ('i|', 'a|')]
+        with open(p, 'w', newline='\n') as f:
+            f.write('\n'.join(lines[:1] + ['i|%d|%d|%sAtlas' % (cols * 512, H, HUBS[world])] + at + rest))
+    print('World %d: %d pages in %d cells on %d x %d, shared by %s' % (world, len(todo), cells, cols * 512, H, ', '.join(os.path.basename(p)[:-4] for p in papers)), flush=True)
+
+
+def paper(L, path, also=(), extra=()):
+    """Writes a layout's lines. (Where the pages are on the picture is filled in by world_atlas.)"""
+    import numpy as np
+    from PIL import Image
+    cut = {t: int(np.asarray(Image.open(picture(q[0])).convert('RGBA'))[..., 3].min() < 128) for t, q in L.tiles.items()}; lines = L.lines(); lines = lines[:1] + ['u|' + f for f in sorted(also)] + list(extra) + [x + '|%d' % cut[x.split('|')[1]] if x[0] == 't' else x for x in lines[1:]]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', newline='\n') as f:
+        f.write('\n'.join(lines) + '\n')
+
+
+def family_hubs(names, sheet, part):
+    """The hubs laid out: the text the game reads, the one picture its painted pieces share, its map, and (without --part quick) the whole place put together in Blender."""
+    import importlib
+    import hublay
+    for name in names or ['Starfall']:
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())
         except ModuleNotFoundError:
@@ -213,6 +266,35 @@ def family_hubs(names, sheet, part):
         print(say, flush=True)
         if not sheet and part != 'quick':
             hub_blend(name, L)
+
+
+def family_streets(names, sheet, part):
+    """The streets laid out (way_*.py): each one's ground as models of its own, the text the game reads with its map in it, and its world's shared picture. Nothing's written for one that breaks a rule (ways.Way.check), unless it's --part draft."""
+    import importlib
+    import hublay
+    from props import REGISTRY
+    from psxkit import finish
+    from psxkit.sculpt import Sculpt
+    every = streets_of(None); worlds = set()
+    for name in names or list(every):
+        w = importlib.import_module(every[name]).layout(); bad = w.check()
+        for b in bad:
+            print('  %s: %s' % (name, b), flush=True)
+        if bad and part != 'draft':
+            raise SystemExit('%s breaks %d rules; not written.' % (name, len(bad)))
+        finish.fresh(); out = os.path.join(MODELS, name); os.makedirs(out, exist_ok=True); keep, tris = set(), 0
+        for n, make, tx, o in REGISTRY[name]:
+            s = Sculpt(n); s.hewn = .026; s.thrift = 1.0; make(s); s.bones = {}
+            if not s.f:
+                raise SystemExit('%s/%s came out empty' % (name, n))
+            m = finish.make(s, 16, 40, ground=None); m.materials = [x if x[0] == '@' else 'Painted' for x in m.materials]; finish.write_fbx(os.path.join(out, n + '.fbx'), m, None); keep.add(n + '.fbx'); tris += m.tris
+        for f in os.listdir(out):
+            if f not in keep and not (f.endswith('.meta') and f[:-5] in keep):
+                os.remove(os.path.join(out, f))
+        rows, high, cell, step = w.raster(); extra = ['q|%g|%g' % (cell, step)] + ['r|' + r for r in rows] + ['h|' + ' '.join(map(str, r)) for r in high] + w.chart(); paper(w.L, os.path.join(hublay.STREETS, name + '.txt'), (), extra); worlds.add(w.world)
+        print('%s: %d pieces, %d marks, %d fights with %d rings, its ground %d models of %dk triangles' % (name, sum(q['k'] == 'm' for q in w.L.items), sum(q['k'] == 'k' for q in w.L.items), len(w.beats), sum(map(len, w.spots.values())), len(keep), tris // 1000), flush=True)
+    for k in sorted(worlds):
+        world_atlas(k)
 
 
 def hub_blend(name, L):
@@ -250,8 +332,8 @@ def shut(fam, name):
     return [((-9, -9, -9), (9, 14, -.02))]
 
 
-LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag')          # built by the hundred: no more faces than their size needs, and none nobody can see
-FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs}
+LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
+FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
 
 
 def main(argv):

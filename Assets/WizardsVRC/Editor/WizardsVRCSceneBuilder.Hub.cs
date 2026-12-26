@@ -31,6 +31,8 @@ namespace WizardsVRC.EditorTools
             public Vector3 pos;
             public Vector2Int cell;
             public bool mana;
+            /// <summary>The round it drifts, if it's been given one (a street laid out on paper).</summary>
+            public List<Vector3> route;
         }
 
         /// <summary>Orb landmarks painted in the street being built (each becomes a wandering orb starting there).</summary>

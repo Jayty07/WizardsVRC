@@ -110,6 +110,8 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Tools/blender/`, `Assets/WizardsVRC/Models/`, `Art/Blender/*.blend` | **Every model in the world.** See *The models* |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
+| `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; one `way_` script for each street (`build.py streets LanternRow`) |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Streets.cs`, `...StreetMaps.cs` | Builds a street from its paper and hangs the game on it (the tunnel home, people, quest things, fights, the boss's tower, caches, orbs), and draws its page in the book's atlas from its real roads, houses and trees |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
@@ -774,20 +776,32 @@ Three things keep the built world free of pointless drops, floating backdrop and
 
 ## How the streets are laid out
 
-Every street in Worlds 1-3 follows the checklist in the *WizardsVRC Level Design Guide* (world data v32):
+A street isn't drawn on a grid of squares any more. Each one has a layout of its own, written as a script in Tools/blender
+(`way_lanternrow.py`, `way_tidewatchdocks.py`...) and modelled whole in Blender: roads that wind and climb, squares, courts,
+stairs, bridges, the ground under all of it and the houses along it. The zone's **Hub Paper** names it; the paper itself is in
+`Assets/WizardsVRC/WorldData/Streets`. World 1:
 
-- One long road from the tunnel to the boss, bending four or five times and forking once or twice, that never loops back
-  on itself or returns to the entrance: about 300-450 m (two to four minutes' walk).
-- Fights on the road: each group's duel ring and patrol sit on the road's centre line, with a clear verge along the walls,
-  and nothing within three cells of the entrance. Every quest NPC and object can be reached along the verges without
-  crossing a patrol.
-- About six to eight rings a street, one family of monsters, and each street's fog and sky a little darker than the one
-  before it in its world.
-- The boss behind a door at the far end: its tower (sealed until the story reaches it) is the street's landmark, seen
-  from the entrance. The five dungeons (the Hollow Keep, Copperbottom Mine, Lonesome Bend, the Deep Seams, Highroller
-  Heights) have no tower: the boss stands at the far end with the dungeon's own set piece behind or over them (a throne,
-  a smelter, a drill, a vault door, the great siphon), and each has its own landmark (see *Dungeon looks*).
-- Every side branch ends in something: a quest NPC or object, a minor boss or a treasure cache.
+| Street | Its shape | Top to bottom |
+| --- | --- | --- |
+| Sunpetal Gardens | A garden wound round a hill like a snail's shell, a pond at its foot with a flower in it as tall as a house | 21 m |
+| Lantern Row | A hill street that crosses over itself on the way up, a canal below it | 21 m |
+| Tidewatch Docks | A square harbour with three piers and a brig you can walk over, the town stacked up behind it | 14 m |
+| Kiln Street | Folded back and forth up its hill five times, under bottle kilns, over a slag heap | 28 m |
+| Thornhollow Grove | Paths that go where the trees let them, a dead straight survey line cut through them, a walk through the treetops | 18 m |
+| The Hollow Keep | One long stair up a crag, from the watch's camp through bailey and hall to the throne | 22 m |
+
+What holds for every one of them (`Tools/blender/ways.py` checks it and won't write a street that breaks a rule; **Validate World
+Data** checks the ones about fights again in Unity):
+
+- **Enemies walk on dead flat road only**, one height from end to end, never on a stair or a slope. A duelling ring fits anywhere
+  along their beat with all of it on the road, and nothing hangs lower than 6.5 m over it.
+- A pavement runs along both sides of every road, a kerb higher than it. People, doors, quest things and caches are there, out of the
+  enemies' reach, so you can walk past any fight you don't want.
+- Height changes between the flat stretches (stairs, slopes), beside them (terraces, courts, lower walks) and over them (bridges).
+- There's more than one way round: most streets close into a loop somewhere and have at least one short cut and one dead end worth
+  the walk.
+- The boss is behind a door at the far end: its tower is the street's landmark. The dungeons have no tower: the boss stands at the
+  far end with a set piece of the dungeon's own.
 
 ## Dungeon looks
 

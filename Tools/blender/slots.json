@@ -1723,6 +1723,122 @@
 "Glow",
 "Paint"
 ],
+"Castle/BannerPole": [
+"@Stone",
+"Paint"
+],
+"Castle/Bench": [],
+"Castle/BossTower": [
+"@Gold",
+"@Roof",
+"@Stone",
+"@Wall",
+"Crystal",
+"Glow",
+"Paint"
+],
+"Castle/FloatIsle": [
+"@Rock",
+"@Top"
+],
+"Castle/FlowerBed0": [
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Castle/FlowerBed1": [
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Castle/Fountain": [
+"@Gold",
+"@Stone"
+],
+"Castle/Gazebo": [
+"@Roof",
+"@Stone",
+"@Trim",
+"Glow"
+],
+"Castle/GiantShroom0": [
+"Cap"
+],
+"Castle/GiantShroom1": [
+"Cap"
+],
+"Castle/Merlon": [
+"@Wall"
+],
+"Castle/Obelisk": [
+"@Gold",
+"@Stone"
+],
+"Castle/Pennant": [
+"Paint"
+],
+"Castle/Planter": [
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Castle/Pylon": [
+"@Gold",
+"@Stone",
+"Crystal"
+],
+"Castle/Stall0": [
+"Paint"
+],
+"Castle/Stall1": [
+"Paint"
+],
+"Castle/Stall2": [
+"Paint"
+],
+"Castle/Statue": [
+"@Gold",
+"@Stone"
+],
+"Castle/StreetArch": [
+"@Bark",
+"@Gold",
+"@Stone",
+"Glow"
+],
+"Castle/TowerCrown": [
+"@Stone",
+"@Wall"
+],
+"Castle/TowerFoot": [
+"@Stone",
+"@Wall"
+],
+"Castle/TowerShaft": [
+"@Wall"
+],
+"Castle/TownArch": [
+"@Gold",
+"@Rock"
+],
+"Castle/TrainingDummy": [],
+"Castle/TunnelMouth": [
+"@Gold",
+"@Stone",
+"Glow"
+],
+"Crag/Mount0": [
+"@Rock",
+"@Top",
+"Charm",
+"Glow"
+],
+"Far/LanternTower": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glow"
+],
 "Green/Agave": [],
 "Green/BarrelCactus": [],
 "Green/Boulder0": [
@@ -1730,6 +1846,24 @@
 ],
 "Green/Boulder1": [
 "Rock"
+],
+"Green/BoulderMossy0": [
+"Rock",
+"Tuft"
+],
+"Green/Bush0": [
+"Leaf"
+],
+"Green/Bush1": [
+"Leaf"
+],
+"Green/BushBloom0": [
+"Leaf",
+"Petal"
+],
+"Green/BushBloom1": [
+"Leaf",
+"Petal"
 ],
 "Green/Crystals0": [
 "Crystal",
@@ -1739,11 +1873,43 @@
 "Crystal",
 "Rock"
 ],
+"Green/Drape": [
+"Leaf",
+"Petal"
+],
 "Green/Driftwood": [],
+"Green/FairyRing": [
+"Cap",
+"Tuft"
+],
+"Green/Flowers0": [
+"Petal",
+"Tuft"
+],
+"Green/Flowers1": [
+"Petal",
+"Tuft"
+],
+"Green/Flowers2": [
+"Petal",
+"Tuft"
+],
 "Green/HangingBasket": [
 "Leaf",
 "Petal",
 "Tuft"
+],
+"Green/HedgeMound1": [
+"Leaf",
+"Petal"
+],
+"Green/Ivy0": [
+"Leaf",
+"Petal"
+],
+"Green/Ivy1": [
+"Leaf",
+"Petal"
 ],
 "Green/LilyPads0": [
 "Leaf",
@@ -1761,6 +1927,11 @@
 "Petal",
 "Pot"
 ],
+"Green/PotBush1": [
+"Leaf",
+"Petal",
+"Pot"
+],
 "Green/PotCactus": [
 "Pot"
 ],
@@ -1774,11 +1945,374 @@
 "Pot",
 "Tuft"
 ],
+"Green/PotShrooms": [
+"Cap",
+"Pot"
+],
+"Green/PotTopiary0": [
+"Leaf",
+"Pot"
+],
+"Green/PotTopiary1": [
+"Leaf",
+"Pot"
+],
 "Green/PricklyPear0": [],
+"Green/Reeds0": [
+"Tuft"
+],
+"Green/Roots0": [],
 "Green/Sage": [],
+"Green/Shrooms0": [
+"Cap"
+],
+"Green/Shrooms1": [
+"Cap"
+],
+"Green/Shrooms2": [
+"Cap"
+],
 "Green/Sunflowers0": [
 "Leaf",
 "Tuft"
+],
+"Green/Sunflowers1": [
+"Leaf",
+"Tuft"
+],
+"Green/Tuft0": [
+"Tuft"
+],
+"Green/Tuft1": [
+"Tuft"
+],
+"Green/WindowBox": [
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Keep/Apse": [
+"@Dark",
+"@Stone",
+"Cloth",
+"Glow",
+"Pane"
+],
+"Keep/Armour0": [
+"@Dark",
+"Cloth",
+"Glow"
+],
+"Keep/Armour1": [
+"@Dark",
+"Cloth",
+"Glow"
+],
+"Keep/Armour2": [],
+"Keep/Back": [
+"@Stone"
+],
+"Keep/Banner0": [
+"Cloth"
+],
+"Keep/Banner1": [
+"Cloth"
+],
+"Keep/Banner2": [
+"Cloth"
+],
+"Keep/Brazier0": [
+"Glow"
+],
+"Keep/Brazier1": [
+"Glow"
+],
+"Keep/Cage": [
+"Glow"
+],
+"Keep/Camp0": [
+"Cloth",
+"Glow"
+],
+"Keep/Camp1": [
+"@Dark",
+"Cloth",
+"Glow"
+],
+"Keep/Carpet0": [
+"Cloth",
+"Glow"
+],
+"Keep/Colossus0": [
+"@Dark",
+"Glow"
+],
+"Keep/Creeper0": [],
+"Keep/Creeper1": [],
+"Keep/Crown0": [
+"@Dark",
+"@Stone"
+],
+"Keep/Crown1": [
+"@Dark",
+"@Stone"
+],
+"Keep/Crown2": [
+"@Dark",
+"@Stone"
+],
+"Keep/Crown3": [
+"@Dark",
+"@Slate",
+"@Stone",
+"Glow"
+],
+"Keep/Deadwood0": [
+"@Dark",
+"Glow"
+],
+"Keep/Deadwood1": [
+"@Dark",
+"Glow"
+],
+"Keep/Feast0": [
+"Cloth",
+"Glow"
+],
+"Keep/Fissure0": [
+"Glow"
+],
+"Keep/Foot0": [
+"@Dark",
+"@Stone",
+"Pane"
+],
+"Keep/Foot1": [
+"@Dark",
+"@Stone",
+"Glow",
+"Pane"
+],
+"Keep/Foot2": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Foot3": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Foot4": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Foot5": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Foot6": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Foot7": [
+"@Dark",
+"@Stone"
+],
+"Keep/King0": [
+"@Dark",
+"Glow"
+],
+"Keep/King1": [
+"@Dark",
+"Glow"
+],
+"Keep/King2": [
+"@Dark",
+"Glow"
+],
+"Keep/Mosaic0": [
+"Glow"
+],
+"Keep/Pillar0": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Pillar1": [
+"@Dark",
+"@Stone"
+],
+"Keep/Pillar2": [
+"@Dark",
+"@Stone"
+],
+"Keep/Pinnacle0": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Pinnacle1": [
+"@Dark",
+"@Stone"
+],
+"Keep/Quoin": [
+"@Dark",
+"@Stone"
+],
+"Keep/Rib0": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Rib2": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Rib3": [
+"@Dark",
+"@Stone"
+],
+"Keep/Rib5": [
+"@Dark",
+"@Stone"
+],
+"Keep/Rise0": [
+"@Dark",
+"@Stone"
+],
+"Keep/Rise1": [
+"@Dark",
+"@Stone",
+"Pane"
+],
+"Keep/Rubble0": [
+"@Dark",
+"@Stone"
+],
+"Keep/Rubble1": [
+"@Dark"
+],
+"Keep/Rubble2": [
+"@Dark",
+"@Stone"
+],
+"Keep/Sconce0": [
+"Glow"
+],
+"Keep/Span0": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Span1": [
+"@Dark",
+"@Stone"
+],
+"Keep/Tomb": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Top0": [
+"@Dark",
+"@Stone"
+],
+"Keep/Top1": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/Turret0": [
+"@Dark",
+"@Stone",
+"Pane"
+],
+"Keep/Turret1": [
+"@Dark",
+"@Stone",
+"Pane"
+],
+"Keep/TurretHead0": [
+"@Dark",
+"@Slate",
+"@Stone",
+"Pane"
+],
+"Keep/TurretHead1": [
+"@Dark",
+"@Stone"
+],
+"Keep/TurretHead2": [
+"@Dark",
+"@Slate",
+"@Stone"
+],
+"Keep/TurretHead3": [
+"@Dark",
+"@Stone",
+"Glow"
+],
+"Keep/TurretRise": [
+"@Dark",
+"@Stone"
+],
+"Keep/Wagon": [
+"Cloth"
+],
+"Keep/Waystone": [
+"@Dark",
+"Glow"
+],
+"Keep/Well": [
+"@Dark",
+"@Slate",
+"@Stone",
+"Glow"
+],
+"Land/Birch0": [
+"@Bark",
+"@Leaf"
+],
+"Land/Conifer0": [
+"@Bark",
+"@Needle"
+],
+"Land/Fern0": [
+"@Leaf"
+],
+"Land/Fern1": [
+"@Leaf"
+],
+"Land/LampGrim": [
+"@Stone",
+"Glow"
+],
+"Land/LampKiln": [
+"@Stone",
+"@Wall",
+"Glow"
+],
+"Land/LampLodge": [
+"@Bark",
+"@Stone",
+"Glow"
+],
+"Land/LampPetal": [
+"Glow",
+"Petal"
+],
+"Land/LampQuay": [
+"@Trim",
+"Glow"
+],
+"Land/LampTimber": [
+"@Stone",
+"Glow"
 ],
 "Land/Saguaro0": [
 "@Skin",
@@ -1787,6 +2321,30 @@
 "Land/Saguaro1": [
 "@Skin",
 "Petal"
+],
+"Land/Stump": [
+"@Bark",
+"Glow"
+],
+"Land/Tree0": [
+"@Bark",
+"@Leaf"
+],
+"Land/Tree1": [
+"@Bark",
+"@Leaf"
+],
+"Land/Tree2": [
+"@Bark",
+"@Leaf"
+],
+"Land/Tree3": [
+"@Bark",
+"@Leaf"
+],
+"Land/Tree4": [
+"@Bark",
+"@Leaf"
 ],
 "Room/ArmChair": [
 "Paint"
@@ -1797,13 +2355,23 @@
 "Glow"
 ],
 "Room/BookShelf1": [],
+"Room/FloatCandle": [],
+"Room/GardenBench": [
+"Paint"
+],
 "Room/Hearth": [
 "Crystal"
 ],
 "Room/LibraryLadder": [],
 "Room/LogSeat": [],
+"Room/PostLantern": [
+"Glow"
+],
 "Room/RoundTable": [],
 "Room/ScrollBasket": [],
+"Room/SeatBench": [
+"Paint"
+],
 "Room/SideChair": [
 "Paint"
 ],
@@ -1818,13 +2386,19 @@
 ],
 "Sight/BarBack": [],
 "Sight/BarFront": [],
+"Sight/BladeSign": [
+"Glow",
+"Neon"
+],
 "Sight/BountyBoard": [
 "@Roof"
 ],
 "Sight/CardTable": [
 "Paint"
 ],
+"Sight/CattleCar": [],
 "Sight/CheckerTable": [],
+"Sight/DrillRig": [],
 "Sight/GoldPile": [
 "Crystal"
 ],
@@ -1846,6 +2420,10 @@
 "Sight/Stagecoach": [
 "Glow"
 ],
+"Sight/StandingStone0": [
+"@Rock",
+"Glow"
+],
 "Sight/Stove": [],
 "Sight/TicketBooth": [
 "@Roof",
@@ -1857,6 +2435,19 @@
 "Sight/WaterPump": [],
 "Sight/WheelChandelier": [
 "Glow"
+],
+"Starfall/Balloon": [
+"Fabric",
+"Glow",
+"Paint"
+],
+"Starfall/Bandstand": [
+"@Wood",
+"Fabric",
+"Paint"
+],
+"Starfall/Bench2": [
+"Paint"
 ],
 "Starfall/BigScope": [
 "Glass"
@@ -1871,6 +2462,9 @@
 "Starfall/BookTower1": [
 "Glow"
 ],
+"Starfall/Booth": [
+"Paint"
+],
 "Starfall/BroomSweep": [
 "Glow"
 ],
@@ -1880,6 +2474,7 @@
 "Paint",
 "Petal"
 ],
+"Starfall/CandleBank": [],
 "Starfall/CandleRing": [
 "Glow"
 ],
@@ -1908,6 +2503,9 @@
 ],
 "Starfall/Constel4": [
 "Glow"
+],
+"Starfall/Curtain2": [
+"Fabric"
 ],
 "Starfall/DartBoard": [],
 "Starfall/Divider0": [
@@ -1945,6 +2543,12 @@
 "Paint"
 ],
 "Starfall/GlobeBig": [],
+"Starfall/GlowCaps0": [
+"Glow"
+],
+"Starfall/GlowCaps1": [
+"Glow"
+],
 "Starfall/GrandBed0": [
 "@Paper",
 "Fabric",
@@ -1959,14 +2563,23 @@
 "Paint",
 "Rock"
 ],
+"Starfall/Hang0": [
+"Glow"
+],
 "Starfall/HatStand": [
 "Fabric",
 "Paint"
 ],
+"Starfall/Heap0": [],
 "Starfall/Heap4": [
 "Paint"
 ],
 "Starfall/InkStand": [
+"Paint"
+],
+"Starfall/KettleHearth": [],
+"Starfall/Kiln": [
+"Glow",
 "Paint"
 ],
 "Starfall/Kite0": [],
@@ -1979,6 +2592,20 @@
 "Fabric",
 "Glow"
 ],
+"Starfall/LanternString": [
+"Glow"
+],
+"Starfall/Laundry": [],
+"Starfall/Lilies0": [
+"Petal"
+],
+"Starfall/Litter3": [],
+"Starfall/LogRing": [
+"Rock"
+],
+"Starfall/MagicLantern": [
+"Glow"
+],
 "Starfall/MirrorBig0": [
 "Crystal"
 ],
@@ -1988,10 +2615,33 @@
 "Starfall/MoonSeat": [
 "Glow"
 ],
+"Starfall/Moth0": [
+"Glow"
+],
+"Starfall/Moth1": [
+"Glow"
+],
+"Starfall/Moth2": [
+"Glow"
+],
+"Starfall/NameBoard0": [
+"Paint"
+],
+"Starfall/PaperBoat": [
+"Glow",
+"Paint"
+],
+"Starfall/Party": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
 "Starfall/PetHouse0": [
 "Leaf",
 "Paint"
 ],
+"Starfall/PetHouse1": [],
 "Starfall/Picnic0": [
 "@Cloth",
 "Paint"
@@ -2020,25 +2670,129 @@
 "Starfall/PourPot": [
 "Paint"
 ],
+"Starfall/PromLamp": [
+"Glow"
+],
 "Starfall/QuillAir": [
 "Glow"
+],
+"Starfall/Rail": [
+"@Stone",
+"@Trim",
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Starfall/RoseArch": [
+"Leaf",
+"Petal"
 ],
 "Starfall/RuneRing0": [
 "Glow"
 ],
 "Starfall/ScopeSmall": [],
 "Starfall/ScreenFrame": [],
+"Starfall/SkyFish0": [
+"Glow"
+],
+"Starfall/SkyFish1": [
+"Glow"
+],
+"Starfall/SkyFish2": [
+"Glow"
+],
+"Starfall/SnackCart": [
+"Glass",
+"Paint"
+],
+"Starfall/SpiralTower": [
+"@Roof",
+"@Stone",
+"@Trim"
+],
+"Starfall/StarFount": [
+"Glow"
+],
+"Starfall/StoneStack": [
+"Glow",
+"Leaf"
+],
+"Starfall/Swag": [
+"Fabric"
+],
+"Starfall/SwanBoat": [
+"Paint"
+],
 "Starfall/SwingFrame": [
 "Leaf",
 "Petal"
+],
+"Starfall/TableSet0": [
+"Paint"
+],
+"Starfall/TableSet1": [
+"Glass",
+"Paint"
+],
+"Starfall/Topiary0": [
+"Leaf",
+"Paint"
+],
+"Starfall/Topiary1": [
+"Leaf",
+"Paint"
+],
+"Starfall/Topiary2": [
+"Leaf",
+"Paint"
+],
+"Starfall/Topiary3": [
+"Leaf",
+"Paint"
+],
+"Starfall/VegBed0": [
+"Leaf",
+"Petal",
+"Tuft"
+],
+"Starfall/VegBed1": [
+"Leaf"
+],
+"Starfall/WallBit0": [
+"Crystal",
+"Glow",
+"Leaf"
+],
+"Starfall/WallNiche": [
+"Leaf",
+"Paint"
+],
+"Starfall/WayPost": [
+"Glow",
+"Paint"
+],
+"Starfall/Wishing": [
+"Glass",
+"Paint"
 ],
 "Street/Barrel": [],
 "Street/BarrelRain": [],
 "Street/Basket0": [],
 "Street/Basket1": [],
+"Street/Basket2": [],
 "Street/Basket3": [],
+"Street/BeadFlag0": [
+"Paint"
+],
+"Street/BeadLantern": [
+"Globe"
+],
+"Street/Birdbath": [],
 "Street/Boat": [
 "Paint"
+],
+"Street/Brazier": [
+"Flame"
 ],
 "Street/Buoy": [
 "Globe",
@@ -2047,14 +2801,28 @@
 "Street/Candles0": [
 "Flame"
 ],
+"Street/Candles1": [
+"Flame"
+],
 "Street/Cart": [],
+"Street/CoalHeap0": [],
+"Street/CoalHeap1": [],
+"Street/Cord": [],
 "Street/Crate0": [],
 "Street/Crate1": [],
+"Street/Fender": [
+"Paint"
+],
 "Street/Floats": [
 "Paint"
 ],
+"Street/GlobeLamp": [
+"Globe"
+],
 "Street/Hay": [],
 "Street/HayLoad": [],
+"Street/Headstone0": [],
+"Street/Headstone1": [],
 "Street/Jar0": [
 "Pot"
 ],
@@ -2064,18 +2832,455 @@
 "Street/Jar2": [
 "Pot"
 ],
+"Street/JarShelf": [
+"Pot"
+],
+"Street/Mooring": [],
 "Street/OreCart": [
 "Glow"
 ],
+"Street/Oven": [],
 "Street/Pumpkins0": [],
 "Street/Ristra": [],
 "Street/RopeCoil": [],
 "Street/Rubble0": [],
 "Street/Rubble1": [],
 "Street/Sacks0": [],
+"Street/Sacks1": [],
+"Street/Skep": [],
 "Street/WagonWheel": [],
+"Street/WallLantern": [
+"Globe"
+],
 "Street/Well": [
 "Roof"
 ],
-"Street/Woodpile": []
+"Street/Woodpile": [],
+"Town/Front_B": [
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Front_C": [
+"@Trim",
+"@Wall"
+],
+"Town/Front_F0": [
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Front_F1": [
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Front_F2": [
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Front_F3": [
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Front_G0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Front_G1": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Front_G2": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Front_R0": [
+"@Roof",
+"@Trim",
+"@Wall"
+],
+"Town/Front_R1": [
+"@Roof",
+"@Trim",
+"@Wall"
+],
+"Town/Front_U0": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Front_U1": [
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Grim_G0": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Grim_R0": [
+"@Roof",
+"@Stone",
+"@Wall"
+],
+"Town/Kiln_B": [
+"@Stone",
+"@Wall"
+],
+"Town/Kiln_C": [
+"@Stone",
+"@Wall"
+],
+"Town/Kiln_G0": [
+"@Stone",
+"@Trim",
+"@Wall"
+],
+"Town/Kiln_G1": [
+"@Stone",
+"@Wall",
+"Glass"
+],
+"Town/Kiln_G2": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Kiln_R0": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Kiln_R1": [
+"@Roof",
+"@Trim",
+"@Wall"
+],
+"Town/Kiln_R2": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Kiln_U0": [
+"@Stone",
+"@Wall",
+"Glass"
+],
+"Town/Kiln_U1": [
+"@Stone",
+"@Wall",
+"Glass"
+],
+"Town/Lodge_B": [
+"@Trim",
+"@Wall"
+],
+"Town/Lodge_C": [
+"@Trim",
+"@Wall"
+],
+"Town/Lodge_G0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Lodge_G1": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Lodge_R0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Lodge_R1": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Lodge_U": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Petal_B": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Petal_C": [
+"@Stone",
+"@Trim",
+"@Wall"
+],
+"Town/Petal_G0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Petal_G1": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Petal_G2": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Petal_R0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Petal_R1": [
+"@Roof",
+"@Trim",
+"Glass",
+"Paint"
+],
+"Town/Petal_R2": [
+"@Roof",
+"@Stone",
+"@Trim"
+],
+"Town/Petal_U0": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Petal_U1": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Pueblo_G0": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Pueblo_R0": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Pueblo_R1": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Pueblo_R2": [
+"@Roof",
+"@Wall"
+],
+"Town/Pueblo_U": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Quay_B": [
+"@Stone",
+"@Trim",
+"@Wall"
+],
+"Town/Quay_C": [
+"@Trim",
+"@Wall"
+],
+"Town/Quay_G0": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Quay_G1": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Quay_G2": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Paint"
+],
+"Town/Quay_R0": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Quay_R1": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Quay_R2": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Quay_U0": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Quay_U1": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Rust_G0": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Neon",
+"Paint"
+],
+"Town/Rust_R0": [
+"@Roof",
+"@Wall"
+],
+"Town/Rust_R4": [
+"@Roof",
+"Neon"
+],
+"Town/Rust_U0": [
+"@Roof",
+"@Wall",
+"Glass"
+],
+"Town/Timber_B": [
+"@Stone",
+"@Trim",
+"@Wall"
+],
+"Town/Timber_C": [
+"@Trim",
+"@Wall"
+],
+"Town/Timber_G0": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Timber_G1": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Timber_G2": [
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Timber_R0": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Timber_R1": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Timber_R2": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Town/Timber_U0": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Timber_U1": [
+"@Roof",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Timber_U2": [
+"@Trim",
+"@Wall",
+"Glass"
+],
+"Ways/SillBox0": [
+"Leaf",
+"Petal"
+],
+"Ways/SillBox1": [
+"Leaf",
+"Petal"
+]
 }

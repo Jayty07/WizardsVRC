@@ -159,13 +159,14 @@ namespace WizardsVRC.EditorTools
         };
 
         /// <summary>The kobold crew for this street, if it has one: the claim, the foreman (talkable) and the diggers.</summary>
-        private static void KoboldCrew(Transform root, ZoneGrid g, ZoneDefinition z, QuestManager qm, WorldBuild wb, List<Vector2Int> ringCells, Vector2Int towerSite)
+        private static void KoboldCrew(Transform root, ZoneGrid g, ZoneDefinition z, QuestManager qm, WorldBuild wb, List<Vector2Int> ringCells, Vector2Int towerSite, HubMark mark = null)
         {
             KoboldCrewInfo crew = null;
             foreach (var c in Crews) if (c.zone == z.zoneKey) { crew = c; break; }
             if (crew == null) return;
             Vector3 at, wall;
-            if (!KoboldClaimSpot(g, z, ringCells, towerSite, out at, out wall))
+            if (mark != null) { at = mark.pos; wall = -mark.Forward; }
+            else if (!KoboldClaimSpot(g, z, ringCells, towerSite, out at, out wall))
             {
                 Debug.Log("[WizardsVRC] No room for the kobold crew in " + z.displayName + " (every open spot is a duel ring or taken).");
                 return;

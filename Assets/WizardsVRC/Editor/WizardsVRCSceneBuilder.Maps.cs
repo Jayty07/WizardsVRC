@@ -147,6 +147,7 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static MapCanvas RenderZoneIso(ZoneDefinition z, ZoneGrid g, int W, int H, float fillX, float fillY, float centreY, bool rock, out MapProj proj)
         {
+            if (g.OnPaper) return RenderStreetIso(z, g, W, H, fillX, fillY, centreY, rock, out proj);
             const int S = 2;
             int gw = g.width, gh = g.height;
             var pj = new MapProj { cell = g.cell, step = g.step, stepMap = g.step * 2f, minL = g.minLevel, gw = gw, gh = gh };
@@ -278,7 +279,7 @@ namespace WizardsVRC.EditorTools
                 }
 
             // The dorms on a paper hub's rim: a little house each, drawn just inside the edge, in its own colour.
-            var paper = string.IsNullOrEmpty(z.hubPaper) ? null : ReadHubPaper(z.hubPaper);
+            var paper = string.IsNullOrEmpty(z.hubPaper) || !z.isHub && !z.isTown ? null : ReadHubPaper(z.hubPaper);
             if (paper != null)
                 foreach (var m in paper.Marks("dorm"))
                 {

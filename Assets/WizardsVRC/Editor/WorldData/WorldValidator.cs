@@ -205,13 +205,69 @@ namespace WizardsVRC.EditorTools.WorldData
             return stepped;
         }
 
+        /// <summary>
+        /// A street laid out on paper (WizardsVRCSceneBuilder.Streets.cs): somewhere for everybody and everything in its data, and
+        /// every beat dead flat with its rings on the same floor. (Room round the rings, stairs, headroom and the rest are checked where
+        /// it's laid out: Tools/blender/ways.py won't write a street that breaks a rule.)
+        /// </summary>
+        private static void ValidateStreetPaper(ZoneDefinition z, StreetMap paper, MonsterCatalog cat, string zn, Report r)
+        {
+            string script = " (Tools/blender/way_" + z.zoneKey.ToLowerInvariant() + ".py)";
+            if (paper.Marks("mouth").Count == 0) r.Error(zn + ": its paper has no way in (a 'mouth')" + script + ".");
+            var symbols = new HashSet<char>();
+            var keys = new HashSet<string>();
+            foreach (var n in z.npcs)
+            {
+                if (n == null) continue;
+                CheckSymbol(z, n.Symbol, "NPC '" + n.key + "'", symbols, r);
+                if (!keys.Add(n.key)) r.Error(zn + ": NPC key '" + n.key + "' is used twice.");
+                if (BuiltInNpc(n.key) != int.MinValue) r.Error(zn + ": NPC key '" + n.key + "' is reserved.");
+                int count = paper.Marks("npc", "key", n.symbol).Count;
+                if (count != 1) r.Error(zn + ": NPC '" + n.key + "' (symbol " + n.symbol + ") has " + count + " places on its paper; it needs one" + script + ".");
+            }
+            foreach (var p in z.points)
+            {
+                if (p == null) continue;
+                CheckSymbol(z, p.Symbol, "Point '" + p.key + "'", symbols, r);
+                if (paper.Marks("point", "key", p.key).Count + paper.Marks("explore", "key", p.key).Count == 0 && p.kind != ZonePointKind.Decoration)
+                    r.Error(zn + ": point '" + p.key + "' (symbol " + p.symbol + ") has no place on its paper" + script + ".");
+            }
+            foreach (var e in z.encounters)
+            {
+                if (e == null) continue;
+                string en = zn + " encounter '" + e.key + "'";
+                if (!ZoneGrid.IsRingDigit(e.Symbol)) { r.Error(en + ": ring symbol must be a digit 1-9."); continue; }
+                if (e.roster == null || e.roster.Count == 0) { r.Error(en + ": the roster is empty."); continue; }
+                if (e.roster.Count > BattleManager.SIDE) r.Warn(en + ": only the first " + BattleManager.SIDE + " monsters fit in a ring.");
+                if (cat != null) foreach (int id in e.roster) if (cat.Find(id) == null) r.Error(en + ": monster id " + id + " isn't in the Monster Catalog.");
+                if (e.arena == "Rooftop") { if (paper.Marks("lift").Count == 0) r.Error(en + ": its paper has no lift up to the roof (a 'lift')" + script + "."); continue; }
+                var rings = paper.Marks("spot", "n", e.ringSymbol);
+                var beats = paper.Marks("patrol", "n", e.ringSymbol);
+                bool towerBoss = paper.Marks("tower").Count > 0 && beats.Count == 0;
+                if (towerBoss) continue;
+                if (rings.Count == 0) r.Error(en + ": its paper has no ring for it (a 'spot' with n=" + e.ringSymbol + ")" + script + ".");
+                if (e.wanderers > 0 && beats.Count == 0) r.Warn(en + ": its paper has no beat for it (a 'patrol' with n=" + e.ringSymbol + "); its monsters will circle the ring.");
+                foreach (var b in beats)
+                {
+                    float lo = float.MaxValue, hi = float.MinValue;
+                    foreach (var q in StreetMap.PathOf(b.Say("path"))) { lo = Mathf.Min(lo, q.y); hi = Mathf.Max(hi, q.y); }
+                    foreach (var s in rings) { lo = Mathf.Min(lo, s.pos.y); hi = Mathf.Max(hi, s.pos.y); }
+                    if (hi - lo > 0.02f) r.Error(en + ": its beat isn't flat (it rises " + (hi - lo).ToString("0.00") + " m). Enemies walk on flat ground only, with their rings on the same floor" + script + ".");
+                }
+            }
+        }
+
         public static void ValidateZone(ZoneDefinition z, MonsterCatalog cat, Report r)
         {
             string zn = "Zone '" + z.zoneKey + "'";
             var g = new ZoneGrid(z);
+            if (!z.isHub && !z.isTown && !string.IsNullOrEmpty(z.hubPaper) && !g.OnPaper)
+                r.Warn(zn + ": there's no paper called " + z.hubPaper + " in " + StreetMap.Folder + ", so it's built from the map painted here instead.");
             if (g.height == 0) { r.Error(zn + ": the map is empty."); return; }
             if (!z.isHub && z.height >= 100f && z.height < 400f) r.Error(zn + ": height " + z.height + " overlaps the keep interior (100-300). Use 600 or more.");
             if (!z.isHub && z.height < 100f) r.Error(zn + ": height must be far above the castle (600 or more).");
+
+            if (g.OnPaper) { ValidateStreetPaper(z, g.Paper, cat, zn, r); return; }
 
             var starts = g.Find('S');
             if (starts.Count == 0) r.Error(zn + ": the map needs an S (entrance).");

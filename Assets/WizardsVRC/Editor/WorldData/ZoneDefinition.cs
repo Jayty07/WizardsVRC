@@ -176,7 +176,8 @@ namespace WizardsVRC.EditorTools.WorldData
         [Tooltip("Castle look only: a round island with a round curtain wall just inside the map edge (paint '#' outside the " +
                  "circle). Cells past the circle's edge are left out.")]
         public bool roundCastle;
-        [Tooltip("The hub or a town: the name of a place modelled in Blender (its layout is WorldData/Hubs/<name>.txt, made by Tools/blender/lay_<name>.py). " +
+        [Tooltip("The name of a place laid out free of the grid and modelled in Blender: a hub or a town (WorldData/Hubs/<name>.txt, made by Tools/blender/lay_<name>.py) " +
+                 "or a street (WorldData/Streets/<name>.txt, made by Tools/blender/way_<name>.py). " +
                  "It is then built from that and the map only says where things are, for the arrows, the book's map and the skylines. " +
                  "Empty: it is built from its map, as painted.")]
         public string hubPaper = "";

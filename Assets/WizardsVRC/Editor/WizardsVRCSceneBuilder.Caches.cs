@@ -36,10 +36,11 @@ namespace WizardsVRC.EditorTools
         }
 
         private static void BuildCache(Transform root, ZoneGrid g, ZoneDefinition z, Vector2Int cell, string name, int index, PlayerState playerState,
-            WorldBuild wb, Material glow)
+            WorldBuild wb, Material glow, HubMark at = null)
         {
-            Vector3 open = OpenFront(g, cell);
-            Vector3 p = g.Local(cell) - open * (g.cell * 0.28f);
+            // (On a street's own paper it stands where its mark is, its front the way that faces.)
+            Vector3 open = at != null ? at.Forward : OpenFront(g, cell);
+            Vector3 p = at != null ? at.pos : g.Local(cell) - open * (g.cell * 0.28f);
             var site = Child(root, "Cache" + index, p);
             site.localRotation = Quaternion.LookRotation(open);   // the chest's front (local +Z) faces the way you came
             bool undercity = z.textureStyle == ZoneTextureStyle.Undercity;
