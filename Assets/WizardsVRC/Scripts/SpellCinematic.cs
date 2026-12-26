@@ -3095,7 +3095,8 @@ namespace WizardsVRC
         private void SoundAt(AudioClip clip, Vector3 at, float volume)
         {
             if (sfx == null || clip == null) return;
-            sfx.transform.position = at;
+            // (Never the rig itself: every effect of the spell hangs from that, and would be dragged along with the sound.)
+            if (sfx.transform != transform) sfx.transform.position = at;
             sfx.PlayOneShot(clip, volume);
         }
 

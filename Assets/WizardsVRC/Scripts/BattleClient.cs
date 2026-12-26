@@ -2225,8 +2225,12 @@ namespace WizardsVRC
             _stepTarget = target;
             _stepSchool = school;
             Vector3 from = seats[actor].position;
-            if (_stepCine) from = new Vector3(arenaCenter.position.x, seats[actor].position.y, arenaCenter.position.z);
+            // The ring's artwork lies higher than the seats are: a spell is staged on it, not under it (its rune, its rings of
+            // light along the floor).
+            float lift = _stepCine ? Mathf.Max(0f, arenaCenter.position.y + 0.02f - from.y) : 0f;
+            if (_stepCine) from = new Vector3(arenaCenter.position.x, from.y + lift, arenaCenter.position.z);
             Vector3 aim = friendly && target == actor ? from : StepAim(actor, target, card);
+            if (_stepCine) aim.y = Mathf.Max(aim.y, from.y);
             if (_stepCine)
             {
                 Vector3 f = aim - from;
@@ -2268,7 +2272,12 @@ namespace WizardsVRC
                 int side = manager.SideOf(target) * BattleManager.SIDE;
                 int n = 0;
                 for (int s = side; s < side + BattleManager.SIDE && n < _aoeTargets.Length; s++)
-                    if (manager.Occupied(s) && _shownHp[s] > 0 && s < seats.Length) _aoeTargets[n++] = s == actor && _stepCine ? from : TargetPoint(s);
+                    if (manager.Occupied(s) && _shownHp[s] > 0 && s < seats.Length)
+                    {
+                        Vector3 at = s == actor && _stepCine ? from : TargetPoint(s);
+                        if (_stepCine) at.y = Mathf.Max(at.y, from.y);
+                        _aoeTargets[n++] = at;
+                    }
                 spellCinematic.SetTargets(_aoeTargets, n);
             }
             spellCinematic.Begin(from, fwd, aim, school, cardDatabase.CineStyle(card), cardDatabase.CineBeats(card), cardDatabase.GetPipCost(card),

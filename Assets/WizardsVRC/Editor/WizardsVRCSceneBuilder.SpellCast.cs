@@ -654,7 +654,8 @@ namespace WizardsVRC.EditorTools
             cine.fadeSphere = fade.transform;
             cine.fadeRenderer = fr;
 
-            var sfx = rig.gameObject.AddComponent<AudioSource>();
+            // (On a child of its own: it's moved to wherever each sound comes from, and must not take the whole rig along.)
+            var sfx = Child(rig, "Sounds", Vector3.zero).gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
             sfx.volume = DuelVolume;
             sfx.spatialBlend = 0.75f;
