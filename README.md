@@ -756,16 +756,24 @@ so each one's own loudness is measured and its volume worked out from that:
 
 | What | How loud (LUFS) |
 | --- | --- |
-| Every track, at **Music: Full** | -27 (-26 in a duel, where more goes on over it) |
-| An area's ambience | -37, about half as loud as the music |
-| A fire or falling water, right beside you | -35 |
-| A bell, a knock, a lift's chime | -22 for a moment |
-| A duel's hits, spells and monsters | at 0.6 of their recordings |
+| Every track, at **Music: Full** | -20 (-19 in a duel, where more goes on over it) |
+| An area's ambience | -30, about half as loud as the music |
+| A fire or falling water, right beside you | -28 |
+| A bell, a knock, a lift's chime | -16 for a moment |
+| A duel's hits, spells and monsters | at 0.9 of their recordings |
 
 The measurements are in `Audio/Loudness.txt`. After you add or swap a file in `Audio/Music`, `Ambient`, `Hub` or `UI`, run
 `python3 Tools/measure_loudness.py` (it needs ffmpeg) and rebuild; until you do, the new file is taken for an ordinary loud recording and
-the build log says so. VRChat puts 10 dB on top of every 3D sound in a world unless it's told not to, which is how fires, fountains and
-spells came to be louder there than in the editor; the builder tells it not to.
+the build log says so. A recording can be turned down but not up, so a track that's quieter than -20 by itself needs
+`python3 Tools/measure_loudness.py --raise`, which makes the .mp3 itself louder without encoding it again (no quality is lost). While
+somebody speaks a recorded line, the music steps back to 0.45.
+
+**No VRC Spatial Audio Source, on anything.** The SDK's build panel warns that sounds have "no VRC Spatial Audio component" and offers
+to **Auto Fix** it. Leave that be. With that part on, a sound's volume drops with the distance to its object (40 m, unless set
+otherwise), and by VRChat's documentation even when it's a flat one; the music, the interface sounds and the voices stood in the middle
+of the map, far from everybody, which is most likely why the uploaded world was silent. It's a warning, not an error: the upload goes through. Should it get pressed anyway, no harm is done: when the world is packed the
+part comes off again (`PlainSoundBuildStep` in `WizardsVRCSceneBuilder.Audio.cs`, which says so in the Console), and the flat sounds
+follow the player's head as well. **WizardsVRC > Fix Sound** takes it off the open scene.
 
 ## Performance
 

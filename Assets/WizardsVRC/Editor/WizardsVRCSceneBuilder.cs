@@ -442,8 +442,14 @@ namespace WizardsVRC.EditorTools
             MergeStaticScenery(scene);
             Lap("merging static scenery");
             RestoreMyChanges(scene);
-            // 2D sounds get the (disabled) VRC Spatial Audio Source the SDK asks for (WizardsVRCSceneBuilder.Audio.cs).
-            Debug.Log("[WizardsVRC] Spatial audio: set up " + FixFlatAudio(scene) + " audio sources.");
+            // Every sound a plain one, without VRChat's Spatial Audio Source, which silences what's far from its object
+            // (WizardsVRCSceneBuilder.Audio.cs). What's restored from My Changes may have it.
+            int spatial = PlainSound(scene);
+            if (spatial > 0) Debug.Log("[WizardsVRC] Sound: took VRChat's Spatial Audio Source off " + spatial + " sounds.");
+            // The flat sounds follow whoever listens, with the music.
+            musicDirector.flatSounds = FlatSounds(scene, musicDirector.transform);
+            UdonSharpEditorUtility.CopyProxyToUdon(musicDirector);
+            EditorUtility.SetDirty(musicDirector);
 
             Directory.CreateDirectory("Assets/Scenes");
             EditorSceneManager.SaveScene(scene, ScenePath);

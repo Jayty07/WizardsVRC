@@ -26,13 +26,13 @@ namespace WizardsVRC.EditorTools
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (importer == null) return null;
             var s = importer.defaultSampleSettings;
-            if (s.loadType != AudioClipLoadType.CompressedInMemory || s.compressionFormat != AudioCompressionFormat.Vorbis || !importer.loadInBackground)
+            if (s.loadType != AudioClipLoadType.CompressedInMemory || s.compressionFormat != AudioCompressionFormat.Vorbis || importer.loadInBackground)
             {
                 s.loadType = AudioClipLoadType.CompressedInMemory;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.45f;
                 importer.defaultSampleSettings = s;
-                importer.loadInBackground = true;
+                importer.loadInBackground = false;      // (as the music: Music.cs)
                 importer.SaveAndReimport();
             }
             return AssetDatabase.LoadAssetAtPath<AudioClip>(path);

@@ -126,6 +126,7 @@ namespace WizardsVRC.EditorTools
             music.dialogueSpeakers = speakers.ToArray();
             music.dialogueTrack = speakerTrack.ToArray();
             music.cutscenes = cutscenes;
+            if (cutscenes != null && cutscenes.voiceSource != null) music.voices = new[] { cutscenes.voiceSource };
             music.towerFloors = Object.FindObjectsOfType<TowerFloor>(true);
 
             music.sources = new AudioSource[names.Count];
@@ -242,7 +243,11 @@ namespace WizardsVRC.EditorTools
             return null;
         }
 
-        /// <summary>Loads a track, setting it up to stream (they're long) the first time.</summary>
+        /// <summary>
+        /// Loads a track, set up the first time to be kept compressed in memory (some 50 MB for all of them) and to load with
+        /// the world. Streaming from the disk and loading in the background would save that, but in VRChat they've been known
+        /// to leave a sound silent.
+        /// </summary>
         private static AudioClip MusicClip(string name)
         {
             string path = MusicFile(name);
@@ -251,13 +256,13 @@ namespace WizardsVRC.EditorTools
             if (importer != null)
             {
                 var s = importer.defaultSampleSettings;
-                if (s.loadType != AudioClipLoadType.Streaming || s.compressionFormat != AudioCompressionFormat.Vorbis || importer.loadInBackground != true)
+                if (s.loadType != AudioClipLoadType.CompressedInMemory || s.compressionFormat != AudioCompressionFormat.Vorbis || importer.loadInBackground)
                 {
-                    s.loadType = AudioClipLoadType.Streaming;
+                    s.loadType = AudioClipLoadType.CompressedInMemory;
                     s.compressionFormat = AudioCompressionFormat.Vorbis;
                     s.quality = 0.6f;
                     importer.defaultSampleSettings = s;
-                    importer.loadInBackground = true;
+                    importer.loadInBackground = false;
                     importer.SaveAndReimport();
                 }
             }

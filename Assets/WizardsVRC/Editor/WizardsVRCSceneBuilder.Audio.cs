@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
-using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -11,15 +10,18 @@ using UnityEngine.SceneManagement;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// The VRChat SDK warns about every audio source without a VRC Spatial Audio Source. Its own Auto Fix adds one that
-    /// stays switched ON as a component, with its "Enable Spatialization" box OFF for 2D sources (music, interface sounds,
-    /// ambience) so they keep playing flat, everywhere. This does the same after each rebuild (and from the menu):
-    ///   - 2D sources: component on, Enable Spatialization off, Spatial Blend stays 0.
-    ///   - 3D sources: component on, spatialized, using the AudioSource's own falloff and distances, and without the 10 dB
-    ///     VRChat puts on top of every 3D sound of a world unless it's told not to (it's why fires, fountains and spells
-    ///     used to be louder in VRChat than in the editor, and drowned the music).
-    /// It also repairs components an older version of this fix added switched off with spatialization still on, which
-    /// pulled the hub music and ambience into 3D at their source objects (so they went quiet away from them).
+    /// Every sound in the world is a plain Unity AudioSource, with nothing of VRChat's on it: what you hear in the editor is
+    /// what you hear in VRChat.
+    ///
+    /// The SDK would like a "VRC Spatial Audio Source" on each of them, and its Auto Fix puts one on. That part is most
+    /// likely what silenced the uploaded world: by VRChat's documentation a sound with it drops off with the distance to its
+    /// object (40 m, unless set otherwise) even when it's flat (2D) and "Enable Spatialization" is off, and the music, the
+    /// interface and the voices stood in the middle of the map, hundreds of metres from anybody. (On 3D sounds it adds
+    /// 10 dB and a falloff of its own.) So:
+    ///   - a rebuild leaves every sound without it (PlainSound), and so does WizardsVRC > Fix Sound for the open scene;
+    ///   - whenever the world is packed, for an upload or a Build &amp; Test, any that Auto Fix put on since is taken off again
+    ///     (PlainSoundBuildStep), so pressing Auto Fix does no harm. The SDK's warning about it is only a warning;
+    ///   - and the flat sounds follow your head all the same (MusicDirector), so that none of them is ever far from you.
     ///
     /// And how loud everything is (VolumeFor): the music comes first, and the rest is set against it.
     /// </summary>
@@ -29,16 +31,16 @@ namespace WizardsVRC.EditorTools
         // Recordings differ: one track is 15 dB louder than another. How loud each is by itself is measured
         // (Audio/Loudness.txt, written by Tools/measure_loudness.py), and its volume follows from how loud it ought to be:
         // the music the same everywhere, the ambience 10 dB under it (about half as loud), a fire or a fountain a little
-        // under it even right beside you. In LUFS, what broadcasters go by. (These are the numbers to change the mix with.)
+        // over that when you're right beside it. In LUFS, what broadcasters go by. (These are the numbers to change the mix with.)
         private const string LoudnessPath = "Assets/WizardsVRC/Audio/Loudness.txt";
         /// <summary>The music at full music volume; and in a duel, where more goes on over it.</summary>
-        private const float MusicLufs = -27f, CombatMusicLufs = -26f;
+        private const float MusicLufs = -20f, CombatMusicLufs = -19f;
         /// <summary>An area's bed of ambience; and a spot sound (a fire, falling water) right beside it, set at the volume 0.5.</summary>
-        private const float BedLufs = -37f, SpotLufs = -35f;
+        private const float BedLufs = -30f, SpotLufs = -28f;
         /// <summary>The loudest moment of what somebody sets off: a bell, a knock, a lift's chime (HubSpeaker).</summary>
-        private const float ThingLufs = -22f;
+        private const float ThingLufs = -16f;
         /// <summary>The volume of a duel's own sounds (hits, spells, what the monsters say): the fight's music is heard through them.</summary>
-        private const float DuelVolume = 0.6f;
+        private const float DuelVolume = 0.9f;
         /// <summary>A recording nobody has measured is taken for an ordinary loud one.</summary>
         private const float UnmeasuredLufs = -16f;
 
@@ -76,125 +78,80 @@ namespace WizardsVRC.EditorTools
             return Mathf.Clamp01(Mathf.Pow(10f, (lufs - (known ? _loudness[name].lufs : UnmeasuredLufs)) / 20f));
         }
 
-        // ================================================================== VRC Spatial Audio Sources
+        // ================================================================== plain sounds
         /// <summary>
-        /// What VRChat adds to a 3D sound, in dB. Its own default for worlds is 10. (A tenth, not nothing: a gain of exactly 0 has
-        /// been reported to leave some sources silent.)
+        /// Takes VRChat's Spatial Audio Source (and the spatializer) off every sound, on or off, near or far. Returns how many had it.
         /// </summary>
-        private const float SpatialGain = 0.1f, SdkGain = 10f;
-
-        private static Type _spatialAudioType, _spatialAudioBase;
-
-        /// <summary>VRChat's world VRCSpatialAudioSource component type (looked up by name, so a different SDK layout still works).</summary>
-        private static Type SpatialAudioType()
+        public static int PlainSound(Scene scene)
         {
-            if (_spatialAudioType != null) return _spatialAudioType;
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                try { types = asm.GetTypes(); }
-                catch (ReflectionTypeLoadException e) { types = e.Types; }
-                foreach (var t in types)
-                {
-                    if (t == null || !typeof(Component).IsAssignableFrom(t)) continue;
-                    if (t.Name == "VRC_SpatialAudioSource") _spatialAudioBase = t;
-                    if (t.Name != "VRCSpatialAudioSource" || t.IsAbstract) continue;
-                    // Prefer the worlds one over the avatars one if both are loaded.
-                    bool avatars = t.Namespace != null && t.Namespace.Contains("Avatars");
-                    if (_spatialAudioType == null || !avatars) _spatialAudioType = t;
-                }
-            }
-            return _spatialAudioType;
-        }
-
-        /// <summary>The component the SDK checks for (the shared base class when it can be found).</summary>
-        private static Type SpatialAudioCheckType()
-        {
-            SpatialAudioType();
-            if (_spatialAudioBase != null && _spatialAudioType != null && _spatialAudioBase.IsAssignableFrom(_spatialAudioType)) return _spatialAudioBase;
-            return _spatialAudioType;
-        }
-
-        private static void SetAudioMember(object target, string name, object value)
-        {
-            Type t = target.GetType();
-            const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            for (Type k = t; k != null; k = k.BaseType)
-            {
-                FieldInfo f = k.GetField(name, F | BindingFlags.DeclaredOnly);
-                if (f != null) { f.SetValue(target, value); return; }
-                PropertyInfo p = k.GetProperty(name, F | BindingFlags.DeclaredOnly);
-                if (p != null && p.CanWrite) { p.SetValue(target, value, null); return; }
-            }
-        }
-
-        private static object GetAudioMember(object target, string name)
-        {
-            const BindingFlags F = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
-            for (Type k = target.GetType(); k != null; k = k.BaseType)
-            {
-                FieldInfo f = k.GetField(name, F | BindingFlags.DeclaredOnly);
-                if (f != null) return f.GetValue(target);
-                PropertyInfo p = k.GetProperty(name, F | BindingFlags.DeclaredOnly);
-                if (p != null && p.CanRead) return p.GetValue(target, null);
-            }
-            return null;
-        }
-
-        private static bool IsFlatAudio(AudioSource src)
-        {
-            AnimationCurve curve = src.GetCustomCurve(AudioSourceCurveType.SpatialBlend);
-            return Mathf.Abs(src.spatialBlend) < float.Epsilon && (curve == null || curve.keys.Length <= 1);
-        }
-
-        /// <summary>Gives every audio source a correctly set VRC Spatial Audio Source. Returns how many were added or repaired.</summary>
-        private static int FixFlatAudio(Scene scene)
-        {
-            Type add = SpatialAudioType();
-            Type check = SpatialAudioCheckType();
-            if (add == null)
-            {
-                Debug.LogWarning("[WizardsVRC] Couldn't find VRChat's VRCSpatialAudioSource component; audio sources were left as they are.");
-                return 0;
-            }
             int count = 0;
             foreach (var root in scene.GetRootGameObjects())
-                foreach (var src in root.GetComponentsInChildren<AudioSource>(true))
+            {
+                foreach (var part in root.GetComponentsInChildren<VRC.SDKBase.VRC_SpatialAudioSource>(true))
                 {
-                    var c = src.GetComponent(check) as Behaviour;
-                    bool flat = IsFlatAudio(src);
-                    if (c == null) c = src.gameObject.AddComponent(add) as Behaviour;
-                    else if (c.enabled && (flat ? Equals(GetAudioMember(c, "EnableSpatialization"), false) : !Equals(GetAudioMember(c, "Gain"), SdkGain))) continue;   // already set up
-                    if (c == null) continue;
-                    c.enabled = true;
-                    if (flat)
-                    {
-                        SetAudioMember(c, "EnableSpatialization", false);
-                        src.spatialize = false;
-                        src.spatialBlend = 0f;
-                    }
-                    else
-                    {
-                        SetAudioMember(c, "EnableSpatialization", true);
-                        SetAudioMember(c, "UseAudioSourceVolumeCurve", true);
-                        SetAudioMember(c, "Gain", SpatialGain);
-                        SetAudioMember(c, "Near", src.minDistance);
-                        SetAudioMember(c, "Far", src.maxDistance);
-                    }
-                    EditorUtility.SetDirty(c);
-                    EditorUtility.SetDirty(src);
+                    UnityEngine.Object.DestroyImmediate(part);
                     count++;
                 }
+                foreach (var src in root.GetComponentsInChildren<AudioSource>(true))
+                {
+                    if (!src.spatialize) continue;
+                    src.spatialize = false;
+                    EditorUtility.SetDirty(src);
+                }
+            }
             return count;
         }
 
-        [MenuItem("WizardsVRC/Fix Audio Sources (VRC Spatial Audio)")]
-        private static void FixFlatAudioMenu()
+        /// <summary>Is this the world the builder made? (By its file or, for a copy of it, by its music.)</summary>
+        public static bool IsMainWorld(Scene scene)
+        {
+            if (scene.path == ScenePath) return true;
+            foreach (var root in scene.GetRootGameObjects())
+                if (root.name == "Systems" && root.transform.Find("MusicDirector") != null) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// The flat (2D) sounds that hang on nothing but an empty object: the areas' ambience, the interface, the voices.
+        /// They can be moved, so they stay with the player (MusicDirector.flatSounds).
+        /// </summary>
+        private static Transform[] FlatSounds(Scene scene, Transform but)
+        {
+            var found = new List<Transform>();
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var src in root.GetComponentsInChildren<AudioSource>(true))
+                {
+                    Transform t = src.transform;
+                    if (src.spatialBlend > 0f || t.childCount > 0 || t.IsChildOf(but) || t is RectTransform) continue;
+                    if (t.GetComponent<Renderer>() != null || t.GetComponent<Collider>() != null) continue;
+                    found.Add(t);
+                }
+            return found.ToArray();
+        }
+
+        [MenuItem("WizardsVRC/Fix Sound (take off VRC Spatial Audio)")]
+        private static void FixSoundMenu()
         {
             Scene scene = SceneManager.GetActiveScene();
-            int n = FixFlatAudio(scene);
+            int n = PlainSound(scene);
             if (n > 0) EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log("[WizardsVRC] Set up a VRC Spatial Audio Source on " + n + " audio sources (2D ones with spatialization off).");
+            Debug.Log("[WizardsVRC] Sound: " + (n > 0 ? "took VRChat's Spatial Audio Source off " + n + " sounds. Save the scene to keep it." : "every sound is plain already; nothing to fix."));
+        }
+    }
+
+    /// <summary>
+    /// The last word on the sound: whenever the world is packed (an upload, a Build &amp; Test), whatever the SDK's Auto Fix put on
+    /// its sounds since the rebuild is taken off the packed copy. (Not on Play: there the simulator already works with it.)
+    /// </summary>
+    public class PlainSoundBuildStep : UnityEditor.Build.IProcessSceneWithReport
+    {
+        public int callbackOrder { get { return -100; } }
+
+        public void OnProcessScene(Scene scene, UnityEditor.Build.Reporting.BuildReport report)
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !WizardsVRCSceneBuilder.IsMainWorld(scene)) return;
+            int n = WizardsVRCSceneBuilder.PlainSound(scene);
+            Debug.Log("[WizardsVRC] Sound: packed plain" + (n > 0 ? "; VRChat's Spatial Audio Source came off " + n + " sounds that Auto Fix had put it on." : "."));
         }
     }
 }

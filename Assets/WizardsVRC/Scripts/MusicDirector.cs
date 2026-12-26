@@ -19,7 +19,10 @@ namespace WizardsVRC
     /// (a scene fading out holds the current track while it goes quiet; the new place's track comes in as it fades back).
     /// The awakening dream has its own sounds, so nothing plays until its creator opens. Tracks pause when faded out and
     /// carry on where they left off, unless marked to restart. The player's music volume (book settings) scales it all.
-    /// In a room with a screen or a jukebox the music makes way for whatever's on it, for as long as it's on and you can hear it.
+    /// In a room with a screen or a jukebox the music makes way for whatever's on it, for as long as it's on and you can hear it,
+    /// and it steps back while somebody speaks a recorded line.
+    /// The tracks (and, one after the other, every other flat sound in the world) stay by your head. A flat sound should be
+    /// heard wherever its object is, but not if VRChat's Spatial Audio Source gets onto it: then it's gone 40 m away.
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MusicDirector : UdonSharpBehaviour
@@ -63,6 +66,13 @@ namespace WizardsVRC
         [Tooltip("What each box is, for the Inspector.")]
         public string[] areaNames;
 
+        [Header("Heard everywhere")]
+        [Tooltip("What holds the world's other flat (2D) sounds: the areas' ambience, the interface, the voices. They stay by your head too.")]
+        public Transform[] flatSounds;
+        [Tooltip("The voices of recorded lines: the music steps back while one speaks.")]
+        public AudioSource[] voices;
+        [Range(0f, 1f)] public float underVoice = 0.45f;
+
         public float fadeInSeconds = 2f;
         public float fadeOutSeconds = 1.2f;
 
@@ -76,7 +86,7 @@ namespace WizardsVRC
 
         private float[] _level;
         private bool[] _started;
-        // A streamed track can take a moment to start: Play / UnPause is asked at most once a second, and if an UnPause
+        // A track can take a moment to start: Play / UnPause is asked at most once a second, and if an UnPause
         // didn't get it going the next try is a fresh Play.
         private float[] _retry;
         private bool[] _unpauseTried;
@@ -87,6 +97,8 @@ namespace WizardsVRC
         private float _duck = 1f;
         private bool _hold;
         private bool _snap;
+        private float _under = 1f;
+        private int _nextFlat;
         private string _credited = null;
 
         private void Start()
@@ -140,6 +152,7 @@ namespace WizardsVRC
         private void Update()
         {
             if (sources == null || _level == null) return;
+            StayByTheHead();
             if (_snap)
             {
                 // Back from a dark scene: whatever was playing before is dropped outright.
@@ -156,6 +169,7 @@ namespace WizardsVRC
                 ShowCredit();
             }
             float dt = Time.deltaTime;
+            _under = Mathf.MoveTowards(_under, SomebodySpeaks() ? underVoice : 1f, dt * 1.5f);
             for (int i = 0; i < sources.Length; i++)
             {
                 AudioSource s = sources[i];
@@ -173,13 +187,35 @@ namespace WizardsVRC
                     _retry[i] = Time.time + 1f;
                 }
                 float tv = trackVolume != null && i < trackVolume.Length ? trackVolume[i] : 0.3f;
-                s.volume = _level[i] * tv * _master * _duck;
+                s.volume = _level[i] * tv * _master * _duck * _under;
                 if (!on && _level[i] <= 0f && s.isPlaying)
                 {
                     if (Restarts(i)) { s.Stop(); _started[i] = false; }
                     else s.Pause();
                 }
             }
+        }
+
+        /// <summary>The music every frame, the other flat sounds one a frame (each comes round about once a second).</summary>
+        private void StayByTheHead()
+        {
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (!Utilities.IsValid(me)) return;
+            Vector3 head = me.GetTrackingData(VRCPlayerApi.TrackingDataType.Head).position;
+            transform.position = head;
+            if (flatSounds == null || flatSounds.Length == 0) return;
+            _nextFlat++;
+            if (_nextFlat >= flatSounds.Length) _nextFlat = 0;
+            Transform t = flatSounds[_nextFlat];
+            if (t != null && t.gameObject.activeInHierarchy) t.position = head;
+        }
+
+        private bool SomebodySpeaks()
+        {
+            if (voices == null) return false;
+            for (int i = 0; i < voices.Length; i++)
+                if (voices[i] != null && voices[i].isPlaying) return true;
+            return false;
         }
 
         private bool Restarts(int i)
