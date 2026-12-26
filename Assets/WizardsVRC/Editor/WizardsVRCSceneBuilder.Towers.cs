@@ -550,7 +550,7 @@ namespace WizardsVRC.EditorTools
             GameObject obeliskGo = Solid(Model(sigilRoot, "Castle/Obelisk", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold));
             obeliskGo.name = "Obelisk";
             Model(sigilRoot, "Castle/Crystal1", new Vector3(0, 3.75f, 0), 0f, 0.62f, "Crystal", new Tint(col, 0.5f)).name = "Crystal";
-            Text status = WorldText(root, "TowerStatus", signAt, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, towerName, 44);
+            Text status = WorldText(root, "TowerStatus", signAt, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, towerName, 96);          // (as big as it fits: smaller while it says why it's sealed)
             DressSign(status, 1350f, 240f);
             Transform outside = Child(root, "TowerOutside", sc - face * 4.5f + new Vector3(0, 0.1f, 0));
             outside.localRotation = Quaternion.LookRotation(face);

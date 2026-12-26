@@ -49,10 +49,10 @@ def feather(s, p, a, L, w, z=0.0, both=False, eye='neon2', vane='pea', quill='gi
 
 
 def fan(s, x, y, n, L, w, spread=70, z=0.0, both=False, eyes=('neon2', 'neon'), **k):
-    """Feathers spread in a fan from one point, the middle one in front and longest."""
+    """Feathers spread in a fan from one point, the middle one in front and longest (and of two that match, the right one a hair before the left)."""
     A = np.linspace(-spread, spread, n)
     for j in sorted(range(n), key=lambda j: -abs(A[j])):
-        q = abs(A[j]) / (spread or 1); feather(s, (x + .05 * L * math.sin(math.radians(A[j])), y), A[j], L * (1 - .16 * q), w, z + .05 * (1 - q), both, eyes[j % len(eyes)], **k)
+        q = abs(A[j]) / (spread or 1); feather(s, (x + .05 * L * math.sin(math.radians(A[j])), y), A[j], L * (1 - .16 * q), w, z + .05 * (1 - q) + (.025 / max(1, n - 1) if A[j] > 0 else 0), both, eyes[j % len(eyes)], **k)
     s.blob((x, y + .02, z + .10), w * .42, 'gilt', n=7, k=4)
 
 
@@ -179,7 +179,7 @@ def Bay(s, i):
         [s.blob((x, y, .28), w, 'page', n=5, k=3) for x, y, w in ((-1.9, 6.4, .07), (-1.85, 6.7, .05), (.95, 5.6, .06), (1.0, 6.5, .08), (-.2, 5.3, .05))]; [s.rings([[(q * 3.15 + .42 * w * math.cos(a), y + .42 * w * math.sin(a) * (1 if math.sin(a) > 0 else .2), z) for a in np.arange(8) * TAU / 8] for w, z in ((1, .5), (.5, .72))], 'gilt', cap0=False, crease=30) for q in (-1, 1) for y in (6.95, 2.75)]; [s.box((x, .9, .75), (.3, 1.8, .5), 'gilt', taper=(1.3, 1.2)) for x in (-2.6, 2.6)]; fan(s, 0, 7.35, 3, .9, .30, 44, .50)
     elif i == 6:
         shell(s); O = [(-1.9, 2.9), (-1.9, 7.5), (1.9, 7.5), (1.9, 2.9)]; flat(s, O, .26, 'plum'); frame(s, O, .36, .24, .26, shut=True); f = lambda P, z, m: flat(s, P, z, m); [fan(s, q * 2.02, y, 3, .62, .24, 50, .54) for q, y in ((-1, 7.55), (1, 7.55))]
-        [feather(s, (0, 3.9), a, 3.3 - .012 * abs(a), .60, .27 + .02 * (j % 2), eye=('gilt', 'neon2')[j % 2]) for j, a in enumerate((-62, -46, -31, -16, 16, 31, 46, 62))]
+        [feather(s, (0, 3.9), a, 3.3 - .012 * abs(a), .60, .27 + .0037 * j, eye=('gilt', 'neon2')[j % 2]) for j, a in enumerate((-62, -46, -31, -16, 16, 31, 46, 62))]; f = lambda P, z, m: flat(s, P, z + .022, m)          # (the bird stands clear of its feathers, and no two of those are level)
         f([(-1.05, 2.95), (1.05, 2.95), (.85, 3.6), (.40, 4.25), (.34, 5.05), (.46, 5.35), (.36, 5.75), (.0, 5.92), (-.36, 5.75), (-.46, 5.35), (-.34, 5.05), (-.40, 4.25), (-.85, 3.6)], .33, 'pea'); f([(-.95, 2.95), (-.15, 2.95), (-.55, 4.0), (-.85, 3.6)], .345, 'ink'); f([(.95, 2.95), (.15, 2.95), (.55, 4.0), (.85, 3.6)], .345, 'ink'); f([(-.15, 2.95), (.15, 2.95), (.34, 4.15), (0, 4.3), (-.34, 4.15)], .34, 'page'); f([(0, 4.12), (.24, 4.28), (.24, 3.98)], .36, 'red'); f([(0, 4.12), (-.24, 4.28), (-.24, 3.98)], .36, 'red')
         f([(-.62, 5.72), (.62, 5.72), (.62, 5.84), (-.62, 5.84)], .36, 'ink'); f([(-.40, 5.84), (.40, 5.84), (.46, 6.62), (-.46, 6.62)], .36, 'ink'); f([(-.41, 5.86), (.41, 5.86), (.42, 6.02), (-.42, 6.02)], .37, 'red'); f([(-.13, 5.42), (.13, 5.42), (0, 5.02)], .37, 'gilt'); [f([(x + .13 * math.cos(b), 5.50 + .13 * math.sin(b)) for b in np.arange(8) * TAU / 8], .36, 'page') for x in (-.22, .22)]; [f([(x + .055 * math.cos(b), 5.49 + .06 * math.sin(b)) for b in np.arange(6) * TAU / 6], .37, 'ink') for x in (-.20, .20)]; s.ringtube((.22, 5.50, .38), .17, .03, 'gilt', n=9, k=3); s.tube([(.36, 5.4, .39), (.44, 4.9, .40), (.36, 4.4, .38)], .015, 'gilt', n=3)
         s.tube([(0, 8.1, .3), (0, 8.05, .85), (0, 7.95, .9)], .04, 'gilt', n=4); s.rings([[(x, y, z) for y, z in ((7.98, .78), (8.10, .9), (7.98, 1.02))] for x in (-1.1, 1.1)], 'gilt', crease=20); s.box((0, 7.97, .9), (2.0, .04, .14), 'bulb'); [sconce(s, q * 2.95, 5.4) for q in (-1, 1)]; s.box((0, 1.15, .72), (3.4, .12, .8), 'tlacq'); [s.tube([(q * 1.5, 1.1, .85), (q * 1.66, .7, 1.0), (q * 1.36, 0, .98)], [.12, .09, .05], 'gilt', n=5) for q in (-1, 1)]; turned(s, ((.16, 1.21), (.30, 1.5), (.24, 1.85), (.12, 1.95), (.18, 2.05)), 'pea', 0, .72, 9); [feather(s, (.02 * a, 2.0), a, 1.0, .26, .72 + .02 * j, True) for j, a in enumerate((-34, -12, 12, 34))]

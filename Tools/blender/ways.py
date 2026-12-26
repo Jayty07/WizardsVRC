@@ -387,7 +387,8 @@ class Way:
 
     # ---- houses along the pavements
     def mouths(self, grow=.8):
-        return unary_union([self.doorway().buffer(grow, cap_style='flat')] + [q.P.buffer(grow, cap_style='flat') for q in self.flights] + [q.mouth(far, 1.2).buffer(grow) for q in self.flights + self.bridges for far in (0, 1)] or [Polygon()])
+        """Every way on and off: the tunnel's, all the stairs, and the ends of the bridges (with the first steps of their decks: a floor's edge can run out under one at a slant)."""
+        ends = [q.slice(*(s if not far else (q.L - s[1], q.L))) for q in self.bridges for far in (0, 1) for s in ((0, min(3.5, q.L / 2)),)]; return unary_union([p.buffer(grow, cap_style='flat') for p in ends] + [self.doorway().buffer(grow, cap_style='flat')] + [q.P.buffer(grow, cap_style='flat') for q in self.flights] + [q.mouth(far, 1.2).buffer(grow) for q in self.flights + self.bridges for far in (0, 1)] or [Polygon()])
 
     def others(self, f):
         """Everything walked on but this floor (and what hangs over it)."""
@@ -595,7 +596,13 @@ class Way:
                     b = a
                     while b + 1 < m and k[order[b + 1]] == k[order[a]]:
                         b += 1
-                    pts = [tuple(P[order[i]]) for i in range(a, b + 1)] + [tuple(P[order[b] + 1])]; dr = [y0 - h[order[i]] for i in range(a, b + 1)]; out.append(dict(what=str(k[order[a]]), line=pts, y=y0, drop=float(np.median(dr)), floor=f.name)); a = b + 1
+                    pts = [tuple(P[order[i]]) for i in range(a, b + 1)] + [tuple(P[order[b] + 1])]; dr = [y0 - h[order[i]] for i in range(a, b + 1)]
+                    if k[order[a]] != 'mouth':              # (it starts and stops right where the way out does, not half a metre into it nor half a metre short)
+                        if contains_xy(shut, *pts[-1]):
+                            pts[-1] = lip(shut, pts[-2], pts[-1])
+                        if k[order[a] - 1] == 'mouth' and m > 1:
+                            pts = [lip(shut, pts[0], tuple(P[order[a] - 1]))] + pts
+                    out.append(dict(what=str(k[order[a]]), line=pts, y=y0, drop=float(np.median(dr)), floor=f.name)); a = b + 1
         return out
 
     def sides(self, q):
@@ -953,6 +960,14 @@ class Way:
                 if k:
                     a = 2 * k; f.append((a - 2, a, a + 1, a - 1))
             s.mesh(np.array(V), f, 'tStep', orient=False)
+
+
+def lip(shut, a, b):
+    """Where the way from a (outside a shape) to b (inside it) meets its edge."""
+    a, b = np.array(a, float), np.array(b, float); lo, hi = 0.0, 1.0
+    for _ in range(12):
+        t = (lo + hi) / 2; lo, hi = (lo, t) if contains_xy(shut, *(a + (b - a) * t)) else (t, hi)
+    return tuple(a + (b - a) * lo)
 
 
 def _left(line, s):

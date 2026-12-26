@@ -537,7 +537,7 @@ def YardRing(s):
     for k in range(16):
         a = TAU * (k + .5) / 16; s.blob(P(8.05, a, .045), (.17, .06, .17), 'bulb', n=8, k=3)
     for q in (-1, 1):                           # where the two of them stand: a chalked cross in a circle
-        [s.box((0, .045, q * 6.2), (1.1, .02, .16), 'cream', rot=(0, b, 0)) for b in (45, -45)]; s.mesh(np.array([(r * math.sin(a), .05, q * 6.2 + r * math.cos(a)) for a in np.linspace(0, TAU, 21)[:-1] for r in (.95, 1.10)]), [(2 * k, 2 * k + 1, (2 * k + 3) % 40, (2 * k + 2) % 40) for k in range(20)], 'cream', orient=False, crease=1)
+        [s.box((0, .045 if b > 0 else .041, q * 6.2), (1.1, .02, .16), 'cream', rot=(0, b, 0)) for b in (45, -45)]; s.mesh(np.array([(r * math.sin(a), .05, q * 6.2 + r * math.cos(a)) for a in np.linspace(0, TAU, 21)[:-1] for r in (.95, 1.10)]), [(2 * k, 2 * k + 1, (2 * k + 3) % 40, (2 * k + 2) % 40) for k in range(20)], 'cream', orient=False, crease=1)
 
 
 # ------------------------------------------------------------------ the crown, the dock, the nest

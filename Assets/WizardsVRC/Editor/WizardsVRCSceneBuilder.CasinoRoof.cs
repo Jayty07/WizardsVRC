@@ -184,7 +184,7 @@ namespace WizardsVRC.EditorTools
             for (int y = 0; y < across; y++)
                 for (int x = 0; x < across; x++)
                     Model(holder, "Casino/Plate", new Vector3(-h + tile * (x + 0.5f), -0.01f, -h + tile * (y + 0.5f)), Quaternion.Euler(0, 90f * ((x * 3 + y) % 4), 0), new Vector3(wide, 1f, wide), wear);
-            Model(holder, "Casino/Inlay", new Vector3(0, 0.005f, 2f), 0f, 1f, wear);
+            Model(holder, "Casino/Inlay", new Vector3(0, 0.016f, 2f), 0f, 1f, wear);          // (over the plates' gilt lines, not level with them)
             for (int k = 0; k < 12; k++) Lamp(holder, new Vector3(0, 1.1f, 2f) + Quaternion.Euler(0, 30f * k, 0) * Vector3.forward * 11.2f, CasinoGold, 1.3f, 7f, false);
 
             for (int side = 0; side < 4; side++)

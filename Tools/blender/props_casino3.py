@@ -54,7 +54,7 @@ def Doorway(s):
             frame(s, O, .46, .88, .24); [bulb(s, (3.32) * -math.cos(a), 2.9 + 3.32 * math.sin(a), 1.10, .11, ('bulb', 'neon')[j % 2]) for j, a in enumerate(np.linspace(.06, math.pi - .06, 13))]; s.rings([[(x, y, z) for y, z in ((8.3, .88), (8.3, 1.14), (8.6, 1.38), (8.8, 1.38), (8.9, 1.24), (9.45, 1.24), (9.55, 1.52), (9.85, 1.64), (10, 1.64), (10, 0))] for x in (-4, 4)], 'gilt', cap0=False, cap1=False, crease=20); fan(s, 0, 6.55, 7, 1.7, .48, 74, 1.06)
             [s.rings([[(q * (4 - w), y, z) for w, z in ((0, .85), (0, 1.5), (.45, 1.5), (.62, 1.3), (.62, .85))][::q] for y in (0, 8.3)], 'lacq', cap0=False, crease=24) for q in (-1, 1)]
     for q in (-1, 1):
-        s.rings([[(q * (3.1 - u * w), y, .30 * math.cos(j * math.pi)) for j, u in enumerate((0, .25, .5, .75, 1))] for y, w in ((5.4, 1.5), (3.2, .8), (2.4, .45), (.1, .9))], 'velvet', cap0=False, cap1=False, closed=False, crease=40); s.rings([[(q * (3.1 - u * w), y, .30 * math.cos(j * math.pi) - .02) for j, u in enumerate((1, .75, .5, .25, 0))] for y, w in ((5.4, 1.5), (3.2, .8), (2.4, .45), (.1, .9))], 'velvet', cap0=False, cap1=False, closed=False, crease=40)
+        D = ((5.4, 1.5), (3.2, .8), (2.4, .45), (.1, .9)); s.sheet(lambda u, v, q=q: (q * (3.1 - u * D[round(v * 3)][1]), D[round(v * 3)][0], .30 * math.cos(4 * u * math.pi)), 4, 3, .02, 'velvet')
 
 
 def flat3d(s, x, z):

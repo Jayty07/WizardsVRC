@@ -179,8 +179,20 @@ def room(w, move=True, say=True):
                 if q['k'] == 'k' and q['kind'] == m['kind'] and np.linalg.norm(np.array(q['pos'], float) - start) < .02:
                     q['pos'] = at.copy()
             m['x'], m['z'] = float(at[0]), float(at[2]); n += 1
+    # ---- and each stands on what's really underfoot there (a porch, a step), not in it
+    M = [m for m in w.marks if m['kind'] in ('npc', 'point', 'cache')]; ring_ = [(0.0, 0.0)] + [(.28 * math.cos(math.tau * k / 6), .28 * math.sin(math.tau * k / 6)) for k in range(6)]; up = 0
+    if M:
+        from psxkit import native
+        O = np.array([[m['x'] + a, m['y'] + 1.0, m['z'] + b] for m in M for a, b in ring_]); mid = T.reshape(-1, 3).mean(0); who, dist = native.cast(T - mid, O - mid, np.array([0, -1.0, 0]), 1.4); h = 1.0 - dist; ok = (who >= 0) & (N[who][:, 1] > .75) & (np.abs(h) < .36)
+        for k, m in enumerate(M):
+            on = slice(k * len(ring_), (k + 1) * len(ring_)); y = float(h[on][ok[on]].max()) if ok[on].any() else 0.0
+            if abs(y) > .02:
+                for q in L.items:
+                    if q['k'] == 'k' and q['kind'] == m['kind'] and np.linalg.norm(np.array(q['pos'], float) - [m['x'], m['y'], m['z']]) < .02:
+                        q['pos'] = np.array(q['pos'], float) + [0, y, 0]
+                m['y'] += y; up += 1
     if say:
-        print('  %d people and things brought out of the wall%s' % (n, ''.join('; %s at %s has %.2f m too little room' % (k, p, l) for k, p, l in bad)), flush=True)
+        print('  %d people and things brought out of the wall, %d set on the porch they were in%s' % (n, up, ''.join('; %s at %s has %.2f m too little room' % (k, p, l) for k, p, l in bad)), flush=True)
     return bad
 
 
