@@ -30,7 +30,7 @@ def pick(kit, part, n, roll):
 
 def houses(w, kit, walls, roofs, paints, glass='#ffd080*0.9', trims=('Beams',), stones=('Footing',), back=True, lit=.82, only=None):
     """Raises every house the plan has (Way.terrace): its front to the street, sides where they show, a crooked roof of its own."""
-    L = w.L; L.group = 'Houses'; G, U, R = KITS[kit]
+    L = w.L; L.group = 'Houses'; G, U, R = KITS[kit]; steps = unary_union([w.stair_] + [q.P for q in w.bridges]); close = lambda e, along, wide, o: LineString([tuple(e - along * wide / 2 + o * .7), tuple(e + along * wide / 2 + o * .7)]).distance(steps) < 1.0
     for i, h in enumerate(w.houses_):
         if h.get('up') is None or h.get('built') or only is not None and h['floor'] not in only:
             continue
@@ -47,11 +47,12 @@ def houses(w, kit, walls, roofs, paints, glass='#ffd080*0.9', trims=('Beams',), 
             e = f + u * side * W / 2 - n * D / 2; o = u * side; nb = next((g_ for g_ in w.houses_ if g_ is not h and g_['P'].buffer(.4).contains(Point(*(e + o * .9))) and abs(g_['y'] - y) < .3 and abs(np.dot(g_['n'], n)) > .93), None); hid = GROUND + UPPER * nb['up'] if nb is not None and nb.get('up') is not None else 0
             if hid < 1:
                 put('Town/%s_B' % kit, (*e, y), yaw(o), (D / 8, 1, 1))
+            tight = any(g_ is not h and g_['P'].distance(Point(*(e + o * 1.7))) < 1.9 for g_ in w.houses_) or close(e, n, D, o)          # (nothing juts out at a neighbour's elbow, nor over a stair or a bridge)
             for k in range(up):
                 if GROUND + UPPER * (k + 1) > hid + .1:
-                    q = (r[4] * 3.1 + k * .53 + side * .2) % 1; put(pick(kit, 'U', U, q * 2.4) if q < .4 else 'Town/%s_C' % kit, (*e, y + GROUND + UPPER * k), yaw(o), (D / 8, 1, 1))
+                    q = (r[4] * 3.1 + k * .53 + side * .2) % 1; put(pick(kit, 'U', U, q * 2.4) if q < .4 and not tight else 'Town/%s_C' % kit, (*e, y + GROUND + UPPER * k), yaw(o), (D / 8, 1, 1))
         if back:
-            e = f - n * D; put('Town/%s_B' % kit, (*e, y), t + 180, (s, 1, 1)); [put('Town/%s_%s' % (kit, 'C' if (k + i) % 3 else 'U' + ('0' if U > 1 else '')), (*e, y + GROUND + UPPER * k), t + 180, (s, 1, 1)) for k in range(up)]
+            e = f - n * D; flat = close(e, u, W, -n); put('Town/%s_B' % kit, (*e, y), t + 180, (s, 1, 1)); [put('Town/%s_%s' % (kit, 'C' if (k + i) % 3 or flat else 'U' + ('0' if U > 1 else '')), (*e, y + GROUND + UPPER * k), t + 180, (s, 1, 1)) for k in range(up)]
         across = (int(r[1] * 97) + i) % 2; sx, sz = (D / 8, W / 8) if across else (W / 8, D / 8); put(pick(kit, 'R', R, (r[2] * 5.7) % 1), (*c, y + top), t + (90 if across else 0) + (180 if r[4] > .5 else 0), (sx, min(1.15, max(sx, sz)), sz)); L.box((c[0], y + (top + 2) / 2, c[1]), (W, top + 2, D), yaw=t, name='House'); kit == 'Front' and put('Town/Front_F%d' % int(r[3] * 3.99), (*(f + n * .02), y + top), t, (s, 1, min(1, s)))
 
 
@@ -66,7 +67,7 @@ def signs_of(h):
 class Dress:
     """Puts things down where there's room: keeps off roads, stairs, doors, people, and whatever's been put down already."""
     def __init__(self, w, seed=0):
-        self.w, self.g, self.at_, self.n = w, np.random.default_rng(seed + 31), [], 0; self.no = w.mouths(1.0)
+        self.w, self.g, self.at_, self.n = w, np.random.default_rng(seed + 31), [], 0; self.no = unary_union([w.mouths(1.0), w.gateway(), w.lanes()])
         for h in w.houses_:
             for p, t, half, door in signs_of(h):
                 if door:
@@ -265,10 +266,10 @@ class Dress:
 
     def air(self, kinds, n, over=None, high=(7.2, 13.0), group='Air', seed=0):
         """Loose things over the roads (or a shape of your own), clear of the fights. kinds: (model, what it does: a charm's name, its slots and sc)."""
-        w, g = self.w, np.random.default_rng(seed + 61); F = [f for f in w.floors.values()] if over is None else over; made = 0; A = np.array([f.A.area for f in F])
+        w, g = self.w, np.random.default_rng(seed + 61); F = [f for f in w.floors.values()] if over is None else over; made = 0; gate = w.gateway(); A = np.array([f.A.area for f in F])
         while made < n:
             f = F[int(g.choice(len(F), p=A / A.sum()))]; x0, z0, x1, z1 = f.A.bounds; p = g.uniform((x0 - 3, z0 - 3), (x1 + 3, z1 + 3))
-            if not contains_xy(f.A.buffer(3), *p):
+            if not contains_xy(f.A.buffer(3), *p) or contains_xy(gate, *p):
                 continue
             m, charm, k = kinds[int(g.integers(len(kinds)))]; k = dict(k); sc = k.pop('sc', (.8, 1.3)); sc = float(g.uniform(*sc)) if isinstance(sc, tuple) else sc; hi = k.pop('high', high); has = fill.slots(m); w.L.group = group; w.L.put(m, (p[0], f.y + g.uniform(*hi), p[1]), g.uniform(0, 360), sc, loose=True, name=charm, **{q: (v[int(g.integers(len(v)))] if isinstance(v, (list, tuple)) else v) for q, v in k.items() if q in has or '@' + q in has}); made += 1
         return made
@@ -317,7 +318,7 @@ def daylight(L, sun, light, sky, horizon, ground, bounce='#524084*0.3', fill=Non
 # ------------------------------------------------------------------ behind the street
 def neighbours(w, kit, walls, roofs, paints, glass='#ffd080*0.7', every=(10.5, 16.0), storeys=(0, 2), most=90, seed=0, keep=.86, inset=5.2):
     """More of the town, up on the terraces behind: houses that look out over the ones in front. Seen, never reached."""
-    L = w.L; L.group = 'Behind'; g = np.random.default_rng(seed + 77); G, U, R = KITS[kit]; busy = [(h['P'].centroid.x, h['P'].centroid.y, max(h['w'], h['d']) * .62) for h in w.houses_]; n0 = 0; walked = unary_union([w.ground_.buffer(3.5), w.stair_.buffer(3.0), w.mountain((-40, 46), 34, -6)] + w.lonely); spots = []          # (lonely: where nobody's built, however good the view)
+    L = w.L; L.group = 'Behind'; g = np.random.default_rng(seed + 77); G, U, R = KITS[kit]; busy = [(h['P'].centroid.x, h['P'].centroid.y, max(h['w'], h['d']) * .62) for h in w.houses_]; n0 = 0; walked = unary_union([w.ground_.buffer(3.5), w.stair_.buffer(3.0), w.mountain((-40, 46), 34, -6), w.spans(5.6)] + w.lonely); spots = []          # (lonely: where nobody's built, however good the view)
     for v, p in w.levels[1:]:
         q = p.buffer(-inset, quad_segs=3)
         for part in ([q] if q.geom_type == 'Polygon' else list(getattr(q, 'geoms', []))):
@@ -349,7 +350,7 @@ def woods(w, kinds, n=150, seed=0, scale=(.8, 1.5), away=2.6, tops=None, **k):
     """Trees on whatever ground nobody walks on, thicker further out."""
     L = w.L; L.group = 'Woods'; g = np.random.default_rng(seed + 99); busy = [(x, z, r) for x, z, r in getattr(w, 'behind', [])] + [(h['P'].centroid.x, h['P'].centroid.y, max(h['w'], h['d']) * .66) for h in w.houses_]; no = w.ground_.buffer(away).union(w.stair_.buffer(away)).union(w.mountain((-40, 46), 34, -6)); x0, z0, x1, z1 = w.outline.bounds; made = 0; O = w.outline.buffer(-3.5); wet = [p.buffer(1.5) for p, y, b in w.waters]
     for q in w.bridges:
-        no = no.union(q.P.buffer(1.5))
+        no = no.union(q.P.buffer(2.6))
     w.trees_ = getattr(w, 'trees_', [])
     X, Z = g.uniform(x0, x1, n * 14), g.uniform(z0, z1, n * 14); on = contains_xy(O, X, Z) & ~contains_xy(no, X, Z)
     for p in wet:
@@ -423,6 +424,8 @@ def dress(w, kit, walls, roofs, paints, fronts=(), kerbs=(), rails=(), lots=(), 
     if lamps:
         [d.lamps(f, lamp, every, *(own or {}).get(f.name, (glow, light))) for f in paved]
     extra and extra(w, d)
+    import clear
+    clear.room(w)
     for f in paved:
         fronts and d.fronts(f, fronts, share, gap); rails and d.rails(f, rails); kerbs and d.kerbs(f, kerbs)
     if walls_:
@@ -454,6 +457,21 @@ def siding(w, d, stock, line, y, off, a, b, cars=(), lead=1.0):
         p, u = at(line, s + long_ / 2); n = np.array([u[1], -u[0]]); q = p + n * off; L.group = 'Trains'; mid = (hi[2] + lo[2]) / 2 * sc; has = fill.slots(m); L.put(m, (q[0] - u[0] * mid, y + .20, q[1] - u[1] * mid), yaw(u), sc, solid=True, **{x: v for x, v in k.items() if x in has}); s += long_
 
 
+def sconces(w, q, model='Street/WallLantern', every=6.0, high=3.2, glow='#ffd080*1.2', light='#ffc070', reach=11, strong=1.5):
+    """Lamps up both walls of a stair that goes through a house."""
+    L = w.L; n0 = max(1, round(q.L / every))
+    for i in range(n0):
+        s = q.L * (i + .5) / n0; p, u = at(q.line, s); r = np.array([u[1], -u[0]]); y = q.y(s) + high
+        for e in (-1, 1):
+            c = p + r * e * (q.w / 2 - .04); L.group = 'Hung'; L.put(model, (c[0], y, c[1]), yaw(-r * e), 1.15, solid=None, Glow=glow)
+        L.lamp((p[0], y + .8, p[1]), light, reach, strong)
+
+
+def hung(w, d, model, x, z, y, scale=1.0, chain='Casino/Chain', long_=8.1, light='#ffd080', reach=22, strong=1.8, **k):
+    """A chandelier on a chain from the ceiling (w.lid), its foot at y."""
+    L = w.L; lo, hi = fill.size(model); top = y + hi[1] * scale - .15; up = w.lid.at(x, z) - top + .3; L.group = 'Hung'; L.put(model, (x, y, z), 17 * x, scale, solid=None, **k); up > .2 and L.put(chain, (x, top, z), 0, (1, up / long_, 1), solid=None); L.lamp((x, y - .6, z), light, reach, strong); w.walked |= {model, chain}
+
+
 def billboard(w, d, p, y, to, k, text, sc=1.0, size=.62, **wear):
     """One of Bigdig's great lit boards at p, turned to a place, and what it says there (two or three short lines)."""
     L = w.L; q = np.array(to, float) - p; f = yaw(q); q /= np.linalg.norm(q); L.group = 'Yards'; L.put('Bigdig/Billboard%d' % (k % 4), (p[0], y, p[1]), f + 180, sc, solid=.6, **wear); L.mark('sign', (p[0] + q[0] * .24 * sc, y + 4.1 * sc, p[1] + q[1] * .24 * sc), f + 180, text=text, size=size * sc, bare=1); L.lamp((p[0] + q[0] * 3, y + 4.4 * sc, p[1] + q[1] * 3), '#ffd8a0', 10, 1.1); d.hold(p, 4.6 * sc)
@@ -466,7 +484,7 @@ def bays(w, high=(0, 2), turrets=.22, wear=None, warm=(), seed=0, feet=(0, 0, 1,
 
     def put(m, p, y, t, sc=(1, 1, 1), **k):
         L.group = 'Houses'; has = fill.slots(m); L.put(m, (p[0], y, p[1]), t, sc, **{a: v for a, v in {**wear, **k}.items() if a in has or '@' + a in has})
-    towers, piers = [], []
+    towers, piers = [], []; steps = unary_union([w.stair_] + [q.P for q in w.bridges]); aside = lambda q, u, r: u * max(0.0, min(3.0, r - steps.distance(Point(*q))))          # (nothing's corner stands on a stair: it moves over, along its own wall)
     for i, h in enumerate(H):
         h['built'] = True; a, b = np.array(h['a']), np.array(h['b']); n = np.array(h['n']); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); t = yaw(n); y = h['y']; W, D = h['w'], h['d']; f = (a + b) / 2; s = W / 8; k = max(1, int(g.integers(high[0], high[1] + 1))); top = 9 + 3 * k; h['top'] = y + top; h['c'] = f - n * D / 2; h['yaw'] = t; h['wear'] = dict(Roof=wear.get('Slate', '#3a3450')); foot = int(feet[int(g.integers(len(feet)))]); h['foot'] = foot
         put('Keep/Foot%d' % foot, f, y, t, (s, 1, 1)); [put('Keep/Rise%d' % (g.random() > .6), f, y + 9 + 3 * q, t, (s, 1, 1)) for q in range(k - 1)]; r = g.random(); put('Keep/Crown%d' % (0 if r < .46 else 1 if r < .68 else 2 if r < .84 else 3), f, y + top, t, (s, 1, 1)); put('Keep/Top%d' % (g.random() < .12), h['c'], y + top, t, (s, 1, D / 8))
@@ -475,7 +493,7 @@ def bays(w, high=(0, 2), turrets=.22, wear=None, warm=(), seed=0, feet=(0, 0, 1,
                 put('Keep/Back', e, y, yaw(o), (wide / 8 * (1.14 if o is not u and wide == W else 1), top, 1))
         for q in (a, b):                                    # (a pier where a row of them stops short)
             if min([float(np.hypot(*(q - np.array(o[e])))) for o in H if o is not h for e in ('a', 'b')] or [9]) > .9 and not any(np.hypot(*(q - o)) < 3.4 for o in piers):
-                piers.append(q); c = q - n * 1.6; put('Keep/Quoin', c, y, t, (1, (top - 1.5) / 12, 1)); put('Keep/Pinnacle%d' % (g.random() < .4), c, y + top - 1.5, t); L.box((c[0], y + top / 2, c[1]), (3.3, top, 3.3), yaw=t, name='House')
+                piers.append(q); c = q - n * 1.6 + aside(q, u if q is a else -u, 1.9); put('Keep/Quoin', c, y, t, (1, (top - 1.5) / 12, 1)); put('Keep/Pinnacle%d' % (g.random() < .4), c, y + top - 1.5, t); L.box((c[0], y + top / 2, c[1]), (3.3, top, 3.3), yaw=t, name='House')
         L.box((h['c'][0], y + top / 2, h['c'][1]), (W, top, D), yaw=t, name='House')
         if hang:
             at_ = lambda x, up, out: (f + np.array([n[1], -n[0]]) * x + n * out, y + up)
@@ -494,7 +512,7 @@ def bays(w, high=(0, 2), turrets=.22, wear=None, warm=(), seed=0, feet=(0, 0, 1,
             if g.random() < .7:
                 p, yy = at_(-W / 2 + .3, 4.2, .4); put('Keep/Sconce%d' % (1 if h['floor'] in warm else 0), p, yy, t, **(dict(Glow='#ffb060*1.2') if h['floor'] in warm else {})); q = p + n * 1.2; L.lamp((q[0], yy + .6, q[1]), '#ffb060' if h['floor'] in warm else wear.get('light', '#9a80ff'), 11, 1.5)
         if g.random() < turrets and all(np.hypot(*(a - q)) > 17 for q in towers):
-            towers.append(a); c = a - n * 1.7; th = 12 + 3 * int(g.integers(1, 5)); put('Keep/Turret%d' % (g.random() > .7), c, y, t); [put('Keep/TurretRise', c, y + 12 + 3 * q, t + 90 * q) for q in range((th - 12) // 3)]; put('Keep/TurretHead%d' % (0 if g.random() < .6 else g.integers(1, 4)), c, y + th, t + 40 * g.random()); L.box((c[0], y + 6, c[1]), (4.6, 12, 4.6), yaw=t + 45, name='House'); L.box((c[0], y + 6, c[1]), (4.6, 12, 4.6), yaw=t, name='House')
+            towers.append(a); c = a - n * 1.7 + aside(a, u, 2.9); th = 12 + 3 * int(g.integers(1, 5)); put('Keep/Turret%d' % (g.random() > .7), c, y, t); [put('Keep/TurretRise', c, y + 12 + 3 * q, t + 90 * q) for q in range((th - 12) // 3)]; put('Keep/TurretHead%d' % (0 if g.random() < .6 else g.integers(1, 4)), c, y + th, t + 40 * g.random()); L.box((c[0], y + 6, c[1]), (4.6, 12, 4.6), yaw=t + 45, name='House'); L.box((c[0], y + 6, c[1]), (4.6, 12, 4.6), yaw=t, name='House')
 
 
 def ribs(w, line, wide, every=15.0, first=6.0, lost=.35, seed=0, y=0.0, skip=(), **wear):
@@ -528,17 +546,17 @@ def panels(w, f, items, every=(1.0, 6.0), kinds=('bank',), group='Faces', seed=0
     return out
 
 
-def plating(w, f, items, comb=(), kinds=('bank',), high=10.0, group='Faces', seed=0, sink=.02, skip=None, lamp=None, tall=None, **k):
+def plating(w, f, items, comb=(), kinds=('bank',), high=10.0, group='Faces', seed=0, sink=.02, skip=None, lamp=None, tall=None, least=1.2, **k):
     """A floor's walls plated from end to end: lengths of wall (8 m models, stretched a little so that they meet), and something along the top of them. tall: how much they're stretched upward (else as high as the wall is)."""
     L, g = w.L, np.random.default_rng(seed + 57)
     for r in w.runs:
         if r['floor'] != f.name or r['what'] not in kinds:
             continue
         P = r['line']; l = length(P); m = max(1, round(l / 8.0)); drop = abs(r['drop'])
-        if l < 1.2:
+        if l < least:
             continue
         for i in range(m):
-            a, b = np.array(at(P, l * i / m)[0]), np.array(at(P, l * (i + 1) / m)[0]); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); n = np.array([-u[1], u[0]]); mid = at(P, l * (i + .5) / m)[0]; c = (a + b) / 2; back = min(0.0, float((mid - c) @ n)); q = c - n * sink + n * back; wide = float(np.linalg.norm(b - a)) / 8.0 * 1.012
+            a, b = np.array(at(P, l * i / m)[0]), np.array(at(P, l * (i + 1) / m)[0]); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); n = np.array([-u[1], u[0]]); mid = at(P, l * (i + .5) / m)[0]; c = (a + b) / 2; back = float((mid - c) @ n); back = max(0.0, back) if tall else min(0.0, back); q = c - n * sink + n * back; wide = float(np.linalg.norm(b - a)) / 8.0 * 1.012
             if skip and skip(*q):
                 continue
             L.group = group; t = yaw(n)

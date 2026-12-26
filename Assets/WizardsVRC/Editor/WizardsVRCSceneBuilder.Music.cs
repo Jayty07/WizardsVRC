@@ -10,6 +10,8 @@ namespace WizardsVRC.EditorTools
     /// theme on the select screen and in the creator, and each zone's own track (Zone > Music, or its World's) inside the
     /// zone and its secret boss place, with a tower track (or the zone's) in its boss tower. Tracks live in Audio/Music; swap a file (same name) to change a
     /// track. Music_Hub_Temp is a placeholder until the real hub theme is in (the hub zone's Music Track replaces it).
+    /// Every track plays equally loud, whatever its recording's like, and over the ambience (VolumeFor, in
+    /// WizardsVRCSceneBuilder.Audio.cs: run Tools/measure_loudness.py after swapping one).
     /// Each track's credit (the game it's from and its name, shown over the HUD, on the map and on the title stage while
     /// it plays) is its line in Audio/Music/MusicCredits.txt; a track with no line there plays uncredited.
     /// </summary>
@@ -42,12 +44,8 @@ namespace WizardsVRC.EditorTools
         }
 
         private const string MusicDir = "Assets/WizardsVRC/Audio/Music";
-        // Same order as MusicDirector.HUB, COMBAT, CREATION. Volumes even out the recordings (the combat track is ~4 dB quieter).
+        // Same order as MusicDirector.HUB, COMBAT, CREATION.
         private static readonly string[] MusicTracks = { "Music_Hub_Temp", "Music_Combat_World1", "Music_CharacterCreation" };
-        private static readonly float[] MusicVolumes = { 0.22f, 0.36f, 0.24f };
-
-        /// <summary>Volume for a zone's own track (at full music volume), like the hub theme's.</summary>
-        private const float AreaMusicVolume = 0.24f;
 
         private static MusicDirector BuildMusic(Transform systems, PlayerState playerState, Bounds hubBounds, Transform interiorRoot, InventoryBook book, WorldBuild wb,
             CutscenePlayer cutscenes)
@@ -58,7 +56,6 @@ namespace WizardsVRC.EditorTools
             // The fixed three, then one source per distinct zone track (zones sharing a file share the source, so the
             // music carries on across them instead of starting over).
             var names = new System.Collections.Generic.List<string>(MusicTracks);
-            var volumes = new System.Collections.Generic.List<float>(MusicVolumes);
             var restarts = new System.Collections.Generic.List<bool> { false, true, false };
             string hubTrack = HubMusicTrack(wb);
             if (hubTrack.Length > 0) names[MusicDirector.HUB] = hubTrack;
@@ -83,7 +80,6 @@ namespace WizardsVRC.EditorTools
                         idx = names.Count;
                         trackIndex[t] = idx;
                         names.Add(t);
-                        volumes.Add(AreaMusicVolume);
                         restarts.Add(wb.musicRestarts[i]);
                     }
                     areaMin.Add(wb.musicBounds[i].min);
@@ -118,7 +114,6 @@ namespace WizardsVRC.EditorTools
                         idx = names.Count;
                         trackIndex[t] = idx;
                         names.Add(t);
-                        volumes.Add(AreaMusicVolume);
                         restarts.Add(false);
                     }
                     foreach (var who in w.dialogueMusicSpeakers)
@@ -134,7 +129,7 @@ namespace WizardsVRC.EditorTools
             music.towerFloors = Object.FindObjectsOfType<TowerFloor>(true);
 
             music.sources = new AudioSource[names.Count];
-            music.trackVolume = volumes.ToArray();
+            music.trackVolume = new float[names.Count];
             music.restart = restarts.ToArray();
             int found = 0;
             for (int i = 0; i < names.Count; i++)
@@ -147,7 +142,11 @@ namespace WizardsVRC.EditorTools
                 src.volume = 0f;
                 src.priority = 0;
                 src.clip = MusicClip(names[i]);
-                if (src.clip != null) found++;
+                if (src.clip != null)
+                {
+                    found++;
+                    music.trackVolume[i] = VolumeFor(MusicFile(names[i]), i == MusicDirector.COMBAT ? CombatMusicLufs : MusicLufs);
+                }
                 music.sources[i] = src;
             }
             if (found < names.Count) Debug.LogWarning("[WizardsVRC] Music: " + found + " of " + names.Count + " tracks found in " + MusicDir + ".");
@@ -183,23 +182,12 @@ namespace WizardsVRC.EditorTools
             music.hubMin = any ? new[] { hubBounds.min, keep.min } : new[] { hubBounds.min };
             music.hubMax = any ? new[] { hubBounds.max, keep.max } : new[] { hubBounds.max };
 
-            // Quiet inside every jukebox room (the castle tavern, Archrock's saloon), in the same circle the jukebox is heard in.
-            var centers = new System.Collections.Generic.List<Transform>();
-            var radii = new System.Collections.Generic.List<float>();
-            var heights = new System.Collections.Generic.List<float>();
-            foreach (var jb in Object.FindObjectsOfType<TavernJukebox>(true))
-            {
-                if (jb.center == null) continue;
-                centers.Add(jb.center);
-                radii.Add(jb.radius);
-                heights.Add(jb.height);
-            }
-            music.quietCenters = centers.ToArray();
-            music.quietRadii = radii.ToArray();
-            music.quietHeights = heights.ToArray();
+            // Every screen and jukebox (the commons, the theatre, Archrock's saloon and falls, Bigdig's boiler and neon deck): where
+            // one can be heard, the music makes way for it while something's on.
+            music.jukeboxes = Object.FindObjectsOfType<TavernJukebox>(true);
             if (book != null) book.music = music;
             Debug.Log("[WizardsVRC] Music: hub, combat and character creation themes, " + (names.Count - MusicTracks.Length) +
-                      " more track(s) in " + areaMin.Count + " area(s) and for " + speakers.Count + " speaker(s) (quiet in " + centers.Count + " jukebox room(s)).");
+                      " more track(s) in " + areaMin.Count + " area(s) and for " + speakers.Count + " speaker(s); it makes way for whatever plays on the " + music.jukeboxes.Length + " screens.");
             return music;
         }
 
@@ -246,13 +234,19 @@ namespace WizardsVRC.EditorTools
             return "";
         }
 
+        /// <summary>A track's file, or null if there's none of that name.</summary>
+        private static string MusicFile(string name)
+        {
+            foreach (string end in new[] { ".mp3", ".ogg", ".wav" })
+                if (System.IO.File.Exists(MusicDir + "/" + name + end)) return MusicDir + "/" + name + end;
+            return null;
+        }
+
         /// <summary>Loads a track, setting it up to stream (they're long) the first time.</summary>
         private static AudioClip MusicClip(string name)
         {
-            string path = MusicDir + "/" + name + ".mp3";
-            if (!System.IO.File.Exists(path)) path = MusicDir + "/" + name + ".ogg";
-            if (!System.IO.File.Exists(path)) path = MusicDir + "/" + name + ".wav";
-            if (!System.IO.File.Exists(path)) return null;
+            string path = MusicFile(name);
+            if (path == null) return null;
             var importer = AssetImporter.GetAtPath(path) as AudioImporter;
             if (importer != null)
             {

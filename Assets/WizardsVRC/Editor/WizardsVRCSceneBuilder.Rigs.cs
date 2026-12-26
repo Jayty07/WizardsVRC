@@ -151,6 +151,7 @@ namespace WizardsVRC.EditorTools
                 {
                     var voice = temp.AddComponent<AudioSource>();
                     voice.playOnAwake = false;
+                    voice.volume = DuelVolume;
                     voice.spatialBlend = 1f;
                     voice.rolloffMode = AudioRolloffMode.Linear;
                     voice.minDistance = 3f;

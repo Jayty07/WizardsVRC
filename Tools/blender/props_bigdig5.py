@@ -220,9 +220,11 @@ def MirrorBall(s):
 
 @prop(F, 64, ground=None)
 def NeonRibs(s):
-    """What's over the dance floor: eight ribs of girder from the cog's edge (r 17.6) leaning in to a hoop 12 up, tubes of neon down each and round them, middle of the floor at the origin. Paint, Glow, Neon, Neon2."""
+    """What's over the dance floor: seven ribs of girder from the cog's edge (r 17.6) leaning in to a hoop 12 up, tubes of neon down each and round them, middle of the floor at the origin. Paint, Glow, Neon, Neon2."""
     mats(s, 99); n = 8; G = lambda t: (17.6 * (1 - t) + 6.0 * t + 3.4 * math.sin(math.pi * t), .2 + 11.8 * t ** .8)
     for k in range(n):
+        if k == 1:                                          # (the tunnel's there: none stands in front of it)
+            continue
         a = TAU * (k + .5) / n; d = vec(math.sin(a), 0, math.cos(a)); P = [d * r + [0, y, 0] for r, y in (G(t) for t in np.linspace(0, 1, 8))]; s.tube(P, [(0, .34), (1, .16)], 'enam', n=5); q = vec(math.cos(a), 0, -math.sin(a)); [s.tube([p - d * .26 + q * e * .22 for p in P], .055, ('neon', 'neon2')[(k + (e > 0)) % 2], n=4) for e in (-1, 1)]; s.box(tuple(d * 17.6 + [0, .22, 0]), (1.3, .5, 1.1), 'iron', rot=(0, math.degrees(a), 0), bevel=.06)
         c = P[5] - d * .2; s.tube([c, c - [0, .5, 0] - d * .25], .06, 'iron', n=4); s.tube([c - [0, .42, 0] - d * .2, c - [0, .85, 0] - d * .5], [.14, .28], 'iron', n=8); s.tube([c - [0, .84, 0] - d * .49, c - [0, .90, 0] - d * .53], .25, ('neon', 'neon2', 'bulb')[k % 3], n=8)
     for t, r_, m in ((.42, .07, 'neon2'), (.72, .07, 'neon'), (1.0, .10, 'bulb')):

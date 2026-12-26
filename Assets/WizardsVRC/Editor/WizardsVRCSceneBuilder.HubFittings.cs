@@ -26,14 +26,14 @@ namespace WizardsVRC.EditorTools
             return c;
         }
 
-        /// <summary>A quiet sound that comes from a thing, played by its script.</summary>
+        /// <summary>A sound that comes from a thing, played by its script: clear, but not over everybody's heads (0.6 is ordinary; a clip that's loud by itself is turned down by as much).</summary>
         private static AudioSource HubSpeaker(GameObject go, AudioClip clip, float volume = 0.6f, float far = 18f)
         {
             var a = go.AddComponent<AudioSource>();
             a.clip = clip;
             a.playOnAwake = false;
             a.spatialBlend = 1f;
-            a.volume = volume;
+            a.volume = clip == null ? volume : Mathf.Clamp01(VolumeFor(AssetDatabase.GetAssetPath(clip), ThingLufs) * volume / 0.6f);
             a.minDistance = 1.2f;
             a.maxDistance = far;
             a.rolloffMode = AudioRolloffMode.Linear;

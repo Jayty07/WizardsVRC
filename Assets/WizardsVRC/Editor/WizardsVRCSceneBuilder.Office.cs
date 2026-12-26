@@ -39,17 +39,17 @@ namespace WizardsVRC.EditorTools
             Model(office, "Room/OfficeRug", new Vector3(0, 0, -0.6f));
 
             // ---------------------------------------------------------------- back wall: bookcases, window, crests
-            Solid(Model(office, "Room/BookcaseBig0", new Vector3(-4.3f, 0, back)));
-            Solid(Model(office, "Room/BookcaseBig1", new Vector3(4.3f, 0, back)));
+            Solid(Model(office, "Room/BookcaseBig0", new Vector3(-4.3f, 0, back + 0.01f)));
+            Solid(Model(office, "Room/BookcaseBig1", new Vector3(4.3f, 0, back + 0.01f)));
             // The library ladder leaning on the right-hand case.
             Model(office, "Room/LibraryLadder", new Vector3(5.1f, 0, -4.2f));
             // The tall window between the cases with a cushioned seat, and daylight falling in.
-            Solid(Model(office, "Room/OfficeWindow", new Vector3(0, 0, back), 0f, 1f, "Glass", new Tint(new Color(1f, 0.9f, 0.62f), 0.35f), "Paint", velvet, "Crystal", new Tint(iceBlue, 0.3f)), 0.96f);
+            Solid(Model(office, "Room/OfficeWindow", new Vector3(0, 0, back + 0.01f), 0f, 1f, "Glass", new Tint(new Color(1f, 0.9f, 0.62f), 0.35f), "Paint", velvet, "Crystal", new Tint(iceBlue, 0.3f)), 0.96f);
             Model(office, "Room/OpenBook", new Vector3(0.3f, 0.76f, -5.25f), 20f, 0.9f, "Paint", new Color(0.6f, 0.2f, 0.12f));
             LightShaft(office, "WindowDaylight", new Vector3(0, 4.6f, -5.7f), new Vector3(0.5f, 0.02f, -2.9f), 2.6f, ShaftMat("OfficeDaylight", new Color(1f, 0.92f, 0.72f, 0.2f)));
             // The seven schools' crests in a row above the cases and the window.
             for (int s = 0; s < 7; s++)
-                Model(office, "Room/Crest", new Vector3(-5.4f + s * 1.8f, 6.6f, back), Quaternion.identity, new Vector3(0.62f, 0.62f, 1f), "Paint", SchoolColors[s]);
+                Model(office, "Room/Crest", new Vector3(-5.4f + s * 1.8f, 6.6f, back + 0.012f), Quaternion.identity, new Vector3(0.62f, 0.62f, 1f), "Paint", SchoolColors[s]);
 
             // ---------------------------------------------------------------- the desk and the Headmaster's corner
             Solid(Model(office, "Room/HeadDesk", new Vector3(0, 0, -2.2f)), 0.98f);
@@ -92,7 +92,7 @@ namespace WizardsVRC.EditorTools
             }
 
             // ---------------------------------------------------------------- north wall, either side of the door
-            Solid(Model(office, "Room/PotionCabinet", new Vector3(-3.1f, 0, -back), south, Vector3.one), 0.95f);
+            Solid(Model(office, "Room/PotionCabinet", new Vector3(-3.1f, 0, -back - 0.01f), south, Vector3.one), 0.95f);
             {
                 // The orrery on its table, under a star chart.
                 Vector3 ot = new Vector3(3.2f, 0, 4.9f);

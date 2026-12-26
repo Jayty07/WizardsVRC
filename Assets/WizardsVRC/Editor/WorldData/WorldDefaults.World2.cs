@@ -145,6 +145,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Boomtown);
             z.zoneKey = "Archrock";
+            z.musicTrack = "Music_Zone_TidewatchDocks";
             z.displayName = "Archrock";
             z.levelRange = "Lv 13-25";
             z.isTown = true;
@@ -281,6 +282,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Boomtown);
             z.zoneKey = "TumbleweedRow";
+            z.musicTrack = "Music_Zone_TidewatchDocks";
             z.displayName = "Tumbleweed Row";
             z.levelRange = "Lv 13-14";
             z.height = 1300f;
@@ -360,6 +362,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Desert);
             z.zoneKey = "CoyoteGulch";
+            z.musicTrack = "Music_Zone_ThornhollowGrove";
             z.displayName = "Coyote Gulch";
             z.levelRange = "Lv 14-16";
             z.height = 1400f;
@@ -587,6 +590,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Boomtown);
             z.zoneKey = "IronLineRailyard";
+            z.musicTrack = "Music_Zone_KilnStreet";
             z.displayName = "Iron Line Railyard";
             z.levelRange = "Lv 18-20";
             z.height = 1600f;
@@ -677,6 +681,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Desert);
             z.zoneKey = "ThunderMesa";
+            z.musicTrack = "Music_Zone_ThornhollowGrove";
             z.displayName = "Thunder Mesa";
             z.levelRange = "Lv 20-22";
             z.height = 1700f;
@@ -796,6 +801,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             DesertLook(z, ZoneTextureStyle.Boomtown);
             z.zoneKey = "LonesomeBend";
+            z.musicTrack = "Music_Zone_LanternRow";
             z.dungeonZone = true;   // entered by its sigil in Archrock; the camp or town on the way in is part of it
             z.displayName = "Lonesome Bend";
             z.levelRange = "Lv 22-25";
@@ -1543,6 +1549,7 @@ namespace WizardsVRC.EditorTools.WorldData
             w.includeInBuild = true;
             w.order = 2;
             w.displayName = "Dustwind";
+            w.towerMusicTrack = "Music_Tower_World1";
             w.dialogueMusicTrack = "Music_Dialogue_Dominion";
             w.dialogueMusicSpeakers = new List<string> { "Railmaster Ironhand Calloway" };
             w.levelRange = "Lv 13-25";

@@ -9,7 +9,7 @@ namespace WizardsVRC
     /// Background music, local to each player: one track per situation, crossfaded as you move between them.
     ///   - Combat: while you're in a duel (any street, the arena). Starts from the top every fight.
     ///   - Character creation: on the character select screen and in the character creator.
-    ///   - Hub: in Starfall Castle's grounds and the keep, except inside the tavern (its jukebox plays there).
+    ///   - Hub: in Starfall Castle's grounds and the keep.
     ///   - Areas: any street, town, tower or secret-boss place with its own track (Zone > Music in the world data).
     ///     Walking into its box fades its track in and the old one out, with the same crossfade as the rest.
     ///   - Dialogue: while a cutscene line or a tower leader's greeting is spoken by someone on the list (the Dominion),
@@ -19,6 +19,7 @@ namespace WizardsVRC
     /// (a scene fading out holds the current track while it goes quiet; the new place's track comes in as it fades back).
     /// The awakening dream has its own sounds, so nothing plays until its creator opens. Tracks pause when faded out and
     /// carry on where they left off, unless marked to restart. The player's music volume (book settings) scales it all.
+    /// In a room with a screen or a jukebox the music makes way for whatever's on it, for as long as it's on and you can hear it.
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MusicDirector : UdonSharpBehaviour
@@ -50,10 +51,8 @@ namespace WizardsVRC
         [Tooltip("World-space boxes: the castle grounds, the keep.")]
         public Vector3[] hubMin;
         public Vector3[] hubMax;
-        [Tooltip("Each jukebox room's floor centre (the tavern, the saloon): no music inside, its jukebox plays there.")]
-        public Transform[] quietCenters;
-        public float[] quietRadii;
-        public float[] quietHeights;
+        [Tooltip("Every screen and jukebox (the commons, the theatre, the saloon...): while one plays something you can hear, there's no other music where it's heard.")]
+        public TavernJukebox[] jukeboxes;
 
         [Header("Areas with their own track")]
         [Tooltip("World-space boxes (a street, its boss tower, a town...). The first box you're in wins.")]
@@ -199,7 +198,7 @@ namespace WizardsVRC
             if (awakening != null && awakening.IsRunning()) return NONE;
             if (playerState != null && !playerState.HasCharacter()) return CREATION;
             Vector3 p = me.GetPosition();
-            if (InQuiet(p)) return NONE;
+            if (ScreenHeard(p)) return NONE;
             int area = AreaTrack(p);
             if (area >= 0) return area;
             if (InHub(p)) return HUB;
@@ -266,18 +265,14 @@ namespace WizardsVRC
             return false;
         }
 
-        private bool InQuiet(Vector3 p)
+        /// <summary>Is there a song on a screen or a jukebox here, that this player can hear?</summary>
+        private bool ScreenHeard(Vector3 p)
         {
-            if (quietCenters == null) return false;
-            for (int i = 0; i < quietCenters.Length; i++)
+            if (jukeboxes == null) return false;
+            for (int i = 0; i < jukeboxes.Length; i++)
             {
-                Transform c = quietCenters[i];
-                if (c == null) continue;
-                float r = quietRadii != null && i < quietRadii.Length ? quietRadii[i] : 18f;
-                float h = quietHeights != null && i < quietHeights.Length ? quietHeights[i] : 18f;
-                Vector3 d = p - c.position;
-                if (d.y < -2f || d.y > h) continue;
-                if (d.x * d.x + d.z * d.z < r * r) return true;
+                TavernJukebox j = jukeboxes[i];
+                if (j != null && j.IsHeard() && j.Contains(p)) return true;
             }
             return false;
         }

@@ -330,9 +330,13 @@ off afterwards (tick **Music Restarts** to start it from the top each time inste
 step through the sigil and back; **Tower Music Restarts** starts it over on each visit. Zones that name the same file
 share one track, so it carries on across them. The hub zone's Music Track replaces the castle theme (`Music_Hub_Temp`).
 A World's **Dialogue Music Track** plays while one of its **Dialogue Music Speakers** is talking (the speaker name over a
-cutscene line, or a tower leader's greeting), then the area's music comes back; World 1 and 2 use it for the Dominion
+cutscene line, or a tower leader's greeting), then the area's music comes back; all three worlds use it for the Dominion
 (`Music_Dialogue_Dominion`). Combat beats dialogue, dialogue beats the area. The rebuild log says how many tracks it
 found; a missing file is a yellow warning naming it.
+
+Every track plays equally loud, and over the ambience, whatever its recording is like: run `python3 Tools/measure_loudness.py` (it needs
+ffmpeg) after adding or swapping one, then rebuild. See *Ambient sound* in [README.md](README.md) for how loud everything is and where to
+change it.
 
 **Crediting a track.** While a track plays, a small line over the HUD, on the book's map and on the title stage says
 which game it's from and what it's called. Add a line for each new file to `Assets/WizardsVRC/Audio/Music/MusicCredits.txt`:

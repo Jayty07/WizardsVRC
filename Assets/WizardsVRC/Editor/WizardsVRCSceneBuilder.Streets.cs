@@ -65,6 +65,29 @@ namespace WizardsVRC.EditorTools
         /// <summary>How many of a street's benches can be sat on, by the group they're in.</summary>
         private static readonly Dictionary<string, int> StreetSeats = new Dictionary<string, int> { { "Fronts", 8 }, { "Rails", 8 }, { "Yards", 8 }, { "Lots", 2 } };
 
+        /// <summary>The parts of a street (its paper's groups) that can be seen from another one, in an open world.</summary>
+        private static readonly HashSet<string> SeenFromAfar = new HashSet<string> { "Ground", "Edges", "Houses", "Behind", "Woods", "Bridges", "Roof", "Water" };
+
+        /// <summary>
+        /// In an open world (Bigdig's) a street shows from the others too, from 160 m off and more. Whatever can only be seen from
+        /// within it (stalls, lamps, machines; in a dungeon nearly all of it) goes into a part of its own that's off unless you're
+        /// there. You come in by a tunnel, so nobody sees it come on.
+        /// </summary>
+        private static Transform OnlyFromWithin(Transform root)
+        {
+            Transform meshes = root.Find("HubMeshes");
+            if (meshes == null) return null;
+            Transform within = Child(meshes, "Within", Vector3.zero);
+            var parts = new List<Transform>();
+            foreach (Transform part in meshes)
+            {
+                int dot = part.name.IndexOf('.');          // (merged in squares: "Yards.0.1", "Yards.1.1"...)
+                if (part != within && !SeenFromAfar.Contains(dot < 0 ? part.name : part.name.Substring(0, dot))) parts.Add(part);
+            }
+            foreach (var part in parts) part.SetParent(within, false);
+            return within;
+        }
+
         /// <summary>Builds the street from its paper, if it's laid out on one. False = build it from its map.</summary>
         private static bool BuildPaperStreet(ZoneDefinition z, ZoneGrid g, Transform systems, QuestManager qm, CardDatabase cardDb, ItemDatabase itemDb,
             PlayerState playerState, List<BattleClient> encounters, WorldBuild wb, HubLayout hub)
@@ -98,6 +121,7 @@ namespace WizardsVRC.EditorTools
             var mats = HubMaterials(paper, stack);
             var made = MakeHubMeshes(paper, layers, new string[0], null);
             PlaceHubMeshes(root, made, mats, Mathf.Max(70f, z.detailDistance));
+            Transform inside = InOpenWorld(z) ? OnlyFromWithin(root) : null;
             HubAir(root, paper);
             foreach (var m in paper.Marks("fire")) HubFire(root, m.pos, m.Num("size", 1f));
             foreach (var m in paper.Marks("sound")) AmbientPoint(root, m.pos, m.Say("clip"), m.Num("volume", 0.3f), m.Num("near", 3f), m.Num("far", 18f));
@@ -236,6 +260,11 @@ namespace WizardsVRC.EditorTools
             wb.cullRoots.Add(root.gameObject);
             wb.cullBounds.Add(box);
             if (InOpenWorld(z)) wb.cullMargin[root.gameObject] = OpenWorldViewMargin;
+            if (inside != null)
+            {
+                wb.cullRoots.Add(inside.gameObject);
+                wb.cullBounds.Add(box);
+            }
             wb.MusicArea(z, box, z.displayName);
             wb.safeBounds.Add(box);
             wb.safeNames.Add(z.displayName);

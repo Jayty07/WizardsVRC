@@ -21,8 +21,8 @@ def mats(s, step=99.0):
 
 class Cut:
     """Patches cut into triangles once, whoever asks for which part of them. deck: how thick (a floor in the air), or None (the land)."""
-    def __init__(self, patches, mesh=3.2, grid=5.0, deck=None, sheer=(), plain=None):
-        # sheer: floors whose walls stand straight up (something of its own goes in front of them). plain: rooms, {floor or stair: (its wainscot's tile or None, its wall's)}: flat, papered walls
+    def __init__(self, patches, mesh=3.2, grid=5.0, deck=None, sheer=(), plain=None, over=()):
+        # sheer: floors whose walls stand straight up (something of its own goes in front of them). over: stairs and bridges, which no rock leans over. plain: rooms, {floor or stair: (its wainscot's tile or None, its wall's)}: flat, papered walls
         self.plain = plain or {}
         import bpy  # noqa: F401 (mathutils comes with it)
         from mathutils import Vector
@@ -81,7 +81,7 @@ class Cut:
         self.still = {}                                     # (it doesn't lean out so far over somebody's way; two faces that share a corner agree about it there)
         for i, j, p0, p1, n in self.walls:
             for k in (i, j) if p1 is not None else ():
-                q = (k, round(self.h(k, p0), 1)); self.still[q] = min(self.still.get(q, 1.0), 1.0 if self.patches[p1]['own'] in ('country', 'hill', 'pad', 'water', 'sea') else .06 if self.patches[p1]['own'] in sheer else .42)
+                q = (k, round(self.h(k, p0), 1)); self.still[q] = min(self.still.get(q, 1.0), 1.0 if self.patches[p1]['own'] in ('country', 'hill', 'pad', 'water', 'sea') else .06 if self.patches[p1]['own'] in sheer else .20 if self.patches[p1]['side'] == 'step' or self.patches[p1]['fn'] else .42)          # (least of all on a stair)
         self.room = {}                                      # (how far each corner can lean out before the faces either side of it fold over each other)
         for i, j, p0, p1, n in self.walls:
             ki, kj = (i, round(self.h(i, p0), 1)), (j, round(self.h(j, p0), 1))
@@ -89,12 +89,20 @@ class Cut:
                 d = v[j] - v[i]; l = np.linalg.norm(d) + 1e-9; k = -float((self.push[kj] - self.push[ki]) @ d) / l; lim = .7 * l / k if k > 1e-6 else 99.0
                 for q in (ki, kj):
                     self.room[q] = min(self.room.get(q, 99.0), lim)
+        from shapely import distance as far_, points as at_
+        for q in over:
+            line = LineString(q.line); d = far_(line, at_(v)); near = d < q.w / 2 + 4.0; stair = hasattr(q, 'steps'); up, into = (.2, -.35) if stair else (1.6, .30)          # (over the edge of a stair it may, a little)
+            for i, j, p0, p1, n in self.walls:
+                for k in (i, j) if p1 is not None and near[i] | near[j] else ():
+                    y = q.y(line.project(Point(v[k])))
+                    if self.h(k, p0) > y - up and self.h(k, p1) < y + 2.4:
+                        e = (k, round(self.h(k, p0), 1)); self.room[e] = min(self.room.get(e, 99.0), max(.05, float(d[k]) - q.w / 2 - into))
         ends = {}
         for i, j, p0, p1, n in self.walls:                  # (where walls of two kinds or heights meet, each needs a cheek: they lean and bulge differently)
             if p1 is not None:
                 for k in (i, j):
-                    d = self.h(k, p0) - self.h(k, p1); ends.setdefault(k, []).append((round(self.h(k, p0), 1), round(self.h(k, p1), 1), self.patches[p0]['side'], self.patches[p1]['own'] == 'sea') if d > .45 else ('low',))
-        self.odd = {k for k, e in ends.items() if len(e) != 2 or e[0] != e[1]}
+                    d = self.h(k, p0) - self.h(k, p1); ends.setdefault(k, []).append((round(self.h(k, p0), 1), round(self.h(k, p1), 1), self.patches[p0]['side'], self.patches[p1]['own'] == 'sea', self.plain.get(self.patches[p1]['own'])) if d > .45 else ('low',))
+        self.odd = {k for k, e in ends.items() if len(e) != 2 or e[0] != e[1]}; self.cheeks = {}
         from scipy.spatial import cKDTree
         lips = {}                                           # (a wall that stands near the lip of another bulges out over it: it wants an underside)
         for i, j, p0, p1, n in self.walls:
@@ -104,7 +112,7 @@ class Cut:
         self.under = {}; cells = {}                         # (where the undersides of two walls meet in a corner they lie over each other: each slopes in a little differently)
         for i, j, p0, p1, n in self.walls:
             if p1 is not None and self.lips.get(round(self.h(i, p1), 1)) is not None:
-                c = (v[i] + v[j]) / 2; y = round(self.h(i, p1), 1); q = (math.floor(c[0] / 5), math.floor(c[1] / 5)); used = {e[2] for a in (-1, 0, 1) for b in (-1, 0, 1) for e in cells.get((q[0] + a, q[1] + b, y), ()) if (e[0] - c[0]) ** 2 + (e[1] - c[1]) ** 2 < 20}; k = next(m for m in range(99) if m not in used); self.under[(i, j)] = k; cells.setdefault((*q, y), []).append((c[0], c[1], k))
+                c = (v[i] + v[j]) / 2; y = round(self.h(i, p1), 1); q = (math.floor(c[0] / 5), math.floor(c[1] / 5)); used = {e[2] for a in (-1, 0, 1) for b in (-1, 0, 1) for e in cells.get((q[0] + a, q[1] + b, y), ()) if (e[0] - c[0]) ** 2 + (e[1] - c[1]) ** 2 < 24.9}; k = next(m for m in range(99) if m not in used); self.under[(i, j)] = k; cells.setdefault((*q, y), []).append((c[0], c[1], k))
 
     def _n(self, i, j):
         a, b = self.v[i], self.v[j]; n = np.array([a[1] - b[1], b[0] - a[0]]); return n / (np.linalg.norm(n) + 1e-9)
@@ -135,7 +143,7 @@ class Cut:
                 fs.append(tuple(g[::turn]))
         for m, (vs, fs, _) in tops.items():
             s.mesh(np.array(vs), fs, 't' + m, orient=False, crease=30)
-        out = {}
+        out = {}; self.cheeks = {}
         for i, j, p0, p1, n in self.walls:
             if inn((self.v[i] + self.v[j]) / 2):
                 self._wall(out, i, j, p0, p1, n)
@@ -165,8 +173,8 @@ class Cut:
         if d < .5:
             m = 'Riser' if side == 'step' or self.patches[p1]['side'] == 'step' else 'Kerb' if H['top'] in ('Kerb', 'Walk', 'Road', 'Gutter') else 'Wall'; self._quad(out, m, [(a[0], la, a[1]), (a[0], ha, a[1]), (b[0], hb, b[1]), (b[0], lb, b[1])], n); return
         pa, pb = self.push.get((i, round(ha, 1)), n), self.push.get((j, round(hb, 1)), n); low = self.patches[p1]; rock = side == 'rock' or side == 'wall' and low['own'] == 'sea' and d > 7
-        if side == 'rock' and low['own'] in self.plain:
-            R = lambda q, w, top, foot, *_: self._plain(q, w, top, foot, *self.plain[low['own']])
+        if side == 'rock' and (low['own'] in self.plain or self.plain and np.linalg.norm(b - a) < .2):
+            R = lambda q, w, top, foot, _s, room: self._plain(q, w, top, foot, *self.plain.get(low['own'], (None, 'Wall')), room)
         elif side == 'rock':
             R = self._rock
         elif rock:
@@ -179,8 +187,15 @@ class Cut:
         t = (b - a) / (np.linalg.norm(b - a) + 1e-9)
         for k, r, p, u in ((i, ra, a, -t), (j, rb, b, t)):
             if k in self.odd:
+                w = self.push.get((k, round(ha if k == i else hb, 1)), n); had = self.cheeks.setdefault((k, float(w[0] * u[1] - w[1] * u[0]) > 0), [])
                 for (q, m), (q1, _) in zip(r, r[1:]):
-                    math.hypot(q[0] - p[0], q[2] - p[1]) + math.hypot(q1[0] - p[0], q1[2] - p[1]) > .03 and self._quad(out, m, [(p[0], q[1], p[1]), q, q1, (p[0], q1[1], p[1])], (u[0], u[1]), 1)
+                    lo, hi = min(q[1], q1[1]), max(q[1], q1[1]); bare = [(lo, hi)]
+                    for a0, b0 in had:                      # (three walls to a corner: two of them would shut the same side of it, so the second only does what the first didn't)
+                        bare = [c for y0, y1 in bare for c in ((y0, min(y1, a0)), (max(y0, b0), y1)) if c[1] - c[0] > .012]
+                    if hi - lo > 1e-6:
+                        had.append((lo, hi))
+                    for y0, y1 in bare:
+                        c, e = (tuple(q[j] + (q1[j] - q[j]) * (y - q[1]) / (q1[1] - q[1]) for j in range(3)) for y in ((y0, y1) if q[1] <= q1[1] else (y1, y0))); math.hypot(c[0] - p[0], c[2] - p[1]) + math.hypot(e[0] - p[0], e[2] - p[1]) > .03 and self._quad(out, m, [(p[0], c[1], p[1]), c, e, (p[0], e[1], p[1])], (u[0], u[1]), 1)
         if len(ra) != len(rb):
             m = max(len(ra), len(rb)); ra, rb = ([r[min(k, len(r) - 1)] for k in range(m)] for r in (ra, rb))
         for (qa, ma), (qb, _), (qa1, _), (qb1, _) in zip(ra, rb, ra[1:], rb[1:]):
@@ -192,9 +207,9 @@ class Cut:
         d = top - foot; bat = .055; f = lambda y, o=0.0: (p[0] + push[0] * (bat * (top - y) + o), y, p[1] + push[1] * (bat * (top - y) + o)); rows = [(f(foot, .16), 'Wall'), (f(foot + .55, .16), 'Wall'), (f(foot + .62, .02), 'Wall')] if d > 1.8 else [(f(foot), 'Wall')]; y0 = foot + .62 if d > 1.8 else foot; n = max(1, round((top - y0) / 2.6)); return rows + [(f(y0 + (top - y0) * k / n), 'Wall') for k in range(1, n + 1)]
 
     @staticmethod
-    def _plain(p, push, top, foot, dado, paper):
+    def _plain(p, push, top, foot, dado, paper, room=99.0):
         """A room's wall: wainscot to the hip, a rail, then paper to the ceiling (or, where there's no wainscot, paper all the way)."""
-        f = lambda y, o=0.0: (p[0] + push[0] * o, y, p[1] + push[1] * o); return [(f(foot, .05), dado), (f(foot + 1.18, .05), 'Trim'), (f(foot + 1.20, .11), 'Trim'), (f(foot + 1.34, .11), 'Trim'), (f(foot + 1.36), paper), (f(top), paper)] if dado and top - foot > 2.4 else [(f(foot), paper), (f(top), paper)]
+        f = lambda y, o=0.0: (p[0] + push[0] * min(o, room), y, p[1] + push[1] * min(o, room)); return [(f(foot, .05), dado), (f(foot + 1.18, .05), 'Trim'), (f(foot + 1.20, .11), 'Trim'), (f(foot + 1.34, .11), 'Trim'), (f(foot + 1.36), paper), (f(top), paper)] if dado and top - foot > 2.4 else [(f(foot), paper), (f(top), paper)]
 
     @staticmethod
     def _bed(p, push, y, top, foot):
@@ -380,7 +395,7 @@ def edge_line(q, side, inset=.24, step=1.0):
 
 
 def bridge(s, way, q, style):
-    with s.at((0, .012, 0)):                                # (a finger's breadth over the floors it lies on at either end)
+    with s.at((0, .021, 0)):                                # (a finger's breadth over the floors it lies on at either end)
         (dict(stone=bridge_stone, timber=bridge_timber, iron=bridge_iron, rope=bridge_rope)[q.look])(s, way, q); hw = q.w / 2
         for side in (-1, 1):
             P = edge_line(q, side); rail(s, P if side > 0 else P, style, seed=int(q.L * 10) + side)
@@ -534,6 +549,11 @@ class Lid:
         for q in way.flights:
             if q.cave:
                 l = LineString(q.line); on = contains_xy(q.P.buffer(.4), x, z); y[on] = [q.y(l.project(Point(a, b))) for a, b in zip(x[on], z[on])]
+        for q in way.bridges:
+            if q.cave:
+                l = LineString(q.line); on = contains_xy(q.P.buffer(1.2), x, z); y[on] = [max(b, q.y(l.project(Point(*a)))) if b == b else q.y(l.project(Point(*a))) for a, b in zip(zip(x[on], z[on]), y[on])]
+        for f, p, _y in way.nooks():
+            on = contains_xy(f.A.buffer(.9), x, z); y[on] = np.fmax(y[on], f.y - 4.0)
         from scipy.ndimage import distance_transform_edt, gaussian_filter
         sky = np.zeros(len(x), bool)
         for p in way.open_:
@@ -594,6 +614,7 @@ class Hall(Lid):
         for i in range(len(self.Z) - 1):
             for j in range(len(self.X) - 1):
                 if (math.floor(self.X[j] / SQUARE), math.floor(self.Z[i] / SQUARE)) == sq and self.inside[i:i + 2, j:j + 2].all():
-                    k = max((self.Y[a, b], int(self.who[a, b])) for a in (i, i + 1) for b in (j, j + 1))[1]; q = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)) if (i + j) % 2 else ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)); F.setdefault(self.tiles[k], []).append(tuple(c(*p) for p in q)); top.append(tuple(c(*p, .35) for p in q[::-1]))
+                    k = max((self.Y[a, b], int(self.who[a, b])) for a in (i, i + 1) for b in (j, j + 1))[1]; q = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)) if (i + j) % 2 else ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)); F.setdefault(self.tiles[k], []).append(tuple(c(*p) for p in q)); top.append(tuple(c(*p, .35) for p in (q[0], q[3], q[2], q[1])))          # (cut along the same diagonal, or it would dip under the ceiling)
+
         for t, f in list(F.items()) + [('Metal', top)]:
             used = sorted({i for q in f for i in q}); at = {i: k for k, i in enumerate(used)}; s.mesh(np.array([V[i] for i in used]), [tuple(at[i] for i in q) for q in f], 't' + t, orient=False, crease=30)

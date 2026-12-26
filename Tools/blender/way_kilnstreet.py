@@ -61,7 +61,7 @@ AIR = [('Starfall/Firefly', 'Twinkle', dict(sc=(.8, 1.4), high=(1.2, 12.0), Glow
 def layout():
     w = plan(); L = w.L; look(L); w.settle(); F = w.floors
     w.person('I', -97.2, -112, 96); w.person('C', 36, 27.4, 200); w.person('T', 80.4, -99.6, 60)
-    w.thing('X', (109.0, 35.6, 225), (107.4, 7.2, -45), (90.2, 41.0, 165)); w.thing('H', (124.6, -83.6, 220)); w.thing('E', (-62, 97, 0)); w.cache((-28.4, 85.6, 160), (108.6, -40.8, 235))
+    w.thing('X', (109.0, 35.6, 225), (106.4, 7.9, -45), (90.2, 41.0, 165)); w.thing('H', (124.6, -83.6, 220)); w.thing('E', (-62, 97, 0)); w.cache((-28.4, 85.6, 160), (108.6, -40.8, 235))
     w.tower(-72, 112, 142, 4.6, 10.6); w.find_spots(); w.pave(3)
 
     def pieces(w, d):

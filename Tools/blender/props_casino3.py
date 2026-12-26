@@ -98,7 +98,7 @@ def Bird(s):
     mats(s); A = np.linspace(-84, 84, 13); turned(s, ((3.4, 0), (3.4, .7), (2.9, 1.0), (2.9, 1.5)), 'gilt', n=14, z=1.2)
     for j in sorted(range(13), key=lambda j: -abs(A[j])):
         L = 20.5 - 2.5 * (abs(A[j]) / 84) ** 2
-        with s.at((0, 1.6, -.6 + .45 * (j % 2)), (0, 0, 0), L):
+        with s.at((0, 1.6, -.6 + .45 * (j % 2) + .055 * (j // 2 % 3)), (0, 0, 0), L):          # (no two feathers in one plane, before or behind)
             feather(s, (0, 0), A[j], 1, .235, 0, True, eye=('bulb', 'neon2', 'neon')[j % 3])
         a = math.radians(A[j]); d, n = (math.sin(a), math.cos(a)), (math.cos(a), -math.sin(a)); O = [(d[0] * (L * (1 - .235 * .62) + 2.35 * math.cos(b)) + n[0] * 1.95 * math.sin(b), 1.6 + d[1] * (L * (1 - .235 * .62) + 2.35 * math.cos(b)) + n[1] * 1.95 * math.sin(b), .75 + .45 * (j % 2)) for b in np.arange(9) * TAU / 9]; tube(s, O, ('neon', 'neon2')[j % 2], .13, True); s.tube([(d[0] * q, 1.6 + d[1] * q, .3 + .45 * (j % 2)) for q in (2, L * .72)], .10, 'bulb' if j % 2 else 'gilt', n=4)
     peacock(s, (0, 1.5, 1.6), 3.7, 0, .7, False)
@@ -142,7 +142,7 @@ def Cage(s):
 def Rail(s):
     """8 m of the roof's parapet, along x, the drop on its +z side: velvet between gilt balusters, a padded top, a bulb on every post. 1.4 high. @Pad; Bulb, Neon."""
     mats(s); shape_box(s, 4, 4, 0, .30, .42, .42, 'tlacq'); shape_box(s, 4, 4, .30, 1.05, .22, .22, 'tpad', cap0=False); s.tube([(-4, 1.12, 0), (4, 1.12, 0)], .16, 'hide', n=6)
-    for k in range(5):
+    for k in range(4):                                      # (the last one's the next length's first)
         x = -4 + 2 * k; s.rings([[(x + a * w, y, b * .34) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((0, .20), (1.25, .16), (1.32, .24), (1.42, .24))], 'gilt', cap0=False, crease=20); s.blob((x, 1.60, 0), .17, ('bulb', 'neon')[k % 2], n=7, k=5)
     [(fan(s, x, .36, 3, .66, .24, 44, .24), ) for x in (-3, -1, 1, 3)]; tube(s, [(-4, .18, .46), (4, .18, .46)], 'neon', .05)
     with s.at((0, 0, 0), (0, 180, 0)):

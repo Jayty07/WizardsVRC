@@ -24,7 +24,7 @@ F = 'Dorm'
 W, D, TOP, STEP, EDGE = 5.2, 9.0, 4.7, .5, 5.55
 STYLES = ('Scholar', 'Meadow', 'Tide', 'Starlit', 'Ember', 'Frost', 'Gloam', 'Clockwork')
 # where things stand: place, turn
-BED, DESK, STORE, HEARTH, SOFA = ((-3.95, STEP, 7.4), (0, 90, 0)), ((W, STEP, 7.3), (0, -90, 0)), ((-W, 0, 2.95), (0, 90, 0)), ((W, 0, 2.9), (0, -90, 0)), ((1.5, 0, 2.9), (0, 90, 0))
+BED, DESK, STORE, HEARTH, SOFA = ((-3.95, STEP, 7.4), (0, 90, 0)), ((W, STEP, 7.3), (0, -90, 0)), ((-W, 0, 2.95), (0, 90, 0)), ((W - .008, 0, 2.9), (0, -90, 0)), ((1.5, 0, 2.9), (0, 90, 0))
 
 
 def dmats(s):

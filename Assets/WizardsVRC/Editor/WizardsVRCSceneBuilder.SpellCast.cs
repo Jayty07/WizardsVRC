@@ -656,6 +656,7 @@ namespace WizardsVRC.EditorTools
 
             var sfx = rig.gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
+            sfx.volume = DuelVolume;
             sfx.spatialBlend = 0.75f;
             sfx.minDistance = 6f;
             sfx.maxDistance = 50f;

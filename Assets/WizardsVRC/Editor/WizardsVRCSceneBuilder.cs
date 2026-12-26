@@ -1789,6 +1789,7 @@ namespace WizardsVRC.EditorTools
             // Cast sound per school (Audio/Cast/FX_CastingSound_<School>.mp3), played from the caster's seat.
             var castAudio = Child(ring.transform, "CastAudio", Vector3.zero).gameObject.AddComponent<AudioSource>();
             castAudio.playOnAwake = false;
+            castAudio.volume = DuelVolume;
             castAudio.spatialBlend = 0.7f;
             castAudio.minDistance = 6f;
             castAudio.maxDistance = 40f;

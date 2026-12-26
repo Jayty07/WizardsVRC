@@ -188,6 +188,12 @@ namespace WizardsVRC
             return p.x * p.x + p.z * p.z < radius * radius && p.y > -1.5f && p.y < height;
         }
 
+        /// <summary>Is something playing on here that this player can hear? (The world's own music makes way for it, and only then: MusicDirector.)</summary>
+        public bool IsHeard()
+        {
+            return _ready && !_paused && !_muted && volume > 0.01f && player != null && player.IsPlaying;
+        }
+
         private bool NearEnough()
         {
             if (loadRange <= 0f || center == null) return true;

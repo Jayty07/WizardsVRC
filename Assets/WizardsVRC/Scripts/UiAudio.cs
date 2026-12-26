@@ -13,6 +13,8 @@ namespace WizardsVRC
     {
         public AudioSource source;
         [Range(0f, 1f)] public float volume = 0.7f;
+        [Tooltip("The quest and discovery jingles: much louder recordings than the clicks, so turned down further (the music plays on under them).")]
+        [Range(0f, 1f)] public float jingleVolume = 0.42f;
         [Tooltip("Hover sounds closer together than this are skipped (pointer events can repeat).")]
         public float hoverGap = 0.06f;
 
@@ -53,6 +55,12 @@ namespace WizardsVRC
             source.PlayOneShot(clip, volume);
         }
 
+        private void PlayJingle(AudioClip clip)
+        {
+            if (source == null || clip == null) return;
+            source.PlayOneShot(clip, jingleVolume);
+        }
+
         private void PlayHoverClip(AudioClip clip)
         {
             if (Time.time - _lastHover < hoverGap) return;
@@ -74,10 +82,10 @@ namespace WizardsVRC
         public void PlayCardClick() { Play(cardClick); }
         public void PlaySpellSelect() { Play(spellSelect); }
         public void PlayNameSpin() { Play(nameSpin); }
-        public void PlayQuestProgress() { Play(questProgress); }
-        public void PlayQuestObjective() { Play(questObjective); }
-        public void PlayQuestComplete() { Play(questComplete); }
-        public void PlayDiscovery() { Play(discovery); }
+        public void PlayQuestProgress() { PlayJingle(questProgress); }
+        public void PlayQuestObjective() { PlayJingle(questObjective); }
+        public void PlayQuestComplete() { PlayJingle(questComplete); }
+        public void PlayDiscovery() { PlayJingle(discovery); }
         public void PlayPopup() { Play(popup); }
         public void PlayHeal() { Play(heal); }
     }

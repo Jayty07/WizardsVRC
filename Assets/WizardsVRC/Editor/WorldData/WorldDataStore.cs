@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 45;
+        public const int CurrentVersion = 46;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -197,9 +197,7 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 21) UpgradeTo21();
             if (from < 22) UpgradeTo22();
             if (from < 23) UpgradeTo23();
-            if (from < 24) UpgradeTo24();
             if (from < 25) UpgradeTo25();
-            if (from < 26) UpgradeTo26();
             if (from < 27) UpgradeTo27();
             if (from < 28) UpgradeTo28();
             if (from < 29) UpgradeTo29();
@@ -219,6 +217,8 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 43) UpgradeTo43();
             if (from < 44) LayOutStreets(1, 44);
             if (from < 45) LayOutStreets(2, 45);
+            if (from < 46) LayOutStreets(3, 46);
+            if (from < 46) FillBlankMusic(46);
         }
 
         /// <summary>A zone as it's shipped (not an asset: only to compare with), or null if there's no such one.</summary>
@@ -238,7 +238,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>
-        /// v44 (World 1) and v45 (World 2): the streets laid out free of the grid: roads that wind and climb, squares, courts, stairs
+        /// v44 (World 1), v45 (World 2) and v46 (World 3): the streets laid out free of the grid: roads that wind and climb, squares, courts, stairs
         /// and bridges, modelled in Blender (each zone's Hub Paper names its layout; what's painted in its map isn't built any more).
         /// Enemies walk on dead flat roads only, with room for a duelling ring anywhere along their beat. For everybody; a street that
         /// had been edited is kept, as text, in WorldData/Backup. Its people, quest things, fights and colours stay as they are.
@@ -257,6 +257,57 @@ namespace WizardsVRC.EditorTools.WorldData
                 Debug.Log("[WizardsVRC] Upgraded world data (v" + version + "): " + z.displayName + " is laid out anew, free of the grid." +
                           (kept == null ? "" : " Yours had been edited: what it was is kept in " + kept + ". To build it again from its map, empty its Hub Paper."));
             }
+        }
+
+        /// <summary>
+        /// Music (first in v24 and v26, for every world in v46): each zone, town and world whose Music Track, Tower Music Track or
+        /// Dialogue Music Track is still blank gets its default, so that nowhere is silent. Anything filled in is left alone.
+        /// </summary>
+        private static void FillBlankMusic(int version)
+        {
+            var fills = new Dictionary<string, System.Action<ZoneDefinition>>
+            {
+                { "StarfallCastle", WorldDefaults.FillStarfallCastle },
+                { "SunpetalGardens", WorldDefaults.FillSunpetalGardens },
+                { "LanternRow", WorldDefaults.FillLanternRow },
+            };
+            foreach (var list in new[] { World1Zones, World2Zones, World3Zones })
+                foreach (var d in list) fills[d.key] = d.fill;
+            var report = new List<string>();
+            foreach (var z in FindAll<ZoneDefinition>())
+            {
+                System.Action<ZoneDefinition> fill;
+                if (z == null || !fills.TryGetValue(z.zoneKey, out fill)) continue;
+                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
+                fill(fresh);
+                bool dirty = false;
+                if (string.IsNullOrEmpty(z.musicTrack) && !string.IsNullOrEmpty(fresh.musicTrack)) { z.musicTrack = fresh.musicTrack; dirty = true; }
+                if (string.IsNullOrEmpty(z.towerMusicTrack) && !string.IsNullOrEmpty(fresh.towerMusicTrack)) { z.towerMusicTrack = fresh.towerMusicTrack; dirty = true; }
+                Object.DestroyImmediate(fresh);
+                if (dirty) { EditorUtility.SetDirty(z); report.Add(z.displayName + " (" + z.musicTrack + ")"); }
+            }
+            foreach (var w in FindAll<WorldArc>())
+            {
+                if (w == null) continue;
+                var fresh = ScriptableObject.CreateInstance<WorldArc>();
+                if (w.order == 1) WorldDefaults.FillWorld1(fresh, new List<Questline>());
+                else if (w.order == 2) WorldDefaults.FillWorld2(fresh, new List<Questline>());
+                else if (w.order == 3) WorldDefaults.FillWorld3(fresh, new List<Questline>());
+                else { Object.DestroyImmediate(fresh); continue; }
+                bool dirty = false;
+                if (string.IsNullOrEmpty(w.musicTrack) && !string.IsNullOrEmpty(fresh.musicTrack)) { w.musicTrack = fresh.musicTrack; dirty = true; }
+                if (string.IsNullOrEmpty(w.towerMusicTrack) && !string.IsNullOrEmpty(fresh.towerMusicTrack)) { w.towerMusicTrack = fresh.towerMusicTrack; dirty = true; }
+                if (string.IsNullOrEmpty(w.dialogueMusicTrack) && !string.IsNullOrEmpty(fresh.dialogueMusicTrack))
+                {
+                    w.dialogueMusicTrack = fresh.dialogueMusicTrack;
+                    if (w.dialogueMusicSpeakers == null) w.dialogueMusicSpeakers = new List<string>();
+                    foreach (var who in fresh.dialogueMusicSpeakers) if (!w.dialogueMusicSpeakers.Contains(who)) w.dialogueMusicSpeakers.Add(who);
+                    dirty = true;
+                }
+                Object.DestroyImmediate(fresh);
+                if (dirty) { EditorUtility.SetDirty(w); report.Add(w.displayName); }
+            }
+            if (report.Count > 0) Debug.Log("[WizardsVRC] Upgraded world data (v" + version + "): music tracks set for " + string.Join(", ", report) + ".");
         }
 
         /// <summary>
@@ -1096,37 +1147,6 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>
-        /// v26: zone music, again. v24 set the default tracks only for the later streets, so Sunpetal Gardens and Lantern Row
-        /// (the first streets most players walk) kept a blank Music Track and stayed silent. Every stock zone whose Music
-        /// Track or Tower Music Track is still blank gets its default now; anything filled in is left alone.
-        /// </summary>
-        private static void UpgradeTo26()
-        {
-            var fills = new Dictionary<string, System.Action<ZoneDefinition>>
-            {
-                { "StarfallCastle", WorldDefaults.FillStarfallCastle },
-                { "SunpetalGardens", WorldDefaults.FillSunpetalGardens },
-                { "LanternRow", WorldDefaults.FillLanternRow },
-            };
-            foreach (var d in World1Zones) fills[d.key] = d.fill;
-            foreach (var d in World2Zones) fills[d.key] = d.fill;
-            var report = new List<string>();
-            foreach (var z in FindAll<ZoneDefinition>())
-            {
-                System.Action<ZoneDefinition> fill;
-                if (z == null || !fills.TryGetValue(z.zoneKey, out fill)) continue;
-                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
-                fill(fresh);
-                bool dirty = false;
-                if (string.IsNullOrEmpty(z.musicTrack) && !string.IsNullOrEmpty(fresh.musicTrack)) { z.musicTrack = fresh.musicTrack; dirty = true; }
-                if (string.IsNullOrEmpty(z.towerMusicTrack) && !string.IsNullOrEmpty(fresh.towerMusicTrack)) { z.towerMusicTrack = fresh.towerMusicTrack; dirty = true; }
-                Object.DestroyImmediate(fresh);
-                if (dirty) { EditorUtility.SetDirty(z); report.Add(z.displayName + " (" + z.musicTrack + ")"); }
-            }
-            if (report.Count > 0) Debug.Log("[WizardsVRC] Upgraded world data (v26): music tracks set for " + string.Join(", ", report) + ".");
-        }
-
-        /// <summary>
         /// v25: Ashwick the Snuffer (Lantern Row's boss) made easier: 800 health instead of 1200 (+350 per extra wizard instead
         /// of +500), and Night Leech (his 240-360 drain) is gone, so Grave Ghast is his biggest hit. Each value only if it's
         /// still the old default.
@@ -1152,52 +1172,6 @@ namespace WizardsVRC.EditorTools.WorldData
             if (m.notes != null && !m.notes.Contains("Toned down")) m.notes += " Toned down: 800 health, no Night Leech.";
             EditorUtility.SetDirty(cat);
             Debug.Log("[WizardsVRC] Upgraded world data (v25): " + m.name + " made easier (" + string.Join(", ", changed) + ").");
-        }
-
-        /// <summary>
-        /// v24: music. Zones and worlds whose Music Track fields are still blank get the default tracks (Sunpetal Gardens,
-        /// Lantern Row, Tidewatch Docks, Kiln Street, Thornhollow Grove, Copperbottom Mine; World 1's tower theme; the
-        /// Dominion's dialogue theme and speakers). Anything already filled in is left alone.
-        /// </summary>
-        private static void UpgradeTo24()
-        {
-            var report = new List<string>();
-            var fills = new Dictionary<string, System.Action<ZoneDefinition>>();
-            foreach (var d in World1Zones) fills[d.key] = d.fill;
-            foreach (var d in World2Zones) fills[d.key] = d.fill;
-            foreach (var z in FindAll<ZoneDefinition>())
-            {
-                System.Action<ZoneDefinition> fill;
-                if (z == null || !fills.TryGetValue(z.zoneKey, out fill)) continue;
-                var fresh = ScriptableObject.CreateInstance<ZoneDefinition>();
-                fill(fresh);
-                bool dirty = false;
-                if (string.IsNullOrEmpty(z.musicTrack) && !string.IsNullOrEmpty(fresh.musicTrack)) { z.musicTrack = fresh.musicTrack; dirty = true; }
-                if (string.IsNullOrEmpty(z.towerMusicTrack) && !string.IsNullOrEmpty(fresh.towerMusicTrack)) { z.towerMusicTrack = fresh.towerMusicTrack; dirty = true; }
-                Object.DestroyImmediate(fresh);
-                if (dirty) { EditorUtility.SetDirty(z); report.Add(z.displayName); }
-            }
-            foreach (var w in FindAll<WorldArc>())
-            {
-                if (w == null) continue;
-                var fresh = ScriptableObject.CreateInstance<WorldArc>();
-                if (w.order == 1) WorldDefaults.FillWorld1(fresh, new List<Questline>());
-                else if (w.order == 2) WorldDefaults.FillWorld2(fresh, new List<Questline>());
-                else { Object.DestroyImmediate(fresh); continue; }
-                bool dirty = false;
-                if (string.IsNullOrEmpty(w.musicTrack) && !string.IsNullOrEmpty(fresh.musicTrack)) { w.musicTrack = fresh.musicTrack; dirty = true; }
-                if (string.IsNullOrEmpty(w.towerMusicTrack) && !string.IsNullOrEmpty(fresh.towerMusicTrack)) { w.towerMusicTrack = fresh.towerMusicTrack; dirty = true; }
-                if (string.IsNullOrEmpty(w.dialogueMusicTrack) && !string.IsNullOrEmpty(fresh.dialogueMusicTrack))
-                {
-                    w.dialogueMusicTrack = fresh.dialogueMusicTrack;
-                    if (w.dialogueMusicSpeakers == null) w.dialogueMusicSpeakers = new List<string>();
-                    foreach (var who in fresh.dialogueMusicSpeakers) if (!w.dialogueMusicSpeakers.Contains(who)) w.dialogueMusicSpeakers.Add(who);
-                    dirty = true;
-                }
-                Object.DestroyImmediate(fresh);
-                if (dirty) { EditorUtility.SetDirty(w); report.Add(w.displayName); }
-            }
-            if (report.Count > 0) Debug.Log("[WizardsVRC] Upgraded world data: music tracks set for " + string.Join(", ", report) + ".");
         }
 
         /// <summary>World 2's town and streets (world data v23).</summary>

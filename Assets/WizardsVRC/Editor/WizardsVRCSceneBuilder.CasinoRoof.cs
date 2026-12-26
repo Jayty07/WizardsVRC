@@ -9,11 +9,12 @@ namespace WizardsVRC.EditorTools
 {
     /// <summary>
     /// Rooftop fights (a zone encounter with Arena = Rooftop): World 3's finale, Marshal Brannoch on the roof of the Golden
-    /// Seam Casino, the very top of Bigdig, with the whole city spread out below (its own sky: CaveSky's view from the top).
+    /// Seam Casino, the very top of Bigdig. The casino is indoors all the way, and so is its roof garden: a glasshouse 31 m high
+    /// stands over it, the whole city outside its windows (its own sky: CaveSky's view from the top).
     /// The encounter's ring, inside the casino dungeon's high-roller vault, becomes a brass cage lift up. On the roof: a
     /// deck of black lacquer ringed by a parapet of lights, a roulette wheel's pockets let into it round the duel ring; behind
     /// the ring the high rollers' penthouse and the great peacock in neon on top of it; a bottle of champagne for a water
-    /// tank, searchlights raking the cavern roof, the building dropping away in tiers below the edge. The boss waits
+    /// tank, searchlights raking the cavern roof through the glass, the building dropping away in tiers below the edge. The boss waits
     /// across the ring and has its say as you arrive (its Intro Lines); step into the ring to fight. Win and the lift takes
     /// you back down to the vault (the lever and the Mother Lode are there); lose and you wake at the dungeon's start.
     /// The roof is its own area far from everything, and counts as inside the dungeon for the party.
@@ -55,7 +56,7 @@ namespace WizardsVRC.EditorTools
             // ---- the roof, far away
             var root = new GameObject("CasinoRoof_" + z.zoneKey).transform;
             root.position = RoofOrigin + new Vector3(index * 400f, 0f, 0f);
-            AmbientBed(root, AmbientFor(z), 0.4f);
+            AmbientBed(root, AmbientFor(z), 0.12f);          // (the floor below, a long way down the lift)
             Transform arrival = Child(root, "RoofArrival", new Vector3(0, 0.1f, -RoofHalf + 5f));
             arrival.localRotation = Quaternion.identity;   // facing the ring and the tower (+Z)
             RoofDeck(root, wear);
@@ -119,7 +120,7 @@ namespace WizardsVRC.EditorTools
             floor.line = StripSpeaker(lines[0]);
             floor.floorTitle = "";
             floor.isTop = true;
-            floor.towerName = "The Golden Seam's roof";
+            floor.towerName = "The Golden Seam's roof garden";
             floor.clearBits = 0;
             floor.clearShards = 5;
             var lurk = Child(root, "Lurking", new Vector3(0, 0.1f, 2f + DuelCircleRadius + 4f));
@@ -149,7 +150,7 @@ namespace WizardsVRC.EditorTools
             wb.cullRoots.Add(root.gameObject);
             var roofBox = new Bounds(root.position + new Vector3(0, 30f, 0), new Vector3(RoofHalf * 2f + 120f, 160f, RoofHalf * 2f + 120f));
             wb.cullBounds.Add(roofBox);
-            wb.MusicArea(z, roofBox, "The Golden Seam's roof", true);
+            wb.MusicArea(z, roofBox, "The Golden Seam's roof garden", true);
             if (_dungeonSigil != null)
             {
                 _dungeonSigil.extraMin = roofBox.min;
@@ -161,13 +162,14 @@ namespace WizardsVRC.EditorTools
                 overlook = true, hasEye = true, eye = zoneRoot.TransformPoint(liftAt) + new Vector3(0, 70f, 0),
             });
             root.gameObject.SetActive(false);
-            Debug.Log("[WizardsVRC World] " + z.displayName + ": " + bossName + " fought on the casino roof (lift at column " + cells[0].x + ", row " + cells[0].y + ").");
+            Debug.Log("[WizardsVRC World] " + z.displayName + ": " + bossName + " fought in the casino's roof garden (the lift is at " + liftAt.x.ToString("0") + ", " + liftAt.z.ToString("0") + ").");
         }
 
         /// <summary>
         /// The casino's roof (Models/Casino): the deck and the pockets of a roulette wheel round the duel ring, the parapet
         /// (and an unseen wall over it: nobody falls off the top of Bigdig), the penthouse behind the ring with the great
-        /// peacock on it, and what the high rollers keep up here; below the edge the building falls away in three tiers, lit.
+        /// peacock on it, and what the high rollers keep up here; over all of it a glasshouse, chandeliers in its vault; below the
+        /// edge the building falls away in three tiers, lit.
         /// Nothing else is near: past it, there's the sky's city.
         /// </summary>
         private static void RoofDeck(Transform root, object[] wear)
@@ -201,18 +203,27 @@ namespace WizardsVRC.EditorTools
                 var wall = Child(root, "EdgeWall", rot * new Vector3(0, 4f, h));
                 wall.localRotation = rot;
                 wall.gameObject.AddComponent<BoxCollider>().size = new Vector3(h * 2f + 2f, 8f, 1f);
-                for (int t = 0; t < 3; t++)
-                {
-                    float out_ = h + 0.7f + t * 5.6f, top = -0.35f - t * 14f - side % 2 * 0.012f;
-                    int n = Mathf.RoundToInt(out_ * 2f / 8.4f);
-                    for (int k = 0; k < n; k++)
-                    {
-                        Vector3 at = rot * new Vector3(-out_ + out_ * 2f * (k + 0.5f) / n, top, out_);
-                        Model(holder, "Casino/Tier" + (t + (k % 4 == 2 ? 1 : 0)) % 3, at, rot, new Vector3(out_ * 2f / n / 8f, 1f, 1f), wear);
-                        if (k % 2 == 0) Lamp(holder, at + rot * new Vector3(0, -5f, 4f), CasinoGold, 1.8f, 13f, false);
-                    }
-                }
             }
+
+            // Over it all, the glasshouse: two sides of tall windows that lean in to a ridge 31 m up, and the two ends (the one you
+            // come in by with the peacock's tail in coloured glass; the one behind the penthouse clear, so the bird stands out).
+            Model(holder, "Casino/GlassEnd1", new Vector3(0, 0, h), Quaternion.identity, Vector3.one, wear);
+            Model(holder, "Casino/GlassEnd0", new Vector3(0, 0, -h), Quaternion.Euler(0, 180f, 0), Vector3.one, wear);
+            for (int k = 0; k < across; k++)
+            {
+                float along = -h + tile * (k + 0.5f);
+                foreach (float turn in new[] { 90f, 270f })
+                    Model(holder, "Casino/GlassSide" + k % 2, Quaternion.Euler(0, turn, 0) * new Vector3(along, 0f, h), Quaternion.Euler(0, turn, 0), Vector3.one, wear);
+                Model(holder, "Casino/GlassRidge", new Vector3(0, 31f, along), Quaternion.Euler(0, 90f, 0), Vector3.one, wear);
+            }
+            foreach (float x in new[] { -14f, 14f })
+                foreach (float z in new[] { -9f, 9.5f })
+                {
+                    Model(holder, "Casino/Chandelier0", new Vector3(x, 15f, z), Quaternion.Euler(0, x * 3f + z * 7f, 0), Vector3.one * 1.5f, wear);
+                    Model(holder, "Casino/Chain", new Vector3(x, 21.9f, z), Quaternion.identity, new Vector3(1f, 0.78f, 1f), wear);
+                    Lamp(holder, new Vector3(x, 16.5f, z), CasinoGold, 2.8f, 22f, false);
+                }
+            foreach (float z in new[] { -17f, 0f }) Lamp(holder, new Vector3(0, 25f, z), CasinoGold, 1.8f, 20f, false);
 
             // Behind the ring: the penthouse, its doors toward it, and the bird on its roof.
             Quaternion back = Quaternion.Euler(0, 180f, 0);

@@ -9,6 +9,8 @@ What holds for every one of them:
     ring fits anywhere along their beat with nothing low over it. check() fails the build otherwise.
   - pavements run along both sides of a road, a kerb higher than it: that's where people, doors and quest things are, out of the enemies' reach.
   - height changes between floors (stairs, slopes), beside them (terraces, courts, high walks) and over them (bridges, well clear).
+  - every stair and bridge can be walked, in the middle and by either side: no rock, house or prop is in the way (clear.walked).
+  - the way in is level with the street right up to its tunnel; nothing comes up through the tunnel's floor, stands in it or goes across it.
 x east, z north, y up, in metres from the middle of the zone."""
 import json
 import math
@@ -170,12 +172,17 @@ class Flight:
 
 
 class Bridge:
-    """A walk in the air along a line: ys = heights along it (evenly spread, smoothed), or one. hump: how much its middle's arched."""
-    def __init__(self, way, name, pts, w, ys, hump=0.0, legs=True, look='stone', edge='rail'):
-        self.way, self.name, self.w, self.hump, self.legs, self.look, self.edge = way, name, w, hump, legs, look, edge; self.ys = [float(q) for q in np.atleast_1d(ys)]; self.lay(spline(pts, 1.2))
+    """A walk in the air along a line: ys = heights along it (evenly spread, smoothed), or one. hump: how much its middle's arched. cave: part of it goes through the rock between two caves, in a passage of its own."""
+    def __init__(self, way, name, pts, w, ys, hump=0.0, legs=True, look='stone', edge='rail', cave=False):
+        self.cave = cave; self.way, self.name, self.w, self.hump, self.legs, self.look, self.edge = way, name, w, hump, legs, look, edge; self.ys = [float(q) for q in np.atleast_1d(ys)]; self.lay(spline(pts, 1.2))
 
     def lay(self, line):
         self.line = line; self.L = length(self.line); self.P = LineString(self.line).buffer(self.w / 2, cap_style='flat', join_style='round', quad_segs=4)
+
+    def slice(self, s0, s1, grow=0.0):
+        """The strip under it between s0 and s1 metres along."""
+        from shapely.ops import substring
+        return substring(LineString(self.line), s0, max(s1, s0 + .1)).buffer(self.w / 2 + grow, cap_style='flat', join_style='round', quad_segs=4)
 
     def y(self, s):
         t = min(1, max(0, s / self.L)); k = np.linspace(0, 1, len(self.ys)) if len(self.ys) > 1 else [0, 1]; v = self.ys if len(self.ys) > 1 else self.ys * 2; return float(np.interp(t, k, v)) + self.hump * 4 * t * (1 - t)
@@ -211,6 +218,60 @@ class Way:
     def fall(self, a, b, y0, y1, toward, of='Water', out=1.0):
         """Water over an edge: the lip from a to b, y0 down to y1, coming out towards a place."""
         self.falls.append((a, b, y0, y1, toward, of, out)); return self
+
+    # ---- what bridges go over, and through
+    def spans(self, grow=1.0, over=None, high=0.0):
+        """The strips of ground under the bridges; with over, only as far as their decks are less than 'high' above that height (or under it)."""
+        out = []
+        for q in self.bridges:
+            S = np.linspace(0, q.L, max(2, math.ceil(q.L / 1.2) + 1)); on = [over is None or q.y(s) - over < high for s in S]; k = 0
+            while k < len(S):
+                if not on[k]:
+                    k += 1; continue
+                e = k
+                while e + 1 < len(S) and on[e + 1]:
+                    e += 1
+                out.append(q.slice(S[max(0, k - 1)], S[min(len(S) - 1, e + 1)], grow)); k = e + 1
+        return unary_union(out or [Polygon()])
+
+    def headroom(self, box, y):
+        """How far over a height the lowest bridge over a piece of ground is (99 with none over it)."""
+        low = 99.0
+        for q in self.bridges:
+            c = q.P.buffer(1.2).intersection(box)
+            if not c.is_empty and c.area > .01:
+                l = LineString(q.line); s = [l.project(Point(a)) for g in parts(c) for a in g.exterior.coords] or [l.project(c.centroid)]; low = min([low] + [q.y(v) - y for v in np.linspace(min(s), max(s), 9)])
+        return low
+
+    def bores(self):
+        """[(bridge, the rock it goes through)]: as much of one between two caves as isn't in either."""
+        room = unary_union([f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave] or [Polygon()]); return [(q, q.slice(0, q.L, .9).difference(room)) for q in self.bridges if q.cave]
+
+    def nooks(self):
+        """[(platform, the rock it reaches into, how high the cave's floor is under it)]: a loft at the side of a cave has a hollow of its own."""
+        caves = [f for f in self.floors.values() if f.cave]; room = unary_union([f.A for f in caves] + [q.P for q in self.flights if q.cave] or [Polygon()]); out = []
+        for f in self.floors.values():
+            low = [g.y + (KERB if g.pave else 0) for g in caves if g.y < f.y and g.A.distance(f.A) < 1]
+            if f.body != 'ground' and low:
+                out.append((f, f.A.buffer(.7).difference(room), max(low)))
+        return out
+
+    def cuttings(self):
+        """[(bridge, the ground that's dug out for it)]: a bridge that goes through a hill does so in a cutting, open to the sky, its floor just under the deck."""
+        out = []
+        for q in self.bridges:
+            S = np.linspace(0, q.L, max(2, math.ceil(q.L / 1.2) + 1)); dug = []
+            for v, p in self.levels + [(y, p) for p, y, top in self.hills if top] + [(y, p) for p, y in self.pads]:
+                on = [v > q.y(s) - .30 for s in S]; k = 0
+                while k < len(S):
+                    if not on[k]:
+                        k += 1; continue
+                    e = k
+                    while e + 1 < len(S) and on[e + 1]:
+                        e += 1
+                    dug.append(q.slice(S[max(0, k - 1)], S[min(len(S) - 1, e + 1)], .95).intersection(p.buffer(.4))); k = e + 1          # (a little past the hill's edge: a hair of it left there would stand up like a sheet of paper)
+            dug = unary_union([d for d in dug if not d.is_empty] or [Polygon()]); dug.is_empty or out.append((q, dug))
+        return out
 
     def view(self, poly):
         """Nothing's built here: the ground falls to the sea (or the desert, or the dark), and whoever stands at the edge sees out."""
@@ -252,6 +313,10 @@ class Way:
             i, a, b = pts; l = self.floors[floor].lines[i]; m = length(l); k = max(2, round(abs(b - a) * m / 6.0)); pts = [tuple(at(l, m * (a + (b - a) * j / k))[0]) for j in range(k + 1)]
         self.beats[n] = (floor, [(float(p[0]), float(p[1])) for p in pts], loop); return self
 
+    def lanes(self, wide=None):
+        """The ground the fights need: every beat, a ring's width either side."""
+        return unary_union([(LineString(pts + ([pts[0]] if loop else [])) if len(pts) > 1 else Point(*pts[0])).buffer((wide or RING) + .1) for _f, pts, loop in self.beats.values()] or [Polygon()])
+
     def ring(self, n, x, z):
         """Where encounter n's own ring lies (more are found along its beat)."""
         self.rings[n] = (x, z); return self
@@ -276,8 +341,14 @@ class Way:
                 self.fails.append('%s has no room between its floors' % q.name); continue
             from shapely.ops import substring
             q.lay(walk(list(substring(l, s0, s1).coords), .5 if isinstance(q, Flight) else 1.2))
+        for q in self.bridges:                              # (a bridge comes in a kerb's height over the road it lands on, no more)
+            for far in (0, -1):
+                f = self.floors.get(q.on[far])
+                if f is not None and len(q.ys) > 1 and KERB < q.ys[far] - f.y < .5:
+                    q.ys[far] = f.y + .20
+        door = Point(self.mouth_[0], self.mouth_[1]) if self.mouth_ else None; home = min((f for f in self.floors.values() if abs(f.y - self.mouth_[3]) < .4), key=lambda f: area[f.name].distance(door), default=None) if door else None          # (the floor the tunnel comes out on)
         for f in self.floors.values():
-            m = [q.mouth(far, f.pave + 1.6 if f.pave else 1.0) for q in self.flights + self.bridges for far in (0, 1) if q.on[far] == f.name]; f.settle(m)
+            m = [q.mouth(far, f.pave + 1.6 if f.pave else 1.0) for q in self.flights + self.bridges for far in (0, 1) if q.on[far] == f.name]; f.settle(m + ([self.doorway()] if f is home else []))
         self.settled = True; self.ground_ = unary_union([f.A for f in self.floors.values() if f.body == 'ground']); self.stair_ = unary_union([f.P for f in self.flights if f.body == 'ground'] or [Polygon()]); return self
 
     def floor_at(self, x, z, body=None):
@@ -301,9 +372,22 @@ class Way:
             return Polygon()
         x, z, t, _ = self.mouth_; a = math.radians(t); e, r = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]); p = np.array([x, z]); return Polygon([tuple(p + e * s + r * l) for s, l in ((front, wide[0]), (front, wide[1]), (deep, wide[1]), (deep, wide[0]))])
 
+    def gateway(self, grow=.95):
+        """The way in: the tunnel's mouth, the stones round it, the arch with the street's name on it, a few steps this side of it, and all the ground inside its mountain. Nothing's put down there."""
+        if not self.mouth_:
+            return Polygon()
+        x, z, t, _ = self.mouth_; a = math.radians(t); e, r = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]); p = np.array([x, z]); box = lambda u0, u1, v: Polygon([tuple(p + e * u + r * l) for u, l in ((u0, -v), (u0, v), (u1, v), (u1, -v))])
+        return unary_union([box(-8, 10, 2.5).buffer(grow), box(-2.5, 1, 5.6).buffer(grow), box(-6.6, -5.4, 4.2).buffer(.6), box(.4, 34, 38)])
+
+    def doorway(self, back=6.0, on=40.0, v=2.55):
+        """The way through the tunnel: as wide as it is, from the street's own road right into the rock. No kerb or rail goes across it."""
+        if not self.mouth_:
+            return Polygon()
+        x, z, t, _ = self.mouth_; a = math.radians(t); e, r = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]); p = np.array([x, z]); return Polygon([tuple(p + e * u + r * l) for u, l in ((-back, -v), (-back, v), (on, v), (on, -v))])
+
     # ---- houses along the pavements
     def mouths(self, grow=.8):
-        return unary_union([q.P.buffer(grow, cap_style='flat') for q in self.flights] + [q.mouth(far, 1.2).buffer(grow) for q in self.flights + self.bridges for far in (0, 1)] or [Polygon()])
+        return unary_union([self.doorway().buffer(grow, cap_style='flat')] + [q.P.buffer(grow, cap_style='flat') for q in self.flights] + [q.mouth(far, 1.2).buffer(grow) for q in self.flights + self.bridges for far in (0, 1)] or [Polygon()])
 
     def others(self, f):
         """Everything walked on but this floor (and what hangs over it)."""
@@ -319,7 +403,7 @@ class Way:
 
     def terrace(self, f, wide=(6.8, 9.4), deep=8.4, storeys=(1, 3), gap=.10, lot=(3.0, 5.0), seed=0, kinds=None, bar=None):
         """Houses along a floor's edge wherever there's room behind it, shoulder to shoulder, now and then (gap: how often) an open lot (lot: how wide). Each is kept in self.houses_."""
-        g = np.random.default_rng(seed + 17); shut = self.mouths(); there = self.others(f).buffer(.4); bare = unary_union(self.views + self.clear + [self.mountain()] + ([bar] if bar is not None else []) or [Polygon()]); n0 = len(self.houses_)
+        g = np.random.default_rng(seed + 17); shut = self.mouths(); there = self.others(f).buffer(.4); bare = unary_union(self.views + self.clear + [self.mountain(), self.spans(1.4, f.y, 11.6)] + ([bar] if bar is not None else []) or [Polygon()]); n0 = len(self.houses_)          # (11.6: a ground floor, its roof, and the bridge over it)
         for c in self.rim(f):
             P = np.array(walk(c, .5)); m = len(P) - 1; d = np.roll(P[:-1], -1, 0) - P[:-1]; d /= np.linalg.norm(d, axis=1)[:, None] + 1e-9; N = np.stack([d[:, 1], -d[:, 0]], 1); q = P[:-1] + N * 2.2
             ok = ~contains_xy(shut, P[:-1, 0], P[:-1, 1]) & ~contains_xy(bare, q[:, 0], q[:, 1]) & ~contains_xy(there, q[:, 0], q[:, 1])
@@ -356,7 +440,10 @@ class Way:
                     continue
                 if any(h['P'].intersects(inner) and h['P'].intersection(inner).area > .20 * inner.area for h in self.houses_):
                     continue
-                self.houses_.append(dict(P=box, a=Q[0], b=Q[1], n=-n, w=l, d=dp, y=f.y + (KERB if f.pave else 0), floor=f.name, up=int(g.integers(storeys[0], storeys[1] + 1)), roll=g.random(6), kind=kinds[int(g.integers(len(kinds)))] if kinds else None)); break
+                up = int(g.integers(storeys[0], storeys[1] + 1)); up = min(up, math.floor((self.headroom(box, f.y) - 11.6) / 3.5))          # (no higher than fits under a bridge)
+                if up < 0:
+                    continue
+                self.houses_.append(dict(P=box, a=Q[0], b=Q[1], n=-n, w=l, d=dp, y=f.y + (KERB if f.pave else 0), floor=f.name, up=up, roll=g.random(6), kind=kinds[int(g.integers(len(kinds)))] if kinds else None)); break
             i = j; first = False
 
     # ---- the lie of the land between and behind
@@ -374,16 +461,23 @@ class Way:
             g = np.where(d + wob > far, h + up, g)
         for (p, y, top), near in zip(self.hills, self.hill_near):
             g[contains_xy(p, x, z) & (d >= near)] = y
+        for f in self.floors.values():                      # (a platform stands clear of the ground: no hill comes up to it, let alone through it)
+            if f.body != 'ground':
+                on = contains_xy(f.A.buffer(3.4), x, z) & np.isnan(own); g[on] = np.minimum(g[on], f.y - 3.0)
         out = d > self.margin + wob * 1.6
         for v in self.views:
             out |= contains_xy(v, x, z) & np.isnan(own)
         g[out] = -1e9; self.levels = []; cell = res / 2 + .01
-        under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave]
+        bores, nooks = self.bores(), self.nooks(); under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave] + [p for _, p in bores] + [p for _, p, _y in nooks]
         if under:                                           # (underground: rock straight up from the edge of everything, as high as the roof and a bit)
             hole = unary_union(under).difference(unary_union(self.open_ or [Polygon()])); dug = np.zeros(len(x), bool); dug[contains_xy(hole, x, z)] = True
             for q in self.flights:
                 if q.cave:
                     on = contains_xy(q.P, x, z); way_ = LineString(q.line); h[on] = [round(q.y(way_.project(Point(a, b)))) for a, b in zip(x[on], z[on])]; own[on] = h[on]
+            for q, p in bores:
+                on = contains_xy(p, x, z); way_ = LineString(q.line); h[on] = [round(q.y(way_.project(Point(a, b)))) for a, b in zip(x[on], z[on])]; own[on] = h[on]
+            for _, p, y in nooks:
+                on = contains_xy(p, x, z); own[on] = h[on] = g[on] = y
             d2, (iz, ix) = distance_transform_edt(np.isnan(own).reshape(GX.shape), return_indices=True); near = dug.reshape(GX.shape)[iz, ix].ravel(); d2 = d2.ravel() * res; h2 = np.where(np.isnan(own), 0, own).reshape(GX.shape)[iz, ix].ravel(); rock = near & (d2 > .1) & (d2 < 30); g[rock] = np.round(h2[rock] / 3.5) * 3.5 + self.cavern
             for (p, y, top), near in zip(self.hills, self.hill_near):
                 on = contains_xy(p, x, z) & ~dug & (d >= near); g[on] = y
@@ -402,6 +496,14 @@ class Way:
                 for a, b in zip(e[::2], e[1::2]):
                     boxes.append(Polygon([(X[a] - cell, Z[j] - cell), (X[b - 1] + cell, Z[j] - cell), (X[b - 1] + cell, Z[j] + cell), (X[a] - cell, Z[j] + cell)]))
             p = soft(unary_union(boxes), 2.4).simplify(.45); p = unary_union([q for q in parts(p) if q.area > 25]); self.levels.append((v, grain(p)))
+        from shapely import snap
+        from shapely.geometry import MultiPoint
+        for k in range(len(self.levels) - 1, 0, -1):        # (where two terraces end at the same edge it's the very same line: with a hair between them there would be two cliffs in one place)
+            (v, low), high = self.levels[k - 1], self.levels[k][1]; left = low.difference(high); wide = left.buffer(-.4).buffer(.41, join_style='mitre').intersection(left); low = grain(unary_union([high] + [p for p in parts(wide) if p.area > .5])); rim = unary_union([p.boundary for p in parts(high)] or [Point(1e6, 1e6)])
+            near = [c for p in parts(low) for r in [p.exterior] + list(p.interiors) for c in r.coords if rim.distance(Point(c)) < .06]
+            for j in range(k, len(self.levels) if near else k):
+                self.levels[j] = (self.levels[j][0], unary_union(parts(snap(self.levels[j][1], MultiPoint(near), .06))))
+            self.levels[k - 1] = (v, low)
         self.outline = self.levels[0][1]; return self
 
     # ---- everything on the plan, in the order it's laid down (the last wins)
@@ -417,11 +519,20 @@ class Way:
         for p, y, top in self.hills:
             if top:
                 lay(grain(p), y, top, 'rock', 'hill')
+        if self.plain:                                      # (a room's walls stand right at its edge, as high as the hill it's in)
+            out_ = unary_union([f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave]).buffer(-.06)
+            if self.mouth_:
+                mx, mz, t, _y = self.mouth_; e, r = np.array([math.sin(math.radians(t)), math.cos(math.radians(t))]), np.array([math.cos(math.radians(t)), -math.sin(math.radians(t))]); m = np.array([mx, mz]); out_ = out_.union(Polygon([tuple(m + e * a + r * b) for a, b in ((-1, -46), (-1, 46), (40, 46), (40, -46))]))
+            rims = [(max([y + self.cavern, y + sum(self.halls.get(q.name, self.halls[''])[:2]) + .9] + [b for p, b, _t in self.hills if p.contains(P.representative_point())]), P) for q, P, y in [(f, f.A, f.y) for f in self.floors.values() if f.name in self.plain] + [(q, q.P, max(q.y0, q.y1)) for q in self.flights if q.name in self.plain]]
+            for y, P in sorted(rims, key=lambda q: q[0]):   # (where a low way goes into a high hall, the hall's wall goes on over it)
+                lay(grain(P.buffer(3.4, join_style='mitre').difference(out_)), y, T.get('country', 'Lawn'), 'rock', 'country')
         for h in self.houses_:
             if self.floors[h['floor']].body == 'ground':
                 lay(grain(h['P'].buffer(.5, join_style='mitre')).difference(self.ground_), h['y'], 'Yard', 'yard', 'pad')
         for p, y in self.pads:
             lay(grain(p).difference(self.ground_), y, 'Yard', 'yard', 'pad')
+        for q, p in self.cuttings():
+            l = LineString(q.line); lay(grain(p), None, T.get('country', 'Yard'), 'rock', 'cut', lambda x, z, q=q, l=l: q.y(l.project(Point(x, z))) - .62)
         for p, y, bed in self.waters:
             lay(grain(p), y - bed, 'Bed', 'quay', 'water')
         for f in self.floors.values():
@@ -432,11 +543,11 @@ class Way:
                 self._flight(lay, q)
         # ---- gaps a hand wide between any of these would be fins of whatever's behind, as high as that is: they're filled, level with what's next to them
         laid = [q for q in out if q['own'] not in ('sea', 'country', 'hill')]; whole = unary_union([q['P'] for q in laid]); tree = STRtree([q['P'] for q in laid]) if laid else None
-        gaps = whole.buffer(.42, join_style='mitre').buffer(-.42, join_style='mitre').difference(whole) if laid else Polygon()
+        wide = 1.1 if self.plain else .42; gaps = whole.buffer(wide, join_style='mitre').buffer(-wide, join_style='mitre').difference(whole) if laid else Polygon()          # (indoors a corner's filled out further: walls that are papered don't have crannies)
         for q in [q for q in getattr(gaps, 'geoms', [gaps]) if isinstance(q, Polygon) and q.area > 1e-5]:
             if q.area > 4 and q.buffer(-.2).area > .3 * q.area:
                 continue
-            near = [laid[i] for i in tree.query(q.buffer(.05))]; near = [n for n in near if n['P'].distance(q) < .05] or [laid[int(tree.nearest(q))]]; c = q.representative_point(); n = max(near, key=lambda n: n['P'].intersection(q.buffer(.06)).area); y = n['fn'](c.x, c.y) if n['fn'] else n['y']; out.append(dict(P=grain(q.buffer(.06, join_style='mitre')).difference(whole.buffer(-.03)) if False else q.buffer(.012, join_style='mitre'), y=y, top=n['top'] if n['top'] in ('Yard', 'Walk', 'Court', 'Bed', 'Plank') else 'Yard', side='yard', own='pad', fn=None))
+            near = [laid[i] for i in tree.query(q.buffer(.05))]; near = [n for n in near if n['P'].distance(q) < .05] or [laid[int(tree.nearest(q))]]; c = q.representative_point(); n = max(near, key=lambda n: n['P'].intersection(q.buffer(.06)).area); y = n['fn'](c.x, c.y) if n['fn'] else n['y']; top = (self.floors[n['own']].top or 'Walk') if n['own'] in self.floors else n['top']; out.append(dict(P=q.buffer(.012, join_style='mitre'), y=y, top=top if self.plain else n['top'] if n['top'] in ('Yard', 'Walk', 'Court', 'Bed', 'Plank') else 'Yard', side='yard', own=n['own'] if self.plain else 'pad', fn=None))
         return out
 
     def _floor(self, lay, f):
@@ -511,7 +622,7 @@ class Way:
         """Cuts the ground, puts its models in the register (Models/<Zone>/...) and lays them on the paper, with everything you bump into."""
         import ways_ground as W
         from props import REGISTRY
-        self.patched = self.patches(); self.cut = W.Cut(self.patched, mesh, sheer=self.sheer, plain=self.plain); reg = REGISTRY[self.key] = []; L = self.L; here = lambda name, make: (reg.append((name, make, 16, dict(ground=None))), name)[1]
+        self.patched = self.patches(); self.cut = W.Cut(self.patched, mesh, sheer=self.sheer, plain=self.plain, over=self.bridges + [q for q in self.flights if q.body == 'ground']); reg = REGISTRY[self.key] = []; L = self.L; here = lambda name, make: (reg.append((name, make, 16, dict(ground=None))), name)[1]
 
         def model(fn, step=99.0):
             def make(s):
@@ -530,7 +641,7 @@ class Way:
             if f.legs:
                 L.put(self.key + '/' + here('L%d' % n, model(lambda s, f=f: W.legs(s, self, f, under))))
         # ---- a roof over what's underground
-        under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave]
+        under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave] + [p for _, p in self.bores()] + [p for _, p, _y in self.nooks()]
         if under:
             L.group = 'Roof'; hole = unary_union(under).difference(unary_union(self.open_ or [Polygon()])).buffer(.05); lid = (W.Hall if self.halls else W.Lid)(self, hole)
             for i, sq in enumerate(lid.squares()):
@@ -676,7 +787,7 @@ class Way:
         """The last of it: the way in, what lies all round ('sea', 'desert', 'none' in an open world) and how high, and the orbs that drift along the pavements."""
         if not os.environ.get('WAY_QUICK'):
             import clear
-            clear.tidy(self, say=True)
+            clear.tidy(self, say=True); clear.open_ways(self)
         self.L.group = 'Marks'
         if self.mouth_:
             x, z, t, y = self.mouth_; self.L.mark('mouth', (x, y, z), t)
@@ -749,6 +860,25 @@ class Way:
         for q in self.flights:
             if abs(q.y1 - q.y0) / q.L > .84:
                 bad.append('%s is too steep' % q.name)
+        for q in self.bridges:
+            for far in (0, 1):
+                f = self.floors.get(q.on[far])
+                if f is not None and abs(q.y(q.L * far) - f.y) > .30:
+                    bad.append('%s ends %.1f m over or under %s' % (q.name, q.y(q.L * far) - f.y, f.name))
+        for f in self.floors.values():                      # ---- no ground comes up through a platform
+            if f.body != 'ground':
+                own = f.A.buffer(-.5).difference(self.ground_.union(self.stair_).buffer(.5)); X = np.array([a for p in parts(own) for a in p.exterior.coords] + [(f.A.centroid.x, f.A.centroid.y)]); h = self.height(X[:, 0], X[:, 1]); np.nanmax(h) > f.y - .4 and bad.append('the ground comes up through %s (%.1f over it)' % (f.name, np.nanmax(h) - f.y))
+        # ---- somebody goes up every stair and over every bridge, in the middle and by either side, and nothing's in their way
+        import clear
+        bad += ['%s is blocked %s, %.0f m along at (%.0f, %.1f, %.0f), by %s' % b for b in clear.walked(self)]
+        # ---- the way in: level with the street up to the tunnel, nothing up through the tunnel's own floor, and nothing across it
+        if self.mouth_:
+            x, z, t, my = self.mouth_; a = math.radians(t); e, r = np.array([math.sin(a), math.cos(a)]), np.array([math.cos(a), -math.sin(a)]); q = np.array([[x, z] + e * u + r * v for u in np.arange(-5, 9.1, .5) for v in (-1.9, -.9, 0, .9, 1.9)])
+            off = np.nan_to_num(self.height(q[:, 0], q[:, 1]), nan=my - 9) - my; off = np.where((q - [x, z]) @ e < .6, np.abs(off), off); way = self.doorway(5, 9, 2.1); k = int(np.argmax(off))
+            if off[k] > .04:
+                bad.append('the way in steps %.2f m at (%.0f, %.0f)' % (off[k], *q[k]))
+            bad += ['a rail goes across the way in, at (%.0f, %.0f)' % (x, z) for w in self.runs if w['what'] in ('drop', 'level', 'bank') and LineString(w['line']).intersects(way)]
+            bad += ['%s stands in the way in, at (%.0f, %.0f)' % (w['model'], w['pos'][0], w['pos'][2]) for w in self.L.items if w['k'] == 'm' and w['flags'][:1] in ('b', 'c') and w['flags'] and not w['model'].startswith((self.key + '/', 'Ways/Seal', 'Ways/Mouth')) and contains_xy(way, w['pos'][0], w['pos'][2])]
         # ---- and nothing's walled in by what's been put down
         solid = [Point(q['pos'][0], q['pos'][2]).buffer(max(.15, self._fat(q))) for q in self.L.items if q['k'] == 'm' and q['flags'][:1] in 'bc' and q['flags'] and not q['model'].startswith((self.key + '/', 'Ways/Seal')) and q['group'] not in ('Houses', 'Behind', 'Woods') and q['model'] not in self.walked]
         block = unary_union(solid).buffer(.32) if solid else Polygon()

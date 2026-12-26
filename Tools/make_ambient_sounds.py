@@ -4,7 +4,8 @@ Every loop is built to repeat without a seam: noise is shaped in the frequency d
 filtering wraps round), slow swells use whole numbers of cycles per loop, and one-off events (a bird, a clank, a drip)
 that run past the end wrap round to the start. 22.05 kHz mono 16-bit, 20 s each (the fire and water loops 8 s).
 
-    python3 Tools/make_ambient_sounds.py Assets/WizardsVRC/Audio/Ambient      (needs numpy)
+    python3 Tools/make_ambient_sounds.py Assets/WizardsVRC/Audio/Ambient                 all of them (needs numpy)
+    python3 Tools/make_ambient_sounds.py Assets/WizardsVRC/Audio/Ambient Amb_Casino      only these
 """
 import os
 import sys
@@ -141,7 +142,70 @@ def write(path, x):
         w.writeframes(data.tobytes())
 
 
-def make_all(out_dir):
+def talker(n, rng):
+    """Somebody across the room: a voice you can hear but not a word of it."""
+    t = np.arange(n) / SR
+    pitch = rng.uniform(105, 230) * (1 + 0.10 * (wobble(n, rng, 7, 1.0) - 0.5))
+    ph = np.cumsum(pitch) / SR
+    ph *= round(ph[-1]) / ph[-1]                             # (a whole number of cycles: no click where the loop starts over)
+    buzz = 2 * (ph % 1) - 1 + shaped_noise(n, rng, 300, 2600) * 0.25
+    spec, f = np.fft.rfft(buzz), np.fft.rfftfreq(n, 1 / SR)
+    mouth = sum(np.exp(-((f - c) / w) ** 2) * a for c, w, a in ((rng.uniform(380, 650), 170, 1.0), (rng.uniform(900, 1500), 240, 0.5), (rng.uniform(2200, 2800), 320, 0.16)))
+    said = np.fft.irfft(spec * mouth, n)
+    beats = np.zeros(n)                                      # syllables, in phrases, with pauses to listen in
+    at = 0
+    while at < n:
+        for _ in range(rng.integers(4, 13)):
+            w = int(rng.uniform(0.10, 0.24) * SR)
+            place(beats, np.sin(np.pi * np.arange(w) / w) * rng.uniform(0.5, 1), at)
+            at += int(w * rng.uniform(0.85, 1.2))
+        at += int(rng.uniform(0.5, 2.6) * SR)
+    said = said * beats
+    return said / (np.std(said) + 1e-9)
+
+
+def bell_run(rng, amp):
+    """A one-armed bandit pleased with itself: a few notes up a scale that can't go wrong."""
+    scale = np.array([523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.7, 1318.5])
+    k0, step = rng.integers(0, 3), int(rng.uniform(0.09, 0.14) * SR)
+    notes = [scale[min(7, k0 + j)] for j in (0, 2, 4, 2, 4, 5)[:rng.integers(3, 7)]]
+    out = np.zeros(step * len(notes) + int(0.7 * SR))
+    for j, f in enumerate(notes):
+        n = int(0.6 * SR)
+        t = np.arange(n) / SR
+        out[j * step:j * step + n] += (np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t) + 0.12 * np.sin(2 * np.pi * 3.01 * f * t)) * env(n, 0.006, 9)
+    return out * amp
+
+
+def coins(rng, amp):
+    """Somebody else has won."""
+    out = np.zeros(int(2.2 * SR))
+    at = 0.0
+    for _ in range(rng.integers(9, 22)):
+        n = int(0.16 * SR)
+        t = np.arange(n) / SR
+        f = rng.uniform(3000, 5200)
+        place(out, (np.sin(2 * np.pi * f * t) + 0.6 * np.sin(2 * np.pi * f * 1.47 * t)) * env(n, 0.001, rng.uniform(35, 70)) * rng.uniform(0.4, 1), int(at * SR))
+        at += rng.uniform(0.03, 0.12)
+    return out * amp
+
+
+def roulette(rng, amp):
+    """The ball, going round and coming down into the pockets."""
+    out = np.zeros(int(4.4 * SR))
+    n = int(3.2 * SR)
+    t = np.arange(n) / SR
+    out[:n] += shaped_noise(n, rng, 700, 2600) * (0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(np.linspace(2.4, 1.1, n)) / SR)) * np.minimum(1, t / 0.3) * np.linspace(0.5, 0.25, n) * 0.4
+    at, gap = 3.0, 0.05
+    while at < 4.2:
+        k = int(0.03 * SR)
+        place(out, rng.standard_normal(k) * env(k, 0.0005, 190) * rng.uniform(0.6, 1), int(at * SR))
+        at += gap
+        gap *= 1.16
+    return out * amp
+
+
+def make_all(out_dir, only=()):
     os.makedirs(out_dir, exist_ok=True)
     L = loop_len(20)
     sounds = {}
@@ -256,6 +320,15 @@ def make_all(out_dir):
         ghost += shaped_noise(L, rng, 500 + k * 300, 700 + k * 400) * swell(L, 2 + k, 0.9, rng.uniform(0, 6), 3)
     sounds['Amb_GhostTrain'] = train + ghost * 0.1
 
+    rng = np.random.default_rng(117)
+    casino = shaped_noise(L, rng, 60, 320, tilt=-0.9) * 0.06
+    for k in range(16):
+        casino += talker(L, rng) * rng.uniform(0.018, 0.045)
+    for ev, count, first in ((lambda: bell_run(rng, rng.uniform(0.035, 0.08)), 10, 0.0), (lambda: coins(rng, 0.045), 4, 0.35), (lambda: roulette(rng, 0.13), 2, 0.2)):
+        for k in range(count):                               # (spread out: they don't all go off at once)
+            place(casino, ev(), int((k + first + rng.uniform(0.0, 0.6)) / count * L))
+    sounds['Amb_Casino'] = casino
+
     # Point sounds (3D, short loops)
     S = loop_len(8)
     rng = np.random.default_rng(115)
@@ -264,9 +337,11 @@ def make_all(out_dir):
     sounds['Amb_Water'] = shaped_noise(S, rng, 200, 6000, tilt=-0.3) * wobble(S, rng, 6, 0.3) * 0.5
 
     for name, x in sounds.items():
+        if only and name not in only:
+            continue
         write(os.path.join(out_dir, name + '.wav'), normalize(x))
         print('wrote', name, '%.1f s' % (len(x) / SR))
 
 
 if __name__ == '__main__':
-    make_all(sys.argv[1] if len(sys.argv) > 1 else 'Assets/WizardsVRC/Audio/Ambient')
+    make_all(sys.argv[1] if len(sys.argv) > 1 else 'Assets/WizardsVRC/Audio/Ambient', sys.argv[2:])

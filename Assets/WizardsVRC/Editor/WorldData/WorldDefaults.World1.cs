@@ -406,6 +406,7 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             z.textureStyle = ZoneTextureStyle.Keep;
             z.zoneKey = "HollowKeep";
+            z.musicTrack = "Music_Zone_KilnStreet";
             z.displayName = "The Hollow Keep";
             z.levelRange = "Lv 11-13";
             z.dungeonZone = true;

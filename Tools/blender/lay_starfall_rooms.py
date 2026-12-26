@@ -17,7 +17,7 @@ class Room:
         with self.here():
             if walls is not None:
                 L.put('Starfall/Walls%d' % walls, (0, 0, 0), solid=True, **tiles)
-            L.put('Starfall/Floor' + (floor or name), (0, .012, 0), solid=True, **tiles); [L.box(p, z, turn=t, name='StairWalk') for p, z, t in self.F.boxes()]
+            L.put('Starfall/Floor' + (floor or name), (0, .022, 0), solid=True, **tiles); [L.box(p, z, turn=t, name='StairWalk') for p, z, t in self.F.boxes()]
 
     def here(self):
         return ls.bay(self.L, self.i, self.base)

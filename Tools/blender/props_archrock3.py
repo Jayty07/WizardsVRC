@@ -358,7 +358,7 @@ def ShellGarden(s):
 def Well(s, i):
     """A stairwell between two houses: up, a landing, and back up to the next street. 0 boards, 1 the same with a gap in its upper rail for a rope bridge, 2 adobe, 3 the same with a gap. y 0 is the street below, as a room's floor would be."""
     mats(s, 8); st = 1 + i // 2; f = WELLS_[i]; f.build(s); y = NEXT[st]; h = SLOT / 2; m = ('twall', 'tadobe')[i // 2]
-    box_in(s, -h + .026, h - .026, 0, 11.0, -.1, y, m, 'tceil', 'sc');          # (just inside the houses' own walls)
+    box_in(s, -h + .042, h - .042, 0, 11.0, -.1, y, m, 'tceil', 'sc');          # (just inside the houses' own walls)
     panel(s, [(-h, 0), (h, 0), (h, 2.2), (-h, 2.2)], [], lambda u, v: (u, y - .3, v), 'tceil', (3, 3)); [s.box((0, y - .15, z), (SLOT, .3, .13), 'twood') for z in (2.2, -.33)]
     panel(s, [(-h, 8.9), (h, 8.9), (h, 11.05), (-h, 11.05)], [], lambda u, v: (u, y - .06, v), 'tceil', (3, 3)); s.box((0, y - .16, 8.92), (SLOT, .34, .20), 'twood')          # (what's over its landing: the next storey's floor)
     for q in (-1, 1):

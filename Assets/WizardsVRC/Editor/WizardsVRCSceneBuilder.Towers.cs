@@ -129,6 +129,20 @@ namespace WizardsVRC.EditorTools
             return site;
         }
 
+        /// <summary>What goes before a name rather than being one: a rank (the last name goes with it), or a word that belongs to the name.</summary>
+        private static readonly HashSet<string> TowerRanks = new HashSet<string> { "Captain", "Sergeant", "Lieutenant", "Agent", "Marshal", "Drillmaster", "Foreman", "Chief", "General", "Baron", "Lord", "Lady" };
+        private static readonly HashSet<string> TowerEpithets = new HashSet<string> { "Old", "Bad", "Big", "Stone", "Elder", "Mother", "Father", "Little" };
+
+        /// <summary>"Ashwick the Snuffer" has Ashwick's Tower, "Captain Marrow Grell" Captain Grell's, "Old Briarwick" Old Briarwick's.</summary>
+        private static string TowerNameOf(string boss)
+        {
+            string[] w = boss.Split(' ');
+            string name = w[0];
+            if (w.Length > 1 && TowerRanks.Contains(w[0])) name = w[0] + " " + w[w.Length - 1];
+            else if (w.Length > 1 && TowerEpithets.Contains(w[0])) name = boss;
+            return name + (name.EndsWith("s") ? "' Tower" : "'s Tower");
+        }
+
         private static void BuildZoneTower(Transform zoneRoot, ZoneGrid g, ZoneDefinition z, Vector2Int start, List<Vector2Int> ringCells,
             Transform systems, CardDatabase cardDb, ItemDatabase itemDb, PlayerState playerState, QuestManager qm, List<BattleClient> encounters, WorldBuild wb,
             Vector2Int site, HubMark towerMark = null, HubMark sigilMark = null)
@@ -156,7 +170,7 @@ namespace WizardsVRC.EditorTools
             int index = _towerCount++;
             MonsterEntry bossEntry = _monsterCatalog.Find(boss);
             string bossName = bossEntry != null ? bossEntry.name : "the boss";
-            string towerName = bossName.Split(' ')[0] + "'s Tower";
+            string towerName = TowerNameOf(bossName);
             TowerNames.Add(towerName);
             int school = cardDb.MonsterSchool(boss);
             Color col = school >= 0 && school < SchoolColors.Length ? SchoolColors[school] : new Color(0.6f, 0.5f, 0.8f);
@@ -263,7 +277,9 @@ namespace WizardsVRC.EditorTools
                 towerPos = sc + face * 7f;
             }
             if (towerR > 0f) StreetTower(zoneRoot, towerPos, face, towerR, col, outerStone, gold, banner, style);
-            DungeonSigil sigil = TowerSigil(zoneRoot, systems, z, sc, face, towerName, col, outerStone, gold, wb);
+            // Its name hangs over its door, across the ribs of the wall. (With no tower there, over the obelisk.)
+            Vector3 signAt = towerR > 0f ? towerPos - face * (towerR / 5f * (style == 2 ? 5.1f : 5.3f) + 0.2f) + new Vector3(0, 6.05f, 0) : sc + new Vector3(0, 5.6f, 0) - face * 0.2f;
+            DungeonSigil sigil = TowerSigil(zoneRoot, systems, z, sc, face, signAt, towerName, col, outerStone, gold, wb);
             // Sealed until the story sends you to fight the boss: open once any quest with a step against it has started.
             sigil.questManager = qm;
             sigil.openIfStarted = QuestsFighting(boss, wb.data);
@@ -451,7 +467,7 @@ namespace WizardsVRC.EditorTools
             body.center = new Vector3(0, 17f, 0);
             SolidBox(t, "TowerDoorway", new Vector3(0, 2.3f, r * 1.05f), new Vector3(4.2f, 4.6f, 1.6f), Quaternion.identity);
             PointLight(t, TPolar(Vector3.zero, r + 2f, 90f, 4f), new Color(1f, 0.7f, 0.4f), 10f, 1.2f);
-            // No name sign on the tower itself: the sigil's sign in front of it names the tower (and says when it's taken).
+            // (Its name, over the door, is the sigil's sign: it also says when the tower's sealed or taken.)
         }
 
         private static string MonsterLabel(int id)
@@ -509,10 +525,10 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// The four-pad sigil in the street with a rune obelisk in its middle and the tower's name over it. Click a pad or
+        /// The four-pad sigil in the street with a rune obelisk in its middle, and the tower's name on its board at signAt. Click a pad or
         /// the obelisk to take a pad.
         /// </summary>
-        private static DungeonSigil TowerSigil(Transform root, Transform systems, ZoneDefinition z, Vector3 sc, Vector3 face, string towerName, Color col,
+        private static DungeonSigil TowerSigil(Transform root, Transform systems, ZoneDefinition z, Vector3 sc, Vector3 face, Vector3 signAt, string towerName, Color col,
             Material stone, Material gold, WorldBuild wb)
         {
             Transform sigilRoot = Child(root, "TowerSigil", sc + new Vector3(0, RingLift, 0));
@@ -534,7 +550,7 @@ namespace WizardsVRC.EditorTools
             GameObject obeliskGo = Solid(Model(sigilRoot, "Castle/Obelisk", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold));
             obeliskGo.name = "Obelisk";
             Model(sigilRoot, "Castle/Crystal1", new Vector3(0, 3.75f, 0), 0f, 0.62f, "Crystal", new Tint(col, 0.5f)).name = "Crystal";
-            Text status = WorldText(root, "TowerStatus", sc + new Vector3(0, 5.6f, 0) - face * 0.2f, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, towerName, 44);
+            Text status = WorldText(root, "TowerStatus", signAt, Quaternion.LookRotation(face), new Vector2(1500, 260), 0.0045f, towerName, 44);
             DressSign(status, 1350f, 240f);
             Transform outside = Child(root, "TowerOutside", sc - face * 4.5f + new Vector3(0, 0.1f, 0));
             outside.localRotation = Quaternion.LookRotation(face);

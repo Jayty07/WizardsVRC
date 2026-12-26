@@ -178,7 +178,7 @@ def Cliff(s, i):
     prof = [(134.4, 7.1), (135.4, 6.9), (136.6, 4.6), (139.5, 3.8), (140.6, .6), (144.5, -.4), (145.6, -4.2), (149.5, -5.4), (151, -9)]; cut = [ledge(b + d / 2) for b in np.concatenate([[B[0] - d], B])]           # (wedge j lies between B[j - 1] and B[j])
 
     def P(k, j, low):
-        b = B[j]; a, y = prof[k]; y += .5 * lump(b * 2, k + 3) if 1 < k < 8 else 0; return pt(a + lump(b, k) * min(1, k / 2), b, min(y, HALL - .12 - .1 * k) if low and k < 4 else y)
+        b = B[j]; a, y = prof[k]; y += .5 * lump(b * 2, k + 3) if 1 < k < 8 else 0; return pt(max(a + lump(b, k) * min(1, k / 2), 134.4 + .4 * k), b, min(y, HALL - .12 - .1 * k) if low and k < 4 else y)          # (never in behind the shore)
     for k in range(len(prof) - 1):
         for j in range(n):
             low = cut[j + 1]; q = [P(k, j, low), P(k, j + 1, low), P(k + 1, j + 1, low), P(k + 1, j, low)]; quadz(s, q, 'tgrass' if k in (0, 2) and not low else 'trock', pt(1, B[j]) + [0, .6, 0])

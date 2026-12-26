@@ -3,7 +3,7 @@
     the Camp (0)             Nell Harlan's, and what's come up out of the ground after her: Tommyknockers, Hollowed Miners
     the Main Gallery (-7)    in at the mole's mouth and down the incline
     the West Gallery, the East Gallery (-14)   round either side of the shaft: miners trapped at the ends of them; Ore Golems on the east
-    the Shaft (-14)          the works: armour racks, engines, holes that go further than anybody has. The Trestle crosses it to the powder loft (-6.5)
+    the Shaft (-14)          the works: armour racks, engines, holes that go further than anybody has. The Trestle comes through the rock from the Main Gallery and crosses it to the powder loft (-6.5)
     the Smelter (-22)        the bottom of the mountain: Foreman Grist"""
 from shapely.geometry import LineString, Point, Polygon
 
@@ -26,7 +26,7 @@ def plan():
     w.floor('Powder', -14 + ways.KERB, pave=0, cave=True).round(116.4, 14, 8.4, .04, 4); w.floor('Claim', ways.KERB, pave=0).round(-60.6, -131.8, 8.4, .05, 9)
     w.stairs('Mouth', 'Camp', 'Main', [(-4, -118), (-4, -66)], 11, kind='ramp', top='Path', cave=True); w.daylight(Polygon([(-60, -140), (60, -140), (60, -98), (-60, -98)]))
     w.stairs('WestIncline', 'Main', 'West', [(-60, -58), (-76, -52), (-86, -40), (-89, -24)], 8, rests=(.5,), cave=True); w.stairs('EastIncline', 'Main', 'East', [(54, -57), (72, -50), (82, -38), (85, -22)], 8, rests=(.5,), cave=True); w.stairs('ShaftSteps', 'Main', 'Shaft', [(0, -58), (0, -18)], 9, rests=(.33, .66), cave=True); w.stairs('LastSteps', 'Shaft', 'Smelter', [(0, 20), (0, 78)], 10, rests=(.33, .66), cave=True)
-    w.bridge('Trestle', 'Main', 'Loft', [(30, -52), (26, -30), (14, -6), (-2, 10), (-14, 18)], 3.0, ys=[-6.8, -6.5, -6.5], look='timber')
+    w.bridge('Trestle', 'Main', 'Loft', [(30, -52), (26, -30), (14, -6), (-2, 10), (-14, 18)], 3.0, ys=[-6.8, -6.5, -6.5], look='timber', cave=True)
     w.beat(1, 'Camp', (0, .20, .48)); w.beat(2, 'Camp', (0, .60, .96)); w.beat(6, 'Main', (0, .03, .97)); w.beat(3, 'West', (0, .04, .96)); w.beat(4, 'East', (0, .04, .96)); w.beat(5, 'Smelter', [(9 * a, 98 + 9 * b) for a, b in ((1, 0), (.5, .87), (-.5, .87), (-1, 0), (-.5, -.87), (.5, -.87))], True); w.inner = {3, 4, 5, 6}
     w.hill(Polygon([(-120, -106.4), (120, -106.4), (120, -72), (60, -84), (-60, -84), (-120, -72)]), 17, near=2.4); w.hill(Polygon([(-34, -106.4), (28, -106.4), (28, -70), (-34, -70)]), 21, near=1.2)
     return w
@@ -66,6 +66,9 @@ def layout():
             m = 'Pit/Column%d' % (int(q[0]) % 3); y = w.y(*q, f.name)
             if y is not None and d.free(q, 2.0) and not d.no.contains(Point(q)):
                 k = (w.lid.at(*q) - y + 1.2) / 12.0; L.put(m, (q[0], y, q[1]), 30, (1, k, 1), solid=None, Glow=GLOW, **({'Crystal': GEM} if m.endswith('0') else {})); L.box((q[0], y + 5, q[1]), (2.6, 10, 2.6), name='Column'); d.hold(q, 2.3)
+        for q, p in w.bores():                              # lamplight along the trestle's own way through the rock
+            for s in np.arange(4.0, q.L, 7.5):
+                (x, z), _d = at(q.line, s); p.buffer(.5).contains(Point(x, z)) and L.lamp((x, q.y(s) + 2.6, z), '#ffb060', 10, 1.5)
         for f in cave:                                      # shored rock, side tunnels, seams: then timber across, lamps on wheels, stone hanging
             T.panels(w, f, FACE, (.5, 5.0), share=.85, seed=len(f.name), lamp=('#ffb860', 11, 1.5), sink=-.35)
         w.walked |= {'Pit/Set0', 'Pit/Set1', 'Pit/Track0'}; g = np.random.default_rng(3)

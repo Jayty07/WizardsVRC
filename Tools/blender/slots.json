@@ -1935,6 +1935,30 @@
 "Neon",
 "Neon2"
 ],
+"Casino/GlassEnd0": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/GlassEnd1": [
+"@Lacquer",
+"Bulb",
+"Neon2"
+],
+"Casino/GlassRidge": [
+"Bulb"
+],
+"Casino/GlassSide0": [
+"@Lacquer",
+"Bulb",
+"Neon2"
+],
+"Casino/GlassSide1": [
+"@Lacquer",
+"Bulb",
+"Neon2"
+],
 "Casino/Goods0": [],
 "Casino/Goods1": [],
 "Casino/Goods2": [
@@ -1962,6 +1986,15 @@
 "@Lacquer",
 "Bulb",
 "Neon"
+],
+"Casino/Lobby": [
+"@Lacquer",
+"@Pad",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
 ],
 "Casino/Penthouse": [
 "@Carpet",
@@ -3079,6 +3112,7 @@
 "Room/Hearth": [
 "Crystal"
 ],
+"Room/Keg": [],
 "Room/LibraryLadder": [],
 "Room/LogSeat": [],
 "Room/PostLantern": [
@@ -3357,6 +3391,7 @@
 "Fabric",
 "Paint"
 ],
+"Starfall/Bellows": [],
 "Starfall/Bench2": [
 "Paint"
 ],

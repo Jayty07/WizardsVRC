@@ -46,7 +46,7 @@ AIR = [('Starfall/Firefly', 'Twinkle', dict(sc=(1, 1.8), high=(1.0, 8.0), Glow='
 
 def layout():
     w = plan(); L = w.L; look(L); w.settle(); F = w.floors
-    w.person('R', -8, -115.5, 180); w.thing('L', (-32, 39.2, 180), (62, 36.8, 180), (-103.6, 70, 110)); w.thing('X', (0, 82, 0)); w.cache((98.6, 44.6, 225)); w.L.mark('exit', (-21.6, 22 + ways.KERB, 122), 90); w.find_spots(); w.pave(5, width=4.2)
+    w.person('R', -8, -115.5, 180); w.thing('L', (-32, 39.2, 180), (62, 36.8, 180), (-103.6, 70, 110)); w.thing('X', (0, 82, 0)); w.cache((98.6, 44.6, 225)); w.L.mark('exit', (-21.2, 22 + ways.KERB, 122), 90); w.find_spots(); w.pave(5, width=4.2)
 
     def pieces(w, d):
         L.group = 'Yards'; put = lambda m, x, y, z, t, sc=1.0, **k: L.put(m, (x, y, z), t, sc, **{a: v for a, v in {**WEAR, **k}.items() if a != 'light' and (a in T.fill.slots(m) or '@' + a in T.fill.slots(m))})

@@ -382,6 +382,7 @@ namespace WizardsVRC.EditorTools
 
             var hit = Child(ring, "HitAudio", Vector3.zero).gameObject.AddComponent<AudioSource>();
             hit.playOnAwake = false;
+            hit.volume = DuelVolume;
             hit.spatialBlend = 0.8f;
             hit.minDistance = 4f;
             hit.maxDistance = 35f;
@@ -429,6 +430,7 @@ namespace WizardsVRC.EditorTools
             client.shatterBurst = shards;
             var fxa = Child(ring, "FxAudio", Vector3.zero).gameObject.AddComponent<AudioSource>();
             fxa.playOnAwake = false;
+            fxa.volume = DuelVolume;
             fxa.spatialBlend = 0.8f;
             fxa.minDistance = 4f;
             fxa.maxDistance = 35f;

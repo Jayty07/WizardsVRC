@@ -8,16 +8,16 @@ namespace WizardsVRC.EditorTools
     /// Ambient sound (Audio/Ambient, made by Tools/make_ambient_sounds.py): every area has a looping bed under the music
     /// that suits it (breeze and birds in the castle and town streets, waves at the docks, the forge's roar and clanks,
     /// the forest's birds and rustling leaves, cold wind at the keep, desert wind, the mine's drips, the railyard's steam,
-    /// thunder on the mesa, crickets and owls at Lonesome Bend, torches in the towers, the deep for the Kraken, the ghost
+    /// thunder on the mesa, crickets and owls at Lonesome Bend, the casino's talk and bells at Highroller Heights, torches in the towers, the deep for the Kraken, the ghost
     /// train's clatter), and fires and waterfalls have their own sound you hear as you come near. A bed sits on its area's
-    /// root, so it plays only while you're there (the area culling switches it off with the rest).
+    /// root, so it plays only while you're there (the area culling switches it off with the rest). All of it is set well under
+    /// the music, however loud each loop is by itself (VolumeFor, in WizardsVRCSceneBuilder.Audio.cs).
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
         private const string AmbientDir = "Assets/WizardsVRC/Audio/Ambient";
-        private const float AmbientBedVolume = 0.3f;
-        /// <summary>All ambience (beds and spot sounds) at this share of its set volume, so it sits under the music.</summary>
-        private const float AmbientLevel = 0.75f;
+        /// <summary>The volumes that stand for an ordinary bed (BedLufs) and an ordinary spot sound (SpotLufs): more is louder than that, less quieter.</summary>
+        private const float AmbientBedVolume = 0.3f, AmbientSpotVolume = 0.5f;
 
         /// <summary>Loads an ambient loop, set up the first time as a compressed, in-memory clip (they're short loops).</summary>
         private static AudioClip AmbientClip(string name)
@@ -50,7 +50,7 @@ namespace WizardsVRC.EditorTools
             src.loop = true;
             src.playOnAwake = true;
             src.spatialBlend = 0f;
-            src.volume = volume * AmbientLevel;
+            src.volume = Mathf.Clamp01(VolumeFor(AmbientDir + "/" + clip + ".wav", BedLufs) * volume / AmbientBedVolume);
             src.priority = 200;
             return src;
         }
@@ -67,7 +67,7 @@ namespace WizardsVRC.EditorTools
             src.loop = true;
             src.playOnAwake = true;
             src.spatialBlend = 1f;
-            src.volume = volume * AmbientLevel;
+            src.volume = Mathf.Clamp01(VolumeFor(AmbientDir + "/" + clip + ".wav", SpotLufs) * volume / AmbientSpotVolume);
             src.rolloffMode = AudioRolloffMode.Linear;
             src.minDistance = near;
             src.maxDistance = far;
@@ -84,6 +84,7 @@ namespace WizardsVRC.EditorTools
                 case "LonesomeBend": return "Amb_NightDusk";
                 case "ThunderMesa": return "Amb_MesaStorm";
                 case "IronLineRailyard": return "Amb_Railyard";
+                case "HighrollerHeights": return "Amb_Casino";      // (it's all indoors)
             }
             switch (z.textureStyle)
             {

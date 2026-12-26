@@ -1490,6 +1490,7 @@ namespace WizardsVRC.EditorTools.WorldData
             w.includeInBuild = true;
             w.order = 3;
             w.displayName = "Bigdig";
+            w.towerMusicTrack = "Music_Tower_World1";
             w.dialogueMusicTrack = "Music_Dialogue_Dominion";
             w.dialogueMusicSpeakers = new List<string> { "Marshal Brannoch, the Iron Wall", "Chief Engineer Strake", "The Assayer" };
             w.levelRange = "Lv 25-35";

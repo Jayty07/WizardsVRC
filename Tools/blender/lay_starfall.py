@@ -56,7 +56,7 @@ def bay(L, i, y=HALL):
 def island(L):
     L.group = 'Island'
     for k in range(8):
-        L.put('Starfall/Ground%d' % k, solid=True); L.put('Starfall/Outer%d' % k, solid=True); L.put('Starfall/Cliff%d' % k, solid=True)
+        L.put('Starfall/Ground%d' % k, solid=True); L.put('Starfall/Outer%d' % k, solid=True); L.put('Starfall/Cliff%d' % k, scale=(1.00016, 1, 1.00016), solid=True)
     for k in (0, 90, 180, 270):
         L.put('Starfall/CommonsStair', yaw=k); m, t, z = sf.ramped(33, COMMONS, 40, GARDEN, k, 8.0); L.box(m - [0, .17, 0], z, turn=t, name='StairWalk'); [L.box(pt(36, k, 3.2) + pt(q * 5.0, k + 90), (1.8, 5, 8.6), yaw=k, name='StairSide') for q in (-1, 1)]
     for k in range(8):

@@ -110,7 +110,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Tools/blender/`, `Assets/WizardsVRC/Models/`, `Art/Blender/*.blend` | **Every model in the world.** See *The models* |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
-| `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; one `way_` script for each street (`build.py streets LanternRow`) |
+| `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; `clear.py` keeps things off the stairs and out of the walls, `apart.py` keeps surfaces out of each other's planes; one `way_` script for each street (`build.py streets LanternRow`) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Streets.cs`, `...StreetMaps.cs` | Builds a street from its paper and hangs the game on it (the tunnel home, people, quest things, fights, the boss's tower, caches, orbs), and draws its page in the book's atlas from its real roads, houses and trees |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
@@ -556,12 +556,12 @@ Every borough has its own layout:
 
 | Street (where) | Lv | Layout | Gang you help; boss | Storyline (save ids) |
 | --- | --- | --- | --- | --- |
-| Sprocket Row (E) | 25-27 | the bazaar road winding east, south, east and south to Counting House Court; forks to the counterfeiters' yard and the back alley | the Company; Copperjaw Grubb | Company Business (133-136) |
-| The Rustworks (S) | 27-28 | Gate Road, Crucible Lane and the conveyor line down to the Drill Pit; forks to the union hall and the smokestack yard | the Union; Drillmaster Vane | Union Strong (137-140) |
-| The Fusewick Canals (NW, lower) | 28-30 | Low Wharf and Tanner's Quay, over the Grand Canal and the Sludge Cut to the canal mouth; forks to the runners' den and the locks | the Syndicate; Lieutenant Sorrel | Smuggler's Run (141-144) |
-| The Glimmer Mile (NE) | 30-31 | the Low Mile, the Arcade Stair, the Middle Mile and the Marquee Climb up three terraces to the Top Terrace; forks to the arcade alley and the rooftops | the Glimmerfangs; Agent Nightglass | Neon Nights (145-148) |
-| The Deep Seams (SW, 30 m down) | 31-33 | galleries stepping down past the miners' camp and the old seam to the Siphon Works (a dungeon) | Chief Engineer Strake | The Deep Seams (149-152) |
-| Highroller Heights (N, 45 m up) | 33-35 | the cab rank, the Boulevard and the High Strip to the casino's forecourt (the casino is a dungeon); a fork down the West Strip to its back door | the Assayer and Marshal Brannoch | Highroller Heights (157-159) |
+| Sprocket Row (E) | 25-27 | the gate, Collectors' Corner, the Counting House and the Bruiser Lot, each a turn higher round the hole, to Copperjaw's at the top; the scrap yard at the bottom | the Company; Copperjaw Grubb | Company Business (133-136) |
+| The Rustworks (S) | 27-28 | the gate, the Foundry Line along the slag, the Middle Works with the union hall, and round the stack to the Drill Pit | the Union; Drillmaster Vane | Union Strong (137-140) |
+| The Fusewick Canals (NW, lower) | 28-30 | the wharf, the runners' den and the West Wharf up to the locks; over the swing bridge to the Marine Watch and down the East Wharf; the dry canal bed in the middle | the Syndicate; Lieutenant Sorrel | Smuggler's Run (141-144) |
+| The Glimmer Mile (NE) | 30-31 | the Lights and the Lower Mile, a terrace either side of the arcade, the square in the middle of it, and up onto its roof | the Glimmerfangs; Agent Nightglass | Neon Nights (145-148) |
+| The Deep Seams (SW, 30 m down) | 31-33 | the camp, in through the cutting head to the gallery, down the west or the east seam to the main one, and the Siphon Works (a dungeon) | Chief Engineer Strake | The Deep Seams (149-152) |
+| Highroller Heights (N, 45 m up) | 33-35 | the Promenade, the West and the East Wing, the Dome, behind the scenes, and the casino's floor: all of it indoors (a dungeon) | the Assayer and Marshal Brannoch | Highroller Heights (157-159) |
 
 Ten storylines (with Under Everything 130-132 in town, **The Parley** 153-156, Odd Jobs 162-164 and Lucky Streak
 165-166) lead to the finale, *Ante Up* and *All In* (160-161): every gang storming the casino together. **The Parley** is
@@ -591,11 +591,12 @@ Dominion's Tech-school troops; items are 200-263 (`Tools/make_items.py`).
   Deep Bell over Bigdig's square, the Rustworks' smokestacks, the Glimmer Mile's neon towers, the Fusewick cranes, the
   Deep Seams' drill derrick); and, in the direction it really stands, the city climbing to a summit crowned by the
   Golden Seam Casino, its tower, dome and spire, its neon and its searchlights raking the cavern roof.
-- **The finale on the casino roof:** Marshal Brannoch, the last fight of *All In*, waits on the roof of the Golden Seam,
-  the very top of Bigdig, with the whole city spread out below (an encounter with **Arena** `Rooftop`,
+- **The finale in the casino's roof garden:** Marshal Brannoch, the last fight of *All In*, waits on the roof of the Golden Seam,
+  the very top of Bigdig, in a glasshouse 31 m high with the whole city outside its windows (an encounter with **Arena** `Rooftop`,
   `WizardsVRCSceneBuilder.CasinoRoof.cs`). A brass cage lift in the high-roller vault takes the party up: a gold-trimmed
-  deck with a roulette inlay round the duel ring, a parapet of marquee lights, the casino's tower, dome and spire behind
-  him, searchlights, and the building falling away in neon-ringed tiers. He has his say as you arrive; win and the lift
+  deck with a roulette inlay round the duel ring, a parapet of marquee lights, the peacock's tail in coloured glass at one end, the
+  penthouse and the neon bird behind him at the other, chandeliers in the vault, searchlights raking up through the glass, and
+  the building falling away in neon-ringed tiers. He has his say as you arrive; win and the lift
   brings you back down to the vault, the lever and the Mother Lode. The roof counts as inside the dungeon for the party.
 - **Bigdig's people** are kobolds (named looks for the gang bosses; `WorldThreeKobold` in `WizardsVRCSceneBuilder.NpcLooks.cs`).
 
@@ -743,16 +744,35 @@ Under the music, every area has its own looping ambience: breeze and birdsong in
 Lantern Row, waves and gulls at Tidewatch Docks, the forge's roar and anvils on Kiln Street, birds, leaves and a
 woodpecker in Thornhollow Grove, cold wind at the Hollow Keep; in Dustwind, wind and creaking windmills in Archrock and
 on Tumbleweed Row, dry desert wind and a hawk in Coyote Gulch, drips and rumbling in Copperbottom Mine, steam and clanks
-in the railyard, thunder on Thunder Mesa and crickets and owls at Lonesome Bend. Tower chambers crackle with torches, the
+in the railyard, thunder on Thunder Mesa and crickets and owls at Lonesome Bend; and in Bigdig the forge again, but for
+Highroller Heights, where it's talk, bells, coins and the ball in the wheel. Tower chambers crackle with torches, the
 Kraken's platform sounds like the deep, and the ghost train clatters. Hearths, the saloon's stove and waterfalls make
 their own sound as you come near. The loops are generated by `Tools/make_ambient_sounds.py` (seamless, 20 s each) into
 `Audio/Ambient`; each area's bed is on its root, so it only plays while you're there.
+
+**How loud everything is.** The music comes first and the rest is set against it, in one place
+(`WizardsVRCSceneBuilder.Audio.cs`, the numbers at the top). Recordings differ a lot (the tower theme is 15 dB louder than the docks'),
+so each one's own loudness is measured and its volume worked out from that:
+
+| What | How loud (LUFS) |
+| --- | --- |
+| Every track, at **Music: Full** | -27 (-26 in a duel, where more goes on over it) |
+| An area's ambience | -37, about half as loud as the music |
+| A fire or falling water, right beside you | -35 |
+| A bell, a knock, a lift's chime | -22 for a moment |
+| A duel's hits, spells and monsters | at 0.6 of their recordings |
+
+The measurements are in `Audio/Loudness.txt`. After you add or swap a file in `Audio/Music`, `Ambient`, `Hub` or `UI`, run
+`python3 Tools/measure_loudness.py` (it needs ffmpeg) and rebuild; until you do, the new file is taken for an ordinary loud recording and
+the build log says so. VRChat puts 10 dB on top of every 3D sound in a world unless it's told not to, which is how fires, fountains and
+spells came to be louder there than in the editor; the builder tells it not to.
 
 ## Performance
 
 Each player's client only runs what's near them: areas you aren't in (hub, boss arena, every zone) are switched off
 locally, nothing past the fog is drawn, and small props are chunked so they stop drawing beyond each zone's Detail
-Distance. See *Performance (culling)* in [WORLD_BUILDING.md](WORLD_BUILDING.md).
+Distance. In Bigdig, where one borough can be seen from another, whatever can only be seen from inside a borough (its stalls,
+lamps and machines, a dungeon's halls) is off until you walk in. See *Performance (culling)* in [WORLD_BUILDING.md](WORLD_BUILDING.md).
 
 ## Geometry checks
 
@@ -776,19 +796,34 @@ Three things keep the built world free of pointless drops, floating backdrop and
 
 ## How the streets are laid out
 
-A street isn't drawn on a grid of squares any more. Each one has a layout of its own, written as a script in Tools/blender
+No street or dungeon is drawn on a grid of squares any more. Each one has a layout of its own, written as a script in Tools/blender
 (`way_lanternrow.py`, `way_tidewatchdocks.py`...) and modelled whole in Blender: roads that wind and climb, squares, courts,
 stairs, bridges, the ground under all of it and the houses along it. The zone's **Hub Paper** names it; the paper itself is in
-`Assets/WizardsVRC/WorldData/Streets`. World 1:
+`Assets/WizardsVRC/WorldData/Streets`.
 
 | Street | Its shape | Top to bottom |
 | --- | --- | --- |
+| **World 1** | | |
 | Sunpetal Gardens | A garden wound round a hill like a snail's shell, a pond at its foot with a flower in it as tall as a house | 21 m |
 | Lantern Row | A hill street that crosses over itself on the way up, a canal below it | 21 m |
 | Tidewatch Docks | A square harbour with three piers and a brig you can walk over, the town stacked up behind it | 14 m |
 | Kiln Street | Folded back and forth up its hill five times, under bottle kilns, over a slag heap | 28 m |
 | Thornhollow Grove | Paths that go where the trees let them, a dead straight survey line cut through them, a walk through the treetops | 18 m |
-| The Hollow Keep | One long stair up a crag, from the watch's camp through bailey and hall to the throne | 22 m |
+| The Hollow Keep (a dungeon) | One long stair up a crag, from the watch's camp through bailey and hall to the throne | 22 m |
+| **World 2** | | |
+| Tumbleweed Row | A frontier street that didn't fit its canyon: down the middle, up both sides, a bridge over the top | 15 m |
+| Coyote Gulch | A canyon with a dry river down it, a butte in the middle and ruins on its shelves | 26 m |
+| Copperbottom Mine (a dungeon) | The camp in the sun, then galleries round a shaft, under the mountain, down to the smelter | 22 m |
+| Iron Line Railyard | A cutting full of trains, the yard over it, and a signal tower on a hill with a road right round it | 18 m |
+| Thunder Mesa | Four mesas, each higher than the last, and the sky between them, crossed on five bridges | 35 m |
+| Lonesome Bend (a dungeon) | A dead town round its chapel hill, and past it the machine that came for the rock under it | 20 m |
+| **World 3** | | |
+| Sprocket Row | One market street wound round a hole, the scrap yard at the bottom of it | 32 m |
+| The Rustworks | In under the pipes, along a sunk foundry line, and up round the great smokestack | 22 m |
+| The Fusewick Canals | Green water coming down through the town in three steps, wharves either side, the bottom lock pumped dry | 32 m |
+| The Glimmer Mile | Broad terraces of neon, two ways up them, to the arcade's roof | 30 m |
+| The Deep Seams (a dungeon) | Down through the cutting head: galleries along a vein of gold to the Siphon Works at the bottom | 24 m |
+| Highroller Heights (a dungeon) | Indoors all the way: a promenade under a painted sky, two papered wings, a domed hall, the casino's floor; the last fight in a glasshouse on its roof | 18 m, and the lift |
 
 What holds for every one of them (`Tools/blender/ways.py` checks it and won't write a street that breaks a rule; **Validate World
 Data** checks the ones about fights again in Unity):
@@ -802,8 +837,19 @@ Data** checks the ones about fights again in Unity):
   the walk.
 - The boss is behind a door at the far end: its tower is the street's landmark. The dungeons have no tower: the boss stands at the
   far end with a set piece of the dungeon's own.
+- **Every stair and every bridge is walked before the street is written**, in the middle and by either side: no rock, house or prop is in
+  the way. A bridge that meets a hill goes through it in a cutting (or, between two caves, in a passage with a roof), and no house
+  stands taller than fits under one.
+- The way in is level right up to the tunnel, with no kerb or railing across it.
+- Nothing stands on a stair, in a wall, in the way out or in the air (`clear.py`), and no two surfaces lie in the same plane, where they
+  would flicker through each other (`apart.py`): both go over a street before it's written, moving things a little or leaving them out.
+- A place that's all rooms (Highroller Heights) says so in its plan: each floor and stair then gets walls and a ceiling of its own, in its
+  own paper.
 
 ## Dungeon looks
+
+(For a dungeon drawn on a map, with its **Hub Paper** empty: one of your own, or one of the five built the old way. The five as they
+come are laid out and modelled whole, like the streets above, with the same landmarks.)
 
 The five dungeons are not dressed like streets. Each has a look of its own, built by its own file in its own way, so
 no two share a set piece (`WizardsVRCSceneBuilder.DungeonArt.cs` measures the dungeon and picks the builder; the zone's
@@ -1020,8 +1066,8 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   dialogue pop-ups have their own (`Audio/UI`).
 - **Music** (`MusicDirector`, built by `WizardsVRCSceneBuilder.Music.cs`, local to each player): the combat theme in
   every duel (from the top each fight), the character creation theme on the title stage and in the creator, and the
-  hub theme in the castle grounds and the keep (not in the tavern, where the jukebox plays; nothing during the opening
-  dream). Tracks crossfade; the hub and creation tracks carry on where they left off. The book's Settings page has
+  hub theme in the castle grounds and the keep (nothing during the opening dream). Where a screen or a jukebox can be
+  heard (the commons, the theatre, the saloon...) the music makes way for it, but only while something's on that you can hear. Tracks crossfade; the hub and creation tracks carry on where they left off. The book's Settings page has
   **Music: Full / Medium / Quiet / Off** (remembered). Tracks are `Audio/Music/Music_Hub_Temp.mp3` (a placeholder),
   `Music_Combat_World1.mp3` and `Music_CharacterCreation.mp3`; replace a file with one of the same name to change it.
   Any zone can have its own track too: drop the file into `Audio/Music` and type its name (without `.mp3`) into the
@@ -1032,10 +1078,19 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   Music Track** plays while anyone on its **Dialogue Music Speakers** list talks (a cutscene line, a tower leader's
   greeting); the Dominion's theme is wired this way. Current files: `Music_Zone_SunpetalGardens`, `Music_Zone_LanternRow`,
   `Music_Zone_TidewatchDocks`, `Music_Zone_KilnStreet`, `Music_Zone_ThornhollowGrove`, `Music_Zone_CopperbottomMine`,
-  `Music_Tower_World1` (every World 1 boss tower) and `Music_Dialogue_Dominion`. World data v26 fills in the zone
-  music for zones that were left blank (Sunpetal Gardens, Lantern Row and the rest of World 1 and 2) without touching
-  tracks you've set; the build log lists any music area still without a track. A track that stops (or never started)
-  is started again within a second while you're in its area.
+  `Music_Tower_World1` (every boss tower) and `Music_Dialogue_Dominion`. Places with no recording of their own share one:
+
+  | Track | Plays in |
+  | --- | --- |
+  | `Music_Zone_TidewatchDocks` | Tidewatch Docks, Archrock, Tumbleweed Row, the Fusewick Canals |
+  | `Music_Zone_ThornhollowGrove` | Thornhollow Grove, Coyote Gulch, Thunder Mesa |
+  | `Music_Zone_KilnStreet` | Kiln Street, the Hollow Keep, Iron Line Railyard, Bigdig, Sprocket Row, the Rustworks |
+  | `Music_Zone_LanternRow` | Lantern Row, Lonesome Bend (and the Midnight Express), the Glimmer Mile, Highroller Heights |
+  | `Music_Zone_CopperbottomMine` | Copperbottom Mine, the Deep Seams |
+  | `Music_Zone_SunpetalGardens` | Sunpetal Gardens |
+
+  World data v46 fills in whatever was left blank, without touching tracks you've set; the build log lists any music area still
+  without a track. A track that stops (or never started) is started again within a second while you're in its area.
   **Now playing:** while a track plays, the game it's from and its name are shown in a small line over the HUD, in the
   top-left corner of the book's map and under the title stage's menu and character select ("♪ WildStar OST - Character
   Creation"). The words come from `Audio/Music/MusicCredits.txt`, one `Music_FileName = Game OST - Track Name` line per

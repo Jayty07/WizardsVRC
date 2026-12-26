@@ -190,6 +190,7 @@ namespace WizardsVRC.EditorTools
             var voice = Child(holder, "Voice", Vector3.zero).gameObject.AddComponent<AudioSource>();
             voice.playOnAwake = false;
             voice.loop = false;
+            voice.volume = DuelVolume;
             voice.spatialBlend = 0.75f;
             voice.minDistance = 6f;
             voice.maxDistance = 50f;

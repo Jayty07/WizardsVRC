@@ -257,7 +257,7 @@ def family_hubs(names, sheet, part):
     import clear
     import hublay
     for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); apart.apart(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); apart.apart(L); clear.rings(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
         say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())

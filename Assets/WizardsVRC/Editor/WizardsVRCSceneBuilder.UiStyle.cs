@@ -329,7 +329,7 @@ namespace WizardsVRC.EditorTools
             var src = audioGo.AddComponent<AudioSource>();
             src.playOnAwake = false;
             src.spatialBlend = 0f;
-            src.volume = 0.8f;
+            src.volume = 0.5f;
             src.clip = UiClip("LevelUp");
             hud.levelUpAudio = src;
         }

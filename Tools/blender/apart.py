@@ -108,7 +108,7 @@ def apart(L, still=(), rounds=4, say=True, least=.002):
             for f, b, d, n, m in rule:
                 need = LIFT - d - float((off.get(f, 0) - off.get(b, 0)) @ n) if f in off or b in off else LIFT - d
                 if need > 2e-4:
-                    calm = False; off[m] = off.get(m, np.zeros(3)) + n * (need if m == f else -need); l = np.linalg.norm(off[m]); off[m] *= min(1.0, .06 / l)
+                    calm = False; off[m] = off.get(m, np.zeros(3)) + n * (need if m == f else -need); l = np.linalg.norm(off[m]); off[m] *= min(1.0, .06 / max(l, 1e-9))
             if calm:
                 break
         if not off:
@@ -119,9 +119,40 @@ def apart(L, still=(), rounds=4, say=True, least=.002):
         near = np.array([L.items[i]['pos'] for i in off]); size = {i: float(np.linalg.norm(np.ptp(shape(L.items[i]['model']).reshape(-1, 3), axis=0) * np.abs(L.items[i]['scale']))) if len(shape(L.items[i]['model'])) else 0 for i in which}; r = max(size[i] for i in off)
         todo = [i for i in which if i in off or np.linalg.norm(near - L.items[i]['pos'], axis=1).min() < size[i] + r]
     left = [h for h in pairs(L, which) if h[2] > least]
+    left = wedged(L, which, left, big, still, moved, least) if left else left
     if say:
         print('  %d places where two pieces shared a plane (%.0f m2): %d pieces moved a little, %d places left (%.1f m2)' % (len(first or []), sum(h[2] for h in first or []), len(moved), len(left), sum(h[2] for h in left)), flush=True)
     return left
+
+
+def wedged(L, which, left, big, still, moved, least):
+    """What's caught between two others and can't give way to both: tried a few places nearer and further, up to 3 cm off, and left where the least of it is in anybody's plane."""
+    box = {i: (P.min(0) - .06, P.max(0) + .06) for i in which for P in (placed(L.items[i]).reshape(-1, 3),) if len(P)}; ids = np.array(list(box)); lo, hi = np.array([box[i][0] for i in ids]), np.array([box[i][1] for i in ids])
+    for a, b, area, d, n, c in sorted(left, key=lambda h: -h[2]):
+        if area < .02:
+            break
+        free = [i for i in (a, b) if L.items[i]['group'] not in still]
+        if not free:
+            continue
+        best = None
+        for m in sorted(free, key=lambda i: big[i]):
+            near = [int(i) for i in ids[((lo < box[m][1]) & (hi > box[m][0])).all(1)] if i != m]; p0 = np.array(L.items[m]['pos'], float)
+
+            def cost(s):
+                L.items[m]['pos'] = p0 + n * s; return sum(h[2] for h in pairs(L, near + [m]) if m in (h[0], h[1]))
+            now = cost(0.0)
+            for s in (.008, -.008, .014, -.014, .021, -.021, .030, -.030):
+                v = cost(s)
+                if best is None or now - v > best[0] + 1e-3:
+                    best = (now - v, m, p0 + n * s, abs(s))
+                if v < least:
+                    break
+            L.items[m]['pos'] = p0
+            if best and best[0] > .9 * area:
+                break
+        if best and best[0] > .01:
+            L.items[best[1]]['pos'] = best[2]; moved[best[1]] = moved.get(best[1], 0) + best[3]
+    return [h for h in pairs(L, which) if h[2] > least]
 
 
 if __name__ == '__main__':
