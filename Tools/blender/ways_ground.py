@@ -21,7 +21,9 @@ def mats(s, step=99.0):
 
 class Cut:
     """Patches cut into triangles once, whoever asks for which part of them. deck: how thick (a floor in the air), or None (the land)."""
-    def __init__(self, patches, mesh=3.2, grid=5.0, deck=None):
+    def __init__(self, patches, mesh=3.2, grid=5.0, deck=None, sheer=(), plain=None):
+        # sheer: floors whose walls stand straight up (something of its own goes in front of them). plain: rooms, {floor or stair: (its wainscot's tile or None, its wall's)}: flat, papered walls
+        self.plain = plain or {}
         import bpy  # noqa: F401 (mathutils comes with it)
         from mathutils import Vector
         from mathutils.geometry import delaunay_2d_cdt
@@ -39,7 +41,20 @@ class Cut:
         own = np.full(len(T), -1)
         for i, p in enumerate(patches):
             own[contains_xy(p['P'], c[:, 0], c[:, 1])] = i
-        ok = (np.abs(a) > 1e-5) & (own >= 0); T, c, own, a = T[ok], c[ok], own[ok], a[ok]; T[a > 0] = T[a > 0][:, ::-1]          # (on the plan, clockwise looks up)
+        # (a sliver along a seam belongs to neither side by its middle, and would stand up as a fin of whatever's under both: it goes with what's next to it)
+        side = np.stack([np.linalg.norm(v[T[:, (j + 1) % 3]] - v[T[:, j]], axis=1) for j in range(3)], 1); long_ = side.argmax(1); thin = np.abs(a) / (side.max(1) + 1e-9) < .012; by = {}
+        for t in range(len(T)):
+            for j in range(3):
+                by.setdefault((min(T[t][j], T[t][(j + 1) % 3]), max(T[t][j], T[t][(j + 1) % 3])), []).append(t)
+        for _ in range(6):
+            done = True
+            for t in np.nonzero(thin)[0]:
+                j = long_[t]; o = [q for q in by[(min(T[t][j], T[t][(j + 1) % 3]), max(T[t][j], T[t][(j + 1) % 3]))] if q != t]
+                if o and own[o[0]] != own[t] and not (thin[o[0]] and long_[o[0]] == j and False):
+                    own[t] = own[o[0]]; done = False
+            if done:
+                break
+        ok = (np.abs(a) > 1e-7) & (own >= 0); T, c, own, a = T[ok], c[ok], own[ok], a[ok]; T[a > 0] = T[a > 0][:, ::-1]          # (on the plan, clockwise looks up)
         self.T, self.c, self.own, self.patches, self.deck = T, c, own, patches, deck; self._h = {}; edge = {}
         for t, f in enumerate(T):
             for j in range(3):
@@ -63,12 +78,33 @@ class Cut:
         for k, ns in way.items():
             m = sum(ns); l = np.linalg.norm(m); m = m / l if l > .2 else ns[0]; self.push[k] = m * min(1.3, 1 / max(.55, min(abs(float(m @ n)) for n in ns)))
 
+        self.still = {}                                     # (it doesn't lean out so far over somebody's way; two faces that share a corner agree about it there)
+        for i, j, p0, p1, n in self.walls:
+            for k in (i, j) if p1 is not None else ():
+                q = (k, round(self.h(k, p0), 1)); self.still[q] = min(self.still.get(q, 1.0), 1.0 if self.patches[p1]['own'] in ('country', 'hill', 'pad', 'water', 'sea') else .06 if self.patches[p1]['own'] in sheer else .42)
+        self.room = {}                                      # (how far each corner can lean out before the faces either side of it fold over each other)
+        for i, j, p0, p1, n in self.walls:
+            ki, kj = (i, round(self.h(i, p0), 1)), (j, round(self.h(j, p0), 1))
+            if p1 is not None and ki in self.push and kj in self.push:
+                d = v[j] - v[i]; l = np.linalg.norm(d) + 1e-9; k = -float((self.push[kj] - self.push[ki]) @ d) / l; lim = .7 * l / k if k > 1e-6 else 99.0
+                for q in (ki, kj):
+                    self.room[q] = min(self.room.get(q, 99.0), lim)
         ends = {}
         for i, j, p0, p1, n in self.walls:                  # (where walls of two kinds or heights meet, each needs a cheek: they lean and bulge differently)
             if p1 is not None:
                 for k in (i, j):
                     d = self.h(k, p0) - self.h(k, p1); ends.setdefault(k, []).append((round(self.h(k, p0), 1), round(self.h(k, p1), 1), self.patches[p0]['side'], self.patches[p1]['own'] == 'sea') if d > .45 else ('low',))
         self.odd = {k for k, e in ends.items() if len(e) != 2 or e[0] != e[1]}
+        from scipy.spatial import cKDTree
+        lips = {}                                           # (a wall that stands near the lip of another bulges out over it: it wants an underside)
+        for i, j, p0, p1, n in self.walls:
+            if p1 is not None and self.h(i, p0) - self.h(i, p1) > .5:
+                lips.setdefault(round(self.h(i, p0), 1), set()).update((i, j))
+        self.lips = {y: cKDTree(v[sorted(k)]) for y, k in lips.items()}
+        self.under = {}; cells = {}                         # (where the undersides of two walls meet in a corner they lie over each other: each slopes in a little differently)
+        for i, j, p0, p1, n in self.walls:
+            if p1 is not None and self.lips.get(round(self.h(i, p1), 1)) is not None:
+                c = (v[i] + v[j]) / 2; y = round(self.h(i, p1), 1); q = (math.floor(c[0] / 5), math.floor(c[1] / 5)); used = {e[2] for a in (-1, 0, 1) for b in (-1, 0, 1) for e in cells.get((q[0] + a, q[1] + b, y), ()) if (e[0] - c[0]) ** 2 + (e[1] - c[1]) ** 2 < 20}; k = next(m for m in range(99) if m not in used); self.under[(i, j)] = k; cells.setdefault((*q, y), []).append((c[0], c[1], k))
 
     def _n(self, i, j):
         a, b = self.v[i], self.v[j]; n = np.array([a[1] - b[1], b[0] - a[0]]); return n / (np.linalg.norm(n) + 1e-9)
@@ -106,7 +142,8 @@ class Cut:
         for (m, crease), (vs, fs, _) in out.items():
             s.mesh(np.array(vs), fs, 't' + m, orient=False, crease=crease)
 
-    def _quad(self, out, m, P, n, crease=35):
+    def _quad(self, out, m, P, n, crease=35, keep=None):
+        """keep: its corners are in the right order already (True), or the wrong one (False); otherwise n says which way it looks."""
         vs, fs, ats = out.setdefault((m, crease), ([], [], {})); g = []
         for q in P:
             k = tuple(round(float(x), 3) for x in q)
@@ -116,6 +153,8 @@ class Cut:
                 g.append(ats[k])
         if len(g) < 3:
             return
+        if keep is not None:
+            fs.append(tuple(g if keep else g[::-1])); return
         a, b, c = (np.array(vs[g[k]]) for k in (0, 1, 2)); c = np.array(vs[g[-1]]) if np.linalg.norm(np.cross(b - a, c - a)) < 1e-7 else c; w = np.cross(b - a, c - a); fs.append(tuple(g if w[0] * n[0] + w[2] * n[1] + w[1] * (n[2] if len(n) > 2 else 0) > 0 else g[::-1]))
 
     def _wall(self, out, i, j, p0, p1, n):
@@ -126,13 +165,17 @@ class Cut:
         if d < .5:
             m = 'Riser' if side == 'step' or self.patches[p1]['side'] == 'step' else 'Kerb' if H['top'] in ('Kerb', 'Walk', 'Road', 'Gutter') else 'Wall'; self._quad(out, m, [(a[0], la, a[1]), (a[0], ha, a[1]), (b[0], hb, b[1]), (b[0], lb, b[1])], n); return
         pa, pb = self.push.get((i, round(ha, 1)), n), self.push.get((j, round(hb, 1)), n); low = self.patches[p1]; rock = side == 'rock' or side == 'wall' and low['own'] == 'sea' and d > 7
-        if side == 'rock':
+        if side == 'rock' and low['own'] in self.plain:
+            R = lambda q, w, top, foot, *_: self._plain(q, w, top, foot, *self.plain[low['own']])
+        elif side == 'rock':
             R = self._rock
         elif rock:
-            R = self._quay
+            R = lambda *q: self._quay(*q[:4], q[5])
         else:
-            R = self._mason
-        ra, rb = R(a, pa, ha, la), R(b, pb, hb, lb)
+            R = lambda *q: self._mason(*q[:4])
+        ka, kb = (i, round(ha, 1)), (j, round(hb, 1)); ra, rb = R(a, pa, ha, la, self.still.get(ka, 1.0), self.room.get(ka, 99.0)), R(b, pb, hb, lb, self.still.get(kb, 1.0), self.room.get(kb, 99.0)); near = self.lips.get(round(la, 1))
+        if near is not None and near.query((a + b) / 2)[0] < 3.2:
+            e = .010 + .009 * min(6, self.under.get((i, j), 0)); ra, rb = [((a[0], la - e, a[1]), ra[0][1])] + ra, [((b[0], lb - e, b[1]), rb[0][1])] + rb
         t = (b - a) / (np.linalg.norm(b - a) + 1e-9)
         for k, r, p, u in ((i, ra, a, -t), (j, rb, b, t)):
             if k in self.odd:
@@ -141,7 +184,7 @@ class Cut:
         if len(ra) != len(rb):
             m = max(len(ra), len(rb)); ra, rb = ([r[min(k, len(r) - 1)] for k in range(m)] for r in (ra, rb))
         for (qa, ma), (qb, _), (qa1, _), (qb1, _) in zip(ra, rb, ra[1:], rb[1:]):
-            self._quad(out, ma, [qa, qa1, qb1, qb], (n[0], n[1], .4), 22 if ma == 'Rock' else 35)
+            self._quad(out, ma, [qa, qa1, qb1, qb], n, 22 if ma == 'Rock' else 35, (b[1] - a[1]) * n[0] - (b[0] - a[0]) * n[1] > 0)          # (an overhang looks down, but it's still the outside)
 
     @staticmethod
     def _mason(p, push, top, foot):
@@ -149,17 +192,22 @@ class Cut:
         d = top - foot; bat = .055; f = lambda y, o=0.0: (p[0] + push[0] * (bat * (top - y) + o), y, p[1] + push[1] * (bat * (top - y) + o)); rows = [(f(foot, .16), 'Wall'), (f(foot + .55, .16), 'Wall'), (f(foot + .62, .02), 'Wall')] if d > 1.8 else [(f(foot), 'Wall')]; y0 = foot + .62 if d > 1.8 else foot; n = max(1, round((top - y0) / 2.6)); return rows + [(f(y0 + (top - y0) * k / n), 'Wall') for k in range(1, n + 1)]
 
     @staticmethod
+    def _plain(p, push, top, foot, dado, paper):
+        """A room's wall: wainscot to the hip, a rail, then paper to the ceiling (or, where there's no wainscot, paper all the way)."""
+        f = lambda y, o=0.0: (p[0] + push[0] * o, y, p[1] + push[1] * o); return [(f(foot, .05), dado), (f(foot + 1.18, .05), 'Trim'), (f(foot + 1.20, .11), 'Trim'), (f(foot + 1.34, .11), 'Trim'), (f(foot + 1.36), paper), (f(top), paper)] if dado and top - foot > 2.4 else [(f(foot), paper), (f(top), paper)]
+
+    @staticmethod
     def _bed(p, push, y, top, foot):
         k = min(1, max(0, (top - y) / 1.0)); u = (y / 2.4 + .8 * noise(p[0] * .05, p[1] * .05, 0, 9)) % 1.0; o = .15 + .95 * u ** 1.6 + 1.5 * (noise(p[0] * .11, y * .10, p[1] * .11, 3) - .3) + .5 * noise(p[0] * .33, y * .4, p[1] * .33, 5) + .05 * max(0, top - y); return max(0.0, o) * k
 
     @classmethod
-    def _rock(cls, p, push, top, foot):
-        d = top - foot; n = max(2, min(14, round(d / (1.25 if d < 12 else 1.9)))); return [((p[0] + push[0] * o, y, p[1] + push[1] * o), 'Rock') for y in np.linspace(foot, top, n + 1) for o in (cls._bed(p, push, y, top, foot),)]
+    def _rock(cls, p, push, top, foot, calm=1.0, room=99.0):
+        d = top - foot; n = max(2, min(14, round(d / (1.25 if d < 12 else 1.9)))); return [((p[0] + push[0] * o, y, p[1] + push[1] * o), 'Rock') for y in np.linspace(foot, top, n + 1) for o in (min(cls._bed(p, push, y, top, foot) * calm, room),)]
 
     @classmethod
-    def _quay(cls, p, push, top, foot):
+    def _quay(cls, p, push, top, foot, room=99.0):
         """Laid stone on top of living rock: a street at the edge of a cliff."""
-        m = top - 4.6; r = cls._rock(p, push, m, foot); return [((q[0] + push[0] * .3, q[1], q[2] + push[1] * .3), t) for q, t in r] + cls._mason(p, push, top, m)[0 if False else 0:]
+        m = top - 4.6; r = cls._rock(p, push, m, foot, 1.0, room); return [((q[0] + push[0] * .3, q[1], q[2] + push[1] * .3), t) for q, t in r] + cls._mason(p, push, top, m)[0 if False else 0:]
 
 
 # ------------------------------------------------------------------ along an edge
@@ -181,7 +229,8 @@ def sweep(s, P, section, mat, closed=True, cap=True, crease=30):
 
 
 def rail(s, P, style, seed=0, posts=True, ends=(True, True)):
-    """A rail along a line of (x, y, z) where there's a drop (or down the side of a stair), a little in from the edge. Its own look for every street."""
+    """A rail along a line of (x, y, z) where there's a drop (or down the side of a stair), a little in from the edge. Its own look for every street.
+    ends: whether it has a post of its own at its first end (where one stretch goes on from another, the other's stands there already)."""
     P = np.array(P, float); L = length(P[:, [0, 2]])
     if L < .5:
         return
@@ -194,11 +243,12 @@ def along(P, L, s):
 
 def rail_stone(s, P, L, seed, ends):
     """Town: a plinth, turned balusters and a broad rail between stone posts, some with a star on them."""
-    n = max(1, round(L / 3.1)); sweep(s, P, [(-.17, .0), (-.17, .20), (.17, .20), (.17, .0)], 'tTrim'); sweep(s, P, [(-.19, .92), (-.14, 1.06), (.14, 1.06), (.19, .92)], 'tTrim')
+    n = max(1, round(L / 3.1)); sweep(s, P, [(-.17, .0), (-.17, .20), (.17, .20), (.17, .0)], 'tTrim', closed=False); sweep(s, P, [(-.19, .92), (-.14, 1.06), (.14, 1.06), (.19, .92)], 'tTrim')
     for k in range(n + 1):
         p, d = along(P, L, L * k / n)
-        with s.at(p, (0, yaw(d), 0)):
-            s.rings([[(a * w, y, b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, y in ((.25, -.1), (.25, .16), (.20, .24), (.20, 1.04), (.27, 1.12), (.27, 1.22), (.10, 1.40))], 'tTrim', cap0=False)
+        if k or ends[0]:
+            with s.at(p, (0, yaw(d), 0)):
+                s.rings([[(a * w, y, b * w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, y in ((.25, -.1), (.25, .16), (.20, .24), (.20, 1.04), (.27, 1.12), (.27, 1.22), (.10, 1.40))], 'tTrim', cap0=False)
         if k == n:
             break
         m = max(2, round(L / n / .52))
@@ -211,7 +261,7 @@ def rail_stone(s, P, L, seed, ends):
 def rail_rope(s, P, L, seed, ends):
     """Docks: tarred posts with a rope slung between them and another under it."""
     n = max(1, round(L / 2.7)); g = np.random.default_rng(seed); Q = [along(P, L, L * k / n)[0] for k in range(n + 1)]
-    for q in Q:
+    for q in Q[0 if ends[0] else 1:]:
         h = g.uniform(1.0, 1.2); s.tube([q - (0, .3, 0), q + (g.uniform(-.05, .05), h, g.uniform(-.05, .05))], [.14, .12], 'tWood', n=6); s.belt(tuple(q + (0, .86, 0)), .15, .15, .10, .035, 'tTrim', n=6)
     for a, b in zip(Q, Q[1:]):
         [s.tube([a * (1 - t) + b * t + np.array([0, y - sag * 4 * t * (1 - t), 0]) for t in np.linspace(0, 1, 6)], .038, 'tTrim', n=4) for y, sag in ((.90, .20), (.50, .14))]
@@ -219,11 +269,11 @@ def rail_rope(s, P, L, seed, ends):
 
 def rail_iron(s, P, L, seed, ends):
     """Forges: iron uprights with spear points, two bars, a hoop here and there."""
-    n = max(1, round(L / 2.4)); sweep(s, P, [(-.10, 0), (-.10, .14), (.10, .14), (.10, 0)], 'tTrim')
+    n = max(1, round(L / 2.4)); sweep(s, P, [(-.10, 0), (-.10, .14), (.10, .14), (.10, 0)], 'tTrim', closed=False)
     for y in (.52, 1.0):
         sweep(s, [q + (0, y, 0) for q in P], [(-.03, -.03), (-.03, .03), (.03, .03), (.03, -.03)], 'tMetal')
     for k in range(n + 1):
-        p, d = along(P, L, L * k / n); s.tube([p, p + (0, 1.16, 0)], [.075, .06], 'tMetal', n=5); s.gem(p + (0, 1.27, 0), .10, .30, 'tMetal', n=4)
+        p, d = along(P, L, L * k / n); (k or ends[0]) and (s.tube([p, p + (0, 1.16, 0)], [.075, .06], 'tMetal', n=5), s.gem(p + (0, 1.27, 0), .10, .30, 'tMetal', n=4))
         if k < n:
             for j in range(1, 5):
                 q, _ = along(P, L, L * (k + j / 5) / n); s.tube([q + (0, .14, 0), q + (0, 1.0, 0)], .022, 'tMetal', n=3)
@@ -232,7 +282,7 @@ def rail_iron(s, P, L, seed, ends):
 def rail_trellis(s, P, L, seed, ends):
     """Gardens: white posts with round caps, a rail, and laths crossed between."""
     n = max(1, round(L / 2.2)); Q = [along(P, L, L * k / n) for k in range(n + 1)]
-    for p, d in Q:
+    for p, d in Q[0 if ends[0] else 1:]:
         s.tube([p - (0, .2, 0), p + (0, 1.05, 0)], [.10, .085], 'tWood', n=6); s.blob(p + (0, 1.15, 0), .14, 'tTrim', n=6, k=4)
     for (a, _), (b, _) in zip(Q, Q[1:]):
         s.tube([a + (0, .96, 0), b + (0, .96, 0)], .06, 'tWood', n=5); s.tube([a + (0, .16, 0), b + (0, .16, 0)], .05, 'tWood', n=4); m = 3
@@ -243,7 +293,7 @@ def rail_trellis(s, P, L, seed, ends):
 def rail_branch(s, P, L, seed, ends):
     """The grove: crooked boughs pegged together with the bark still on."""
     n = max(1, round(L / 2.3)); g = np.random.default_rng(seed); Q = [along(P, L, L * k / n)[0] for k in range(n + 1)]
-    for q in Q:
+    for q in Q[0 if ends[0] else 1:]:
         s.tube([q - (0, .3, 0), q + (g.uniform(-.08, .08), .6, g.uniform(-.08, .08)), q + (g.uniform(-.12, .12), g.uniform(1.05, 1.3), g.uniform(-.12, .12))], [.15, .12, .08], 'tWood', n=5)
     for a, b in zip(Q, Q[1:]):
         for y in (.92, .46):
@@ -262,7 +312,7 @@ def rail_merlon(s, P, L, seed, ends):
 def rail_split(s, P, L, seed, ends):
     """Dustwind: split rails through weathered posts."""
     n = max(1, round(L / 2.6)); g = np.random.default_rng(seed); Q = [along(P, L, L * k / n)[0] for k in range(n + 1)]
-    for q in Q:
+    for q in Q[0 if ends[0] else 1:]:
         s.box(q + (0, .52, 0), (.22, 1.45, .20), 'tWood', rot=(g.uniform(-4, 4), g.uniform(0, 90), g.uniform(-4, 4)), taper=(.8, .8))
     for a, b in zip(Q, Q[1:]):
         for y in (.96, .58, .22):
@@ -278,7 +328,7 @@ def rail_adobe(s, P, L, seed, ends):
 def rail_pipe(s, P, L, seed, ends):
     """Bigdig: gas pipe, elbows and flanges."""
     n = max(1, round(L / 2.6)); Q = [along(P, L, L * k / n)[0] for k in range(n + 1)]
-    for q in Q:
+    for q in Q[0 if ends[0] else 1:]:
         s.tube([q, q + (0, 1.08, 0)], .055, 'tMetal', n=6); s.belt(tuple(q + (0, .04, 0)), .06, .06, .08, .07, 'tTrim', n=6); s.belt(tuple(q + (0, 1.02, 0)), .06, .06, .14, .035, 'tTrim', n=6)
     for y, r in ((1.02, .055), (.55, .04)):
         s.tube([tuple(q + (0, y, 0)) for q in P], r, 'tMetal', n=5); s.tube([tuple(q + (0, .06, 0)) for q in P], .05, 'tTrim', n=4) if y > 1 else None
@@ -287,7 +337,7 @@ def rail_pipe(s, P, L, seed, ends):
 def rail_grate(s, P, L, seed, ends):
     """Bigdig: stamped plates bolted between posts, a warning stripe along the top."""
     n = max(1, round(L / 2.2)); Q = [along(P, L, L * k / n) for k in range(n + 1)]
-    for p, d in Q:
+    for p, d in Q[0 if ends[0] else 1:]:
         s.box(p + (0, .52, 0), (.14, 1.16, .14), 'tMetal', rot=(0, yaw(d), 0))
     for (a, d), (b, _) in zip(Q, Q[1:]):
         m = (a + b) / 2; l = math.hypot(b[0] - a[0], b[2] - a[2]); q = yaw((b[0] - a[0], b[2] - a[2])); t = -math.degrees(math.atan2(b[1] - a[1], l)); s.box(m + (0, .48, 0), (.05, .62, l - .30), 'tDeck', rot=(t, q, 0)); s.box(m + (0, 1.0, 0), (.11, .12, l), 'tTrim', rot=(t, q, 0))
@@ -330,9 +380,10 @@ def edge_line(q, side, inset=.24, step=1.0):
 
 
 def bridge(s, way, q, style):
-    (dict(stone=bridge_stone, timber=bridge_timber, iron=bridge_iron, rope=bridge_rope)[q.look])(s, way, q); hw = q.w / 2
-    for side in (-1, 1):
-        P = edge_line(q, side); rail(s, P if side > 0 else P, style, seed=int(q.L * 10) + side)
+    with s.at((0, .012, 0)):                                # (a finger's breadth over the floors it lies on at either end)
+        (dict(stone=bridge_stone, timber=bridge_timber, iron=bridge_iron, rope=bridge_rope)[q.look])(s, way, q); hw = q.w / 2
+        for side in (-1, 1):
+            P = edge_line(q, side); rail(s, P if side > 0 else P, style, seed=int(q.L * 10) + side)
 
 
 def _strip(s, q, S, y0, y1, side, mat, crease=30):
@@ -470,3 +521,79 @@ def fall(s, a, b, y0, y1, toward, mat, out=1.0, seed=0):
         for j in range(k):
             q = [i * (k + 1) + j, i * (k + 1) + j + 1, (i + 1) * (k + 1) + j + 1, (i + 1) * (k + 1) + j]; P = [np.array(V[v]) for v in q[:3]]; c = np.cross(P[1] - P[0], P[2] - P[0]); F.append(tuple(q) if c[0] * n[0] + c[2] * n[1] + c[1] * .6 > 0 else tuple(q[::-1]))
     s.mesh(np.array(V), F, mat, orient=False, crease=60)
+
+
+# ------------------------------------------------------------------ underground
+class Lid:
+    """The roof of what's underground: a skin of rock over all of it, low at the walls, higher over the middle of the caves, following the stairs down."""
+    def __init__(self, way, hole, low=10.2, high=5.2, cell=2.6):
+        self.way, self.hole, self.cell, self.low, self.high = way, hole, cell, low, high; x0, z0, x1, z1 = hole.bounds; self.X = np.arange(x0 - 4, x1 + 4 + cell, cell); self.Z = np.arange(z0 - 4, z1 + 4 + cell, cell); GX, GZ = np.meshgrid(self.X, self.Z); x, z = GX.ravel(), GZ.ravel(); y = np.full(len(x), np.nan)
+        for f in way.floors.values():
+            if f.cave:
+                y[contains_xy(f.A.buffer(.2), x, z)] = f.y
+        for q in way.flights:
+            if q.cave:
+                l = LineString(q.line); on = contains_xy(q.P.buffer(.4), x, z); y[on] = [q.y(l.project(Point(a, b))) for a, b in zip(x[on], z[on])]
+        from scipy.ndimage import distance_transform_edt, gaussian_filter
+        sky = np.zeros(len(x), bool)
+        for p in way.open_:
+            sky |= contains_xy(p, x, z)
+        y[sky] = np.nan; shape = GX.shape; no = np.isnan(y).reshape(shape); d, (iz, ix) = distance_transform_edt(no, return_indices=True); y = np.where(no, 0, y.reshape(shape))[iz, ix]; y = np.maximum(gaussian_filter(y, 2.2), y); inn = distance_transform_edt(~no) * cell; n = np.array([noise(a * .09, b * .09, 0, 21) for a, b in zip(x, z)]).reshape(shape); m = np.array([noise(a * .31, b * .31, 5, 22) for a, b in zip(x, z)]).reshape(shape)
+        self.Y = y + low + high * np.clip(inn / 11.0, 0, 1) ** .8 + 2.4 * (n - .4) + 1.5 * (m - .5) * np.clip(inn / 3, 0, 1); self.inside = (d * cell < 3.4) & ~sky.reshape(shape); self.wall = inn
+
+    def at(self, x, z):
+        """How high the roof is over a place."""
+        i = int(np.clip(round((z - self.Z[0]) / self.cell), 0, len(self.Z) - 1)); j = int(np.clip(round((x - self.X[0]) / self.cell), 0, len(self.X) - 1)); return float(self.Y[i, j])
+
+    def squares(self):
+        out = set()
+        for i in range(len(self.Z) - 1):
+            for j in range(len(self.X) - 1):
+                if self.inside[i:i + 2, j:j + 2].all():
+                    out.add((math.floor(self.X[j] / SQUARE), math.floor(self.Z[i] / SQUARE)))
+        return sorted(out)
+
+    def build(self, s, sq):
+        V, F, at_ = [], [], {}
+
+        def c(i, j):
+            if (i, j) not in at_:
+                at_[i, j] = len(V); V.append((self.X[j], self.Y[i, j], self.Z[i]))
+            return at_[i, j]
+        for i in range(len(self.Z) - 1):
+            for j in range(len(self.X) - 1):
+                if (math.floor(self.X[j] / SQUARE), math.floor(self.Z[i] / SQUARE)) == sq and self.inside[i:i + 2, j:j + 2].all():
+                    F.append((c(i, j), c(i, j + 1), c(i + 1, j + 1), c(i + 1, j)) if (i + j) % 2 else (c(i, j + 1), c(i + 1, j + 1), c(i + 1, j), c(i, j)))          # (it looks down)
+        s.mesh(np.array(V), F, 'tRock', orient=False, crease=24)
+
+
+class Hall(Lid):
+    """The ceilings of a place that's all rooms: over each floor and stair a vault of its own, papered, and a tin roof on the other side of it for whoever sees it from out there.
+    way.halls: {floor or stair: (how high over the floor it starts at the walls, how much higher it is in the middle, its tile)}; '' for the rest."""
+    def __init__(self, way, hole, cell=2.2):
+        from scipy.ndimage import distance_transform_edt
+        self.way, self.hole, self.cell = way, hole, cell; x0, z0, x1, z1 = hole.bounds; self.X = np.arange(x0 - 5, x1 + 5 + cell, cell); self.Z = np.arange(z0 - 5, z1 + 5 + cell, cell); GX, GZ = np.meshgrid(self.X, self.Z); x, z = GX.ravel(), GZ.ravel(); y = np.full(len(x), np.nan); who = np.full(len(x), -1); look = []
+        for q in sorted(way.flights, key=lambda q: q.name):
+            if q.cave:
+                l = LineString(q.line); on = contains_xy(q.P.buffer(.4, cap_style='flat'), x, z); y[on] = [q.y(l.project(Point(a, b))) for a, b in zip(x[on], z[on])]; who[on] = len(look); look.append(way.halls.get(q.name, way.halls['']))
+        for f in way.floors.values():
+            if f.cave:
+                on = contains_xy(f.A.buffer(.2), x, z); y[on] = f.y; who[on] = len(look); look.append(way.halls.get(f.name, way.halls['']))
+        shape = GX.shape; no = np.isnan(y).reshape(shape); d, (iz, ix) = distance_transform_edt(no, return_indices=True); who = who.reshape(shape); rise = np.zeros(shape); base = np.zeros(shape)
+        for k, (low, high, _t) in enumerate(look):          # (each comes down to its own walls, and to the ways out of it)
+            on = who == k; inn = distance_transform_edt(np.pad(on, 1))[1:-1, 1:-1] * cell; r = max(cell, float(inn.max())); t = np.clip((inn - cell) / max(cell, r - cell), 0, 1); rise[on] = high * np.sqrt(np.clip(1 - (1 - t[on]) ** 2, 0, 1)); base[on] = low
+        self.Y = (np.where(no, 0, y.reshape(shape)) + base + rise)[iz, ix]; self.inside = d * cell < 3.4; self.who = who[iz, ix]; self.tiles = [t for _a, _b, t in look]
+
+    def build(self, s, sq):
+        V, at_, F, top = [], {}, {}, []
+
+        def c(i, j, up=0.0):
+            if (i, j, up) not in at_:
+                at_[i, j, up] = len(V); V.append((self.X[j], self.Y[i, j] + up, self.Z[i]))
+            return at_[i, j, up]
+        for i in range(len(self.Z) - 1):
+            for j in range(len(self.X) - 1):
+                if (math.floor(self.X[j] / SQUARE), math.floor(self.Z[i] / SQUARE)) == sq and self.inside[i:i + 2, j:j + 2].all():
+                    k = max((self.Y[a, b], int(self.who[a, b])) for a in (i, i + 1) for b in (j, j + 1))[1]; q = ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j)) if (i + j) % 2 else ((i, j + 1), (i + 1, j + 1), (i + 1, j), (i, j)); F.setdefault(self.tiles[k], []).append(tuple(c(*p) for p in q)); top.append(tuple(c(*p, .35) for p in q[::-1]))
+        for t, f in list(F.items()) + [('Metal', top)]:
+            used = sorted({i for q in f for i in q}); at = {i: k for k, i in enumerate(used)}; s.mesh(np.array([V[i] for i in used]), [tuple(at[i] for i in q) for q in f], 't' + t, orient=False, crease=30)

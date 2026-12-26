@@ -100,7 +100,7 @@ def ring(L):
                 for t in (-1, 0, 1):
                     gap = t == 0 and (i in SPIRALS or (lv == 1 and i in (0, 12)) or any(b == i * 15 and y == HALL + lv * H for b, y in sf.BRIDGES))
                     if not gap:
-                        L.put('Starfall/Rail', (t * 2 * half(-8.05) / 3, lv * H, -8.05), 0, solid=1, Petal=('#ff9ac8', '#ffd070', '#c9a0ff')[(i + t) % 3])
+                        L.put('Starfall/Rail', (t * 2 * half(-8.05) / 3, lv * H + .009 * ((t + i) % 3), -8.05 + .012 * t), 0, solid=1, Petal=('#ff9ac8', '#ffd070', '#c9a0ff')[(i + t) % 3])
             front = 'FrontSchool' if col else 'Gatehouse' if kind == 'Gate' else 'FrontOpen' if kind in ('Market', 'Cafe') else 'FrontHall'
             L.put('Starfall/' + front, solid=True, Paper=PAPER.get(i, 'Cream'), **(dict(Glass=col + '*0.6', Glow=col + '*0.9', Paint=col) if col else {}))
             # upstairs
@@ -129,7 +129,7 @@ def ring(L):
                 L.put('Starfall/Turret', pt(89.6, b, HALL + k * H), b)
             L.put('Starfall/TurretTop%d' % (i // 2 % 4), pt(89.6, b, HALL + (m + 1) * H), b, Roof=('Rose', 'Violet', 'Teal')[i // 2 % 3])
     for i in SPIRALS:
-        L.group = 'Ring%02d' % i; L.put('Starfall/SpiralTower', pt(79.0, i * 15, HALL), i * 15, Roof='Rose')
+        L.group = 'Ring%02d' % i; L.put('Starfall/SpiralTower', pt(79.0, i * 15, HALL + .012), i * 15, Roof='Rose')
     L.group = 'Keep'
     with L.at(pt(106, 0, 0)):
         y = HALL + 6 * H - 6; L.put('Starfall/KeepTower0', (0, y, 0)); L.put('Starfall/KeepTower1', (0, y + 15, 0)); L.put('Starfall/KeepTower1', (0, y + 27, 0), 22.5); L.put('Starfall/KeepTower2', (0, y + 39, 0)); L.put('Starfall/KeepCrown', (0, y + 53, 0))

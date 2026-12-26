@@ -431,10 +431,10 @@ def MarshalDesk(s):
 @prop(F, 64, n=2)
 def WantedWall(s, i):
     """Posters three deep, 3 x 1.8: faces of all sorts, every one a beast. Paint."""
-    mats(s, 99); s.box((0, .9, .03), (3.0, 1.8, .06), 'plank'); [s.box((0, y, .06), (3.12, .10, .10), 'wood') for y in (0, 1.8)]; r = np.random.default_rng(11 + i)
+    mats(s, 99); s.box((0, .9, .03), (3.0, 1.8, .06), 'plank'); [s.box((0, y, .06), (3.12, .10, .10), 'wood') for y in (0, 1.8)]; r = np.random.default_rng(11 + i); up = []
     for k in range(13):
-        x, y, a = r.uniform(-1.22, 1.22), r.uniform(.42, 1.42), r.uniform(-9, 9)
-        with s.at((x, y, .075 + .006 * k), (0, 0, a)):
+        x, y, a = r.uniform(-1.22, 1.22), r.uniform(.42, 1.42), r.uniform(-9, 9); l = 1 + max([q[2] for q in up if abs(q[0] - x) < .54 and abs(q[1] - y) < .68] or [-1]); up.append((x, y, l))          # (pinned over whichever it covers)
+        with s.at((x, y, .075 + .034 * l), (0, 0, a)):
             s.box((0, 0, 0), (.46, .60, .006), 'page'); s.box((0, .23, .005), (.36, .06, .004), 'dark'); s.box((0, -.22, .005), (.30, .05, .004), 'red'); m = ('clay', 'moss', 'sandy', 'coal', 'rustm')[k % 5]; s.blob((0, .02, .008), (.12, .13, .012), m, n=8, k=3); j = k % 4
             [s.slab(o, .01, m, c=(q * .08, .14, .008)) for q in (-1, 1) for o in ([[(-.04, 0), (.04, 0), (q * .05, .10)], [(-.03, 0), (.03, 0), (.04, .16), (0, .20), (-.04, .16)], [(-.04, -.02), (.04, -.02), (q * .10, .03)], [(-.02, 0), (.02, 0), (q * .06, .14)]][j],)]; [s.blob((q * .045, .04, .018), .016, 'night', n=5, k=3) for q in (-1, 1)]; s.box((0, -.02, .016), (.16, .035, .006), 'night') if j == 1 else None
     s.slab(star(.16), .03, 'gold', c=(0, 1.96, .06))

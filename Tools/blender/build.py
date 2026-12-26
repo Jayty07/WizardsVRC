@@ -253,9 +253,11 @@ def paper(L, path, also=(), extra=()):
 def family_hubs(names, sheet, part):
     """The hubs laid out: the text the game reads, the one picture its painted pieces share, its map, and (without --part quick) the whole place put together in Blender."""
     import importlib
+    import apart
+    import clear
     import hublay
     for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); apart.apart(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
         say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())
@@ -271,6 +273,7 @@ def family_hubs(names, sheet, part):
 def family_streets(names, sheet, part):
     """The streets laid out (way_*.py): each one's ground as models of its own, the text the game reads with its map in it, and its world's shared picture. Nothing's written for one that breaks a rule (ways.Way.check), unless it's --part draft."""
     import importlib
+    import apart
     import hublay
     from props import REGISTRY
     from psxkit import finish
@@ -282,6 +285,7 @@ def family_streets(names, sheet, part):
             print('  %s: %s' % (name, b), flush=True)
         if bad and part != 'draft':
             raise SystemExit('%s breaks %d rules; not written.' % (name, len(bad)))
+        apart.apart(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
         finish.fresh(); out = os.path.join(MODELS, name); os.makedirs(out, exist_ok=True); keep, tris = set(), 0
         for n, make, tx, o in REGISTRY[name]:
             s = Sculpt(n); s.hewn = .026; s.thrift = 1.0; make(s); s.bones = {}

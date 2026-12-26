@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 44;
+        public const int CurrentVersion = 45;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -217,7 +217,8 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 41) UpgradeTo41();
             if (from < 42) UpgradeTo42();
             if (from < 43) UpgradeTo43();
-            if (from < 44) UpgradeTo44();
+            if (from < 44) LayOutStreets(1, 44);
+            if (from < 45) LayOutStreets(2, 45);
         }
 
         /// <summary>A zone as it's shipped (not an asset: only to compare with), or null if there's no such one.</summary>
@@ -237,23 +238,23 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>
-        /// v44: the streets laid out free of the grid: roads that wind and climb, squares, courts, stairs and bridges, modelled in
-        /// Blender (each zone's Hub Paper names its layout; what's painted in its map isn't built any more). Enemies walk on dead flat
-        /// roads only, with room for a duelling ring anywhere along their beat. For everybody; a street that had been edited is kept,
-        /// as text, in WorldData/Backup. Its people, quest things, fights and colours stay as they are.
+        /// v44 (World 1) and v45 (World 2): the streets laid out free of the grid: roads that wind and climb, squares, courts, stairs
+        /// and bridges, modelled in Blender (each zone's Hub Paper names its layout; what's painted in its map isn't built any more).
+        /// Enemies walk on dead flat roads only, with room for a duelling ring anywhere along their beat. For everybody; a street that
+        /// had been edited is kept, as text, in WorldData/Backup. Its people, quest things, fights and colours stay as they are.
         /// </summary>
-        private static void UpgradeTo44()
+        private static void LayOutStreets(int world, int version)
         {
             foreach (var z in FindAll<ZoneDefinition>())
             {
-                if (z == null || z.isHub || z.isTown || !string.IsNullOrEmpty(z.hubPaper)) continue;
+                if (z == null || z.world != world || z.isHub || z.isTown || !string.IsNullOrEmpty(z.hubPaper)) continue;
                 if (!File.Exists(StreetMap.Folder + "/" + z.zoneKey + ".txt")) continue;          // (a zone of your own)
                 var was = DefaultZone(z.zoneKey);
                 bool edited = was == null || Normalize(z.map) != Normalize(was.map) || Normalize(z.heightMap) != Normalize(was.heightMap);
-                string kept = edited ? KeepCopy(z, "v43") : null;
+                string kept = edited ? KeepCopy(z, "v" + (version - 1)) : null;
                 z.hubPaper = z.zoneKey;
                 EditorUtility.SetDirty(z);
-                Debug.Log("[WizardsVRC] Upgraded world data (v44): " + z.displayName + " is laid out anew, free of the grid." +
+                Debug.Log("[WizardsVRC] Upgraded world data (v" + version + "): " + z.displayName + " is laid out anew, free of the grid." +
                           (kept == null ? "" : " Yours had been edited: what it was is kept in " + kept + ". To build it again from its map, empty its Hub Paper."));
             }
         }

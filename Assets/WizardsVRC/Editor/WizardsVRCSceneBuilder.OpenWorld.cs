@@ -67,10 +67,18 @@ namespace WizardsVRC.EditorTools
                     if (cells.Count == 0) continue;
                     Vector3 outward = -OpenFront(tg, cells[0]), mouth = tg.Local(cells[0]) + outward * (tg.cell * 0.5f);
                     var sg = new ZoneGrid(sz);
-                    var ss = sg.Find('S');
-                    if (sg.height == 0 || ss.Count == 0) continue;
-                    Vector3 od = ZoneGrid.ToLocalDir(sg.OpenDirection(ss[0]));
-                    Vector3 home = sg.Local(ss[0]) - od * (sg.cell * 0.5f);
+                    if (sg.height == 0) continue;
+                    Vector3 od, home;
+                    HubPaper sp = sg.OnPaper ? ReadHubPaper(sz.hubPaper, StreetPaperDir) : null;
+                    HubMark door = sp != null ? sp.Mark("mouth") : null;
+                    if (door != null) { od = -door.Forward; home = door.pos; }          // (a street laid out on paper says where its tunnel is)
+                    else
+                    {
+                        var ss = sg.Find('S');
+                        if (ss.Count == 0) continue;
+                        od = ZoneGrid.ToLocalDir(sg.OpenDirection(ss[0]));
+                        home = sg.Local(ss[0]) - od * (sg.cell * 0.5f);
+                    }
                     Vector3 gate = plan.townPos + mouth;
                     Vector3 target = gate + outward * Mathf.Max(20f, town.openWorldGap);
                     var pos = new Vector3(target.x - home.x, plan.townPos.y + sz.openWorldRise, target.z - home.z);

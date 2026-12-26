@@ -224,7 +224,7 @@ namespace WizardsVRC.EditorTools
             int pick = 0;
             foreach (char c in z.zoneKey) pick += c;
             string kind = under ? "Iron" : IsDesert(z) ? "Butte" : "Mount";
-            Model(e.root, "Crag/" + kind + pick % 2, Vector3.zero, Quaternion.identity, Vector3.one, "Rock", rock, "Top", top, "Glow", new Tint(new Color(1f, 0.8f, 0.48f), 0.9f),
+            Model(e.root, "Crag/" + kind + pick % 2, new Vector3(0f, -0.04f, 0f), Quaternion.identity, Vector3.one, "Rock", rock, "Top", top, "Glow", new Tint(new Color(1f, 0.8f, 0.48f), 0.9f),
                 "Charm", new Tint(under ? new Color(0.34f, 0.94f, 0.86f) : IsDesert(z) ? new Color(1f, 0.84f, 0.5f) : new Color(0.55f, 0.8f, 1f), 0.9f));
             if (under) Model(e.root, "Crag/Root", new Vector3(0f, -1.5f, 0f), Quaternion.identity, new Vector3(1f, drop, 1f), "Rock", rock);
             float half = under ? 20f : 38f, hole = TunW / 2f + TunT;

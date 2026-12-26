@@ -115,6 +115,72 @@ def drop_hidden(sc, ground='foot', rays=220, most=9.0):
     return gone
 
 
+def part_flats(sc, times=4):
+    """Parts them where two pieces have a face in the same plane, one over the other: drawn, they'd flicker through each other. The one in front (the smaller, if neither is)
+    comes out a few millimetres, with whatever's flat round it in its own piece. Returns how many faces moved."""
+    moved = set()
+    for _ in range(times):
+        v, polys, _st, src = _polys(sc)
+        if not len(polys):
+            break
+        tri = [(q[0], q[k], q[k + 1]) for q in polys for k in range(1, len(q) - 1)]; of = [src[i] for i, q in enumerate(polys) for k in range(1, len(q) - 1)]; T = v[np.array(tri)]; span = float(np.ptp(v[np.unique(np.array(tri))], axis=0).max())
+        lift = float(np.clip(.0040 + .0006 * span, .0040, .010)); pair, got = native.flats(T, lift * .7, least=min(1e-4, 2e-5 * max(1.0, span))); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); area = np.linalg.norm(n, axis=1); n /= area[:, None] + 1e-15
+        if not len(pair):
+            break
+        N, A = {}, {}
+        for t, i in enumerate(of):
+            N[i] = N.get(i, 0) + n[t] * area[t]; A[i] = A.get(i, 0) + area[t] / 2
+        N = {i: q / (np.linalg.norm(q) + 1e-15) for i, q in N.items()}; at_, sheet, group = {}, {}, []
+        for i, q in enumerate(sc.f):
+            for p in q:
+                at_.setdefault(p, []).append(i)
+
+        def flat(i):
+            """The faces of its piece that lie flat with it, corner to corner."""
+            if i not in sheet:
+                k, todo = len(group), [i]; group.append([]); sheet[i] = k; o = v[sc.f[i][0]]
+                while todo:
+                    j = todo.pop(); group[k].append(j)
+                    for p in sc.f[j]:
+                        for m in at_[p]:
+                            if m not in sheet and m in N and N[m] @ N[i] > .9995 and abs((v[sc.f[m][0]] - o) @ N[i]) < 6e-4 and all(abs((v[x] - o) @ N[i]) < 6e-4 for x in sc.f[m]):
+                                sheet[m] = k; todo.append(m)
+            return sheet[i]
+        over = {}
+        for (a, b), g in zip(pair, got):
+            a, b, d = flat(of[a]), flat(of[b]), g[1]
+            if a != b:
+                if a > b:
+                    a, b, d = b, a, -d
+                e = over.setdefault((a, b), [0.0, 0.0]); e[0] += g[0]; e[1] += g[0] * d
+        if not over:
+            break
+        size = [sum(A[i] for i in q) for q in group]; way, off = [], np.zeros(len(group))
+        for (a, b), (w, d) in sorted(over.items()):
+            d /= w; way.append((b, a, d) if d > 3e-4 or abs(d) <= 3e-4 and (size[b], -b) < (size[a], -a) else (a, b, -d))
+        for _i in range(12):
+            still = True
+            for f, b, d in way:
+                need = lift - (d + off[f] - off[b])
+                if need > 1e-5 and off[f] < 6 * lift:
+                    off[f] += need; still = False
+            if still:
+                break
+        shift = {}
+        for k, q in enumerate(group):
+            if off[k] > 0:
+                for i in q:
+                    moved.add(i)
+                    for p in sc.f[i]:
+                        shift.setdefault(p, {})[k] = N[q[0]] * off[k]
+        for p, by in shift.items():
+            d = np.zeros(3)
+            for w in by.values():                           # (a corner of two that move goes out with both, but only once the same way)
+                l = np.linalg.norm(w); have = d @ w / l; d = d + w * max(0.0, 1 - have / l) if l > 0 else d
+            sc.v[p] = np.array(sc.v[p], float) + d
+    return len(moved)
+
+
 def grid(v, polys, st, src, which, step):
     """Cuts the big faces of 'which' into pieces no longer than step, so light can be laid on them corner by corner."""
     V = [tuple(p) for p in v]; at = {}
@@ -313,7 +379,7 @@ def quantise(rgb, mask, colours):
 
 def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blend=True):
     """sc -> Model. size: texture size in texels (w and h). ground: 'foot' = it stands on its lowest point, None = it hangs."""
-    v, polys, st, src = _polys(sc)
+    part_flats(sc); v, polys, st, src = _polys(sc)
     names = list(sc.paints)
     tiled = np.array([sc.paints[sc.fmat[i]]['kind'] == 'tile' for i in src])
     if tiled.any():

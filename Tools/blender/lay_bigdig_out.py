@@ -273,7 +273,7 @@ def quay(L):
     R.put('Pool1', 4.4, -.6, 0, up=w, Bed='Sludge', Glow='#60ffb0*1', solid=0); [R.put('CogPad%d' % (k % 2), 4.4 + r * math.cos(a), -.6 + r * math.sin(a), 40 * k, up=w + .01, scale=1.2, solid=0, Glow='#c0ffb0*1') for k, (r, a) in enumerate(((8.4, .5), (8.8, .9), (8.2, 3.6), (8.7, 4.0), (8.9, 5.3)))]
     R.put('GiantCap2', 4.4, -.6, 0, up=w - .2, scale=1.35, solid=.5, **cap(1)); R.put('GiantCap1', 5.3, .2, 40, up=w - .2, scale=.8, solid=.14, **cap(3)); [R.put('Moss%d' % (k % 4), 4.4 + 1.5 * math.cos(k), -.6 + 1.5 * math.sin(k), 60 * k, up=w - .05, scale=1.3, solid=0, Leaf='#48b098', Petal='#ffd080', **cap(k)) for k in range(6)]; R.put('Tinman1', 3.4, -1.8, 200, up=w + .02, Paint='#c84a3a')
     for k, a in enumerate((20, 140, 260)):      # tubs to paddle, each round its own loop
-        q = pt(a, 5.0); L.group = R.group; L.mark('boat', R_(R, (4.4 + q[0], w, -.6 + q[2])), a + 90, paint=PAINT[k], look=k % 2)
+        q = pt(a, 5.0); L.group = R.group; L.mark('boat', R_(R, (4.4 + q[0], w + .03, -.6 + q[2])), a + 90, paint=PAINT[k], look=k % 2)
     # its edge: chains between bollards, floats, oars, a crane with a net of barrels
     for k in range(16):
         a = 360 * k / 16 + 8

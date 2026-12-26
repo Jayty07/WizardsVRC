@@ -157,7 +157,7 @@ def banks(L):
                 if c == 0:
                     R.put('Stall0', -19.9, -57.4, 270, Fabric='#c84a3a'); R.put('Stall2', -19.9, -52.6 + .4, 270, Fabric='#3a9a92', Glow='#ffd070*1'); R.put('ChuckWagon', -23.6, -69.6 + 1, 20, Paint='#c84a3a'); R.put('HayMound1', -24.6, -64.4, 40); R.put('Hoodoo0', -25.4, -80.6, 0, scale=.9)
                 if c == 1:
-                    R.put('Sight/WaterPump', -20.0, -26.2, 90, solid=.7); R.mark('point', -20.0, -26.2, 90, key='TownPump'); R.mark('npc', -22.4, -28.0, 60, key='E'); R.put('Stall1', -20.0, -38.0, 270, Fabric='#e0a030'); R.put('Stall3', -20.0, -33.6, 270, Fabric='#8a5cf0', Glow='#1c94c0*0.6'); R.put('Sight/HitchRail', -23.7, -13.0, 90, solid=.9); R.put('Sight/Trough', -23.0, -12.6 - 7.5, 90, solid=.9)
+                    R.mark('point', -20.0, -26.2, 90, key='TownPump'); R.mark('npc', -22.4, -28.0, 60, key='E'); R.put('Stall1', -20.0, -38.0, 270, Fabric='#e0a030'); R.put('Stall3', -20.0, -33.6, 270, Fabric='#8a5cf0', Glow='#1c94c0*0.6'); R.put('Sight/HitchRail', -23.7, -13.0, 90, solid=.9); R.put('Sight/Trough', -23.0, -12.6 - 7.5, 90, solid=.9)
                     [R.put('Street/Crate%d' % (k % 2), -24.8 + .9 * (k % 2), -40.6 + 1.0 * (k // 2), 12 * k, dy=.0 if k < 4 else .82, scale=.8, solid=.9) for k in range(4)]; R.put('Street/Crate0', -24.4, -40.1, 40, dy=.80, scale=.72, solid=.9); R.mark('explore', -24.0, -40.0, key='ArchrockCrates')
                 if c == 2:
                     R.put('Ramada0', -20.0, 3.0, 90); R.put('Sight/CheckerTable', -20.0, 3.0, 0, solid=.7, scale=.9); R.put('StationBench', -20.2, -6.6, 90, Paint='#5a6ad0'); R.put('GreatCactus4', -20.4, 9.8, 0, scale=1.1, Leaf='#5a9860', Glow='#ffd070*1')

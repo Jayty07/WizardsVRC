@@ -926,7 +926,7 @@ def Rust_U(s, i):
     mats(s); o = 1.2; quad(s, (3.8, 0, o), (-3.8, 0, o), (-3.8, U, o), (3.8, U, o), 'wall'); quad(s, (-3.8, 0, 0), (-3.8, 0, o), (3.8, 0, o), (3.8, 0, 0), 'roof')
     quad(s, (-3.8, U, 0), (3.8, U, 0), (3.8, U, o), (-3.8, U, o), 'roof')
     for q in (-1, 1):
-        f = [(q * 3.8, 0, o), (q * 3.8, 0, 0), (q * 3.8, U, 0), (q * 3.8, U, o)]; quad(s, *(f[::-1] if q < 0 else f), 'wall'); s.tube([(q * 2.9, -1.2, .04), (q * 2.9, .05, 1.1)], .11, 'iron', n=5); beam(s, (q * 3.75, 0), (q * 3.75, U), .30, .10, 'roof', o)
+        f = [(q * 3.8, 0, o), (q * 3.8, 0, 0), (q * 3.8, U, 0), (q * 3.8, U, o)]; quad(s, *(f[::-1] if q < 0 else f), 'wall'); s.tube([(q * 2.9, -1.2, .04), (q * 2.9, .05, 1.1)], .11, 'iron', n=5); beam(s, (q * 3.75, 0), (q * 3.75, U), .30, .10, 'roof', o); a, b = max(q * 3.8, q * 4), min(q * 3.8, q * 4); quad(s, (a, 0, 0), (b, 0, 0), (b, U, 0), (a, U, 0), 'wall'); beam(s, (q * 4.02, 0), (q * 4.02, U), .36, .18, 'roof')          # (and the corner behind it shut)
     beam(s, (-3.8, .14), (3.8, .14), .28, .12, 'roof', o); beam(s, (-3.8, U - .14), (3.8, U - .14), .28, .12, 'roof', o)
     port = lambda x, y, r=.55: (panes(s, x, y - r, 2 * r, 2 * r, o + .08, 2, 2, 'port'), s.ringtube((x, y, o + .08), r + .06, .09, 'brass', n=11, k=4))
     if i == 0:

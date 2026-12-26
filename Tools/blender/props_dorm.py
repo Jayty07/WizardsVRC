@@ -85,12 +85,12 @@ def DormTrim(s):
     s.box((dx, dh + .14, .07), (dw + .62, .28, .18), 'timb', bevel=.02); star(s, (dx, dh + .15, .18), .12)
     # the step's face and lips
     for a, b in ((-W, -1.9), (1.9, W)):
-        s.box(((a + b) / 2, STEP / 2, EDGE + .02), (b - a, STEP, .06), 'timbd'); s.box(((a + b) / 2, STEP - .02, EDGE - .01), (b - a, .07, .12), 'timb', bevel=.01)
+        s.box(((a + b) / 2, STEP / 2 - .006, EDGE + .02), (b - a, STEP - .012, .06), 'timbd'); s.box(((a + b) / 2, STEP - .02, EDGE - .01), (b - a, .07, .12), 'timb', bevel=.01)
         s.tube([(a, STEP + .62, EDGE + .08), (b, STEP + .62, EDGE + .08)], .05, 'timb', n=5); [s.lathe([(0, 0)], 'timb') if False else s.tube([(x, STEP, EDGE + .08), (x, STEP + .22, EDGE + .08), (x, STEP + .40, EDGE + .08), (x, STEP + .60, EDGE + .08)], [.03, .05, .03, .035], 'timby', n=5) for x in np.arange(a + .25, b - .1, .36)]
     for x in (-1.9, 1.9):
         s.box((x, STEP + .38, EDGE + .08), (.16, .80, .16), 'timby', bevel=.01); ball(s, (x, STEP + .88, EDGE + .08), .11, 'gold'); quadz(s, [(x, 0, 5.2), (x, STEP / 2, 5.2), (x, STEP / 2, EDGE), (x, 0, EDGE)], 'timbd', (np.sign(x), 0, 0))
     for y, z in ((0, 5.2), (STEP / 2, EDGE)):
-        s.box((0, y + STEP / 4, z + .02), (3.8, STEP / 2, .06), 'timbd'); s.box((0, y + STEP / 2 - .02, z - .01), (3.8, .06, .12), 'timb', bevel=.01)
+        s.box((0, y + STEP / 4 - .006, z + .02), (3.8, STEP / 2 - .012, .06), 'timbd'); s.box((0, y + STEP / 2 - .02, z - .01), (3.8, .06, .12), 'timb', bevel=.01)
     # the window: frame, bars, a seat along it, shelves beside
     for q in (-1, 1):
         s.box((q * (2.3 + .10), (y0 + y1) / 2, D - .07), (.24, y1 - y0 + .1, .18), 'timby', bevel=.01); s.tube([(q * .78, y0, D + .12), (q * .78, y1, D + .12)], .05, 'timby', n=4)

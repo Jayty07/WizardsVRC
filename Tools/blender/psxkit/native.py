@@ -48,6 +48,25 @@ def escapes(tris, pts, nrm, rays=220, ground=None):
     return out
 
 
+def flats(tris, gap=.005, cosang=.9998, least=1e-4, most=400000):
+    """Pairs of triangles in one plane that cover each other: (pairs, [(covered, how far the second is in front of the first, x, y, z)])."""
+    t, tp = _f(tris.reshape(-1, 9)); pair = np.zeros((most, 2), np.int32); out = np.zeros((most, 5), np.float32)
+    n = min(most, lib().flats(tp, len(t), ctypes.c_float(gap), ctypes.c_float(cosang), ctypes.c_float(least), most, pair.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), out.ctypes.data_as(ctypes.POINTER(ctypes.c_float))))
+    return pair[:n], out[:n].astype(float)
+
+
+def sides(tris, pts, dirs, far=60.0):
+    """(looks that first meet a front, looks that first meet a back) from each place, over the given ways."""
+    t, tp = _f(tris.reshape(-1, 9)); p, pp = _f(pts); d, dp = _f(dirs); out = np.zeros((len(p), 2), np.float32)
+    lib().sides(tp, len(t), pp, len(p), dp, len(d), ctypes.c_float(far), out.ctypes.data_as(ctypes.POINTER(ctypes.c_float))); return out
+
+
+def cast(tris, pts, dirs, far=60.0, owner=None, mine=None):
+    """One look from each place: (the triangle it meets first, or -1, how far off). owner, mine: whose each triangle is and who's looking, so that nothing meets itself."""
+    t, tp = _f(tris.reshape(-1, 9)); p, pp = _f(pts); d, dp = _f(np.broadcast_to(dirs, np.shape(pts))); who = np.zeros(len(p), np.int32); dist = np.zeros(len(p), np.float32)
+    lib().cast(tp, len(t), pp, dp, len(p), ctypes.c_float(far), who.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), dist.ctypes.data_as(ctypes.POINTER(ctypes.c_float)), None if mine is None else _i(owner)[1], None if mine is None else _i(mine)[1]); return who, dist
+
+
 def lay_out(uv, w, h, fat=0.8):
     u, up = _f(uv.reshape(-1, 6))
     tid = np.zeros(w * h, np.int32); bary = np.zeros((w * h, 3), np.float32)

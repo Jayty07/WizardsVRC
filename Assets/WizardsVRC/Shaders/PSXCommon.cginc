@@ -19,9 +19,11 @@ static const float PsxBayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 
 // The wobble fades out with distance: full up to PSX_SNAP_NEAR metres, gone by PSX_SNAP_FAR. A snapped vertex can move
 // a pixel up or down the screen, which on ground seen at a low angle far away is a big jump in depth, enough to make
 // stacked surfaces (paving over its base, a floor over the paving) flicker through each other. Up close, where the
-// wobble shows, the jumps are small.
-#define PSX_SNAP_NEAR 6.0
-#define PSX_SNAP_FAR 14.0
+// wobble shows, the jumps are small; and nothing ever moves further than PSX_SNAP_MOST metres, a quarter of the gap that
+// the models are built with between one surface and the next (Tools/blender/apart.py), so that the wobble can't close it.
+#define PSX_SNAP_NEAR 4.0
+#define PSX_SNAP_FAR 10.0
+#define PSX_SNAP_MOST 0.0025
 
 // Snaps a clip-space position to a grid 'res' cells across half the screen's width (square cells). 0 = off.
 float4 PsxSnap(float4 clip, float res)
@@ -29,8 +31,9 @@ float4 PsxSnap(float4 clip, float res)
     if (res <= 0 || _Udon_PsxWarpOn < 0.5) return clip;
     float w = max(clip.w, 0.0001);
     float2 grid = res * float2(1.0, _ScreenParams.y / max(_ScreenParams.x, 1.0));
-    float2 snapped = round(clip.xy / w * grid) / grid * w;
-    clip.xy = lerp(snapped, clip.xy, saturate((w - PSX_SNAP_NEAR) / (PSX_SNAP_FAR - PSX_SNAP_NEAR)));
+    float2 jump = round(clip.xy / w * grid) / grid * w - clip.xy;
+    float metres = length(jump / float2(UNITY_MATRIX_P._m00, UNITY_MATRIX_P._m11));
+    clip.xy += jump * min(1.0, PSX_SNAP_MOST / max(metres, 0.00001)) * (1.0 - saturate((w - PSX_SNAP_NEAR) / (PSX_SNAP_FAR - PSX_SNAP_NEAR)));
     return clip;
 }
 

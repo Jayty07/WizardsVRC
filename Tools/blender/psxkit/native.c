@@ -133,6 +133,124 @@ void escapes(const float *tris, int nt, const float *pts, const float *nrm, int 
     free(T.idx); free(T.nodes);
 }
 
+/* Pairs of triangles that lie in one plane (within 'gap'), look the same way and cover each other: drawn, they'd flicker through each other.
+   out, five a pair: how much is covered, how far the second lies in front of the first, where (3). Returns how many there are (it writes no more than 'most'). */
+int flats(const float *tris, int nt, float gap, float cosang, float least, int most, int *pair, float *out) {
+    Tree T = { tris, nt, malloc(sizeof(int) * (nt + 1)), malloc(sizeof(Node) * (2 * nt + 2)), 0 };
+    double (*N)[4] = malloc(sizeof(double) * 4 * (nt + 1));
+    int found = 0;
+    for (int i = 0; i < nt; i++) {
+        const float *t = tris + 9 * i; double a[3], b[3], *n = N[i];
+        T.idx[i] = i;
+        for (int k = 0; k < 3; k++) { a[k] = (double)t[3 + k] - t[k]; b[k] = (double)t[6 + k] - t[k]; }
+        n[0] = a[1] * b[2] - a[2] * b[1]; n[1] = a[2] * b[0] - a[0] * b[2]; n[2] = a[0] * b[1] - a[1] * b[0];
+        double l = sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]); n[3] = l / 2;
+        for (int k = 0; k < 3; k++) n[k] = l > 0 ? n[k] / l : 0;
+    }
+    if (nt > 0) grow(&T, 0, nt);
+    for (int a = 0; a < nt; a++) {
+        const float *t = tris + 9 * a; const double *na = N[a]; double u[3], v[3], A[3][2], l = 0; float lo[3], hi[3];
+        if (na[3] < least) continue;
+        for (int k = 0; k < 3; k++) { u[k] = (double)t[3 + k] - t[k]; l += u[k] * u[k]; }
+        l = sqrt(l); if (l < 1e-6) continue;
+        for (int k = 0; k < 3; k++) u[k] /= l;
+        v[0] = na[1] * u[2] - na[2] * u[1]; v[1] = na[2] * u[0] - na[0] * u[2]; v[2] = na[0] * u[1] - na[1] * u[0];
+        for (int i = 0; i < 3; i++) { A[i][0] = A[i][1] = 0; for (int k = 0; k < 3; k++) { double q = (double)t[3 * i + k] - t[k]; A[i][0] += q * u[k]; A[i][1] += q * v[k]; } }
+        double turn = (A[1][0] - A[0][0]) * (A[2][1] - A[0][1]) - (A[2][0] - A[0][0]) * (A[1][1] - A[0][1]) > 0 ? 1 : -1;
+        tribox(t, lo, hi);
+        for (int k = 0; k < 3; k++) { lo[k] -= gap; hi[k] += gap; }
+        int stack[64], sp = 0; stack[sp++] = 0;
+        while (sp) {
+            const Node *q = &T.nodes[stack[--sp]];
+            if (q->lo[0] > hi[0] || q->hi[0] < lo[0] || q->lo[1] > hi[1] || q->hi[1] < lo[1] || q->lo[2] > hi[2] || q->hi[2] < lo[2]) continue;
+            if (q->left >= 0) { stack[sp++] = q->left; stack[sp++] = q->right; continue; }
+            for (int j = q->first; j < q->first + q->count; j++) {
+                int b = T.idx[j]; const double *nb = N[b]; const float *s = tris + 9 * b;
+                if (b <= a || nb[3] < least || na[0] * nb[0] + na[1] * nb[1] + na[2] * nb[2] < cosang) continue;
+                double P[12][2], Q[12][2], C[3], area = 0, cx = 0, cy = 0, d = 0; int m = 3;
+                for (int i = 0; i < 3; i++) { P[i][0] = P[i][1] = 0; for (int k = 0; k < 3; k++) { double w = (double)s[3 * i + k] - t[k]; P[i][0] += w * u[k]; P[i][1] += w * v[k]; } }
+                for (int e = 0; e < 3 && m; e++) {               /* what they share, on the first one's plane */
+                    double ax = A[e][0], ay = A[e][1], dx = A[(e + 1) % 3][0] - ax, dy = A[(e + 1) % 3][1] - ay; int w = 0;
+                    for (int i = 0; i < m; i++) {
+                        double *p = P[i], *r = P[(i + 1) % m], fp = ((p[1] - ay) * dx - (p[0] - ax) * dy) * turn, fr = ((r[1] - ay) * dx - (r[0] - ax) * dy) * turn;
+                        if (fp >= 0) { Q[w][0] = p[0]; Q[w][1] = p[1]; w++; }
+                        if ((fp >= 0) != (fr >= 0)) { double k = fp / (fp - fr); Q[w][0] = p[0] + (r[0] - p[0]) * k; Q[w][1] = p[1] + (r[1] - p[1]) * k; w++; }
+                    }
+                    m = w; memcpy(P, Q, sizeof(double) * 2 * m);
+                }
+                if (m < 3) continue;
+                for (int i = 1; i < m - 1; i++) {
+                    double k = ((P[i][0] - P[0][0]) * (P[i + 1][1] - P[0][1]) - (P[i + 1][0] - P[0][0]) * (P[i][1] - P[0][1])) / 2;
+                    area += k; cx += k * (P[0][0] + P[i][0] + P[i + 1][0]) / 3; cy += k * (P[0][1] + P[i][1] + P[i + 1][1]) / 3;
+                }
+                if (fabs(area) < least) continue;
+                cx /= area; cy /= area;
+                for (int k = 0; k < 3; k++) { C[k] = t[k] + u[k] * cx + v[k] * cy; d += (s[k] - C[k]) * nb[k]; }
+                if (fabs(d) > gap) continue;
+                if (found < most) { float *o = out + 5 * found; pair[2 * found] = a; pair[2 * found + 1] = b; o[0] = fabs(area); o[1] = d; o[2] = C[0]; o[3] = C[1]; o[4] = C[2]; }
+                found++;
+            }
+        }
+    }
+    free(T.idx); free(T.nodes); free(N);
+    return found;
+}
+
+/* The first thing a look meets: which triangle (-1: none), how far off, and whether its back. */
+static const int *whose; static int not_mine;                     /* (whose each triangle is, and who's looking: it doesn't meet itself) */
+static int meet(const Tree *T, const float *o, const float *d, float far, float *dist, int *back) {
+    float inv[3], best = far; int stack[64], sp = 0, got = -1;
+    for (int k = 0; k < 3; k++) inv[k] = 1.0f / (fabsf(d[k]) < 1e-9f ? 1e-9f : d[k]);
+    if (T->n > 0) stack[sp++] = 0;
+    while (sp) {
+        const Node *n = &T->nodes[stack[--sp]]; float a = 0, b = best;
+        for (int k = 0; k < 3; k++) { float t0 = (n->lo[k] - o[k]) * inv[k], t1 = (n->hi[k] - o[k]) * inv[k]; a = fmaxf(a, fminf(t0, t1)); b = fminf(b, fmaxf(t0, t1)); }
+        if (a > b + 1e-5f) continue;
+        if (n->left >= 0) { stack[sp++] = n->left; stack[sp++] = n->right; continue; }
+        for (int j = n->first; j < n->first + n->count; j++) {
+            if (whose && whose[T->idx[j]] == not_mine) continue;
+            const float *t = T->t + 9 * T->idx[j]; double e1[3], e2[3], h[3], s[3], q[3], det = 0, u = 0, v = 0, w = 0;
+            for (int k = 0; k < 3; k++) { e1[k] = (double)t[3 + k] - t[k]; e2[k] = (double)t[6 + k] - t[k]; s[k] = (double)o[k] - t[k]; }
+            h[0] = d[1] * e2[2] - d[2] * e2[1]; h[1] = d[2] * e2[0] - d[0] * e2[2]; h[2] = d[0] * e2[1] - d[1] * e2[0];
+            for (int k = 0; k < 3; k++) det += e1[k] * h[k];
+            if (fabs(det) < 1e-14) continue;
+            for (int k = 0; k < 3; k++) u += s[k] * h[k];
+            u /= det; if (u < 0 || u > 1) continue;
+            q[0] = s[1] * e1[2] - s[2] * e1[1]; q[1] = s[2] * e1[0] - s[0] * e1[2]; q[2] = s[0] * e1[1] - s[1] * e1[0];
+            for (int k = 0; k < 3; k++) { v += d[k] * q[k]; w += e2[k] * q[k]; }
+            v /= det; if (v < 0 || u + v > 1) continue;
+            w /= det; if (w > 1e-4 && w < best) { best = w; *back = det < 0; got = T->idx[j]; }
+        }
+    }
+    *dist = best; return got;
+}
+
+static Tree tree(const float *tris, int nt) {
+    Tree T = { tris, nt, malloc(sizeof(int) * (nt + 1)), malloc(sizeof(Node) * (2 * nt + 2)), 0 };
+    for (int i = 0; i < nt; i++) T.idx[i] = i;
+    if (nt > 0) grow(&T, 0, nt);
+    return T;
+}
+
+/* From each place, a look along each of 'nd' ways: how many first meet the front of something, and how many its back. */
+void sides(const float *tris, int nt, const float *pts, int np, const float *dirs, int nd, float far, float *out) {
+    Tree T = tree(tris, nt);
+    for (int i = 0; i < np; i++) {
+        out[2 * i] = out[2 * i + 1] = 0;
+        for (int r = 0; r < nd; r++) { float t; int back = 0; if (meet(&T, pts + 3 * i, dirs + 3 * r, far, &t, &back) >= 0) out[2 * i + back] += 1; }
+    }
+    free(T.idx); free(T.nodes);
+}
+
+/* One look from each place along a way of its own: which triangle it meets first (-1: none), and how far off. */
+void cast(const float *tris, int nt, const float *pts, const float *dirs, int np, float far, int *who, float *dist, const int *owner, const int *mine) {
+    Tree T = tree(tris, nt);
+    whose = mine ? owner : 0;
+    for (int i = 0; i < np; i++) { int back; if (mine) not_mine = mine[i]; who[i] = meet(&T, pts + 3 * i, dirs + 3 * i, far, dist + i, &back); }
+    whose = 0;
+    free(T.idx); free(T.nodes);
+}
+
 /* Which triangle covers each texel of a w x h sheet, and where in it. uv in texels; -1 = none. 'fat' (texels) also takes
    texels whose centre is just outside, so thin slivers and edges are painted by their own triangle. */
 void lay_out(const float *uv, int nt, int w, int h, float fat, int *id, float *bary) {

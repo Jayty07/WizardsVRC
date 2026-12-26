@@ -107,9 +107,9 @@ def soft(p, r):
 
 # ------------------------------------------------------------------ what a street's made of
 class Floor:
-    """One level: 'road' (where enemies may walk) with pavements round it, or a court with none. body: 'ground', or 'deck' (it stands on legs over whatever's under it)."""
-    def __init__(self, way, name, y, pave=3.6, body='ground', top=None, road=None, fronts=True, edge='rail', legs=True):
-        self.lane, self.legs = road or 'Road', legs; self.way, self.name, self.y, self.pave, self.body, self.top, self.fronts, self.edge = way, name, float(y), pave, body, top, fronts, edge; self.shapes, self.cuts, self.bare, self.lines, self.R, self.V, self.A = [], [], [], [], None, None, None
+    """One level: 'road' (where enemies may walk) with pavements round it, or a court with none. body: 'ground', or 'deck' (it stands on legs over whatever's under it). cave: it's underground, rock all round it and a roof over it."""
+    def __init__(self, way, name, y, pave=3.6, body='ground', top=None, road=None, fronts=True, edge='rail', legs=True, cave=False):
+        self.lane, self.legs, self.cave = road or 'Road', legs, cave; self.way, self.name, self.y, self.pave, self.body, self.top, self.fronts, self.edge = way, name, float(y), pave, body, top, fronts, edge; self.shapes, self.cuts, self.bare, self.lines, self.R, self.V, self.A = [], [], [], [], None, None, None
 
     def road(self, pts, w=19.0, cap='round'):
         """A stretch of road along a smooth line, w wide."""
@@ -139,8 +139,8 @@ class Floor:
 
 class Flight:
     """Steps along a line, from y0 at its start to y1 at its end. rests: where along it (0-1) there's a landing 1.6 m deep. kind: 'stair', or 'ramp' for a slope without steps."""
-    def __init__(self, way, name, pts, w, y0, y1, rests=(), kind='stair', body='ground', top='Step', rise=.19, edge='rail'):
-        self.way, self.name, self.w, self.y0, self.y1, self.kind, self.body, self.top, self.edge, self.rise, self.rests = way, name, w, float(y0), float(y1), kind, body, top, edge, rise, rests; self.lay(spline(pts, .5))
+    def __init__(self, way, name, pts, w, y0, y1, rests=(), kind='stair', body='ground', top='Step', rise=.19, edge='rail', cave=False):
+        self.cave = cave; self.way, self.name, self.w, self.y0, self.y1, self.kind, self.body, self.top, self.edge, self.rise, self.rests = way, name, w, float(y0), float(y1), kind, body, top, edge, rise, rests; self.lay(spline(pts, .5))
 
     def lay(self, line):
         rise, rests = self.rise, self.rests; self.line = line; self.L = length(self.line); self.P = LineString(self.line).buffer(self.w / 2, cap_style='flat', join_style='round', quad_segs=4)
@@ -191,7 +191,7 @@ class Way:
     """A zone in the making. See the top of this file, and any way_*.py."""
     def __init__(self, key, title, world, W=248.0, H=288.0, sea=-16.0, margin=44.0):
         self.key, self.title, self.world, self.W, self.H, self.sea, self.margin = key, title, world, W, H, sea, margin; self.floors, self.flights, self.bridges, self.F = {}, [], [], {}
-        self.L = Lay(key, 'way_%s.py' % key.lower()); self.wet, self.falls = [], []; self.waters, self.views, self.hills, self.clear, self.beats, self.rings, self.solids, self.pads, self.keep, self.edges, self.houses_ = [], [], [], [], {}, {}, [], [], [], [], []; self.mouth_ = None; self.walked = set(); self.settled = False; self.fails = []; self.marks, self.spots, self.over = [], {}, []; self.L.keep = []; self.spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'specs', 'zones.json'))).get(key, {})
+        self.L = Lay(key, 'way_%s.py' % key.lower()); self.hill_near = []; self.sheer, self.lonely = set(), []; self.halls, self.plain = None, {}; self.wet, self.falls = [], []; self.cavern, self.open_ = 15.0, []; self.waters, self.views, self.hills, self.clear, self.beats, self.rings, self.solids, self.pads, self.keep, self.edges, self.houses_ = [], [], [], [], {}, {}, [], [], [], [], []; self.mouth_ = None; self.walked = set(); self.settled = False; self.fails = []; self.marks, self.spots, self.over = [], {}, []; self.L.keep = []; self.spec = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'specs', 'zones.json'))).get(key, {})
 
     # ---- saying what's there
     def floor(self, name, y, **k):
@@ -216,12 +216,31 @@ class Way:
         """Nothing's built here: the ground falls to the sea (or the desert, or the dark), and whoever stands at the edge sees out."""
         self.views.append(poly); return self
 
-    def hill(self, poly, y, top=None):
-        """The ground stands at y here, whatever's near."""
-        self.hills.append((poly, y, top)); return self
+    def hill(self, poly, y, top=None, near=0.0):
+        """The ground stands at y here, whatever's near (or only this far away from floors and houses)."""
+        self.hills.append((poly, y, top)); self.hill_near.append(near); return self
+
+    def daylight(self, poly):
+        """Where a cave's open to the sky after all (its mouth)."""
+        self.open_.append(poly); return self
 
     def nohouse(self, poly):
         self.clear.append(poly); return self
+
+    def _out(self, name, where, side, line=0):
+        """From the middle of a floor outward: (where it starts, which way). where: how far along its road (0 to 1), on its right (side 1) or left (-1); or, over 1, a compass bearing from the middle of it."""
+        f = self.floors[name]
+        if f.lines and where <= 1:
+            p, d = at(f.lines[line], length(f.lines[line]) * where); return p, np.array([d[1], -d[0]]) * side
+        c = unary_union(f.shapes[:1] if not f.lines else f.shapes).centroid; a = math.radians(where); return np.array([c.x, c.y]), np.array([math.sin(a), math.cos(a)])
+
+    def beside(self, name, where, side=1, r=8.6, into=.6, line=0):
+        """The middle of something round, r across its half, that leans on a floor's edge there (a court, a claim)."""
+        f = self.floors[name]; p, n = self._out(name, where, side, line); A = soft(unary_union(f.shapes), 1.2).buffer(f.pave, quad_segs=5) if f.pave else soft(unary_union(f.shapes), 1.2); s = next(s for s in np.arange(1.0, 90, .1) if not contains_xy(A, *(p + n * s))); return tuple(p + n * (s + r - into))
+
+    def edge(self, name, where, side=1, back=1.4, line=0, turn=0.0):
+        """(x, z, yaw) of a place on a floor's pavement, that far from its outer edge, facing the road."""
+        f = self.floors[name]; p, n = self._out(name, where, side, line); s = next(s for s in np.arange(1.0, 90, .1) if not contains_xy(f.A, *(p + n * s))) if f.lines and where <= 1 else next(s for s in np.arange(90, 0, -.1) if contains_xy(f.A, *(p + n * s))); q = p + n * (s - back); return float(q[0]), float(q[1]), yaw(-n) + turn
 
     def mouth(self, x, z, turn, y=0.0):
         """Where the tunnel opens; turn = the way INTO the mountain."""
@@ -353,12 +372,21 @@ class Way:
         d, (iz, ix) = distance_transform_edt(np.isnan(own).reshape(GX.shape), return_indices=True); d = d.ravel() * res; h = own.reshape(GX.shape)[iz, ix].ravel(); g = h.copy(); rng = np.random.default_rng(seed + 5); wob = 2.2 * np.sin(x * .061 + 1.3 * seed) * np.sin(z * .053 + seed) + 1.4 * np.sin(x * .13 + z * .11)
         for far, up in rise:
             g = np.where(d + wob > far, h + up, g)
-        for p, y, top in self.hills:
-            g[contains_xy(p, x, z)] = y
+        for (p, y, top), near in zip(self.hills, self.hill_near):
+            g[contains_xy(p, x, z) & (d >= near)] = y
         out = d > self.margin + wob * 1.6
         for v in self.views:
             out |= contains_xy(v, x, z) & np.isnan(own)
         g[out] = -1e9; self.levels = []; cell = res / 2 + .01
+        under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave]
+        if under:                                           # (underground: rock straight up from the edge of everything, as high as the roof and a bit)
+            hole = unary_union(under).difference(unary_union(self.open_ or [Polygon()])); dug = np.zeros(len(x), bool); dug[contains_xy(hole, x, z)] = True
+            for q in self.flights:
+                if q.cave:
+                    on = contains_xy(q.P, x, z); way_ = LineString(q.line); h[on] = [round(q.y(way_.project(Point(a, b)))) for a, b in zip(x[on], z[on])]; own[on] = h[on]
+            d2, (iz, ix) = distance_transform_edt(np.isnan(own).reshape(GX.shape), return_indices=True); near = dug.reshape(GX.shape)[iz, ix].ravel(); d2 = d2.ravel() * res; h2 = np.where(np.isnan(own), 0, own).reshape(GX.shape)[iz, ix].ravel(); rock = near & (d2 > .1) & (d2 < 30); g[rock] = np.round(h2[rock] / 3.5) * 3.5 + self.cavern
+            for (p, y, top), near in zip(self.hills, self.hill_near):
+                on = contains_xy(p, x, z) & ~dug & (d >= near); g[on] = y
         if self.mouth_:                                     # (nothing rises in front of the tunnel's rock, nor inside it)
             g[(s > -1) & (s < 30) & (l > -44) & (l < 46) & ~out] = np.minimum(g[(s > -1) & (s < 30) & (l > -44) & (l < 46) & ~out], self.mouth_[3])
         vals = sorted({round(float(q), 2) for q in np.unique(g) if q > -1e8})
@@ -402,6 +430,13 @@ class Way:
         for q in self.flights:
             if q.body == 'ground':
                 self._flight(lay, q)
+        # ---- gaps a hand wide between any of these would be fins of whatever's behind, as high as that is: they're filled, level with what's next to them
+        laid = [q for q in out if q['own'] not in ('sea', 'country', 'hill')]; whole = unary_union([q['P'] for q in laid]); tree = STRtree([q['P'] for q in laid]) if laid else None
+        gaps = whole.buffer(.42, join_style='mitre').buffer(-.42, join_style='mitre').difference(whole) if laid else Polygon()
+        for q in [q for q in getattr(gaps, 'geoms', [gaps]) if isinstance(q, Polygon) and q.area > 1e-5]:
+            if q.area > 4 and q.buffer(-.2).area > .3 * q.area:
+                continue
+            near = [laid[i] for i in tree.query(q.buffer(.05))]; near = [n for n in near if n['P'].distance(q) < .05] or [laid[int(tree.nearest(q))]]; c = q.representative_point(); n = max(near, key=lambda n: n['P'].intersection(q.buffer(.06)).area); y = n['fn'](c.x, c.y) if n['fn'] else n['y']; out.append(dict(P=grain(q.buffer(.06, join_style='mitre')).difference(whole.buffer(-.03)) if False else q.buffer(.012, join_style='mitre'), y=y, top=n['top'] if n['top'] in ('Yard', 'Walk', 'Court', 'Bed', 'Plank') else 'Yard', side='yard', own='pad', fn=None))
         return out
 
     def _floor(self, lay, f):
@@ -476,7 +511,7 @@ class Way:
         """Cuts the ground, puts its models in the register (Models/<Zone>/...) and lays them on the paper, with everything you bump into."""
         import ways_ground as W
         from props import REGISTRY
-        self.patched = self.patches(); self.cut = W.Cut(self.patched, mesh); reg = REGISTRY[self.key] = []; L = self.L; here = lambda name, make: (reg.append((name, make, 16, dict(ground=None))), name)[1]
+        self.patched = self.patches(); self.cut = W.Cut(self.patched, mesh, sheer=self.sheer, plain=self.plain); reg = REGISTRY[self.key] = []; L = self.L; here = lambda name, make: (reg.append((name, make, 16, dict(ground=None))), name)[1]
 
         def model(fn, step=99.0):
             def make(s):
@@ -494,6 +529,13 @@ class Way:
                 L.put(self.key + '/' + here('D%d' % n, model(lambda s, c=c, sq=sq: c.build(s, sq), 6.5)), solid=True); n += 1
             if f.legs:
                 L.put(self.key + '/' + here('L%d' % n, model(lambda s, f=f: W.legs(s, self, f, under))))
+        # ---- a roof over what's underground
+        under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave]
+        if under:
+            L.group = 'Roof'; hole = unary_union(under).difference(unary_union(self.open_ or [Polygon()])).buffer(.05); lid = (W.Hall if self.halls else W.Lid)(self, hole)
+            for i, sq in enumerate(lid.squares()):
+                L.put(self.key + '/' + here('R%d' % i, model(lambda s, sq=sq: lid.build(s, sq))))
+            self.lid = lid
         # ---- what's wet
         L.group = 'Water'
         for i, ((p, y, _), of) in enumerate(zip(self.waters, self.wet)):
@@ -515,7 +557,7 @@ class Way:
                 for k in range(m):
                     a, b = round(k * (len(Q) - 1) / m), round((k + 1) * (len(Q) - 1) / m); seg = [(x, r['y'], z) for x, z in Q[a:b + 1]]
                     if len(seg) > 1:
-                        put(Q[(a + b) // 2], lambda s, seg=seg, k=k: (W.coping(s, seg), W.rail(s, [(x, y + .10, z) for x, y, z in seg], rail, seed=int(abs(seg[0][0] * 7 + seg[0][2] * 3)))))
+                        put(Q[(a + b) // 2], lambda s, seg=seg, k=k: (W.coping(s, seg), W.rail(s, [(x, y + .10, z) for x, y, z in seg], rail, seed=int(abs(seg[0][0] * 7 + seg[0][2] * 3)), ends=(k == 0 and math.hypot(Q[0][0] - Q[-1][0], Q[0][1] - Q[-1][1]) > .3, True))))
                 self.fence(Q, r['y'], 1.3 if walked else 4.4, 'Rail')
             else:
                 if r['what'] == 'level':
@@ -608,7 +650,7 @@ class Way:
                     self.spots[n].append(q); taken.append((*q, y))
         self.L.group = 'Marks'
         for n, (f, p, loop) in sorted(self.beats.items()):
-            y = self.floors[f].y; self.L.mark('patrol', (p[0][0], y, p[0][1]), 0, n=str(n), loop=int(loop), path='/'.join('%.2f,%.2f,%.2f' % (x, y, z) for x, z in p))
+            y = self.floors[f].y; self.L.mark('patrol', (p[0][0], y, p[0][1]), 0, n=str(n), loop=int(loop), **({'inner': 1} if n in getattr(self, 'inner', ()) else {}), path='/'.join('%.2f,%.2f,%.2f' % (x, y, z) for x, z in p))
             for i, q in enumerate(self.spots[n]):
                 self.L.mark('spot', (q[0], y, q[1]), 0, n=str(n), i=i)
         return self
@@ -632,6 +674,9 @@ class Way:
 
     def close(self, around='sea', level=None, orbs=8):
         """The last of it: the way in, what lies all round ('sea', 'desert', 'none' in an open world) and how high, and the orbs that drift along the pavements."""
+        if not os.environ.get('WAY_QUICK'):
+            import clear
+            clear.tidy(self, say=True)
         self.L.group = 'Marks'
         if self.mouth_:
             x, z, t, y = self.mouth_; self.L.mark('mouth', (x, y, z), t)

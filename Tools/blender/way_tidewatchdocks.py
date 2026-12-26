@@ -42,7 +42,7 @@ WALLS, ROOFS, PAINTS = ('BoardA', 'BoardB', 'BoardC'), ('RoofA', 'RoofB', 'RoofC
 
 
 def look(L):
-    T.surfaces(L, road=('Terrain/Cobble', '#9ca4ac', 2.4), walk=('Terrain/Flagstone', '#b4b8b8', 2.6), wall=('Terrain/StoneWall', '#8c98a0', 2.6), rock=('Terrain/MountainRock', '#8a8c94', 6.0), lawn=('Terrain/Grass', '#7a9a6c', 3.2), yard=('Hub/Mud', '#a89a84', 3.0), trim=('Hub/CastleStone', '#ccd2d2', 2.8), wood=('Street/Timber', '#8a7058', 1.4), path=('Terrain/WoodPlanks', '#b89c78', 2.2), Inlay=('Terrain/Flagstone', '#d8dcd8', 2.6), Deck=('Terrain/WoodPlanks', '#a8957e', 2.6), Plank=('Hub/Decking', '#cdb594', 2.4), Bed=('Hub/Mud', '#5a6460', 4.0))
+    T.surfaces(L, road=('Terrain/Cobble', '#9ca4ac', 2.4), walk=('Terrain/Flagstone', '#b4b8b8', 2.6), wall=('Terrain/StoneWall', '#8c98a0', 2.6), rock=('Terrain/MountainRock', '#8a8c94', 6.0), lawn=('Terrain/Grass', '#7a9a6c', 3.2), yard=('Hub/Mud', '#a89a84', 3.0), trim=('Hub/CastleStone', '#ccd2d2', 2.8), wood=('Street/Timber', '#8a7058', 1.4), path=('Terrain/Flagstone', '#a4acb2', 1.8), Inlay=('Terrain/Flagstone', '#d8dcd8', 2.6), Deck=('Terrain/WoodPlanks', '#a8957e', 2.6), Plank=('Hub/Decking', '#cdb594', 2.4), Bed=('Hub/Mud', '#5a6460', 4.0))
     for n, c in zip(WALLS, ('#c8d0cc', '#a8bcc8', '#d8c0a0')):
         L.tile(n, 'Hub/PaintBoard', c, 3.0)
     for n, c in zip(ROOFS, ('#5a7088', '#7a6a6a', '#4e6a6a')):

@@ -167,7 +167,7 @@ def Rise(s, i):
 
 @prop(F, 48, n=4, behind=[((-20, -20, -9), (20, -.3, -.02))])
 def Crown(s, i):
-    """The top of a wall: corbels carrying a parapet out over nothing, and its teeth. Its y 0 is the wall's top; it hangs 1.9 below. 0 whole; 1 a tooth out; 2 come down in steps; 3 a rotten timber gallery hung on the front. @Stone, Dark, Slate; Glow."""
+    """The top of a wall: corbels carrying a parapet out over nothing, and its teeth. Its y 0 is the wall's top, the last 3 m of it are its own. 0 whole; 1 a tooth out; 2 come down in steps; 3 a rotten timber gallery hung on the front. @Stone, Dark, Slate; Glow."""
     mats(s); face(s, -3.0, -.15, .34, ny=2, seed=30 + i); r = np.random.default_rng(950 + i); down = lambda x: (0 if i != 2 else -.1 + max(0, 1.75 - 1.05 * abs(x - .6)))        # how much of the parapet has come away there
     for k in range(6):                          # corbels, an arch between each and the next
         x = -3.33 + 6.67 * k / 5; s.rings([[(x + a * w, y, z) for a, z in ((-1, .30), (1, .30), (1, d), (-1, d))] for y, w, d in ((-1.95, .12, .42), (-1.55, .19, .74), (-1.40, .22, .78), (-.95, .24, 1.10))], 'tdark', cap0=False, cap1=False, crease=25)

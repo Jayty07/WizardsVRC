@@ -54,7 +54,7 @@ AIR = [('Archrock/SkyLamp', 'Drift', dict(sc=(1.4, 2.4), Paint=PAINTS, Fabric=PA
 
 def layout():
     w = plan(); L = w.L; look(L); w.settle(); F = w.floors; np = __import__('numpy')
-    w.person('H', -4.6, -133.6, 60); w.person('L', -9.0, 4.6, 110); w.person('P', -92.4, -56, 90)
+    w.person('H', -4.6, -133.6, 60); w.person('L', -9.0, 4.6, 110); w.person('P', -92.4, -56, 90); w.mark('stop', 21.4, -133.0, 285, room=2.0)
     w.thing('M', (-22.0, -56, 90), (9.2, -80.4, -80), (-65.6, -40, -90), (98.4, -36, -95)); w.thing('T', (-4.8, 34, 90), (-20, 87.6, 175), (9.8, 88.2, 185)); w.thing('X', (-6, 112, 0)); w.thing('C', (12.4, 138.6, 215)); w.cache((112.2, -46.6, 300)); w.tower(-6, 136.5, 180, 4.6, 10.4); w.find_spots(); w.pave(6)
 
     def pieces(w, d):

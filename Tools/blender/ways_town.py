@@ -113,7 +113,7 @@ class Dress:
     def _items(self, items):
         out = []
         for q in items:
-            m, k = q if isinstance(q, tuple) else (q, {}); lo, hi = (np.array(v, float) for v in fill.size(m)); out.append((m, k, hi - lo, (lo + hi) / 2))
+            m, k = q if isinstance(q, tuple) else (q, {}); lo, hi = (np.array(v, float) for v in fill.size(m)); out.append((m, k if lo[1] > -.2 * (hi[1] - lo[1]) or 'low' in k else dict(k, low=-lo[1]), hi - lo, (lo + hi) / 2))          # (one that hangs from its shelf stands on its foot here)
         w = np.array([k.get('often', 1.0) for _, k, _, _ in out]); return out, w / w.sum()
 
     def _size(self, q):
@@ -149,7 +149,7 @@ class Dress:
                 p = m + right * (s + wide / 2) + n * (deep / 2 + .14); r = max(wide, deep) / 2
                 if deep > 1.9 or not contains_xy(f.A, *(p + n * deep / 2)) or contains_xy(f.R, *(p + n * (deep / 2 + .9))) or contains_xy(self.no, *p) or not self.free(p, r * .8) or any(math.hypot(p[0] - a, p[1] - b) < c + r for a, b, c in edge):
                     s += .5; continue
-                self._lay(q, p, h['yaw'], h['y'], sc, group); self.hold(p, r); s += wide + g.uniform(*gap)
+                self._lay(q, p, h['yaw'], h['y'] + (.24 if h['kit'] == 'Front' else 0), sc, group); self.hold(p, r); s += wide + g.uniform(*gap)          # (a boardwalk's that much higher)
         return self.n - n0
 
     def rails(self, f, items, every=(3.0, 7.0), group='Rails', kinds=('drop', 'level', 'bank'), inset=.62):
@@ -317,7 +317,7 @@ def daylight(L, sun, light, sky, horizon, ground, bounce='#524084*0.3', fill=Non
 # ------------------------------------------------------------------ behind the street
 def neighbours(w, kit, walls, roofs, paints, glass='#ffd080*0.7', every=(10.5, 16.0), storeys=(0, 2), most=90, seed=0, keep=.86, inset=5.2):
     """More of the town, up on the terraces behind: houses that look out over the ones in front. Seen, never reached."""
-    L = w.L; L.group = 'Behind'; g = np.random.default_rng(seed + 77); G, U, R = KITS[kit]; busy = [(h['P'].centroid.x, h['P'].centroid.y, max(h['w'], h['d']) * .62) for h in w.houses_]; n0 = 0; walked = w.ground_.buffer(3.5).union(w.stair_.buffer(3.0)).union(w.mountain((-40, 46), 34, -6)); spots = []
+    L = w.L; L.group = 'Behind'; g = np.random.default_rng(seed + 77); G, U, R = KITS[kit]; busy = [(h['P'].centroid.x, h['P'].centroid.y, max(h['w'], h['d']) * .62) for h in w.houses_]; n0 = 0; walked = unary_union([w.ground_.buffer(3.5), w.stair_.buffer(3.0), w.mountain((-40, 46), 34, -6)] + w.lonely); spots = []          # (lonely: where nobody's built, however good the view)
     for v, p in w.levels[1:]:
         q = p.buffer(-inset, quad_segs=3)
         for part in ([q] if q.geom_type == 'Polygon' else list(getattr(q, 'geoms', []))):
@@ -361,7 +361,10 @@ def woods(w, kinds, n=150, seed=0, scale=(.8, 1.5), away=2.6, tops=None, **k):
         s = g.uniform(*scale); r = 1.7 * s
         if not ok or any((x - a) ** 2 + (z - b) ** 2 < (r + q) ** 2 for a, b, q in busy):
             continue
-        busy.append((x, z, r)); made += 1; m = kinds[int(g.integers(len(kinds)))]; m, ex = m if isinstance(m, tuple) else (m, {}); has = fill.slots(m); leaf = {**k, **ex}.get('Leaf', 'Leaves'); w.trees_.append((x, z, y, s, leaf if isinstance(leaf, str) else leaf[made % len(leaf)])); L.put(m, (x, y, z), g.uniform(0, 360), s * np.array([1, g.uniform(.9, 1.2), 1]), **{q: (v[int(g.integers(len(v)))] if isinstance(v, (list, tuple)) else v) for q, v in {**k, **ex}.items() if q in has or '@' + q in has})
+        m = kinds[int(g.integers(len(kinds)))]; m, ex = m if isinstance(m, tuple) else (m, {}); s *= ex.get('sc', 1.0); r = max(1.7 * s, ex.get('r', 0) * s); has = fill.slots(m)
+        if ex.get('sc') and (any((x - a) ** 2 + (z - b) ** 2 < (r + q) ** 2 for a, b, q in busy) or contains_xy(no.buffer(r - 1.7), x, z)):
+            continue          # (something bigger than a tree wants more room)
+        busy.append((x, z, r)); made += 1; leaf = {**k, **ex}.get('Leaf', 'Leaves'); w.trees_.append((x, z, y, s, leaf if isinstance(leaf, str) else leaf[made % len(leaf)])); L.put(m, (x, y, z), g.uniform(0, 360), s * np.array([1, g.uniform(.9, 1.2), 1]), **{q: (v[int(g.integers(len(v)))] if isinstance(v, (list, tuple)) else v) for q, v in {**k, **ex}.items() if q in has or '@' + q in has})
     w.behind = busy; return made
 
 
@@ -435,6 +438,27 @@ def dress(w, kit, walls, roofs, paints, fronts=(), kerbs=(), rails=(), lots=(), 
     air and d.air(air, n_air); return d
 
 
+# ------------------------------------------------------------------ rails, and what stands on them
+def siding(w, d, stock, line, y, off, a, b, cars=(), lead=1.0):
+    """Track beside a road, off metres to its right, from a to b metres along it, and what stands on it (names in stock: {name: (model, how long it is or None, size, its slots)}; None: a gap to walk through)."""
+    L = w.L; s = a; w.walked.add('Sight/Track')
+    while s < b:
+        p, u = at(line, s + 2); n = np.array([u[1], -u[0]]); q = p + n * off; L.group = 'Track'; L.put('Sight/Track', (q[0], y, q[1]), yaw(u), (1.0, 1, 1.03)); d.hold(q, 1.9); s += 4
+    s = a + lead
+    for c in cars:
+        if c is None:
+            s += 4.2; continue
+        m, long_, sc, k = stock[c]; lo, hi = fill.size(m); long_ = long_ or (hi[2] - lo[2]) * sc + .9
+        if s + long_ > b:
+            break
+        p, u = at(line, s + long_ / 2); n = np.array([u[1], -u[0]]); q = p + n * off; L.group = 'Trains'; mid = (hi[2] + lo[2]) / 2 * sc; has = fill.slots(m); L.put(m, (q[0] - u[0] * mid, y + .20, q[1] - u[1] * mid), yaw(u), sc, solid=True, **{x: v for x, v in k.items() if x in has}); s += long_
+
+
+def billboard(w, d, p, y, to, k, text, sc=1.0, size=.62, **wear):
+    """One of Bigdig's great lit boards at p, turned to a place, and what it says there (two or three short lines)."""
+    L = w.L; q = np.array(to, float) - p; f = yaw(q); q /= np.linalg.norm(q); L.group = 'Yards'; L.put('Bigdig/Billboard%d' % (k % 4), (p[0], y, p[1]), f + 180, sc, solid=.6, **wear); L.mark('sign', (p[0] + q[0] * .24 * sc, y + 4.1 * sc, p[1] + q[1] * .24 * sc), f + 180, text=text, size=size * sc, bare=1); L.lamp((p[0] + q[0] * 3, y + 4.4 * sc, p[1] + q[1] * 3), '#ffd8a0', 10, 1.1); d.hold(p, 4.6 * sc)
+
+
 # ------------------------------------------------------------------ castle walls instead of houses
 def bays(w, high=(0, 2), turrets=.22, wear=None, warm=(), seed=0, feet=(0, 0, 1, 1, 2, 3, 4, 5, 6, 6, 7, 7), hang=True):
     """A castle's own walls (Models/Keep) round a floor, where a town would have houses: bays 9 m high and more, whatever's in them, a parapet over them, and a tower at a joint now and then."""
@@ -444,8 +468,8 @@ def bays(w, high=(0, 2), turrets=.22, wear=None, warm=(), seed=0, feet=(0, 0, 1,
         L.group = 'Houses'; has = fill.slots(m); L.put(m, (p[0], y, p[1]), t, sc, **{a: v for a, v in {**wear, **k}.items() if a in has or '@' + a in has})
     towers, piers = [], []
     for i, h in enumerate(H):
-        h['built'] = True; a, b = np.array(h['a']), np.array(h['b']); n = np.array(h['n']); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); t = yaw(n); y = h['y']; W, D = h['w'], h['d']; f = (a + b) / 2; s = W / 8; k = int(g.integers(high[0], high[1] + 1)); top = 9 + 3 * k; h['top'] = y + top; h['c'] = f - n * D / 2; h['yaw'] = t; h['wear'] = dict(Roof=wear.get('Slate', '#3a3450')); foot = int(feet[int(g.integers(len(feet)))]); h['foot'] = foot
-        put('Keep/Foot%d' % foot, f, y, t, (s, 1, 1)); [put('Keep/Rise%d' % (g.random() > .6), f, y + 9 + 3 * q, t, (s, 1, 1)) for q in range(k)]; r = g.random(); put('Keep/Crown%d' % (0 if r < .46 else 1 if r < .68 else 2 if r < .84 else 3), f, y + top, t, (s, 1, 1)); put('Keep/Top%d' % (g.random() < .12), h['c'], y + top, t, (s, 1, D / 8))
+        h['built'] = True; a, b = np.array(h['a']), np.array(h['b']); n = np.array(h['n']); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); t = yaw(n); y = h['y']; W, D = h['w'], h['d']; f = (a + b) / 2; s = W / 8; k = max(1, int(g.integers(high[0], high[1] + 1))); top = 9 + 3 * k; h['top'] = y + top; h['c'] = f - n * D / 2; h['yaw'] = t; h['wear'] = dict(Roof=wear.get('Slate', '#3a3450')); foot = int(feet[int(g.integers(len(feet)))]); h['foot'] = foot
+        put('Keep/Foot%d' % foot, f, y, t, (s, 1, 1)); [put('Keep/Rise%d' % (g.random() > .6), f, y + 9 + 3 * q, t, (s, 1, 1)) for q in range(k - 1)]; r = g.random(); put('Keep/Crown%d' % (0 if r < .46 else 1 if r < .68 else 2 if r < .84 else 3), f, y + top, t, (s, 1, 1)); put('Keep/Top%d' % (g.random() < .12), h['c'], y + top, t, (s, 1, D / 8))
         for o, wide, e in ((u, D, f + u * W / 2 - n * D / 2), (-u, D, f - u * W / 2 - n * D / 2), (-n, W, f - n * D)):
             if not any(q is not h and q['P'].buffer(.3).contains(Point(*(e + o * .8))) and q['y'] + 9 + 3 * high[1] > y + top for q in H):
                 put('Keep/Back', e, y, yaw(o), (wide / 8 * (1.14 if o is not u and wide == W else 1), top, 1))
@@ -481,3 +505,46 @@ def ribs(w, line, wide, every=15.0, first=6.0, lost=.35, seed=0, y=0.0, skip=(),
         if any(math.hypot(p[0] - a, p[1] - b) < r for a, b, r in skip):
             continue
         w.L.group = 'Ribs'; has = fill.slots(m); w.L.put(m, (p[0], y, p[1]), yaw(d) + (180 if g.random() < .5 else 0), (wide / 24.6, 1.12, 1), **{a: v for a, v in wear.items() if a in has or '@' + a in has}); n = np.array([d[1], -d[0]]); [w.L.box((*(p + n * q * (wide / 2 - .7))[:1], y + 3.5, (p + n * q * (wide / 2 - .7))[1]), (1.8, 7, 1.8), yaw=yaw(d), name='Rib') for q in (-1, 1)]
+
+
+def panels(w, f, items, every=(1.0, 6.0), kinds=('bank',), group='Faces', seed=0, share=.8, bend=.7, lamp=None, **k):
+    """Big things with their backs to the walls of a floor: lengths of shored rock, side tunnels, plate. An item: model, or (model, dict(sc, often, sink: how far back into the wall, solid, and its slots))."""
+    L, g = w.L, np.random.default_rng(seed + 51); out = []; Q = [(q, {}) if isinstance(q, str) else q for q in items]; W = np.array([e.get('often', 1.0) for _, e in Q]); W = W / W.sum(); shut = w.mouths(1.2); marks = fill_marks(w)
+    for r in w.runs:
+        if r['floor'] != f.name or r['what'] not in kinds:
+            continue
+        P = r['line']; l = length(P); s = g.uniform(.3, 2.0)
+        while s < l - 2.5:
+            m, e = Q[int(g.choice(len(Q), p=W))]; lo, hi = fill.size(m); sc = e.get('sc', 1.0); wide = (hi[0] - lo[0]) * sc
+            if s + wide > l or g.random() > share:
+                s += g.uniform(1.0, 3.0); continue
+            a, b = at(P, s)[0], at(P, s + wide)[0]; u = (b - a) / (np.linalg.norm(b - a) + 1e-9); n = np.array([-u[1], u[0]]); c = (a + b) / 2; mid = [at(P, s + wide * t)[0] for t in (.25, .5, .75)]; off = [float((q - a) @ n) for q in mid]; box = LineString([tuple(a), tuple(b)]).buffer(1.0)
+            if max(map(abs, off)) > bend or box.intersects(shut) or any(math.hypot(c[0] - x, c[1] - z) < wide / 2 + q for x, z, q in marks):
+                s += 1.2; continue
+            p = c - n * (e.get('sink', .25) + max(0, -min(off + [0]))); y = r['y'] - e.get('drop', .05); L.group = group; has = fill.slots(m); L.put(m, (p[0], y, p[1]), yaw(n), (sc, sc * e.get('tall', 1.0), sc), solid=e.get('solid', None), **{q: (v[int(g.integers(len(v)))] if isinstance(v, (list, tuple)) else v) for q, v in {**k, **e}.items() if q in has or '@' + q in has}); out.append((p, n, m)); w.no_ = getattr(w, 'no_', []) + [(c[0] + n[0] * .8, c[1] + n[1] * .8, wide * .42)]
+            if lamp and (e.get('lit') or g.random() < .3):
+                q = p + n * 1.4; L.lamp((q[0], y + e.get('at', 3.2), q[1]), *lamp)
+            s += wide + g.uniform(*every)
+    return out
+
+
+def plating(w, f, items, comb=(), kinds=('bank',), high=10.0, group='Faces', seed=0, sink=.02, skip=None, lamp=None, tall=None, **k):
+    """A floor's walls plated from end to end: lengths of wall (8 m models, stretched a little so that they meet), and something along the top of them. tall: how much they're stretched upward (else as high as the wall is)."""
+    L, g = w.L, np.random.default_rng(seed + 57)
+    for r in w.runs:
+        if r['floor'] != f.name or r['what'] not in kinds:
+            continue
+        P = r['line']; l = length(P); m = max(1, round(l / 8.0)); drop = abs(r['drop'])
+        if l < 1.2:
+            continue
+        for i in range(m):
+            a, b = np.array(at(P, l * i / m)[0]), np.array(at(P, l * (i + 1) / m)[0]); u = (b - a) / (np.linalg.norm(b - a) + 1e-9); n = np.array([-u[1], u[0]]); mid = at(P, l * (i + .5) / m)[0]; c = (a + b) / 2; back = min(0.0, float((mid - c) @ n)); q = c - n * sink + n * back; wide = float(np.linalg.norm(b - a)) / 8.0 * 1.012
+            if skip and skip(*q):
+                continue
+            L.group = group; t = yaw(n)
+            for (kit, y, up) in ((items, r['y'] - .05, tall or (drop + .25) / high), (comb, r['y'] - .05 + (high * tall if tall else drop + .25), 1.0)):
+                if not kit:
+                    continue
+                Q = [(z, {}) if isinstance(z, str) else z for z in kit]; W = np.array([e.get('often', 1.0) for _, e in Q]); mdl, e = Q[int(g.choice(len(Q), p=W / W.sum()))]; has = fill.slots(mdl); L.put(mdl, (q[0], y, q[1]), t, (wide, up, 1.0), solid=None, **{x: v for x, v in {**k, **e}.items() if x in has or '@' + x in has})
+                if lamp and kit is items and (e.get('lit') or g.random() < .25):
+                    p = q + n * 2.2; L.lamp((p[0], y + 4.5, p[1]), *lamp)

@@ -1113,6 +1113,8 @@
 "Glow",
 "Paint"
 ],
+"Bigdig/DrillBit": [],
+"Bigdig/DrillRod": [],
 "Bigdig/Engine0": [
 "Paint"
 ],
@@ -1192,6 +1194,7 @@
 "Glow",
 "Paint"
 ],
+"Bigdig/LongTable0": [],
 "Bigdig/LongTable1": [
 "Glow",
 "Neon"
@@ -1586,6 +1589,14 @@
 "Bigdig/TubSeat": [
 "Paint"
 ],
+"Bigdig/TunnelRing0": [
+"Glow",
+"Paint"
+],
+"Bigdig/TunnelRing1": [
+"Glow",
+"Paint"
+],
 "Bigdig/Vat0": [
 "Glow"
 ],
@@ -1723,6 +1734,339 @@
 "Glow",
 "Paint"
 ],
+"Casino/Bay0": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay1": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay2": [
+"@Carpet",
+"@Lacquer",
+"@Pad",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay3": [
+"@Lacquer",
+"@Pad",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay4": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay5": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay6": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay7": [
+"@Carpet",
+"@Lacquer",
+"@Pad",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay8": [
+"@Lacquer",
+"@Pad",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bay9": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Bird": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Blank": [
+"@Lacquer"
+],
+"Casino/Board": [
+"@Lacquer",
+"Bulb",
+"Neon"
+],
+"Casino/Booth": [
+"@Pad",
+"Neon",
+"Neon2"
+],
+"Casino/Bottle": [
+"Neon",
+"Neon2"
+],
+"Casino/Buttress": [
+"@Rock"
+],
+"Casino/Cage": [
+"@Carpet",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Canopy0": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Canopy1": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Cards": [],
+"Casino/Carpet": [
+"@Carpet"
+],
+"Casino/Chain": [],
+"Casino/Chandelier0": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Chandelier1": [
+"Bulb",
+"Neon"
+],
+"Casino/Corner": [
+"@Lacquer",
+"Bulb"
+],
+"Casino/Crest0": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Crest1": [
+"Neon",
+"Neon2"
+],
+"Casino/Crest2": [
+"Bulb",
+"Neon"
+],
+"Casino/Dice": [],
+"Casino/Doorway": [
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Edge": [
+"@Lacquer"
+],
+"Casino/Fountain": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Front0": [
+"@Lacquer",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Front1": [
+"@Lacquer",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Game0": [],
+"Casino/Game1": [],
+"Casino/Game2": [
+"@Pad"
+],
+"Casino/Game3": [],
+"Casino/Garland": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Goods0": [],
+"Casino/Goods1": [],
+"Casino/Goods2": [
+"Neon2"
+],
+"Casino/Goods3": [],
+"Casino/Goods4": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Goods5": [
+"Bulb",
+"Neon"
+],
+"Casino/Inlay": [
+"Bulb"
+],
+"Casino/Island": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Jackpot": [
+"@Lacquer",
+"Bulb",
+"Neon"
+],
+"Casino/Penthouse": [
+"@Carpet",
+"@Lacquer",
+"@Pad",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Piano": [
+"@Carpet",
+"@Pad",
+"Bulb",
+"Neon"
+],
+"Casino/Plain": [
+"@Lacquer",
+"@Wall",
+"@Wood",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Plate": [
+"@Lacquer"
+],
+"Casino/Post0": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Post1": [
+"@Lacquer",
+"Neon",
+"Neon2"
+],
+"Casino/Rail": [
+"@Lacquer",
+"@Pad",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Roof0": [
+"@Lacquer",
+"Bulb"
+],
+"Casino/Roof1": [
+"@Lacquer"
+],
+"Casino/Search": [
+"Bulb"
+],
+"Casino/Skyscraper": [
+"@Lacquer",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Tier0": [
+"@Lacquer",
+"Bulb",
+"Neon"
+],
+"Casino/Tier1": [
+"@Lacquer",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Tier2": [
+"@Lacquer",
+"@Wall",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Vault": [
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/Vent": [
+"Bulb"
+],
+"Casino/Waystone": [
+"Bulb"
+],
+"Casino/Wheel": [
+"Bulb",
+"Neon",
+"Neon2"
+],
+"Casino/WheelStand": [
+"@Carpet",
+"@Lacquer",
+"Bulb",
+"Neon",
+"Neon2"
+],
 "Castle/BannerPole": [
 "@Stone",
 "Paint"
@@ -1736,6 +2080,9 @@
 "Crystal",
 "Glow",
 "Paint"
+],
+"Castle/Crystal1": [
+"Crystal"
 ],
 "Castle/FloatIsle": [
 "@Rock",
@@ -1837,6 +2184,173 @@
 "@Roof",
 "@Trim",
 "@Wall",
+"Glow"
+],
+"Fort/Angle0": [
+"@Plate",
+"Lamp"
+],
+"Fort/Angle1": [
+"@Plate",
+"Cloth",
+"Glow"
+],
+"Fort/Bed0": [
+"@Plate",
+"@Rock"
+],
+"Fort/Bed1": [
+"@Plate",
+"@Rock",
+"Lamp"
+],
+"Fort/Beetle": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Belltent": [
+"Cloth",
+"Glow"
+],
+"Fort/Blank": [
+"@Plate"
+],
+"Fort/Car0": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Car1": [],
+"Fort/Car2": [
+"@Plate",
+"Glow"
+],
+"Fort/Comb0": [],
+"Fort/Comb1": [],
+"Fort/Comb2": [
+"Flood"
+],
+"Fort/Comb3": [
+"Lamp"
+],
+"Fort/Crane": [
+"Glow",
+"Lamp"
+],
+"Fort/Deck0": [
+"@Plate"
+],
+"Fort/Deck1": [
+"@Plate",
+"Glow"
+],
+"Fort/Engine": [
+"@Plate",
+"Glow"
+],
+"Fort/Gantry": [
+"Flood",
+"Heart",
+"Lamp"
+],
+"Fort/Heartrock": [
+"@Rock",
+"Heart"
+],
+"Fort/Heron": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Kettle": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Lastspike": [
+"Cloth",
+"Glow"
+],
+"Fort/Mast": [
+"Flood",
+"Lamp"
+],
+"Fort/Plate0": [
+"@Plate",
+"Glow"
+],
+"Fort/Plate1": [
+"@Plate"
+],
+"Fort/Plate2": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Plate3": [
+"@Plate"
+],
+"Fort/Plate4": [
+"@Plate",
+"Cloth",
+"Glow"
+],
+"Fort/Plate5": [
+"@Plate",
+"Flood"
+],
+"Fort/Plate6": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Plate7": [
+"@Plate",
+"Glow"
+],
+"Fort/Plate8": [
+"@Plate",
+"Cloth",
+"Glow"
+],
+"Fort/Plate9": [
+"@Plate",
+"Glow",
+"Lamp"
+],
+"Fort/Stores0": [
+"Cloth",
+"Glow"
+],
+"Fort/Stores1": [],
+"Fort/Stores2": [
+"Glow"
+],
+"Fort/Stores3": [],
+"Fort/Stores4": [
+"Cloth"
+],
+"Fort/Stores5": [
+"Glow"
+],
+"Fort/Strip0": [],
+"Fort/Strip1": [
+"Glow"
+],
+"Fort/Strip2": [],
+"Fort/Table": [
+"Glow"
+],
+"Fort/Tower": [
+"@Plate",
+"Cloth",
+"Flood",
+"Glow",
+"Lamp"
+],
+"Fort/Waystone": [
+"@Plate",
 "Glow"
 ],
 "Green/Agave": [],
@@ -2314,6 +2828,7 @@
 "@Stone",
 "Glow"
 ],
+"Land/PipeStack": [],
 "Land/Saguaro0": [
 "@Skin",
 "Petal"
@@ -2345,6 +2860,208 @@
 "Land/Tree4": [
 "@Bark",
 "@Leaf"
+],
+"Pit/Butte0": [
+"@Rock"
+],
+"Pit/Butte1": [
+"@Rock"
+],
+"Pit/Buttress0": [
+"@Rock",
+"Glow"
+],
+"Pit/Buttress1": [
+"@Rock",
+"Crystal"
+],
+"Pit/Caps0": [
+"Crystal",
+"Ore"
+],
+"Pit/Caps1": [
+"Crystal",
+"Ore"
+],
+"Pit/Cart0": [
+"Ore"
+],
+"Pit/Cart1": [
+"Ore"
+],
+"Pit/Cart2": [
+"Glow"
+],
+"Pit/Column0": [
+"@Rock",
+"Crystal"
+],
+"Pit/Column1": [
+"@Rock",
+"Glow"
+],
+"Pit/Column2": [
+"@Rock",
+"Glow"
+],
+"Pit/Face0": [
+"@Rock",
+"Ore"
+],
+"Pit/Face1": [
+"@Rock",
+"Glow"
+],
+"Pit/Face2": [
+"@Deep",
+"@Rock",
+"Glow"
+],
+"Pit/Face3": [
+"@Rock",
+"Crystal",
+"Glow",
+"Ore"
+],
+"Pit/Face4": [
+"@Rock",
+"Glow",
+"Ore"
+],
+"Pit/Face5": [
+"@Rock",
+"Crystal"
+],
+"Pit/Face6": [
+"@Rock",
+"Ore"
+],
+"Pit/Face7": [
+"@Rock"
+],
+"Pit/Face8": [
+"@Rock",
+"Crystal",
+"Glow"
+],
+"Pit/Face9": [
+"@Deep",
+"@Rock",
+"Glow"
+],
+"Pit/Geode": [
+"@Rock",
+"Crystal",
+"Ore"
+],
+"Pit/Hang": [
+"Glow"
+],
+"Pit/Headframe": [
+"Glow"
+],
+"Pit/Heap0": [
+"Crystal",
+"Ore"
+],
+"Pit/Heap1": [],
+"Pit/Heap2": [
+"Glow"
+],
+"Pit/Loco": [
+"Glow"
+],
+"Pit/Mite0": [
+"@Rock"
+],
+"Pit/Mite1": [
+"@Rock",
+"Glow"
+],
+"Pit/Mite2": [
+"@Rock",
+"Crystal"
+],
+"Pit/Nugget": [
+"Glow",
+"Ore"
+],
+"Pit/Pool0": [
+"Crystal"
+],
+"Pit/Pool1": [
+"Crystal"
+],
+"Pit/Pool2": [
+"Crystal"
+],
+"Pit/Portal": [
+"@Deep",
+"@Rock",
+"Glow"
+],
+"Pit/Pump": [
+"@Rock",
+"Crystal",
+"Glow"
+],
+"Pit/Set0": [
+"Glow"
+],
+"Pit/Set1": [
+"Glow"
+],
+"Pit/Set2": [
+"Glow"
+],
+"Pit/Smelter": [
+"@Deep",
+"@Rock",
+"Glow",
+"Ore"
+],
+"Pit/Stamps": [
+"Glow",
+"Ore"
+],
+"Pit/Tite0": [
+"@Rock"
+],
+"Pit/Tite1": [
+"@Rock"
+],
+"Pit/Tite2": [
+"@Rock",
+"Crystal",
+"Ore"
+],
+"Pit/Tite3": [
+"@Rock"
+],
+"Pit/Track0": [],
+"Pit/Track1": [],
+"Pit/Track2": [],
+"Pit/Track3": [],
+"Pit/Track4": [],
+"Pit/Waystone": [
+"@Rock",
+"Crystal",
+"Ore"
+],
+"Pit/Winze": [
+"Glow",
+"Ore"
+],
+"Place/Flatbed": [
+"@Floor",
+"Glow"
+],
+"Place/RailCar": [
+"Glow",
+"Night"
+],
+"Quest/ArmorRack": [
+"Glow"
 ],
 "Room/ArmChair": [
 "Paint"
@@ -2390,6 +3107,7 @@
 "Glow",
 "Neon"
 ],
+"Sight/BlastBarrel": [],
 "Sight/BountyBoard": [
 "@Roof"
 ],
@@ -2402,10 +3120,21 @@
 "Sight/GoldPile": [
 "Crystal"
 ],
+"Sight/GraveMound": [],
 "Sight/HitchRail": [],
 "Sight/KeyRack": [],
+"Sight/Locomotive": [
+"Glow",
+"Paint",
+"Trim"
+],
 "Sight/LuggageCart": [
 "Paint"
+],
+"Sight/PassengerCar": [
+"Glow",
+"Paint",
+"Trim"
 ],
 "Sight/Piano": [],
 "Sight/Roulette": [],
@@ -2424,6 +3153,10 @@
 "@Rock",
 "Glow"
 ],
+"Sight/StandingStone1": [
+"@Rock",
+"Glow"
+],
 "Sight/Stove": [],
 "Sight/TicketBooth": [
 "@Roof",
@@ -2431,10 +3164,188 @@
 "Glass"
 ],
 "Sight/Track": [],
+"Sight/TrainWheel": [
+"Paint",
+"Trim"
+],
 "Sight/Trough": [],
 "Sight/WaterPump": [],
 "Sight/WheelChandelier": [
 "Glow"
+],
+"Siphon/Arm": [
+"Gold"
+],
+"Siphon/Bay0": [
+"@Base",
+"@Tile",
+"Glass",
+"Gold"
+],
+"Siphon/Bay1": [
+"@Base",
+"@Tile",
+"Gold"
+],
+"Siphon/Bay2": [
+"@Base",
+"@Tile"
+],
+"Siphon/Bay3": [
+"@Base",
+"@Tile",
+"Gold",
+"Lamp"
+],
+"Siphon/Bay4": [
+"@Base",
+"@Tile",
+"Glass",
+"Gold"
+],
+"Siphon/Bay5": [
+"@Base",
+"@Tile",
+"Gold",
+"Lamp"
+],
+"Siphon/Bay6": [
+"@Base",
+"@Tile",
+"Glass",
+"Gold"
+],
+"Siphon/Bay7": [
+"@Base",
+"@Tile",
+"Gold",
+"Lamp"
+],
+"Siphon/Bay8": [
+"@Base",
+"@Tile",
+"Glass",
+"Gold"
+],
+"Siphon/Bay9": [
+"@Base",
+"@Tile",
+"Glass",
+"Gold"
+],
+"Siphon/Blank": [
+"@Tile"
+],
+"Siphon/Channel0": [
+"Gold"
+],
+"Siphon/Channel1": [
+"Gold"
+],
+"Siphon/Channel2": [
+"Gold"
+],
+"Siphon/Channel3": [
+"Gold"
+],
+"Siphon/Channel4": [
+"Gold"
+],
+"Siphon/Crest0": [],
+"Siphon/Crest1": [
+"Gold"
+],
+"Siphon/Crest2": [
+"Gold"
+],
+"Siphon/Drain": [
+"Gold"
+],
+"Siphon/Flat0": [
+"Gold"
+],
+"Siphon/Flat1": [
+"Gold"
+],
+"Siphon/Flat2": [
+"Gold"
+],
+"Siphon/Flat3": [
+"Gold"
+],
+"Siphon/Goods0": [
+"Gold"
+],
+"Siphon/Goods1": [
+"Gold"
+],
+"Siphon/Goods2": [
+"Gold"
+],
+"Siphon/Goods3": [
+"Gold"
+],
+"Siphon/Goods4": [],
+"Siphon/Line0": [
+"@Plate",
+"Glass",
+"Gold"
+],
+"Siphon/Line1": [
+"@Plate",
+"Glass",
+"Gold"
+],
+"Siphon/Line2": [
+"@Plate",
+"Glass",
+"Gold"
+],
+"Siphon/Line3": [
+"@Plate",
+"Gold"
+],
+"Siphon/Medusa": [
+"Glass",
+"Gold",
+"Lamp"
+],
+"Siphon/Post0": [
+"@Base",
+"Gold"
+],
+"Siphon/Post1": [
+"@Base",
+"Gold"
+],
+"Siphon/Roof0": [
+"@Plate",
+"Glass"
+],
+"Siphon/Roof1": [
+"@Plate"
+],
+"Siphon/Rotary": [
+"Gold",
+"Lamp"
+],
+"Siphon/Trunk": [
+"Gold"
+],
+"Siphon/Vat0": [
+"Glass",
+"Gold"
+],
+"Siphon/Vat1": [
+"Glass",
+"Gold"
+],
+"Siphon/Vat2": [
+"Glass",
+"Gold"
+],
+"Siphon/Waystone": [
+"Gold"
 ],
 "Starfall/Balloon": [
 "Fabric",
@@ -2781,6 +3692,9 @@
 "Street/Basket1": [],
 "Street/Basket2": [],
 "Street/Basket3": [],
+"Street/BeadBulb": [
+"Globe"
+],
 "Street/BeadFlag0": [
 "Paint"
 ],
@@ -2791,6 +3705,7 @@
 "Street/Boat": [
 "Paint"
 ],
+"Street/Boiler": [],
 "Street/Brazier": [
 "Flame"
 ],
@@ -2810,12 +3725,21 @@
 "Street/Cord": [],
 "Street/Crate0": [],
 "Street/Crate1": [],
+"Street/Drum0": [
+"Paint"
+],
+"Street/Drum1": [
+"Glow",
+"Paint"
+],
 "Street/Fender": [
 "Paint"
 ],
 "Street/Floats": [
 "Paint"
 ],
+"Street/Gears0": [],
+"Street/Gears1": [],
 "Street/GlobeLamp": [
 "Globe"
 ],
@@ -2847,7 +3771,11 @@
 "Street/Rubble1": [],
 "Street/Sacks0": [],
 "Street/Sacks1": [],
+"Street/Scrap0": [],
+"Street/Scrap1": [],
 "Street/Skep": [],
+"Street/Spool": [],
+"Street/Tank": [],
 "Street/WagonWheel": [],
 "Street/WallLantern": [
 "Globe"
@@ -3095,8 +4023,27 @@
 "Glass",
 "Paint"
 ],
+"Town/Pueblo_B": [
+"@Trim",
+"@Wall"
+],
+"Town/Pueblo_C": [
+"@Wall"
+],
 "Town/Pueblo_G0": [
 "@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Pueblo_G1": [
+"@Trim",
+"@Wall",
+"Glass",
+"Paint"
+],
+"Town/Pueblo_G2": [
 "@Trim",
 "@Wall",
 "Glass",
@@ -3185,6 +4132,14 @@
 "Glass",
 "Paint"
 ],
+"Town/Rust_B": [
+"@Roof",
+"@Wall"
+],
+"Town/Rust_C": [
+"@Roof",
+"@Wall"
+],
 "Town/Rust_G0": [
 "@Roof",
 "@Stone",
@@ -3194,9 +4149,34 @@
 "Neon",
 "Paint"
 ],
+"Town/Rust_G1": [
+"@Roof",
+"@Stone",
+"@Trim",
+"@Wall",
+"Glass",
+"Neon",
+"Paint"
+],
+"Town/Rust_G2": [
+"@Roof",
+"@Wall",
+"Neon"
+],
 "Town/Rust_R0": [
 "@Roof",
 "@Wall"
+],
+"Town/Rust_R1": [
+"@Roof"
+],
+"Town/Rust_R2": [
+"@Roof"
+],
+"Town/Rust_R3": [
+"@Roof",
+"@Wall",
+"Glass"
 ],
 "Town/Rust_R4": [
 "@Roof",
@@ -3206,6 +4186,17 @@
 "@Roof",
 "@Wall",
 "Glass"
+],
+"Town/Rust_U1": [
+"@Roof",
+"@Wall",
+"Glass"
+],
+"Town/Rust_U2": [
+"@Roof",
+"@Wall",
+"Glass",
+"Paint"
 ],
 "Town/Timber_B": [
 "@Stone",
@@ -3274,6 +4265,14 @@
 "@Trim",
 "@Wall",
 "Glass"
+],
+"Ways/Coach0": [
+"Glow",
+"Paint"
+],
+"Ways/Coach1": [
+"Glow",
+"Paint"
 ],
 "Ways/SillBox0": [
 "Leaf",
