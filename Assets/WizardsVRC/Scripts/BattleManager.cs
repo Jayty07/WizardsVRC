@@ -104,12 +104,12 @@ namespace WizardsVRC
         [Header("Spell cinematics (every attack spell: see FLAG_CINE, SpellCinematic and SPELL_ANIMATIONS.md)")]
         [Tooltip("Fading to black, being taken to the middle of the ring and fading back in, before the charge.")]
         public float cineInSeconds = 0.9f;
-        [Tooltip("Fading out, back to the seat and fading in again, after the spell has landed.")]
-        public float cineOutSeconds = 0.8f;
+        [Tooltip("A moment's rest once the spell is over, before the next caster (its caster went back to their seat at the release).")]
+        public float cineOutSeconds = 0.25f;
         [Tooltip("A staged spell's arrival, attack, result and exit share this long at 1 pip (its display is CardDatabase.cineDisplaySeconds on top)...")]
-        public float spellRestSecondsMin = 3.6f;
+        public float spellRestSecondsMin = 4.9f;
         [Tooltip("...and this long at 7 pips (evenly in between), whoever casts it: a wizard, a monster or a boss.")]
-        public float spellRestSecondsMax = 5.7f;
+        public float spellRestSecondsMax = 7.4f;
         [Tooltip("The caster gathers power this much longer per pip over the first, before the cast sound begins.")]
         public float gatherPerPip = 0.1f;
         [Tooltip("Each blade, trap and shield a cast uses takes this long to go (flash white, sound, shatter), before the attack...")]
@@ -332,7 +332,7 @@ namespace WizardsVRC
             {
                 // The staging formula: in, the cast (gather + the cast sound), the unleash and the expending, out.
                 if (IsCineAct(i)) return cineInSeconds + CineGather(i) + wind + CineUnleash(i) + CineExpend(i) + cineOutSeconds;
-                return wind + cardDatabase.CineRelease(card) + plainAfterSeconds;
+                return wind + (cardDatabase.HasFilm(card) ? cardDatabase.FilmQuick(card) + 0.6f : cardDatabase.CineRelease(card)) + plainAfterSeconds;
             }
             float anim = cardDatabase.AnimSeconds(card);
             return wind + (anim > 0f ? anim : impactSeconds);
@@ -353,6 +353,7 @@ namespace WizardsVRC
         /// </summary>
         public float CineUnleash(int i)
         {
+            if (cardDatabase.HasFilm(actCard[i])) return cardDatabase.FilmSeconds(actCard[i]);
             float rest = Mathf.Lerp(spellRestSecondsMin, spellRestSecondsMax, (cardDatabase.CinePower(actCard[i]) - 1) / 6f);
             return cardDatabase.cineDisplaySeconds + Mathf.Max(1.5f, rest);
         }

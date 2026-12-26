@@ -33,6 +33,8 @@ namespace WizardsVRC.EditorTools
         {
             public int mode;
             public RigLook creature;    // FxCreature
+            public StarEntry star;      // its own (WizardsVRCSceneBuilder.SpellStars.cs), if it has one
+            public SpellFilm film;      // a film of its own (Editor/Spells): its star is on the card
             public float creatureScale = 1f;
             public string area = "Burst";   // Burst, Rain, Pillar, Bloom, Spiral, Portal
             public float strike = 1.1f, seconds = 2.1f;
@@ -57,6 +59,22 @@ namespace WizardsVRC.EditorTools
             bool aoe = db.aoe[i] != 0;
             Color col = SpellSchoolColor(school);
             var L = new SpellLook();
+            // A creature of its own (Models/Summons/Stars.txt): that's its picture, whatever the spell does. (Its times here are
+            // for a cast with no staging, a minion's: a staged one's are BattleManager's.)
+            SpellFilms().TryGetValue(db.ids[i], out L.film);
+            StarEntry star = db.ids[i] != SunfireWyrmCard && L.film == null ? StarOf(db.ids[i]) : null;
+            if (star != null || L.film != null || db.ids[i] == SunfireWyrmCard)
+            {
+                bool mends = e == CardDatabase.EFFECT_HEAL || e == CardDatabase.EFFECT_SELFHEAL;
+                L.mode = FxCreature;
+                L.creature = new RigLook { kind = star == null || star.flies ? RigKind.Floater : RigKind.Biped, voice = star != null ? star.voice : "Beast" };
+                L.creatureScale = 0.6f + db.pipCosts[i] * 0.22f;
+                L.star = star;
+                L.strike = mends ? 0.9f : 1.9f;
+                L.seconds = mends ? 1.8f : 3f;
+                L.area = mends ? "Bloom" : aoe ? "Rain" : L.area;
+                return L;
+            }
             bool attack = e == CardDatabase.EFFECT_DAMAGE || e == CardDatabase.EFFECT_DRAIN || e == CardDatabase.EFFECT_DOT ||
                           e == CardDatabase.EFFECT_STUN || e == CardDatabase.EFFECT_DETONATE || e == CardDatabase.EFFECT_SHATTER ||
                           e == CardDatabase.EFFECT_BARRAGE || e == CardDatabase.EFFECT_HACK;
@@ -81,29 +99,9 @@ namespace WizardsVRC.EditorTools
                 L.mode = FxBolt; L.strike = 1f; L.seconds = 1.7f;
                 return L;
             }
-            var look = new RigLook { voice = "Spirit" };
-            if (Has(n, "imp", "ghast", "thrall", "lancer", "golem", "colossus", "behemoth", "titan", "treant", "sentinel", "djinn", "warden"))
-            {
-                look.kind = RigKind.Biped;
-                look.heavy = Has(n, "golem", "colossus", "behemoth", "titan", "sentinel", "warden", "treant");
-            }
-            else if (Has(n, "hound", "hare", "stag", "basilisk", "sphinx", "chimera", "stampede", "hydra")) look.kind = RigKind.Quadruped;
-            else if (Has(n, "hawk", "wyvern", "dragon", "wyrm", "serpent", "leviathan", "sprite", "mite", "wisp", "spark", "leech", "swarm", "eye", "maelstrom")) look.kind = RigKind.Floater;
-            else
-            {
-                // No creature: a bolt for single targets, rain or a burst over the far side for area spells.
-                if (aoe) { L.mode = FxArea; L.area = Has(n, "rain", "gale", "swarm", "sandstorm", "storm") ? "Rain" : "Pillar"; L.strike = 1.1f; L.seconds = 2f; }
-                else { L.mode = FxBolt; L.strike = 1f; L.seconds = 1.7f; }   // gathers over the caster, then streaks in
-                return L;
-            }
-            L.mode = FxCreature;
-            L.creature = look;
-            L.creatureScale = 0.6f + db.pipCosts[i] * 0.22f;
-            // Circle opens and it rises (0-0.55 s), rears up (to 0.95 s), runs, pounces or dives in and strikes (1.9 s), is
-            // thrown back and breaks into sparkles (3 s). BattleClient plays the beats.
-            L.strike = 1.9f;
-            L.seconds = 3f;
-            if (aoe) L.area = "Rain";
+            // Added without a creature: a bolt for a single target, rain or a burst over the far side for an area spell.
+            if (aoe) { L.mode = FxArea; L.area = Has(n, "rain", "gale", "swarm", "sandstorm", "storm") ? "Rain" : "Pillar"; L.strike = 1.1f; L.seconds = 2f; }
+            else { L.mode = FxBolt; L.strike = 1f; L.seconds = 1.7f; }   // gathers over the caster, then streaks in
             return L;
         }
 
@@ -113,6 +111,7 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static void AttachSpellAnimations(Transform arenaRoot, CardDatabase db)
         {
+            BuildSpellFilms(db);
             var holder = new GameObject("SpellAnimations").transform;   // its own root: shared by every ring, never culled
             int n = db.ids.Length;
             var anims = new GameObject[n];
@@ -149,6 +148,8 @@ namespace WizardsVRC.EditorTools
                 {
                     db.cardArt[i] = PaintCardArt(fx, db, i, look);
                     if (db.cardArt[i] != null) arts++;
+                    // (Its star only stood in for the picture: in the fight its own film has it.)
+                    if (look.film != null) Object.DestroyImmediate(fx.transform.Find("Summon/Rig").gameObject);
                 }
                 fx.SetActive(false);
                 anims[i] = fx;
@@ -175,26 +176,42 @@ namespace WizardsVRC.EditorTools
             {
                 var summon = Child(root, "Summon", Vector3.zero);
                 var rigRoot = Child(summon, "Rig", Vector3.zero);
-                if (id == SunfireWyrmCard)
+                StarEntry star = id != SunfireWyrmCard && look.film == null ? StarOf(id) : null;
+                if (look.film != null)
+                {
+                    if (look.film.star != null)
+                    {
+                        var twin = Object.Instantiate(look.film.star.gameObject, rigRoot);
+                        twin.name = "Star";
+                        twin.transform.localPosition = Vector3.zero;
+                        twin.transform.localRotation = Quaternion.identity;
+                    }
+                    summon.gameObject.SetActive(false);
+                }
+                else if (star != null && BuildStar(rigRoot, star))
+                {
+                    // The spell's own creature, and what it throws (WizardsVRCSceneBuilder.SpellStars.cs): SpellStars plays it.
+                    star.holder = root.gameObject;
+                    star.root = summon;
+                    BuildStarShots(root, star, StarShotCount(id));
+                    foreach (var r in rigRoot.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    summon.gameObject.SetActive(false);
+                }
+                else if (id == SunfireWyrmCard)
                 {
                     // Sunfire Wyrm's own dragon, posed as on its card (WizardsVRCSceneBuilder.Wyrm.cs). Its cast is
                     // SunfireWyrm's; this is what its card's picture is rendered from, and what a minion's unstaged
                     // cast of it sends along the spell's path.
                     BuildWyrmPose(rigRoot);
                 }
-                else
+                if (look.film == null && (star == null || star.root == null))
                 {
-                    if (!RigBody(rigRoot, "Summons", SummonModel(db, id, look.creature))) Child(rigRoot, "Bob", Vector3.zero);
-                    rigRoot.localScale = Vector3.one * look.creatureScale;
-                    var anim = rigRoot.gameObject.AddComponent<Animator>();
-                    anim.runtimeAnimatorController = SpellRigController(look.creature.kind, look.creature.heavy);
-                    anim.applyRootMotion = false;
+                    foreach (var r in rigRoot.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    // A sparkle trail behind it as it moves.
+                    var trail = SpellParticles(summon, "Trail", col, 25f, 0.6f, 0.3f, true);
+                    trail.transform.localPosition = new Vector3(0, 1f * look.creatureScale, 0);
+                    summon.gameObject.SetActive(false);
                 }
-                foreach (var r in rigRoot.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // A sparkle trail behind it as it moves.
-                var trail = SpellParticles(summon, "Trail", col, 25f, 0.6f, 0.3f, true);
-                trail.transform.localPosition = new Vector3(0, 1f * look.creatureScale, 0);
-                summon.gameObject.SetActive(false);
             }
             if (look.mode == FxBolt)
             {
@@ -204,6 +221,7 @@ namespace WizardsVRC.EditorTools
                 Shape(bolt, "BoltGlow", Fx("Flame1"), new Vector3(0f, 0f, 0.55f), new Vector3(1.05f, 1.7f, 1.05f), glow, false, Quaternion.Euler(-90f, 0, 0));
                 SpellParticles(bolt, "Trail", col, 60f, 0.5f, 0.25f, true);
                 SpinClip(bolt.gameObject, "Bolt" + id, 0.4f);
+                foreach (var t in bolt.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;      // (it flies)
                 bolt.gameObject.SetActive(false);
             }
             var area = Child(root, "Area", Vector3.zero);
@@ -220,32 +238,20 @@ namespace WizardsVRC.EditorTools
             return root.gameObject;
         }
 
+        /// <summary>How many of its own things a spell's creature may have in the air: its recipe's bolts, or its delivery's own number.</summary>
+        private static int StarShotCount(int id)
+        {
+            int[] s;
+            if (!SpellStyleTable.TryGetValue(id, out s)) return 3;
+            if (s[4] > 0) return Mathf.Min(s[4], SpellCinematic.MAX_HEADS);
+            return s[0] == CardDatabase.CINE_VOLLEY || s[0] == CardDatabase.CINE_ORBIT ? 8 : s[0] == CardDatabase.CINE_RAIN ? 10 : s[0] == CardDatabase.CINE_WAVE ? 5 : 3;
+        }
+
         /// <summary>Which school's shapes a spell throws (Bolt0-6, Rune0-6).</summary>
         private static int SchoolShape(CardDatabase db, int id)
         {
             int at = System.Array.IndexOf(db.ids, id);
             return at < 0 ? 0 : Mathf.Clamp(db.schools[at], 0, 6);
-        }
-
-        /// <summary>
-        /// A summoned creature's model: the spell's own (Models/Summons/Spell_&lt;id&gt;, from Tools/blender/summons.py), or for a
-        /// spell added without one, that of a spell whose creature moves the same way (of its own school if there is one).
-        /// </summary>
-        private static string SummonModel(CardDatabase db, int id, RigLook creature)
-        {
-            int at = System.Array.IndexOf(db.ids, id);
-            if (at >= 0) _spellSpecs[id.ToString("000")] = at;
-            if (HasModel("Summons/Spell_" + id)) return "Spell_" + id;
-            string found = null;
-            for (int i = 0; i < db.ids.Length; i++)
-            {
-                if (!HasModel("Summons/Spell_" + db.ids[i])) continue;
-                SpellLook other = SpellLookFor(db, i);
-                if (other.creature == null || other.creature.kind != creature.kind) continue;
-                if (found == null || (at >= 0 && db.schools[i] == db.schools[at])) found = "Spell_" + db.ids[i];
-            }
-            if (found != null) Debug.LogWarning("[WizardsVRC] Spell " + id + " has no creature of its own in Models/Summons: it borrows " + found + "'s.");
-            return found ?? "Spell_" + id;
         }
 
         /// <summary>

@@ -453,14 +453,14 @@ namespace WizardsVRC
         //
         // Every staged spell (attacks, heals, the dispel) goes through six beats, like Wizard101's:
         //   cast      the caster goes to the middle of the ring and charges (a short gather, then the school's cast sound)
-        //   arrival   the release: the power arrives, the spell's own way (a core over the caster, or its creature)
-        //   display   it shows off, the spell's own way
+        //   arrival   the release: the caster is back in their seat, and the spell's creature arrives where they stood
+        //   display   it shows off: a performance of its own
         //   (expend   each blade, trap and shield the cast uses goes, one at a time: BattleClient)
-        //   attack    the spell's own delivery flies; a spell of 5 pips or more strikes twice
+        //   attack    it goes for them, or what it throws does; one of 5 pips or more that throws strikes twice
         //   result    the hit lands, the spell's own kind of impact, and the numbers
-        //   exit      the power leaves, the spell's own way, and the caster goes back to their seat
+        //   exit      a taunt, and it leaves its own way
         // The display is the long beat: cineDisplaySeconds (5 s), whatever the spell. The other four beats share what
-        // BattleManager gives them by pip cost (3.6 s at 1 pip up to 5.7 s at 7). The two together are the 'unleash', the
+        // BattleManager gives them by pip cost (4.9 s at 1 pip up to 7.4 s at 7). The two together are the 'unleash', the
         // one number every client lays a spell out from with the functions below.
 
         [Tooltip("How long a staged spell's display lasts: the spell showing off round its subject, between the arrival and the attack.")]
@@ -471,14 +471,35 @@ namespace WizardsVRC
 
         /// <summary>The display: its own length (never more than three quarters of the unleash).</summary>
         public float PlanDisplay(float unleash) { return Mathf.Min(Mathf.Max(0.5f, cineDisplaySeconds), unleash * 0.75f); }
+        // A spell with a film of its own (Scripts/Spells, one script a spell; same index as ids, 0 = it has none) says itself how long it
+        // takes to arrive, strike, land and go: its ARRIVES, ATTACKS, LANDS and GOES, copied here as the world is built, so that every
+        // client times it alike. QUICK is how soon it hits when a minion casts it, with no staging.
+        [HideInInspector] public float[] filmArrives;
+        [HideInInspector] public float[] filmAttacks;
+        [HideInInspector] public float[] filmLands;
+        [HideInInspector] public float[] filmGoes;
+        [HideInInspector] public float[] filmQuick;
+        // Its caster stays in the middle of the ring all through it (its STAYS), and it is told as the charge starts (Ready).
+        [HideInInspector] public bool[] filmStays;
+
+        public bool HasFilm(int cardId) { int i = IndexOf(cardId); return i >= 0 && filmArrives != null && i < filmArrives.Length && filmArrives[i] > 0f; }
+        public float FilmArrives(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) ? filmArrives[i] : 0f; }
+        public float FilmAttacks(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) ? filmAttacks[i] : 0f; }
+        public float FilmLands(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) ? filmLands[i] : 0f; }
+        public float FilmGoes(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) ? filmGoes[i] : 0f; }
+        public bool FilmStays(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) && filmStays != null && i < filmStays.Length && filmStays[i]; }
+        public float FilmQuick(int cardId) { int i = IndexOf(cardId); return HasFilm(cardId) ? filmQuick[i] : 1f; }
+        /// <summary>From its release to its end, less whatever it takes to expend: its arrival, the display, its attack, landing and leaving.</summary>
+        public float FilmSeconds(int cardId) { return cineDisplaySeconds + FilmArrives(cardId) + FilmAttacks(cardId) + FilmLands(cardId) + FilmGoes(cardId); }
+
         /// <summary>What the other four beats share: the unleash less the display.</summary>
         public float PlanRest(float unleash) { return unleash - PlanDisplay(unleash); }
         /// <summary>The arrival's share of the rest.</summary>
-        public float PlanArrival(float unleash) { return PlanRest(unleash) * 0.19f; }
+        public float PlanArrival(float unleash) { return PlanRest(unleash) * 0.29f; }
         /// <summary>The attack's share: from the first bolt leaving to the hit.</summary>
-        public float PlanAttack(float unleash) { return PlanRest(unleash) * 0.48f; }
-        /// <summary>The result's share: the hit and the hold on it. The exit gets what's left (13%).</summary>
-        public float PlanResult(float unleash) { return PlanRest(unleash) * 0.20f; }
+        public float PlanAttack(float unleash) { return PlanRest(unleash) * 0.36f; }
+        /// <summary>The result's share: the hit and the hold on it. The exit gets what's left (20%).</summary>
+        public float PlanResult(float unleash) { return PlanRest(unleash) * 0.15f; }
         /// <summary>Waves before the finisher: one for a spell of 5 pips or more.</summary>
         public int PlanWaves(int pips) { return pips >= 5 ? 1 : 0; }
         /// <summary>Seconds from the release to the hit, when the spell's results land ('expend' = how long its blades, traps and shields take to go).</summary>
@@ -499,17 +520,6 @@ namespace WizardsVRC
         public const int BEATS_FRIENDLY = 4096;
 
         public int CineBeats(int cardId) { int i = IndexOf(cardId); return i < 0 || cineBeats == null || i >= cineBeats.Length ? 0 : cineBeats[i]; }
-
-        /// <summary>
-        /// Spells with staging all their own (same index as <see cref="ids"/>; 0 = the formula's, from the recipe above).
-        /// Such a spell keeps the six beats and their times, the charge, the film and how its hit lands, but its arrival,
-        /// display and attack are played by a rig of its own. Filled by WizardsVRCSceneBuilder.SpellStyles.cs.
-        /// </summary>
-        [HideInInspector] public int[] cineSpecials;
-        // Sunfire Wyrm: an eastern dragon out of the caster, round them three times, through its targets and back to breathe fire on them (SunfireWyrm).
-        public const int SPECIAL_NONE = 0, SPECIAL_WYRM = 1;
-
-        public int CineSpecial(int cardId) { int i = IndexOf(cardId); return i < 0 || cineSpecials == null || i >= cineSpecials.Length ? 0 : cineSpecials[i]; }
 
         /// <summary>
         /// A spell that only places a charm (a blade), a shield or a trap: it has no animation at all. The effect just

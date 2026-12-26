@@ -429,8 +429,8 @@ namespace WizardsVRC.EditorTools
             // leaning into the blow.
             float pitch = 0f;
             if (creature && look.creature != null)
-                pitch = look.creature.kind == RigKind.Floater ? 20f : look.creature.kind == RigKind.Quadruped ? -16f : 7f;
-            copy.transform.localRotation = creature ? Quaternion.Euler(0f, 145f, 0f) * Quaternion.Euler(pitch, 0f, 0f)
+                pitch = look.star != null || look.film != null ? 0f : look.creature.kind == RigKind.Floater ? 20f : look.creature.kind == RigKind.Quadruped ? -16f : 7f;
+            copy.transform.localRotation = creature ? Quaternion.Euler(0f, look.film != null ? 180f - look.film.turn : 145f, 0f) * Quaternion.Euler(pitch, 0f, 0f)
                                          : bolt ? Quaternion.Euler(0f, 0f, 25f) * Quaternion.Euler(0f, 90f, 0f) : Quaternion.Euler(0f, 180f, 0f);
             Transform summon = copy.transform.Find("Summon"), proj = copy.transform.Find("Projectile"), area = copy.transform.Find("Area");
             if (summon != null) summon.gameObject.SetActive(creature);
@@ -442,8 +442,9 @@ namespace WizardsVRC.EditorTools
                 var ctrl = a.runtimeAnimatorController;
                 if (ctrl == null || ctrl.animationClips.Length == 0) continue;
                 AnimationClip c = ctrl.animationClips[0];
-                foreach (var cc in ctrl.animationClips) if (cc.name == "Cast") c = cc;
-                float t = a.transform == area ? Mathf.Min(look.strike + 0.15f, c.length) : c.name == "Cast" ? Mathf.Min(0.45f, c.length) : c.length * 0.3f;
+                foreach (var cc in ctrl.animationClips) if (cc.name == (look.film != null ? look.film.pose : look.star != null ? "Show" : "Cast")) c = cc;
+                // (A creature of its own strikes the pose its entry says, out of its display.)
+                float t = look.film != null ? c.length * look.film.moment : look.star != null && c.name == "Show" ? c.length * look.star.card : a.transform == area ? Mathf.Min(look.strike + 0.15f, c.length) : c.name == "Cast" ? Mathf.Min(0.45f, c.length) : c.length * 0.3f;
                 c.SampleAnimation(a.gameObject, t);
             }
             foreach (var ps in copy.GetComponentsInChildren<ParticleSystem>(true)) ps.gameObject.SetActive(false);

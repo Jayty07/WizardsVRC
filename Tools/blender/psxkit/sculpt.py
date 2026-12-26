@@ -64,6 +64,7 @@ class Sculpt:
         self.hewn = 0.0                         # boxes with a bevel up to this are cut crooked instead of chamfered
         self.thrift = 0.0                       # over 0: small round things get as few sides as their size deserves (a knob needn't be a ball)
         self.rng = np.random.default_rng(abs(hash_name(name)) % (2 ** 32))
+        self.rest, self.moves, self.nears, self.fxs = {}, {}, {}, []           # (a prop's joints: how they lie, what they do, what they do when somebody's near, and what comes off it)
 
     # ------------------------------------------------------------ settings that hold for a while
     @contextlib.contextmanager
@@ -89,6 +90,37 @@ class Sculpt:
     def bone(self, name, pos, parent=None):
         self.bones[name] = (parent, np.array(pos, float))
 
+    # ------------------------------------------------------------ a prop's rig (rig.py)
+    def joint(self, name, pos=(0, 0, 0), parent=None, rot=(0, 0, 0)):
+        """A joint of a prop, at a place in whatever frame holds now; its turns go about that frame's axes (turned by rot)."""
+        m = self._m[-1]; R = m[:3, :3] / max(1e-9, float(np.cbrt(abs(np.linalg.det(m[:3, :3]))))); self.bones[name] = (parent, m[:3, :3] @ np.array(pos, float) + m[:3, 3]); self.rest[name] = R @ euler(*rot); return name
+
+    def move(self, joint, every, lasts=None, shift=0.0, near=None, **keys):
+        """What a joint does every so many seconds: a go of 'lasts' seconds, then rest (None: round and round). near: only when somebody's that close (metres)."""
+        d = dict(every=float(every), lasts=None if lasts is None else float(lasts), shift=float(shift), keys=keys)
+        if near:
+            d['reach'] = float(near); self.nears[joint] = d
+        else:
+            self.moves[joint] = d
+
+    def look(self, joint, reach=4.0, turn=50, nod=0):
+        """It turns to whoever's near (degrees at most, left and right; up and down)."""
+        self.nears[joint] = dict(code=-1, a=math.radians(turn), b=math.radians(nod), reach=float(reach))
+
+    def lean(self, joint, reach=3.0, by=12):
+        """It leans to whoever's near (or away from them, by under 0), degrees."""
+        self.nears[joint] = dict(code=-2, a=math.radians(by), b=0.0, reach=float(reach))
+
+    def press(self, joint, reach=.75, by=.35):
+        """It gives under whoever's on it: this much flatter."""
+        self.nears[joint] = dict(code=-3, a=float(by), b=0.0, reach=float(reach))
+
+    def fx(self, what, at=(0, 0, 0), bone=None, rot=(0, 0, 0), **over):
+        """Something that comes off it (rig.FX), from a place in the frame that holds now; it goes with a joint if it's given one (or one holds now)."""
+        from . import rig
+        m = self._m[-1]; k = float(np.cbrt(abs(np.linalg.det(m[:3, :3])))); b = bone if bone is not None else self._bone if isinstance(self._bone, str) else None
+        self.fxs.append(rig.effect(what, m[:3, :3] @ np.array(at, float) + m[:3, 3], b, m[:3, :3] / max(1e-9, k) @ euler(*rot), over))
+
     def paint(self, name, kind, color=(0.5, 0.5, 0.5), slot=None, **kw):
         self.paints[name] = dict(kind=kind, color=np.array(color[:3], float), **kw)
         if slot:
@@ -98,6 +130,20 @@ class Sculpt:
     def decal(self, fn):
         """fn(texels) repaints over what's there: texels has P, N, st, mat, rgb, glow."""
         self.decals.append(fn)
+
+    def stamp(self, picture, at, size, colour, normal=(0, 0, 1), up=(0, 1, 0), frame=0, deep=.05, relief=.5, only=None, turn=0.0):
+        """A little picture (sprites.py) painted, or carved (relief), on whatever is at a place: size across, facing 'normal'."""
+        from . import paint
+        m = self._m[-1]; R = m[:3, :3] / max(1e-9, float(np.cbrt(abs(np.linalg.det(m[:3, :3]))))); c = m[:3, :3] @ np.array(at, float) + m[:3, 3]; k = float(np.cbrt(abs(np.linalg.det(m[:3, :3])))); n = R @ (np.array(normal, float) / np.linalg.norm(normal)); u = R @ np.array(up, float); u = u - n * (u @ n); u /= np.linalg.norm(u); r = np.cross(u, n); h = size * k / 2; col = None if colour is None else paint.C(colour); q = math.radians(turn); r, u = r * math.cos(q) + u * math.sin(q), u * math.cos(q) - r * math.sin(q)
+
+        def on(T, names):
+            d = T.P - c; a, b = d @ r / h, d @ u / h; near = (np.abs(d @ n) < deep * k + h * .25) & (T.N @ n > .15) & (np.abs(a) < 1.15) & (np.abs(b) < 1.15)
+            if only is not None:
+                near &= np.isin(T.mat, [names.index(x) for x in ([only] if isinstance(only, str) else only) if x in names])
+            if not near.any():
+                return
+            w = paint.stamp(picture, a, b, frame); e = .16; hi, lo = paint.stamp(picture, a + e, b - e, frame), paint.stamp(picture, a - e, b + e, frame); x = relief * ((w > .4) & (lo < .4)) * 1.0 - relief * ((w > .4) & (hi < .4)) * 1.0 - relief * .7 * ((w < .4) & (lo > .4)); base = T.rgb if col is None else paint.mix(T.rgb, paint.ramp(np.broadcast_to(col, T.rgb.shape), x * 1.1 + np.clip(T.rgb.mean(1) * 1.4 - .75, -.35, .25)), np.clip(w * 1.4, 0, 1)); out = np.where((w > .4)[:, None] | (x != 0)[:, None], np.clip(base * (1 + (x * .8)[:, None]), 0, 1), T.rgb); T.rgb[near] = out[near]
+        self.decals.append(on)
 
     # ------------------------------------------------------------ as many sides as it's big enough to need
     def _big(self, r):
@@ -155,7 +201,7 @@ class Sculpt:
         b = bone if bone is not None else self._bone
         for i in range(len(p)):
             self.v.append(p[i])
-            w = b(v[i]) if callable(b) else b
+            w = b(p[i]) if callable(b) else b
             self.w.append([(w, 1.0)] if isinstance(w, str) else list(w or []))
         for q, s in zip(f, st):
             if len(set(q)) < 3:

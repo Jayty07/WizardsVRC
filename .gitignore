@@ -41,3 +41,11 @@ __pycache__/
 # The hubs' merged meshes, made from their paper and models on every machine (WizardsVRCSceneBuilder.HubMerge.cs)
 /Assets/WizardsVRC/Generated/Hubs/
 /Assets/WizardsVRC/Generated/Hubs.meta
+
+# The spells' creatures' animations, made from Models/Summons/Stars.txt on every machine (WizardsVRCSceneBuilder.SpellStars.cs)
+/Assets/WizardsVRC/Generated/Stars/
+/Assets/WizardsVRC/Generated/Stars.meta
+
+# What the spells' own builders make on every machine: their clips' controllers and materials (WizardsVRCSceneBuilder.SpellShelf.cs)
+/Assets/WizardsVRC/Generated/Spells/
+/Assets/WizardsVRC/Generated/Spells.meta

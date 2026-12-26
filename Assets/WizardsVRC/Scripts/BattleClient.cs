@@ -515,8 +515,8 @@ namespace WizardsVRC
         // This step is an attack spell played by SpellCinematic; a cinematic one is cast from the middle of the ring.
         private bool _stepStyled;
         private bool _stepCine;
-        // The step's spell has staging all its own (CardDatabase.SPECIAL_*; 0 = none): no summoned creature rides it.
-        private int _stepSpecial;
+        // The step's spell has a film of its own (Scripts/Spells).
+        private bool _stepStar;
         private int _stepActor;
         private int _stepTarget;
         private int _stepSchool;
@@ -2084,7 +2084,7 @@ namespace WizardsVRC
             _stepStart = _playIndex;
             _stepStyled = false;
             _stepCine = false;
-            _stepSpecial = 0;
+            _stepStar = false;
             _castAtOn = false;
             _expended = false;
             int group = manager.actGroup[_playIndex];
@@ -2226,10 +2226,12 @@ namespace WizardsVRC
             _stepSchool = school;
             Vector3 from = seats[actor].position;
             // The ring's artwork lies higher than the seats are: a spell is staged on it, not under it (its rune, its rings of
-            // light along the floor).
+            // light along the floor, its creature's stage).
             float lift = _stepCine ? Mathf.Max(0f, arenaCenter.position.y + 0.02f - from.y) : 0f;
             if (_stepCine) from = new Vector3(arenaCenter.position.x, from.y + lift, arenaCenter.position.z);
-            Vector3 aim = friendly && target == actor ? from : StepAim(actor, target, card);
+            // Whoever's spell calls up a creature is back in their seat when it strikes; it's there that it mends them.
+            bool star = spellCinematic.HasStar(card) || spellCinematic.HasFilm(card);
+            Vector3 aim = friendly && target == actor ? (_stepCine && !star ? from : TargetPoint(actor)) : StepAim(actor, target, card);
             if (_stepCine) aim.y = Mathf.Max(aim.y, from.y);
             if (_stepCine)
             {
@@ -2250,21 +2252,23 @@ namespace WizardsVRC
             // A monster steps into the middle of the ring to cast too.
             Transform body = !manager.IsPlayerSeat(actor) && manager.MonsterAt(actor) > 0 ? BodyOf(actor) : null;
             if (body != null && !body.gameObject.activeInHierarchy) body = null;
-            // A spell with staging all its own (Sunfire Wyrm's dragon) plays it in place of its summoned creature: only as
-            // a cinematic, and only if the rig for it is in the scene.
-            _stepSpecial = _stepCine && spellCinematic.wyrm != null ? cardDatabase.CineSpecial(card) : 0;
-            bool creature = _stepSpecial == 0 && cardDatabase.AnimMode(card) == 1 && _stepAnim != null;
+            // Every staged spell has a film of its own (Scripts/Spells); a card added without one falls back on the older creature of
+            // its animation, or on plain light.
+            _stepStar = star;
+            bool creature = !_stepStar && cardDatabase.AnimMode(card) == 1 && _stepAnim != null;
             float targetScale = target >= 0 && target < BattleManager.SLOTS && (target != actor || friendly) ? SeatScale(target) : 1f;
             // The staging formula (SPELL_ANIMATIONS.md): in, the cast (a gather, then the cast sound), then the unleash:
             // arrival, display, the blades, traps and shields it uses going one at a time, attack, result (the hit), exit; out.
             float inSec = _stepCine ? manager.cineInSeconds : 0f;
             float outSec = _stepCine ? manager.cineOutSeconds : 0f;
             float gather = _stepCine ? manager.CineGather(_stepStart) : 0f;
-            _stepUnleash = _stepCine ? manager.CineUnleash(_stepStart) : cardDatabase.CineRelease(card) + manager.plainAfterSeconds;
+            bool film = spellCinematic.HasFilm(card);
+            _stepUnleash = _stepCine ? manager.CineUnleash(_stepStart) : (film ? cardDatabase.FilmQuick(card) + 0.6f : cardDatabase.CineRelease(card)) + manager.plainAfterSeconds;
             _stepExpend = _stepCine ? manager.CineExpend(_stepStart) : 0f;
-            _stepStrike = _stepCine ? cardDatabase.PlanStrike(_stepUnleash, _stepExpend) : cardDatabase.CineStrike(card);
+            if (film) _stepStrike = _stepCine ? cardDatabase.FilmArrives(card) + cardDatabase.cineDisplaySeconds + _stepExpend + cardDatabase.FilmAttacks(card) : cardDatabase.FilmQuick(card);
+            else _stepStrike = _stepCine ? cardDatabase.PlanStrike(_stepUnleash, _stepExpend) : cardDatabase.CineStrike(card);
             spellCinematic.Prepare(this, me, watch, _stepCine, seats[actor], body, creature, targetScale);
-            spellCinematic.SetSpecial(_stepSpecial);
+            if (_stepStar && !spellCinematic.SetFilm(card)) spellCinematic.SetStar(card);
             // An area spell: everyone still standing on the side it hits as it's cast (health as shown: the round's
             // results are already in, and this spell may be what fells them), so its bolts and bursts land on each of them.
             if (cardDatabase.IsAoe(card) && target >= 0 && target < BattleManager.SLOTS && (target != actor || friendly))
@@ -2274,7 +2278,7 @@ namespace WizardsVRC
                 for (int s = side; s < side + BattleManager.SIDE && n < _aoeTargets.Length; s++)
                     if (manager.Occupied(s) && _shownHp[s] > 0 && s < seats.Length)
                     {
-                        Vector3 at = s == actor && _stepCine ? from : TargetPoint(s);
+                        Vector3 at = s == actor && _stepCine && !_stepStar ? from : TargetPoint(s);
                         if (_stepCine) at.y = Mathf.Max(at.y, from.y);
                         _aoeTargets[n++] = at;
                     }
@@ -2340,7 +2344,10 @@ namespace WizardsVRC
             _animImpact = true;   // no plain orb: the rig carries it
             int mode = cardDatabase.AnimMode(_stepCard);
             // (A spell with staging of its own brings its own subject: SpellCinematic's rig for it.)
-            if (_stepAnim != null && _stepSpecial == 0 && (mode == 1 || mode == 4))
+            // (Once it's let go, a staged caster is back in their seat: their creature has the middle of the ring.)
+            // (But for one that winds itself round them.)
+            if (_stepStar && !cardDatabase.FilmStays(_stepCard)) _castAtOn = false;
+            if (_stepAnim != null && !_stepStar && (mode == 1 || mode == 4))
             {
                 PlaySpellAnimation(_stepAnim, _castFrom, _castTo);
                 if (mode == 1)
@@ -2355,7 +2362,7 @@ namespace WizardsVRC
             }
             // After the display, right before the attack: the blades, traps and shields this cast uses go, one at a time.
             if (_stepCine && _stepExpend > 0f)
-                SendCustomEventDelayedSeconds(nameof(_StyledExpend), cardDatabase.PlanArrival(_stepUnleash) + cardDatabase.PlanDisplay(_stepUnleash));
+                SendCustomEventDelayedSeconds(nameof(_StyledExpend), spellCinematic.HasFilm(_stepCard) ? cardDatabase.FilmArrives(_stepCard) + cardDatabase.cineDisplaySeconds : cardDatabase.PlanArrival(_stepUnleash) + cardDatabase.PlanDisplay(_stepUnleash));
             SendCustomEventDelayedSeconds(nameof(_StyledStrike), Mathf.Max(0.05f, _stepStrike));
         }
 
@@ -3708,6 +3715,10 @@ namespace WizardsVRC
             Quaternion want = Quaternion.Euler(0f, target, 0f);
             clockHand.localRotation = phase == BattleManager.PHASE_PLANNING ? want : Quaternion.RotateTowards(clockHand.localRotation, want, 540f * Time.deltaTime);
             if (clockLabel != null) clockLabel.text = label;
+            // While a spell's film has the middle of the ring, the clock's away: it's set into the floor just there, and would show through it.
+            bool taken = spellCinematic != null && spellCinematic.HasMiddle();
+            if (clockHand.gameObject.activeSelf == taken) clockHand.gameObject.SetActive(!taken);
+            if (clockFace != null && clockFace.enabled == taken) clockFace.enabled = !taken;
         }
 
         /// <summary>

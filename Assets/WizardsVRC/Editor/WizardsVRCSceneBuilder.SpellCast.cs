@@ -58,7 +58,13 @@ namespace WizardsVRC.EditorTools
             if (book != null) book.castPattern = pattern;
             ExtraBehaviours.Add(pattern);
             ExtraBehaviours.Add(cine);
-            if (cine.wyrm != null) ExtraBehaviours.Add(cine.wyrm);
+            // The creatures the spells call up (WizardsVRCSceneBuilder.SpellStars.cs).
+            if (cine.cardDatabase != null)
+            {
+                cine.stars = BuildSpellStars(root, cine.cardDatabase);
+                ExtraBehaviours.Add(cine.stars);
+            }
+            HandOutFilms(cine);
         }
 
         // ================================================================== the rune board and the wand
@@ -394,6 +400,11 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== the choreography rig
 
+        // The picture each school's bursts and drifts are made of (Textures/Hub/Sprites.png, counted from its top left), and how solid:
+        // a flame, a snowflake, a bolt, a leaf, a wisp, a star, a rune, a spark, a cog.
+        private static readonly int[] LookCells = { 2, 37, 84, 39, 126, 20, 68, 16, 121 };
+        private static readonly float[] LookSolid = { 0.6f, 0.45f, 0.3f, 1f, 0.4f, 0.6f, 0.45f, 0.4f, 0.9f };
+
         private static SpellCinematic BuildSpellCinematicRig(Transform root, int walk, Texture2D[] glyphTex, Material[] cores, CutscenePlayer cutscenes)
         {
             var rig = Child(root, "SpellCinematic", Vector3.zero);
@@ -401,6 +412,8 @@ namespace WizardsVRC.EditorTools
             cine.cutscenePlayer = cutscenes;
             int looks = GlyphPenData.Labels.Length;
             cine.sparkMats = new Material[looks];
+            cine.pictureMats = new Material[looks];
+            cine.flashMats = new Material[looks];
             cine.glowMats = new Material[looks];
             cine.flameMats = new Material[looks];
             cine.ringMats = new Material[looks];
@@ -411,18 +424,24 @@ namespace WizardsVRC.EditorTools
             {
                 string label = GlyphPenData.Labels[k];
                 Color c = GlyphColors[k];
-                cine.sparkMats[k] = AuraMat("SpellCineSpark" + label, Color.Lerp(c, Color.white, 0.25f), AuraSparkTex);
+                // (What streaks is a point of light; what bursts and drifts is its school's own: flames, snow, bolts, leaves...)
+                int own = Mathf.Min(k, LookCells.Length - 1);
+                cine.sparkMats[k] = LookMat("SpellCineSpark" + label, 47, Color.Lerp(c, Color.white, 0.25f), 0.2f) ?? AuraMat("SpellCineSparkPlain" + label, Color.Lerp(c, Color.white, 0.25f), AuraSparkTex);
+                cine.pictureMats[k] = LookMat("SpellCinePicture" + label, LookCells[own], Color.Lerp(c, Color.white, 0.12f), LookSolid[own]) ?? cine.sparkMats[k];
+                cine.flashMats[k] = LookMat("SpellCineFlash" + label, 16, Color.Lerp(c, Color.white, 0.45f), 0.15f) ?? cine.sparkMats[k];
                 cine.glowMats[k] = AuraMat("SpellCineGlow" + label, c, AuraGlowTex);
                 cine.flameMats[k] = AuraMat("SpellCineFlame" + label, Color.Lerp(c, Color.white, 0.15f), AuraFlameTex);
                 cine.ringMats[k] = AuraMat("SpellCineRing" + label, Color.Lerp(c, Color.white, 0.2f), SpellRingTex);
                 cine.pillarMats[k] = ShaftMat("SpellCinePillar" + label, c * 0.8f);
             }
             var sparks = new List<Renderer>();
+            var pictures = new List<Renderer>();
+            var flashes = new List<Renderer>();
             var glows = new List<Renderer>();
             var rings = new List<Renderer>();
             var pillars = new List<Renderer>();
             var coreR = new List<Renderer>();
-            Material spark0 = cine.sparkMats[0], glow0 = cine.glowMats[0], ring0 = cine.ringMats[0], pillar0 = cine.pillarMats[0];
+            Material spark0 = cine.sparkMats[0], picture0 = cine.pictureMats[0], glow0 = cine.glowMats[0], ring0 = cine.ringMats[0], pillar0 = cine.pillarMats[0];
 
             // ---- wind-up
             var rune = Child(rig, "RuneCircle", Vector3.zero);
@@ -436,9 +455,9 @@ namespace WizardsVRC.EditorTools
             var aura = CinePS(rig, "ChargeAura", spark0, sparks, 0.45f, 0.55f, -4.6f, -3.8f, 0.08f, 0.2f, 0f, ParticleSystemShapeType.Sphere, 2.2f, 1000);
             cine.chargeAura = aura;
 
-            // The battle aura (SpellCinematic.AnimateAura): two flame-shaped shells of light round the caster (the
-            // WizardsVRC/AuraFlame shader makes them lick and flicker), tongues of flame racing up inside them from a
-            // ring at the caster's feet (shrinking as they climb, so they taper as the shells do), and streaks of
+            // The battle aura (SpellCinematic.AnimateAura): rings of tongues of flame standing round the caster (the
+            // WizardsVRC/AuraFlame shader makes them burn), one inside the other, little flames racing up inside them from
+            // round the caster's feet (shrinking as they climb, so they taper as the rings do), and streaks of
             // wind rushing up round them. Sized for a wizard and a 1-pip spell; the script scales them up.
             var flameList = new List<Renderer>();
             cine.auraShell = AuraShell(rig, "AuraShell", 0f, out cine.auraShellRenderer);
@@ -476,7 +495,8 @@ namespace WizardsVRC.EditorTools
             cine.flameRenderers = flameList.ToArray();
             cine.castPillar = Pillar(rig, "CastPillar", pillar0, pillars, null, null);
             cine.gyroRings = new[] { Ring(rig, "GyroRingA", ring0, rings), Ring(rig, "GyroRingB", ring0, rings) };
-            cine.portalBurst = CinePS(rig, "PortalBurst", spark0, sparks, 0.6f, 1.0f, 1.5f, 4.5f, 0.08f, 0.22f, -0.2f, ParticleSystemShapeType.Sphere, 0.5f, 800);
+            cine.portalBurst = CinePS(rig, "PortalBurst", picture0, pictures, 0.6f, 1.0f, 1.5f, 4.5f, 0.14f, 0.34f, -0.2f, ParticleSystemShapeType.Sphere, 0.5f, 800);
+            PictureFx(cine.portalBurst);
 
             // ---- what a bigger spell's charge adds (tier 2: 3+ pips, tier 3: 5+, tier 4: 7)
             // Grit and motes lifting off the floor: a disc on the floor that emits upward.
@@ -581,9 +601,10 @@ namespace WizardsVRC.EditorTools
                     cine.headShapes[i * SpellCinematic.SHAPES + k] = r;
                 }
                 // Trails: sparks, and a soft glow round the head.
-                var trail = CinePS(h, "Trail", spark0, sparks, 0.3f, 0.5f, 0f, 0.4f, 0.06f, 0.16f, 0f, ParticleSystemShapeType.Sphere, 0.08f, 300);
+                var trail = CinePS(h, "Trail", picture0, pictures, 0.3f, 0.5f, 0f, 0.4f, 0.12f, 0.28f, 0f, ParticleSystemShapeType.Sphere, 0.08f, 300);
+                PictureFx(trail);
                 var tem = trail.emission;
-                tem.rateOverDistance = 28f;
+                tem.rateOverDistance = 14f;
                 var halo = CinePS(h, "Halo", glow0, glows, 0.12f, 0.2f, 0f, 0f, 0.5f, 0.7f, 0f, ParticleSystemShapeType.Sphere, 0.01f, 60);
                 var hem = halo.emission;
                 hem.rateOverTime = 40f;
@@ -594,7 +615,8 @@ namespace WizardsVRC.EditorTools
             cine.portals = new[] { Portal(rig, "PortalIn", ring0, glow0, rings, glows), Portal(rig, "PortalOut", ring0, glow0, rings, glows) };
 
             // ---- impact
-            cine.impactBurst = CinePS(rig, "ImpactBurst", spark0, sparks, 0.4f, 0.8f, 2f, 6f, 0.1f, 0.3f, 0.2f, ParticleSystemShapeType.Sphere, 0.4f, 1400);
+            cine.impactBurst = CinePS(rig, "ImpactBurst", picture0, pictures, 0.4f, 0.8f, 2f, 6f, 0.14f, 0.36f, 0.2f, ParticleSystemShapeType.Sphere, 0.4f, 1400);
+            PictureFx(cine.impactBurst);
             var shards = CinePS(rig, "ShardBurst", spark0, sparks, 0.8f, 1.4f, 4f, 8f, 0.06f, 0.14f, 1.2f, ParticleSystemShapeType.Sphere, 0.3f, 800);
             var sr = shards.GetComponent<ParticleSystemRenderer>();
             sr.renderMode = ParticleSystemRenderMode.Stretch;
@@ -609,7 +631,14 @@ namespace WizardsVRC.EditorTools
             cine.impactFlash = flash.transform;
             cine.shockRings = new[] { Ring(rig, "ShockRingA", ring0, rings), Ring(rig, "ShockRingB", ring0, rings), Ring(rig, "ShockRingC", ring0, rings) };
             cine.impactPillar = Pillar(rig, "ImpactPillar", pillar0, pillars, null, null);
+            // The flash of the hit: one great spark, gone in a blink.
+            cine.flashBurst = CinePS(rig, "FlashBurst", cine.flashMats[0], flashes, 0.16f, 0.22f, 0f, 0f, 2.6f, 3.4f, 0f, ParticleSystemShapeType.Sphere, 0.01f, 8);
+            cine.flashBurst.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.9f;
             cine.spikes = new Transform[8];
+            // (Where a school has its own, they're that: basalt, ice, thorns: Tools/blender/stars_sets.py. Any other's are plain crystals of light.)
+            var spikeModels = new List<Renderer>();
+            var spikeModelLook = new List<int>();
+            var spikePlain = new List<Renderer>();
             for (int i = 0; i < 8; i++)
             {
                 var s = Child(rig, "Spike" + i, Vector3.zero);
@@ -617,14 +646,33 @@ namespace WizardsVRC.EditorTools
                 g.isStatic = false;
                 g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 coreR.Add(g.GetComponent<Renderer>());
+                spikePlain.Add(g.GetComponent<Renderer>());
+                for (int k = 0; k < looks; k++)
+                {
+                    ModelShape own;
+                    string model = "Summons/Shot_" + (StarSet + k);
+                    if (!HasModel(model) || !ShapeOfModel(model, out own)) continue;
+                    Material mat = ModelMat("Summons_Shot_" + (StarSet + k), ModelsDir + "/" + model + ".png", Color.white);
+                    var o = Shape(s, "Own" + k, own.mesh, Vector3.zero, Vector3.one, mat, false, Quaternion.Euler(0f, i * 77f, 0f));
+                    o.isStatic = false;
+                    var or = o.GetComponent<Renderer>();
+                    or.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    or.enabled = false;
+                    spikeModels.Add(or);
+                    spikeModelLook.Add(k);
+                }
                 s.gameObject.SetActive(false);
                 cine.spikes[i] = s;
             }
+            cine.spikeModels = spikeModels.ToArray();
+            cine.spikeModelLook = spikeModelLook.ToArray();
+            cine.spikePlain = spikePlain.ToArray();
             var stamp = Child(rig, "SigilStamp", Vector3.zero);
             cine.sigilRenderer = FlatQuad(stamp, "Rune", 1f, GlyphQuadMat("SpellCineSigil"), null);
             cine.sigilStamp = stamp;
             stamp.gameObject.SetActive(false);
-            cine.embers = CinePS(rig, "Embers", spark0, sparks, 1.0f, 1.8f, 0.4f, 1.4f, 0.05f, 0.13f, -0.3f, ParticleSystemShapeType.Sphere, 0.8f, 1000);
+            cine.embers = CinePS(rig, "Embers", picture0, pictures, 1.0f, 1.8f, 0.4f, 1.4f, 0.09f, 0.22f, -0.3f, ParticleSystemShapeType.Sphere, 0.8f, 1000);
+            PictureFx(cine.embers);
             var lightGo = Child(rig, "SpellLight", Vector3.zero).gameObject;
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Point;
@@ -635,6 +683,8 @@ namespace WizardsVRC.EditorTools
             cine.fxLight = light;
 
             cine.sparkRenderers = sparks.ToArray();
+            cine.pictureRenderers = pictures.ToArray();
+            cine.flashRenderers = flashes.ToArray();
             cine.glowRenderers = glows.ToArray();
             cine.ringRenderers = rings.ToArray();
             cine.pillarRenderers = pillars.ToArray();
@@ -654,7 +704,7 @@ namespace WizardsVRC.EditorTools
             cine.fadeSphere = fade.transform;
             cine.fadeRenderer = fr;
 
-            // (On a child of its own: it's moved to wherever each sound comes from, and must not take the whole rig along.)
+            // (On an object of its own: it goes to wherever each sound comes from, and nothing of the spell may go with it.)
             var sfx = Child(rig, "Sounds", Vector3.zero).gameObject.AddComponent<AudioSource>();
             sfx.playOnAwake = false;
             sfx.volume = DuelVolume;
@@ -681,7 +731,6 @@ namespace WizardsVRC.EditorTools
             cine.chargeSound = CastClip("Spell_Charge");
 
             // ---- spells with staging of their own: Sunfire Wyrm's dragon (WizardsVRCSceneBuilder.Wyrm.cs)
-            cine.wyrm = BuildSunfireWyrm(rig);
 
             // Nothing in the rig is static or casts shadows.
             foreach (Transform t in rig.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = false;
@@ -690,19 +739,77 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>The dark for a big spell's charge (WizardsVRC/DuskVeil): clear until SpellCinematic drives its colour's alpha.</summary>
         /// <summary>
-        /// One shell of the battle aura: a smooth teardrop standing on its origin, 1 tall and 1 across, wearing the
-        /// WizardsVRC/AuraFlame shader (which makes it flicker). 'seed' keeps two shells from moving together.
+        /// The battle aura's flames: rings of upright strips about the origin, the tallest 1 high, the widest ring 1 across, each
+        /// carrying what the WizardsVRC/AuraFlame shader needs to make a tongue of flame of it (which way it stands, a number of its
+        /// own, how tall it is).
+        /// </summary>
+        private static Mesh AuraBlazeMesh()
+        {
+            Directory.CreateDirectory(MeshesDir);
+            string path = MeshesDir + "/PSX_AuraBlaze.asset";
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var uv = new List<Vector2>();
+            var who = new List<Vector2>();
+            var tallness = new List<Vector2>();
+            var tris = new List<int>();
+            var random = new System.Random(11);
+            // How many, how far out, how tall (from, to), how wide: a wall of them, taller ones inside it, and little ones at its foot.
+            float[][] rings = { new[] { 15f, 0.40f, 0.60f, 0.96f, 0.30f }, new[] { 9f, 0.24f, 0.78f, 1.0f, 0.26f }, new[] { 17f, 0.49f, 0.20f, 0.38f, 0.19f } };
+            const int rows = 7;
+            foreach (float[] ring in rings)
+            {
+                int count = Mathf.RoundToInt(ring[0]);
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = (i + 0.3f * (float)random.NextDouble()) / count * Mathf.PI * 2f;
+                    float tall = Mathf.Lerp(ring[2], ring[3], (float)random.NextDouble());
+                    float own = (float)random.NextDouble();
+                    var outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+                    var along = new Vector3(-outward.z, 0f, outward.x);
+                    int first = v.Count;
+                    for (int r = 0; r <= rows; r++)
+                        for (int c = -1; c <= 1; c++)
+                        {
+                            float u = r / (float)rows;
+                            v.Add(outward * (ring[1] + (c == 0 ? ring[4] * 0.16f : 0f)) + along * (c * ring[4] * 0.5f) + Vector3.up * (u * tall));
+                            n.Add(outward);
+                            uv.Add(new Vector2(c, u));
+                            who.Add(new Vector2(angle, own));
+                            tallness.Add(new Vector2(tall, ring[4]));
+                        }
+                    for (int r = 0; r < rows; r++)
+                        for (int c = 0; c < 2; c++)
+                        {
+                            int a = first + r * 3 + c;
+                            tris.AddRange(new[] { a, a + 3, a + 1, a + 1, a + 3, a + 4 });
+                        }
+                }
+            }
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool fresh = mesh == null;
+            if (fresh) mesh = new Mesh { name = "PSX_AuraBlaze" };
+            else mesh.Clear();
+            mesh.SetVertices(v);
+            mesh.SetNormals(n);
+            mesh.SetUVs(0, uv);
+            mesh.SetUVs(1, who);
+            mesh.SetUVs(2, tallness);
+            mesh.SetTriangles(tris, 0);
+            // The shader throws them well outside the mesh: tell the culling so (or they'd vanish at the screen's edge).
+            mesh.bounds = new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1.8f, 1.6f, 1.8f));
+            if (fresh) AssetDatabase.CreateAsset(mesh, path);
+            else EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        /// <summary>
+        /// One ring of the battle aura (AuraBlazeMesh), standing on its origin, 1 tall and 1 across, wearing the WizardsVRC/AuraFlame
+        /// shader (which makes it burn). 'seed' keeps two of them from moving together.
         /// </summary>
         private static Transform AuraShell(Transform rig, string name, float seed, out Renderer renderer)
         {
-            Mesh mesh = DressMesh("PSX_AuraShell", () => DressLathe(new[]
-            {
-                new Vector2(0f, 0f), new Vector2(0.3f, 0.02f), new Vector2(0.46f, 0.16f), new Vector2(0.5f, 0.34f), new Vector2(0.44f, 0.52f),
-                new Vector2(0.32f, 0.68f), new Vector2(0.2f, 0.82f), new Vector2(0.09f, 0.93f), new Vector2(0f, 1f),
-            }, 16));
-            // The shader throws its tongues well outside the mesh: tell the culling so (or they'd vanish at the screen's edge).
-            mesh.bounds = new Bounds(new Vector3(0f, 0.75f, 0f), new Vector3(1.8f, 1.6f, 1.8f));
-            EditorUtility.SetDirty(mesh);
+            Mesh mesh = AuraBlazeMesh();
             Directory.CreateDirectory(MaterialsDir);
             string path = MaterialsDir + "/Spell" + name + ".mat";
             var shader = Shader.Find("WizardsVRC/AuraFlame");

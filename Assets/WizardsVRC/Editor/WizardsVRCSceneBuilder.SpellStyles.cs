@@ -108,15 +108,6 @@ namespace WizardsVRC.EditorTools
             { 313, new[] { CardDatabase.CINE_RAIN, CardDatabase.IMPACT_PILLAR, CardDatabase.CHARGE_COLUMN, CardDatabase.CAM_CRANE, 15, Shard, 0, 3, ArDescend, ShAscend, ExEcho, 0 } },     // Orbital Strike: fire from orbit
         };
 
-        /// <summary>
-        /// Spells with staging all their own (CardDatabase.SPECIAL_*): the recipe above still gives them their charge's
-        /// flourish, how their hit lands, how they leave and which way they turn; the rest is their own rig's.
-        /// </summary>
-        private static readonly Dictionary<int, int> SpellSpecialTable = new Dictionary<int, int>
-        {
-            { SunfireWyrmCard, CardDatabase.SPECIAL_WYRM },   // an eastern dragon out of the caster: round them three times, through its targets, fire
-        };
-
         private static int PackStyle(int[] s)
         {
             return (s[0] & 15) | ((s[1] & 15) << 4) | ((s[2] & 15) << 8) | ((s[3] & 15) << 12) | ((s[4] & 15) << 16) | ((s[5] & 3) << 20) |
@@ -148,12 +139,6 @@ namespace WizardsVRC.EditorTools
             int n = db.ids.Length;
             db.cineStyles = new int[n];
             db.cineBeats = new int[n];
-            db.cineSpecials = new int[n];
-            for (int i = 0; i < n; i++)
-            {
-                int special;
-                if (SpellSpecialTable.TryGetValue(db.ids[i], out special)) db.cineSpecials[i] = special;
-            }
             var pairs = new Dictionary<int, string>();
             var missing = new List<int>();
             for (int i = 0; i < n; i++)

@@ -423,3 +423,77 @@ float pack(const float *tri, const int *chart, int nt, int nc, int n, float skir
     free(order); free(from); free(list); free(lo); free(hi); free(fill); free(used); free(mask);
     return ok ? scale : 0;
 }
+
+/* ---- which pieces of a thing touch each other: nothing may hang in the air beside the rest of it */
+static float dot3(const float *a, const float *b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+static float clamp1(float x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+static float pt_tri2(const float *p, const float *a, const float *b, const float *c) {
+    float ab[3], ac[3], ap[3], bp[3], cp[3], q[3]; int i;
+    for (i = 0; i < 3; i++) { ab[i] = b[i] - a[i]; ac[i] = c[i] - a[i]; ap[i] = p[i] - a[i]; bp[i] = p[i] - b[i]; cp[i] = p[i] - c[i]; }
+    float d1 = dot3(ab, ap), d2 = dot3(ac, ap), d3 = dot3(ab, bp), d4 = dot3(ac, bp), d5 = dot3(ab, cp), d6 = dot3(ac, cp), v, w, s;
+    if (d1 <= 0 && d2 <= 0) return dot3(ap, ap);
+    if (d3 >= 0 && d4 <= d3) return dot3(bp, bp);
+    if (d6 >= 0 && d5 <= d6) return dot3(cp, cp);
+    float vc = d1 * d4 - d3 * d2, vb = d5 * d2 - d1 * d6, va = d3 * d6 - d5 * d4;
+    if (vc <= 0 && d1 >= 0 && d3 <= 0) { v = d1 / (d1 - d3 + 1e-20f); w = 0; }
+    else if (vb <= 0 && d2 >= 0 && d6 <= 0) { v = 0; w = d2 / (d2 - d6 + 1e-20f); }
+    else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { w = (d4 - d3) / (d4 - d3 + d5 - d6 + 1e-20f); v = 1 - w; }
+    else { s = va + vb + vc; if (s < 1e-20f && s > -1e-20f) return 1e9f; v = vb / s; w = vc / s; }
+    for (i = 0; i < 3; i++) q[i] = ap[i] - v * ab[i] - w * ac[i];
+    return dot3(q, q);
+}
+static float seg_seg2(const float *p1, const float *q1, const float *p2, const float *q2) {
+    float d1[3], d2[3], r[3], c[3], s, t; int i;
+    for (i = 0; i < 3; i++) { d1[i] = q1[i] - p1[i]; d2[i] = q2[i] - p2[i]; r[i] = p1[i] - p2[i]; }
+    float a = dot3(d1, d1), e = dot3(d2, d2), f = dot3(d2, r);
+    if (a < 1e-14f && e < 1e-14f) return dot3(r, r);
+    if (a < 1e-14f) { s = 0; t = clamp1(f / e); }
+    else {
+        float cc = dot3(d1, r);
+        if (e < 1e-14f) { t = 0; s = clamp1(-cc / a); }
+        else {
+            float b = dot3(d1, d2), den = a * e - b * b;
+            s = den > 1e-14f ? clamp1((b * f - cc * e) / den) : 0; t = (b * s + f) / e;
+            if (t < 0) { t = 0; s = clamp1(-cc / a); } else if (t > 1) { t = 1; s = clamp1((b - cc) / a); }
+        }
+    }
+    for (i = 0; i < 3; i++) c[i] = r[i] + d1[i] * s - d2[i] * t;
+    return dot3(c, c);
+}
+static int seg_tri(const float *p, const float *q, const float *a, const float *b, const float *c) {
+    float d[3], ab[3], ac[3], h[3], s[3], k[3]; int i;
+    for (i = 0; i < 3; i++) { d[i] = q[i] - p[i]; ab[i] = b[i] - a[i]; ac[i] = c[i] - a[i]; s[i] = p[i] - a[i]; }
+    h[0] = d[1] * ac[2] - d[2] * ac[1]; h[1] = d[2] * ac[0] - d[0] * ac[2]; h[2] = d[0] * ac[1] - d[1] * ac[0];
+    float e = dot3(ab, h); if (e > -1e-12f && e < 1e-12f) return 0;
+    float u = dot3(s, h) / e; if (u < 0 || u > 1) return 0;
+    k[0] = s[1] * ab[2] - s[2] * ab[1]; k[1] = s[2] * ab[0] - s[0] * ab[2]; k[2] = s[0] * ab[1] - s[1] * ab[0];
+    float v = dot3(d, k) / e; if (v < 0 || u + v > 1) return 0;
+    float t = dot3(ac, k) / e; return t >= 0 && t <= 1;
+}
+static int tris_near(const float *A, const float *B, float near2) {
+    int i, j;
+    for (i = 0; i < 3; i++) { if (seg_tri(A + i * 3, A + (i + 1) % 3 * 3, B, B + 3, B + 6)) return 1; if (seg_tri(B + i * 3, B + (i + 1) % 3 * 3, A, A + 3, A + 6)) return 1; }
+    for (i = 0; i < 3; i++) { if (pt_tri2(A + i * 3, B, B + 3, B + 6) <= near2) return 1; if (pt_tri2(B + i * 3, A, A + 3, A + 6) <= near2) return 1; }
+    for (i = 0; i < 3; i++) for (j = 0; j < 3; j++) if (seg_seg2(A + i * 3, A + (i + 1) % 3 * 3, B + j * 3, B + (j + 1) % 3 * 3) <= near2) return 1;
+    return 0;
+}
+static const float *sort_by; static int by_lo(const void *a, const void *b) { float x = sort_by[*(const int *)a * 6], y = sort_by[*(const int *)b * 6]; return x < y ? -1 : x > y; }
+static int top_of(int *root, int a) { while (root[a] != a) { root[a] = root[root[a]]; a = root[a]; } return a; }
+/* piece: whose each triangle is; root (a piece each, filled in): pieces with the same root hang together. pairs, if given, gets every pair that touches (up to most); returns how many. */
+int touching(const float *tris, const int *piece, int nt, int np, float near, int *root, int *pairs, int most) {
+    float *box = malloc(sizeof(float) * 6 * (nt + 1)), near2 = near * near; int *order = malloc(sizeof(int) * (nt + 1)), i, j, k, n = 0;
+    for (i = 0; i < np; i++) root[i] = i;
+    for (i = 0; i < nt; i++) { order[i] = i; for (k = 0; k < 3; k++) { float a = tris[i * 9 + k], b = tris[i * 9 + 3 + k], c = tris[i * 9 + 6 + k]; box[i * 6 + k] = (a < b ? (a < c ? a : c) : (b < c ? b : c)) - near; box[i * 6 + 3 + k] = a > b ? (a > c ? a : c) : (b > c ? b : c); } }
+    sort_by = box; qsort(order, nt, sizeof(int), by_lo);
+    for (i = 0; i < nt; i++) {
+        const float *P = box + order[i] * 6; int a = piece[order[i]];
+        for (j = i + 1; j < nt; j++) {
+            const float *Q = box + order[j] * 6; if (Q[0] > P[3]) break;
+            int b = piece[order[j]]; if (a == b || Q[1] > P[4] || Q[2] > P[5] || P[1] > Q[4] || P[2] > Q[5]) continue;
+            int ra = top_of(root, a), rb = top_of(root, b); if (ra == rb) continue;
+            if (tris_near(tris + order[i] * 9, tris + order[j] * 9, near2)) { root[ra] = rb; if (pairs && n < most) { pairs[n * 2] = a; pairs[n * 2 + 1] = b; } n++; }
+        }
+    }
+    for (i = 0; i < np; i++) root[i] = top_of(root, i);
+    free(box); free(order); return n;
+}

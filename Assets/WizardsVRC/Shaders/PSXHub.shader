@@ -10,6 +10,7 @@
 //     every repeat picks one of them (PsxVersion in PSXCommon.cginc); some move
 //   - HUB_CHARM: loose things move by themselves (books circle, moths flutter, brooms sweep). It's all worked out here from
 //     where each stands and what kind it is, so thousands of them cost no script, no animator and no draw call of their own
+//   - HUB_RIG: props with joints of their own, whose moves are played here too (HubRig.cginc)
 //   - HUB_ROOM: a private room, whose owner picks the colours. Its corners hold how much daylight (r), lamplight (g) and
 //     firelight (b) reaches them and how much they glow (a), and whose colour they wear: their own, the fabric's, the
 //     woodwork's or the lamps'. The colours come from the room (DormRoom sets them, one property block for all its pieces)
@@ -35,6 +36,8 @@ Shader "WizardsVRC/PSX Hub"
         [NoScaleOffset] _Tiles ("The stack", 2DArray) = "" {}
         _Stills ("How many of its pictures keep still (the rest move)", Float) = 999
         [Toggle(HUB_CHARM)] _Charm ("Things move by themselves", Float) = 0
+        [Toggle(HUB_RIG)] _Rigged ("Things have joints", Float) = 0
+        [NoScaleOffset] _Rigs ("What the joints do", 2D) = "black" {}
 
         [Header(A private room)]
         [Toggle(HUB_ROOM)] _Room ("Its owner picks the colours", Float) = 0
@@ -63,11 +66,16 @@ Shader "WizardsVRC/PSX Hub"
             #pragma shader_feature_local HUB_TILES
             #pragma shader_feature_local HUB_CHARM
             #pragma shader_feature_local HUB_ROOM
+            #pragma shader_feature_local HUB_RIG
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
-            #if defined(HUB_CHARM)              // (nothing loose is tiled, and a room's things stay put)
+            #if defined(HUB_CHARM) || defined(HUB_RIG)          // (nothing loose is tiled, and a room's things stay put)
             #undef HUB_TILES
             #undef HUB_ROOM
+            #endif
+            #if defined(HUB_RIG)
+            #undef HUB_CHARM
+            #include "HubRig.cginc"
             #endif
 
             #if defined(HUB_TILES)
@@ -86,7 +94,9 @@ Shader "WizardsVRC/PSX Hub"
                 float4 vertex : POSITION;
                 float2 uv : TEXCOORD0;
                 float4 color : COLOR;
-                #if defined(HUB_CHARM)
+                #if defined(HUB_RIG)
+                float4 rig : TEXCOORD1;         // the joints it hangs on (RigCorner)
+                #elif defined(HUB_CHARM)
                 float4 charm : TEXCOORD1;       // where it turns and swings about, and what kind it is
                 float4 charm2 : TEXCOORD2;      // its heading (of a turn), its phase, its size (of 12.75 metres), spare
                 #elif defined(HUB_ROOM) || defined(HUB_TILES)
@@ -253,7 +263,9 @@ Shader "WizardsVRC/PSX Hub"
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 rest = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1)).xyz, wp = rest;
-                #if defined(HUB_CHARM)
+                #if defined(HUB_RIG)
+                wp = mul(unity_ObjectToWorld, float4(RigCorner(v.vertex.xyz, v.rig), 1)).xyz;
+                #elif defined(HUB_CHARM)
                 wp = Charmed(rest, mul(unity_ObjectToWorld, float4(v.charm.xyz, 1)).xyz, v.charm.w, v.charm2 * float4(6.2832, 1, 12.75, 1));
                 #endif
                 float4 clip = PsxSnap(UnityWorldToClipPos(wp), _SnapRes);

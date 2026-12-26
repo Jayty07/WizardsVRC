@@ -35,6 +35,11 @@ namespace WizardsVRC.EditorTools
             public HubForm form;
             public Vector3 centre;
             public float size;
+            /// <summary>A prop with a rig (HubRigs.cs): its first joint and effect on the hub's sheet. 'moves': this is the part of it that does, 'whole' all of it.</summary>
+            public PropRig rig;
+            public HubForm whole;
+            public int joint, effect;
+            public bool moves;
             public bool Loose { get { return flags.IndexOf('l') >= 0; } }
             public bool Unseen { get { return flags.IndexOf('x') >= 0; } }
             public bool Solid { get { return flags.IndexOf('c') >= 0 || flags.IndexOf('x') >= 0; } }
@@ -216,9 +221,15 @@ namespace WizardsVRC.EditorTools
             public int[][] triangles;
             public string[] wears;
             public Bounds bounds;
+            // A rigged prop's: what each corner hangs on, then the same thing taken apart into what keeps still and what moves,
+            // whose corners know their joints (from 1; 0 = none): one, another that pulls at them, and how hard.
+            public BoneWeight[] weights;
+            public HubForm still, moving;
+            public int[] jointA, jointB;
+            public float[] pull;
         }
 
-        private enum HubSkin { Paint, Tile, Cut, Water }
+        private enum HubSkin { Paint, Tile, Cut, Water, Rig, Fx, Shade }
 
         /// <summary>What one part of one placed model wears, worked out: on the hub's one picture, or on its stack of tiles.</summary>
         private struct HubWear
@@ -279,7 +290,13 @@ namespace WizardsVRC.EditorTools
                     f.normals = new Vector3[f.corners.Length];
                     for (int i = 0; i < f.normals.Length; i++) f.normals[i] = Vector3.up;
                 }
+                if (s.bones != null)
+                {
+                    f.weights = s.mesh.boneWeights;
+                    if (f.weights.Length != f.corners.Length) f.weights = null;
+                }
                 Weld(f);
+                PartForm(f, s.bones, RigOf(model));
             }
             known[model] = f;
             return f;
@@ -306,6 +323,7 @@ namespace WizardsVRC.EditorTools
                 key.Append((char)(Mathf.RoundToInt(w.x * 30f) + 40)).Append((char)(Mathf.RoundToInt(w.y * 30f) + 40)).Append((char)(Mathf.RoundToInt(w.z * 30f) + 40));
                 key.Append((char)(Mathf.RoundToInt(u.x * 4096f) & 0xffff)).Append((char)(Mathf.RoundToInt(u.y * 4096f) & 0xffff)).Append((char)((Mathf.RoundToInt(u.x * 4096f) >> 16) & 0xffff)).Append((char)((Mathf.RoundToInt(u.y * 4096f) >> 16) & 0xffff));
                 if (f.shade != null) key.Append((char)(Mathf.RoundToInt(f.shade[i].r * 40f) + 1)).Append((char)(Mathf.RoundToInt(f.shade[i].g * 40f) + 1)).Append((char)(Mathf.RoundToInt(f.shade[i].b * 40f) + 1));
+                if (f.weights != null) key.Append((char)f.weights[i].boneIndex0).Append((char)(f.weights[i].weight1 > 0.004f ? f.weights[i].boneIndex1 + 1 : 0)).Append((char)Mathf.RoundToInt(f.weights[i].weight1 * 60f));
                 string k = key.ToString();
                 int at;
                 if (!known.TryGetValue(k, out at))
@@ -315,6 +333,7 @@ namespace WizardsVRC.EditorTools
                     f.normals[at] = w;
                     f.uvs[at] = u;
                     if (f.shade != null) f.shade[at] = f.shade[i];
+                    if (f.weights != null) f.weights[at] = f.weights[i];
                 }
                 to[i] = at;
             }
@@ -323,6 +342,7 @@ namespace WizardsVRC.EditorTools
             System.Array.Resize(ref f.normals, kept);
             System.Array.Resize(ref f.uvs, kept);
             if (f.shade != null) System.Array.Resize(ref f.shade, kept);
+            if (f.weights != null) System.Array.Resize(ref f.weights, kept);
             foreach (int[] t in f.triangles) for (int i = 0; i < t.Length; i++) t[i] = to[t[i]];
         }
 
@@ -467,7 +487,7 @@ namespace WizardsVRC.EditorTools
                 AssetDatabase.CreateAsset(m, path);
             }
             else if (shader != null) m.shader = shader;
-            foreach (string k in new[] { "HUB_TILES", "HUB_CHARM", "HUB_ROOM" })
+            foreach (string k in new[] { "HUB_TILES", "HUB_CHARM", "HUB_ROOM", "HUB_RIG" })
             {
                 bool on = keyword.Contains(k);
                 if (on) m.EnableKeyword(k); else m.DisableKeyword(k);
@@ -475,6 +495,7 @@ namespace WizardsVRC.EditorTools
             m.SetFloat("_Tiled", keyword.Contains("HUB_TILES") ? 1f : 0f);
             m.SetFloat("_Charm", keyword.Contains("HUB_CHARM") ? 1f : 0f);
             m.SetFloat("_Room", keyword.Contains("HUB_ROOM") ? 1f : 0f);
+            m.SetFloat("_Rigged", keyword.Contains("HUB_RIG") ? 1f : 0f);
             m.SetFloat("_SnapRes", PsxShake);
             m.SetFloat("_Affine", PsxAffine);
             m.SetFloat("_Bright", 1f);
@@ -485,10 +506,10 @@ namespace WizardsVRC.EditorTools
             return m;
         }
 
-        /// <summary>A hub's materials: its painted things, its loose things, its tiled surfaces, its cut-out banners, its water, and its private rooms.</summary>
+        /// <summary>A hub's materials: its painted things, its loose things, its tiled surfaces, its cut-out banners, its water, its private rooms, and its rigged props with what comes off them and the shade they stand in.</summary>
         private struct HubMats
         {
-            public Material paint, charm, tiles, cut, water, room, roomTiles;
+            public Material paint, charm, tiles, cut, water, room, roomTiles, rig, fx, shade;
         }
 
         private static HubMats HubMaterials(HubPaper paper, Texture2DArray stack)

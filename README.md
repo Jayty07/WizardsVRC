@@ -74,7 +74,9 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/BattleClient.cs` | Local combat view: teleport/immobilize, 7-card hand from Deck 1, targeting, potions, flee, mana cost, round playback, rewards/defeat |
 | `Assets/WizardsVRC/Scripts/CastPattern.cs`, `PatternWand.cs` | Drawing a spell's rune before it's sent (spells under 100% accuracy): the board of points along the school's symbol, the hip wand in VR (a local pickup; `PatternWand` relays its grab, drop and the sidearm's trigger), numbered points on desktop, the four casting styles (sabre, baton, lantern, sidearm), the quality that cuts the fizzle chance |
 | `Assets/WizardsVRC/Scripts/Cutscene.cs`, `CutscenePlayer.cs` | Story scenes ([CUTSCENES.md](CUTSCENES.md)): every conversation is filmed for the player alone by a director, on a letterboxed screen with a talk window (name plate, typed lines, Auto, Skip, questions with answers). The cast are the bodies in the world plus stand-ins for those who belong elsewhere; they turn to each other and act each line out, you are in the shots, and the camera cuts with the lines (wide, waist-up, over the shoulder, close), each shot worked out from where everyone stands and checked for a clear view. The same screen plays spell films |
-| `Assets/WizardsVRC/Scripts/SpellCinematic.cs` | Every attack spell, heal and dispel, staged by the formula in `SPELL_ANIMATIONS.md` on one shared rig, in six beats (cast, arrival, display, attack, result, exit): the caster is taken to the middle of the ring and charges (four tiers by pip cost), then the spell plays its own recipe (flourish, arrival, display, delivery, impact, exit, film style, bolts), a creature riding the attack; filmed on the cutscene screen. It also stages and films Sunfire Wyrm's own dragon (`SunfireWyrm.cs`) |
+| `Assets/WizardsVRC/Scripts/SpellCinematic.cs` | Every attack spell, heal and dispel, staged by the formula in `SPELL_ANIMATIONS.md` on one shared rig, in six beats (cast, arrival, display, attack, result, exit): the caster is taken to the middle of the ring and charges (four tiers by pip cost), then the spell's creature takes the stage; what it throws, the hits, the light and the film of them are here. It also stages and films Sunfire Wyrm's own dragon (`SunfireWyrm.cs`) |
+| `Assets/WizardsVRC/Scripts/Spells/*.cs`, `Editor/Spells/*Builder.cs`, `Tools/blender/spells/*.py` | The spells' own films, three files a spell and nothing shared between spells but tools: its place, its creatures, its camera, its effects and its sounds ([SPELL_ANIMATIONS.md](SPELL_ANIMATIONS.md)). `SpellCinematic` hands the turn to a spell's film from the release on |
+| `Assets/WizardsVRC/Scripts/SpellStars.cs` | The creatures the spells call up (`Tools/blender/stars_*.py`, `Models/Summons`), one a spell, and the schools' stages they stand on: each one's six performances timed to the spell's beats, how it goes for its target, what comes off it, its voice, and the shots of it, laid out for its size |
 | `Assets/WizardsVRC/Scripts/SunfireWyrm.cs` | Sunfire Wyrm's dragon and the whole of its flight (a spell with staging of its own): out of the caster, three twirls round them, at rest behind them, through its targets, round, and its fire; it lays its curve out for each cast and places its head and 24 body segments along it every frame, shedding flames all the while |
 | `Exports/SunfireWyrm/`, `Tools/export_sunfire_wyrm.py`, `Tools/convert_sunfire_wyrm.py`, `Tools/fbx_binary.py` | The Sunfire Wyrm's dragon as a rig to use anywhere: one glTF binary with the model, its skin, a skeleton (head, jaw, a 24-bone chain down its body) and four clips (the spell's flight, a flying loop, an idle loop, the card's pose), written from the game's own meshes and flight and checked against them. `convert_sunfire_wyrm.py` turns that into an FBX with the same skeleton and clips (written record by record by `fbx_binary.py`: there is no FBX library to lean on) and into OBJs of the model alone, and checks them against the glTF. In Unity, **WizardsVRC > Export > Sunfire Wyrm Rig (prefab)** saves the same rig as a prefab |
 | `Tools/psx_model/psxify.py`, `Assets/WizardsVRC/Models/`, `Editor/PsxModelImport.cs` | Turns a rigged, textured character FBX (Tripo and the like) into a PSX-style model: removes floating fragments and non-manifold edges, fills small holes, reduces it to a PS1 budget (1,700 triangles by default, props keep most of their faces), clears sliver triangles and rebuilds quads; unfolds a new UV atlas and bakes the source texture onto it at 256x256 in 64 colours snapped to 15 bits, with mild ambient occlusion; keeps 22 humanoid bones (fingers into the hand and so on), mirrors the weights, makes props rigid and allows 2 bones a vertex. `python3 -I Tools/psx_model/psxify.py SOURCE.fbx TEXTURE.jpg OUT_DIR --name NAME`. The first model is `Models/StormProfessor` (Professor of Storm). `PsxModelImport` sets point filtering, no mipmaps and no compression on textures under `Models/`, and imports the models as Humanoid. Zephyr Voltwind, the storm professor, now wears it in place of his built body: `NpcLook.modelPath` (`Editor/WizardsVRCSceneBuilder.NpcModels.cs`) stands the model on her crate with the PSX shader, brings its arms down from the T-pose and carries every built-body clip (idle, Attend, Talk and the emotes) over onto its bones, so clicks and story scenes drive it as before. If the file is missing he falls back to the built body. |
@@ -652,48 +654,44 @@ generated into `Assets/WizardsVRC/Generated/Rigs` on every rebuild (one prefab p
 simply appears round its target with a sound. A prefab in
 `SpellAnimations/<id>.prefab` or `<Spell Name>.prefab` still replaces a spell's animation.
 
-**Spells are staged by one formula** (`SPELL_ANIMATIONS.md`, which also sets out the Wizard101 research behind it).
-Every attack spell, heal and dispel goes through the same six beats, whoever casts it (a wizard, a monster or a boss),
-and the **display is the long beat: 5 seconds for every spell**. A whole turn runs from about 13 s at 1 pip to 17 s at
-7, plus up to 2 s while the effects it uses go (the old 14-second ceiling could not stand with a 5-second display; the
-numbers to bring it back down are in `SPELL_ANIMATIONS.md`).
+**Every spell has a film of its own** (`Scripts/Spells`, one script each; `SPELL_ANIMATIONS.md`): its own place, its own cast, its own camera, built by its own builder. Those still waiting for theirs are staged as below.
 
-- **Cast.** The caster appears in the middle of the ring and powers up in a **battle aura**. Sparks stream in to
-  them, then the aura catches with a thump: a flame-shaped shell of light in the school's colour (white-hot at its
-  root, its outline licking and flickering: `Shaders/AuraFlame.shader`), tongues of flame racing up inside it, a ring
-  and a spray of sparks blasting out along the floor. It burns taller and wilder as the charge builds, swells with
-  every beat, flares to half as big again in the last fifth, and bursts outward on the release; a thin glow of it
-  stays on the caster until their spell lands. It is sized by the pip cost (about 2.6 m round a wizard at 1 pip,
-  nearly 6 m at 7) and the tiers add to it. Tier 1 (1-2 pips): the aura, a soft beat of rings, a little grit lifting,
-  the rune on the floor, the spell's flourish, a rising hum. Tier 2 (3-4): streaks of wind rush up round it, more
-  grit, sparks race round the rune's rim, a quickening heartbeat of rings. Tier 3 (5-6): a second, paler shell
-  outside the first, everything but the magic goes dark (`Shaders/DuskVeil.shader`), sparks spiral up round the
-  caster, power crackles out of them, a column of light, and it's all drawn in just before it goes. Tier 4 (7): the
-  school's rune opens in the sky and pours light down into it.
-- **Arrival.** The release: a shock off the caster, and the spell's subject arrives (a core of power over the caster, or
-  a creature spell's creature beside them) the spell's own way: up out of the rune, down out of the sky, drawn in from
-  all round, through a gate, or wound up out of a spiral of sparks.
-- **Display.** The long beat: 5 seconds for every spell (`CardDatabase.cineDisplaySeconds`), in three parts. It opens
-  (a creature rears, the hum starts to climb again); it builds through about ten beats that come quicker and quicker,
-  each one swelling the spell's subject and jolting the film; and it peaks with a ring of light, a spray of sparks, a
-  boom and a flash as the caster's aura jumps. Each beat does the spell's own thing: a ring of sparks and light bigger
-  each time, a ring spreading while sparks circle it faster in more strands, the next bolt of a crown flaring (a crown
-  of bolts fans out behind the caster and hangs there swaying), a bolt striking round it as it crackles ever more
-  thickly, or a ring of light climbing a column of light with sparks spiralling up it. The film gives it three shots:
-  round the caster, close under the subject, then back and high behind the caster with the target beyond.
-- **Expend.** Every blade, trap and shield the cast uses goes now, one at a time (blades, then traps, then shields): it
-  lifts out of its orbit flickering white, holds white, then shatters into shards with its sound and its bonus floating
-  up. 0.4 s each, 2 s at most.
-- **Attack.** The spell's own delivery. A spell of 5 pips or more strikes twice: a lighter wave shed from the core
-  (the target flinches), then the spell itself.
-- **Result.** The hit: the spell's own impact and its numbers, on every target at once for an area spell.
-- **Exit.** The power leaves the spell's own way (embers, blown apart, a column of sparks into the sky, sinking into
-  the floor, a last pair of rings) and the caster goes back to their seat.
+**Spells are staged by one formula** (`SPELL_ANIMATIONS.md`, which also sets out the Wizard101 research behind it). Every attack
+spell, heal and dispel goes through the same six beats, whoever casts it (a wizard, a monster or a boss), and **the star of each is a
+creature of its own**: 64 of them, and Sunfire Wyrm. A whole turn runs from about 14 s at 1 pip to 18 s at 7, plus up to 2 s while the
+effects it uses go.
 
-**Cost is size.** Everything a spell shows is sized from its pip cost on a curve that climbs faster than the cost (the
-effects treat 1 to 7 pips as 1, 2, 4, 6, 8, 10, 13): at 7 pips the rune on the floor is 8 m across, the core over the
-caster 2.2 m, the rune in the sky 23 m, and a column impact 22 m tall. From 3 pips the hit throws aftershocks round the
-target (one, up to five at 7), from 4 each beat of the charge throws a ring of sparks, from 6 the release throws two.
+- **Cast.** The caster appears in the middle of the ring and powers up in a **battle aura**. Sparks stream in to them, then the aura
+  catches with a thump: rings of tongues of flame in the school's colour, white-hot at the root (`Shaders/AuraFlame.shader`), a ring
+  and a spray of sparks blasting out along the floor. It burns taller and wilder as the charge builds, swells with every beat, and
+  flares to half as big again in the last fifth, until it hides them. It is sized by the pip cost (about 2.6 m round a wizard at 1 pip,
+  nearly 6 m at 7) and the tiers add to it. Tier 1 (1-2 pips): the aura, a soft beat of rings, a little grit lifting, the rune on the
+  floor, the spell's flourish, a rising hum. Tier 2 (3-4): streaks of wind rush up round it, more grit, sparks race round the rune's rim,
+  a quickening heartbeat of rings. Tier 3 (5-6): a second, paler ring of flames outside the first, everything but the magic goes dark
+  (`Shaders/DuskVeil.shader`), sparks spiral up round the caster, power crackles out of them, a column of light, and it's all drawn in
+  just before it goes. Tier 4 (7): the school's rune opens in the sky and pours light down into it.
+- **Arrival.** The caster is back in their seat; where they stood their school's stage opens (basalt and lava, an ice floe, a
+  thundercloud with lightning rods, a mound of flowers and toadstools, a grave, a marble ruin, sand and obelisks, a deck of light) and
+  the spell's creature arrives on it its own way.
+- **Display.** The long beat: 5 seconds for every spell (`CardDatabase.cineDisplaySeconds`). It shows off, a performance of its own with
+  a cry at its height; the ring answers with light and sparks. The film gives it three shots: the whole of it, close on its face, then
+  from low down, looming.
+- **Expend.** Every blade, trap and shield the cast uses goes now, one at a time (blades, then traps, then shields): it lifts out of its
+  orbit flickering white, holds white, then shatters into shards with its sound and its bonus floating up. 0.4 s each, 2 s at most.
+- **Attack.** It winds up and lets go, or goes itself: it charges, leaps, dives or flies right through them. A spell of 5 pips or more
+  whose creature stays where it is strikes twice: a lighter wave first (the target flinches), then the spell itself.
+- **Result.** The hit, in the school's own shapes (flames, snow, bolts, leaves, wisps, stars, runes, cogs), and its numbers, on every
+  target at once for an area spell.
+- **Exit.** The creature turns for a taunt and leaves its own way, and the stage shuts behind it.
+
+The creatures are modelled, painted and animated in `Tools/blender/stars_*.py` (`python3 build.py summons`; `python3 stars.py out.jpg 106`
+looks at one) and live in `Models/Summons`. `Scripts/SpellStars.cs` plays them, every client the same moment, and shoots their film, laid
+out for how big each is and where its face is. **The first rebuild after new ones come in takes a few minutes longer**, while their
+animations are made; they're kept in `Generated/Stars` after that.
+
+**Cost is size.** Everything else a spell shows is sized from its pip cost on a curve that climbs faster than the cost (the effects treat
+1 to 7 pips as 1, 2, 4, 6, 8, 10, 13). From 3 pips the hit throws aftershocks round the target (one, up to five at 7), from 4 each beat
+of the charge throws a ring of sparks, from 6 the release throws two.
 
 **Charm, shield and trap spells have no animation.** The effect just appears round its target with a chime (pitched
 high for a blade, lower for a trap, lowest for a shield) and the next caster goes about a second later
@@ -703,15 +701,14 @@ casts from its seat with no staging; minions being summoned and the duel-wide bu
 `Tools/spell_staging_table.py` prints what each pip cost gets. Sounds: `Spell_Charge`, `Spell_Surge`, `Charm_Appear`
 and `Charm_Shatter` (`Tools/make_spell_cast_sounds.py`).
 
-**Sunfire Wyrm has staging of its own** (`SPELL_ANIMATIONS.md`, "Spells with staging of their own"). The caster
-summons an eastern dragon out of themselves: it twirls round them three times, comes to rest reared up behind them and
-roars (the end of its display); then it flies at its target and through it (through every target in turn for a cast
-that hits them all), loops round, and breathes fire on them as the hit lands; then it burns away. It sheds fire the
-whole time it is out. `Scripts/SunfireWyrm.cs` flies it; `SpellCinematic` stages and films it (`AnimateWyrm`,
-`WyrmShot`); the dragon is modelled in `Tools/blender/props_wyrm.py` (`Models/Wyrm`), put together
-by `WizardsVRCSceneBuilder.Wyrm.cs` from `Tools/make_sunfire_wyrm.py`'s measures, and the spell's card shows the same dragon. `Tools/preview_sunfire_wyrm.py gif out.gif` draws the whole cast
-from the film camera without Unity (`card out.png` paints its card); `Tools/sunfire_wyrm_flight.py` checks the
-flight's numbers. Sounds: `Spell_WyrmRoar`, `Spell_WyrmBreath`.
+**Sunfire Wyrm has staging of its own** (`SPELL_ANIMATIONS.md`, "Spells with staging of their own"). The caster stays in the middle, on a
+sun of gold and lava, and an eastern dragon comes out of them: it twirls round them three times, lies down behind them, rears up over
+their shoulder and roars (the end of its display); then it flies at its target and through it (through every target in turn for a cast
+that hits them all), loops round, and breathes fire on them as the hit lands; then it burns away. It sheds fire the whole time it is out.
+`Scripts/SunfireWyrm.cs` flies it; `SpellCinematic` stages and films it (`AnimateWyrm`, `WyrmShot`); the dragon is modelled in
+`Tools/blender/props_wyrm.py` (`Models/Wyrm`), put together by `WizardsVRCSceneBuilder.Wyrm.cs` from `Tools/make_sunfire_wyrm.py`'s
+measures, and the spell's card shows the same dragon. `Tools/sunfire_wyrm_flight.py` checks the flight's numbers. Sounds:
+`Spell_WyrmRoar`, `Spell_WyrmBreath`.
 
 **Every attack spell moves its own way** (`SpellCinematic`, recipes in `Editor/WizardsVRCSceneBuilder.SpellStyles.cs`,
 packed into `CardDatabase.cineStyles`). Each recipe picks:
@@ -727,15 +724,12 @@ packed into `CardDatabase.cineStyles`). Each recipe picks:
   from behind the target), and the bolts' **count, shape** (orb, shard, disc), **handedness** and **arc height**.
 
 No two attack spells share both a delivery and an impact: the build logs an error if two do, and an attack spell missing
-from the table gets the first free pair. A creature spell sends its creature along the finisher's path (it arrives
-beside the caster, roars with each wave, flies or runs the route, strikes, is thrown back and breaks up); walkers and beasts keep to the ground on
-lances, zigzags, runners, waves, boomerangs and beams, and leap meteors or go through portals. Everything scales with the
-spell's pips: the rune on the floor, the bursts, the light, the rings, the shake. A monster casting an attack spell plays
-the same choreography from its seat. Each school's starting spell is now cast from the wand rather than summoned:
-**Ember Lance, Frost Shard, Spark Lash, Thorn Volley, Shade Siphon, Mirage Dart, Prism Ray** (same ids, so saved decks keep them).
+from the table gets the first free pair. What flies is the creature's own (icicles, an axe, a volley of thorns, a planet); a creature that
+goes for its target itself does the travelling instead. Everything else scales with the spell's pips: the rune on the floor, the bursts,
+the light, the rings, the shake. A summoned minion's cast has no staging: a small copy of the creature springs up before it and strikes.
 
-**Card art** is rendered from each spell's animation on every rebuild (the creature mid-attack, the bolt, the rain,
-the bloom) as a 64-pixel picture over the school's colour, into `Textures/CardArt`, and shows on the cards everywhere:
+**Card art** is rendered from each spell's animation on every rebuild (the creature at the height of its display, a shield, a blade)
+as a 64-pixel picture over the school's colour, into `Textures/CardArt`, and shows on the cards everywhere:
 the battle hand, the deck, the spell trainers and new-spell pop-ups.
 
 ## Ambient sound
@@ -973,10 +967,8 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   and appear in the middle of the ring facing your target, and it opens again. You charge in first person: the symbol is
   drawn in the air before you while your school's rune draws itself on the floor, the flourish plays and whatever your
   spell's power adds builds round you. As the spell is let go the cutscene screen (the one NPC cutscenes play on) cuts
-  to film (the film camera sees your own avatar through its mirror copy): the surge, the power taking shape over you,
-  each wave from over your shoulder to its landing, the finisher shot the spell's own way with a close, shaken shot of
-  the hit, and a wide shot turning round the ring while it settles (Skip closes the screen). Then the view shuts,
-  you're back in your seat, and it opens. Everyone else in the fight sees you go to the middle and cast from there, and
+  to film (the film camera sees your own avatar through its mirror copy), and you're back in your seat behind it: the
+  creature you've called up arrives, shows off and strikes, with a close, shaken shot of the hit (Skip closes the screen). Everyone else in the fight sees you go to the middle and cast from there, and
   their cutscene screen films it too (from the start of the charge). **Monsters' attack spells are cinematics as
   well:** the monster walks to the middle of the ring, casts from there and goes back to its seat, filmed for everyone
   in the fight. Every spell flies **from the middle of the ring to its target's seat** and lands on the target's front

@@ -13,7 +13,7 @@ namespace WizardsVRC.EditorTools
     ///
     /// It's modelled in Blender with everything else (Models/Wyrm, from Tools/blender/props_wyrm.py); where its parts go is in
     /// WyrmMeshData.cs (from Tools/make_sunfire_wyrm.py). Here they become:
-    ///   - the spell's rig (BuildSunfireWyrm): a head with a jaw that opens and 24 lengths of body, which SunfireWyrm
+    ///   - the spell's rig (BuildSunfireWyrm, Spells/SunfireWyrmBuilder.cs): a head with a jaw that opens and 24 lengths of body, which SunfireWyrm
     ///     flies through the cast; the fire it sheds, its breath, and its voice;
     ///   - the dragon posed as on its card (BuildWyrmPose): what the card's picture is rendered from, and what a
     ///     minion's unstaged cast of the spell sends along its path.
@@ -84,9 +84,9 @@ namespace WizardsVRC.EditorTools
             var g = new Gradient();
             g.SetKeys(new[]
                 {
-                    new GradientColorKey(new Color(1f, 0.95f, 0.75f), 0f), new GradientColorKey(new Color(1f, 0.95f, 0.75f), 0.15f),
-                    new GradientColorKey(new Color(1f, 0.6f, 0.15f), 0.4f), new GradientColorKey(new Color(0.9f, 0.25f, 0.05f), 0.75f),
-                    new GradientColorKey(new Color(0.4f, 0.05f, 0.05f), 1f),
+                    new GradientColorKey(new Color(1f, 0.86f, 0.42f), 0f), new GradientColorKey(new Color(1f, 0.78f, 0.30f), 0.15f),
+                    new GradientColorKey(new Color(1f, 0.50f, 0.10f), 0.4f), new GradientColorKey(new Color(0.88f, 0.22f, 0.05f), 0.75f),
+                    new GradientColorKey(new Color(0.36f, 0.06f, 0.06f), 1f),
                 },
                 new[] { new GradientAlphaKey(power, 0f), new GradientAlphaKey(0.8f * power, 0.6f), new GradientAlphaKey(0f, 1f) });
             return g;
@@ -95,7 +95,7 @@ namespace WizardsVRC.EditorTools
         /// <summary>
         /// Makes one of the rig's emit-on-demand particle systems (CinePS) burn: its colours over its life, how its
         /// particles' size changes (from 'size0' to 'size1' of their own), how fast they rise whatever else they do, and
-        /// how far they are drawn out along the way they move.
+        /// how far they are drawn out along the way they move (0 = not at all).
         /// </summary>
         private static void WyrmFire(ParticleSystem ps, Gradient ramp, float size0, float size1, float rise0, float rise1, float stretch)
         {
@@ -116,89 +116,20 @@ namespace WizardsVRC.EditorTools
                 vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
             }
             var r = ps.GetComponent<ParticleSystemRenderer>();
+            r.maxParticleSize = 0.4f;
+            if (stretch <= 0f) return;
             r.renderMode = ParticleSystemRenderMode.Stretch;
             r.lengthScale = stretch;
             r.velocityScale = 0.03f;
         }
 
-        /// <summary>
-        /// The spell's rig, under SpellCinematic's: the dragon (switched off until it is out), its fire and its voice,
-        /// wired to a SunfireWyrm.
-        /// </summary>
-        private static SunfireWyrm BuildSunfireWyrm(Transform rig)
+        /// <summary>The flames off its back: the picture is white-hot at its heart already, so only the body of them cools as they rise.</summary>
+        private static Gradient WyrmFlameRamp()
         {
-            var holder = Child(rig, "SunfireWyrm", Vector3.zero);
-            var wyrm = UdonSharpUndo.AddComponent<SunfireWyrm>(holder.gameObject);
-            Material skin = WyrmSkinMat();
-            Mesh[] meshes = WyrmMeshes();
-
-            // ---- the dragon: every part faces +Z; SunfireWyrm places them in the world each frame
-            var dragon = Child(holder, "Dragon", Vector3.zero);
-            Transform head = WyrmPart(dragon, "Head", meshes[0], skin).transform;
-            Transform jaw = WyrmPart(head, "Jaw", meshes[1], skin).transform;
-            jaw.localPosition = WyrmVec(WyrmMeshData.JawHinge, 0);
-            int n = WyrmMeshData.Segments;
-            var segments = new Transform[n];
-            for (int i = 0; i < n; i++)
-            {
-                Transform seg = WyrmPart(dragon, "Segment" + i.ToString("00"), WyrmSegmentMesh(meshes, i), skin).transform;
-                seg.localScale = new Vector3(WyrmMeshData.SegmentAcross[i], WyrmMeshData.SegmentAcross[i], WyrmMeshData.SegmentAlong[i]);
-                segments[i] = seg;
-            }
-            dragon.gameObject.SetActive(false);
-            wyrm.dragon = dragon.gameObject;
-            wyrm.head = head;
-            wyrm.jaw = jaw;
-            wyrm.segments = segments;
-            wyrm.segmentAcross = (float[])WyrmMeshData.SegmentAcross.Clone();
-            wyrm.segmentAlong = (float[])WyrmMeshData.SegmentAlong.Clone();
-            wyrm.segmentRadius = (float[])WyrmMeshData.SegmentRadius.Clone();
-            wyrm.mouthPoint = WyrmVec(WyrmMeshData.Mouth, 0);
-            wyrm.manePoint = WyrmVec(WyrmMeshData.Mane, 0);
-
-            // ---- its fire (each only emits when SunfireWyrm tells it to; world space, sized by its emitter's scale)
-            // The flames it sheds all the time: teardrops that rise off its back and shrink away.
-            Material flameMat = AuraMat("SpellWyrmFlame", Color.white, AuraFlameTex);
-            var flames = CinePS(holder, "WyrmFlames", flameMat, null, 0.4f, 0.7f, 0.2f, 0.6f, 0.5f, 0.85f, 0f, ParticleSystemShapeType.Sphere, 0.12f, 1200);
-            WyrmFire(flames, WyrmFireRamp(0.6f), 1f, 0.2f, 1.2f, 2.0f, 1.7f);
-            wyrm.flames = flames;
-            // Embers with them.
-            var embers = CinePS(holder, "WyrmEmbers", AuraMat("SpellWyrmEmber", new Color(1f, 0.67f, 0.32f), AuraSparkTex), null,
-                0.7f, 1.3f, 0.3f, 1.2f, 0.05f, 0.12f, -0.25f, ParticleSystemShapeType.Sphere, 0.15f, 500);
-            var emberRenderer = embers.GetComponent<ParticleSystemRenderer>();
-            emberRenderer.renderMode = ParticleSystemRenderMode.Stretch;
-            emberRenderer.lengthScale = 2f;
-            emberRenderer.velocityScale = 0.03f;
-            wyrm.embers = embers;
-            // Its breath: a cone of flame along the emitter's forward axis, swelling as it goes, and a brighter, faster
-            // jet inside it. (Built to reach 5.8 m at scale 1; SunfireWyrm scales them to whoever it burns.)
-            var breath = CinePS(holder, "WyrmBreath", flameMat, null, 0.42f, 0.56f, 12f, 16f, 0.35f, 0.6f, 0f, ParticleSystemShapeType.Cone, 0.1f, 900);
-            var breathShape = breath.shape;
-            breathShape.angle = 9f;
-            WyrmFire(breath, WyrmFireRamp(0.5f), 0.7f, 2.8f, 0f, 0f, 1.6f);
-            wyrm.breath = breath;
-            var core = CinePS(holder, "WyrmBreathCore", flameMat, null, 0.25f, 0.36f, 18f, 22f, 0.2f, 0.34f, 0f, ParticleSystemShapeType.Cone, 0.05f, 400);
-            var coreShape = core.shape;
-            coreShape.angle = 4f;
-            var coreRamp = new Gradient();
-            coreRamp.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.97f, 0.8f), 0f), new GradientColorKey(new Color(1f, 0.67f, 0.2f), 1f) },
-                new[] { new GradientAlphaKey(0.7f, 0f), new GradientAlphaKey(0.56f, 0.6f), new GradientAlphaKey(0f, 1f) });
-            WyrmFire(core, coreRamp, 0.8f, 1.8f, 0f, 0f, 2.2f);
-            wyrm.breathCore = core;
-
-            // ---- its voice: a source of its own that follows its head (not on the holder, which must stay put)
-            var voice = Child(holder, "Voice", Vector3.zero).gameObject.AddComponent<AudioSource>();
-            voice.playOnAwake = false;
-            voice.loop = false;
-            voice.volume = DuelVolume;
-            voice.spatialBlend = 0.75f;
-            voice.minDistance = 6f;
-            voice.maxDistance = 50f;
-            voice.rolloffMode = AudioRolloffMode.Linear;
-            wyrm.voice = voice;
-            wyrm.roarSound = CastClip("Spell_WyrmRoar");
-            wyrm.breathSound = CastClip("Spell_WyrmBreath");
-            return wyrm;
+            var g = new Gradient();
+            g.SetKeys(new[] { new GradientColorKey(new Color(1f, 0.56f, 0.12f), 0f), new GradientColorKey(new Color(1f, 0.34f, 0.05f), 0.5f), new GradientColorKey(new Color(0.72f, 0.10f, 0.04f), 1f) },
+                new[] { new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.10f), new GradientAlphaKey(0.9f, 0.6f), new GradientAlphaKey(0f, 1f) });
+            return g;
         }
 
         /// <summary>

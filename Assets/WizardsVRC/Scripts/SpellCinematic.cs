@@ -37,10 +37,6 @@ namespace WizardsVRC
     /// whole thing on the film screen; the caster sees the cast with their own eyes and the film from the release. A spell
     /// that helps its target (a heal) lands gently. A summoned minion casts from its seat with no staging at all (one
     /// volley, as the delivery times it).
-    ///
-    /// A spell can have staging all its own (CardDatabase.SPECIAL_*, SetSpecial): it keeps the six beats and their
-    /// times, the charge, how its hit lands and how it leaves, but its arrival, display and attack are played by a rig
-    /// of its own and filmed with shots of its own. Sunfire Wyrm is one (SunfireWyrm, AnimateWyrm, WyrmShot).
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class SpellCinematic : UdonSharpBehaviour
@@ -90,6 +86,12 @@ namespace WizardsVRC
         public Transform impactPillar;
         [Tooltip("Spikes that burst out of the ground round the target (pivot at their base, 1 m tall at scale 1).")]
         public Transform[] spikes;
+        [Tooltip("The schools' own spikes (basalt, ice, thorns), one after another, and whose each is; and the plain ones any other school has.")]
+        public Renderer[] spikeModels;
+        public int[] spikeModelLook;
+        public Renderer[] spikePlain;
+        [Tooltip("The flash of the hit: one great spark.")]
+        public ParticleSystem flashBurst;
         [Tooltip("The school's rune stamped down on the target (WizardsVRC/GlyphDraw, flat).")]
         public Transform sigilStamp;
         public Renderer sigilRenderer;
@@ -100,6 +102,11 @@ namespace WizardsVRC
         [Header("School looks (indexed by School; the last is General)")]
         public Material[] sparkMats;
         public Renderer[] sparkRenderers;
+        [Tooltip("What bursts and drifts in a spell, in its school's own pictures: flames, snow, bolts, leaves...")]
+        public Material[] pictureMats;
+        public Renderer[] pictureRenderers;
+        public Material[] flashMats;
+        public Renderer[] flashRenderers;
         public Material[] glowMats;
         public Renderer[] glowRenderers;
         public Material[] ringMats;
@@ -172,9 +179,13 @@ namespace WizardsVRC
         [Tooltip("The aura catching alight.")]
         public AudioClip igniteSound;
 
-        [Header("Spells with staging of their own (CardDatabase.SPECIAL_*)")]
-        [Tooltip("Sunfire Wyrm's dragon: it flies the spell's arrival, display and attack (AnimateWyrm).")]
-        public SunfireWyrm wyrm;
+        [Tooltip("The creatures the spells call up, and the schools' stages: a spell with one has it for its star from the release on.")]
+        public SpellStars stars;
+
+        [Header("The spells' own films (Scripts/Spells, one script each): whose each is")]
+        [Tooltip("From the release until the caster's turn is over, a spell with a film is that film's: its place, its creature, its camera, its hit.")]
+        public UdonSharpBehaviour[] films;
+        public int[] filmCards;
 
         // ------------------------------------------------------------------ state
         private bool _on;
@@ -327,22 +338,26 @@ namespace WizardsVRC
         private Vector3[] _spikeAt = new Vector3[8];
         private Quaternion[] _spikeRot = new Quaternion[8];
         private float[] _spikeH = new float[8];
+        private bool _ownSpikes;
 
         // The film's shot this frame.
         private Vector3 _camPos, _camLook;
         private float _camShake;
 
-        // Staging all the spell's own (CardDatabase.SPECIAL_*; 0 = the formula's), and how far the wyrm's has got:
-        // times it has been round the caster, targets it has gone through, its cues, and when it rests, roars and hovers.
-        private int _special;
-        private int _wyrmLaps, _wyrmPassed, _wyrmCue;
-        private float _wyrmRest, _wyrmRoar, _wyrmHover;
-        // Where it rests and where it hovers; the middle of whoever it burns: the way there, that turned a quarter (the
-        // way it twirls), how far, and how far they spread to either side.
-        private Vector3 _wyrmRestAt, _wyrmHoverAt, _wyrmToward, _wyrmSide;
-        private float _wyrmDist, _wyrmSpread;
+        // The spell's creature (SpellStars): its card, whether it plays, whether it goes for the target itself, and whether the
+        // caster has gone back to their seat to leave it the middle of the ring.
+        private int _starCard;
+        private bool _starred, _starGoes, _left;
+        // The spell's own film (null: it has none), and whether it's running.
+        private UdonSharpBehaviour _reel;
+        private bool _reeling;
+        // Whether its caster stays in the middle of it (Sunfire Wyrm's winds itself round them).
+        private bool _stays;
 
         public bool IsPlaying() { return _on; }
+
+        /// <summary>True while a spell's film has the middle of the ring to itself.</summary>
+        public bool HasMiddle() { return _on && _cine && _reeling; }
 
         /// <summary>True while the local player is the caster being shown (BattleClient doesn't pull them back to their seat).</summary>
         public bool HoldsPlayer() { return _on && _me; }
@@ -372,7 +387,9 @@ namespace WizardsVRC
             _creature = creature;
             _tScale = Mathf.Clamp(targetScale, 0.5f, 3f);
             _targetCount = 0;
-            _special = 0;
+            _starCard = 0;
+            _starred = false;
+            _reel = null;
             _casterBody = cinematic ? body : null;
             _bodyMoved = false;
             if (seat != null)
@@ -382,14 +399,77 @@ namespace WizardsVRC
             }
         }
 
+        public bool HasStar(int card) { return stars != null && stars.Has(card); }
+
         /// <summary>
-        /// Staging all the spell's own (after Prepare, before Begin): CardDatabase.CineSpecial. Only a cinematic cast
-        /// plays it (and only if its rig is in the scene); anything else falls back on the spell's recipe.
+        /// The card's creature (after Prepare, before Begin): from the release on the spell is its. False if the card has none:
+        /// then its power is a core of light, and its recipe does the rest.
         /// </summary>
-        public void SetSpecial(int special)
+        public bool SetStar(int card)
         {
-            _special = special;
+            _starCard = stars != null && stars.Has(card) ? card : 0;
+            return _starCard > 0;
         }
+
+        private int FilmOf(int card)
+        {
+            if (filmCards == null || films == null) return -1;
+            for (int i = 0; i < filmCards.Length && i < films.Length; i++) if (filmCards[i] == card) return films[i] != null ? i : -1;
+            return -1;
+        }
+
+        public bool HasFilm(int card) { return FilmOf(card) >= 0; }
+
+        /// <summary>The card's own film (after Prepare, before Begin): from the release on the spell is its. False if it has none.</summary>
+        public bool SetFilm(int card)
+        {
+            int i = FilmOf(card);
+            _reel = i >= 0 ? films[i] : null;
+            return _reel != null;
+        }
+
+        /// <summary>
+        /// Gives the spell's film its cue at the release: where, who for, and when (seconds from now). It's told once; then Play says what
+        /// the time is, every frame, and it answers with where its camera stands (eye, look, fov, roll).
+        /// </summary>
+        private void OpenFilm()
+        {
+            _reeling = true;
+            CueFilm();
+            _reel.SendCustomEvent("Open");
+        }
+
+        /// <summary>Everything a film goes by: who's where, and when everything is, in seconds from the release.</summary>
+        private void CueFilm()
+        {
+            Vector3[] at = new Vector3[4];
+            int n = 0;
+            if (_aoe) for (int i = 0; i < _targetCount && i < 4; i++) at[n++] = _targets[i];
+            if (n == 0) at[n++] = _aim;
+            for (int i = n; i < 4; i++) at[i] = at[0];
+            _reel.SetProgramVariable("home", _cine ? _from + Vector3.up * 0.02f : _from + _fwd * (1.4f * _body));
+            _reel.SetProgramVariable("ahead", _fwd);
+            _reel.SetProgramVariable("marks", at);
+            _reel.SetProgramVariable("count", n);
+            _reel.SetProgramVariable("girth", _aoe ? 1f : _tScale);
+            _reel.SetProgramVariable("small", !_cine);
+            _reel.SetProgramVariable("tShow", _tDisp - _tUnl);
+            _reel.SetProgramVariable("tHold", _tExp - _tUnl);
+            _reel.SetProgramVariable("tGo", _tBar - _tUnl);
+            _reel.SetProgramVariable("tHit", _tStrike - _tUnl);
+            _reel.SetProgramVariable("tEnd", _tAfter - _tUnl);
+            _reel.SetProgramVariable("t", 0f);
+        }
+
+        private void ShutFilm()
+        {
+            if (!_reeling) return;
+            _reeling = false;
+            if (_reel != null) _reel.SendCustomEvent("Shut");
+        }
+
+        /// <summary>Has the caster gone back to their seat, and left the middle of the ring to what they called up?</summary>
+        private bool Called() { return _starred || _reel != null; }
 
         /// <summary>An area spell's targets (after Prepare, before Begin): up to four seats it hits.</summary>
         public void SetTargets(Vector3[] pts, int n)
@@ -488,7 +568,11 @@ namespace WizardsVRC
             _tAfter = _tUnl + Mathf.Max(0.5f, unleashSec) + Mathf.Max(0f, expendSec);
             _tBack = _tAfter + outSec * 0.5f;
             _tEnd = _tAfter + outSec;
-            PlanBeats(unleashSec, Mathf.Max(0f, expendSec));
+            _starred = _starCard > 0 && _reel == null;
+            _starGoes = _starred && stars.GoesItself(_starCard);
+            _left = false;
+            if (_reel != null) PlanFilm(Mathf.Max(0f, expendSec));
+            else PlanBeats(unleashSec, Mathf.Max(0f, expendSec));
 
             _t0 = Time.time;
             _cue = 0;
@@ -534,27 +618,58 @@ namespace WizardsVRC
             _headDir = _fwd;
             HideRig();
             Recolor();
-            // Staging of its own: its rig lays its part out now (the times are the formula's).
-            if (!_cine || (_special == CardDatabase.SPECIAL_WYRM && wyrm == null)) _special = 0;
-            _wyrmLaps = 0;
-            _wyrmPassed = 0;
-            _wyrmCue = 0;
-            if (_special == CardDatabase.SPECIAL_WYRM)
+            if (_starred)
             {
-                wyrm.Plan(_from, _fwd, _flip, _body, _aoe ? 1f : _tScale, _aim, _targets, _aoe ? _targetCount : 0);
-                wyrm.Schedule(_tUnl, _tDisp, _tExp, _tBar, _tStrike, _tExit, _tAfter);
-                _wyrmRest = wyrm.RestTime();
-                _wyrmRoar = wyrm.RoarTime();
-                _wyrmHover = wyrm.HoverTime();
-                _wyrmRestAt = wyrm.Rest();
-                _wyrmHoverAt = wyrm.Hover();
-                _wyrmToward = wyrm.Toward();
-                _wyrmSide = wyrm.Side();
-                _wyrmDist = wyrm.Distance();
-                _wyrmSpread = wyrm.Spread();
+                // The middle of the ring is its (with no staging it stands before its caster instead).
+                int last = _vCount - 1;
+                Vector3 home = _cine ? _from : _from + _fwd * (1.5f * _body);
+                stars.Take(_starCard, home, _fwd, _flip, _aim, _stop, _hit, _aoe, _aoe ? _targetCount : 1, _cine ? _look : -1, 4.5f + 0.22f * _vis, !_cine);
+                stars.Schedule(_tUnl, _tDisp, _tExp, _tBar, last > 0 ? _vFly[0] : 0f, _vStart[last], _vFly[last], _tStrike, _tExit, _tAfter);
+            }
+            // A film whose caster stays in the middle of it is told now, so that it can work out what it has to while they charge.
+            _stays = _reel != null && _cine && cardDatabase.FilmStays(_filmCard());
+            if (_reel != null && cardDatabase.FilmStays(_filmCard()))
+            {
+                CueFilm();
+                _reel.SetProgramVariable("stature", _cine ? _body : 1f);
+                _reel.SendCustomEvent("Ready");
             }
             _on = true;
         }
+
+        /// <summary>The beats of a spell with a film: as long as it says they are (CardDatabase.Film*, the same on every client).</summary>
+        private void PlanFilm(float expend)
+        {
+            int card = _filmCard();
+            if (_cine)
+            {
+                _tDisp = _tUnl + cardDatabase.FilmArrives(card);
+                _tExp = _tDisp + cardDatabase.cineDisplaySeconds;
+                _tBar = _tExp + expend;
+                _tStrike = _tBar + cardDatabase.FilmAttacks(card);
+                _tExit = _tStrike + cardDatabase.FilmLands(card);
+                _tAfter = _tExit + cardDatabase.FilmGoes(card);
+            }
+            else
+            {
+                _tDisp = _tUnl;
+                _tExp = _tUnl;
+                _tBar = _tUnl;
+                _tStrike = _tUnl + cardDatabase.FilmQuick(card);
+                _tExit = _tStrike;
+                _tAfter = _tStrike + 0.6f;
+            }
+            float half = _tEnd - _tBack;
+            _tBack = _tAfter + half;
+            _tEnd = _tBack + half;
+            _vCount = 0;
+            _v = -1;
+            _tRel = 1000000f;
+            _tHit = 1000000f;
+            _tRelEnd = 1000000f;
+        }
+
+        private int _filmCard() { for (int i = 0; i < films.Length; i++) if (films[i] == _reel) return filmCards[i]; return 0; }
 
         /// <summary>
         /// Lays the beats after the cast out by the staging formula (the same on every client): arrival, display, the
@@ -573,7 +688,8 @@ namespace WizardsVRC
                 _tBar = _tExp + expend;
                 _tStrike = _tBar + Mathf.Max(0.4f, cardDatabase.PlanAttack(unleash));
                 _tExit = Mathf.Min(_tAfter - 0.05f, _tStrike + cardDatabase.PlanResult(unleash));
-                waves = Mathf.Clamp(cardDatabase.PlanWaves(_pips), 0, MAX_VOLLEYS - 1);
+                // (One that goes itself strikes once, however strong: with its whole weight.)
+                waves = _starGoes ? 0 : Mathf.Clamp(cardDatabase.PlanWaves(_pips), 0, MAX_VOLLEYS - 1);
             }
             else
             {
@@ -601,10 +717,14 @@ namespace WizardsVRC
             }
             float fStart = _tBar + waves * unit;
             float fFlight = _cine ? Mathf.Min(DeliveryFlight(_delivery), (_tStrike - fStart) * 0.8f) : _tStrike - fStart;
+            // A creature winds up first, and is seen to.
+            if (_starred) fFlight = _starGoes ? (_tStrike - fStart) * 0.6f : Mathf.Min(DeliveryFlight(_delivery), (_tStrike - fStart) * 0.62f);
             _vStart[waves] = fStart;
             _vFly[waves] = _tStrike - fFlight;
             _vHit[waves] = _tStrike;
             _vEnd[waves] = Mathf.Max(_tStrike + 0.2f, Mathf.Min(_tAfter - 0.05f, _tStrike + DeliveryTail(_delivery)));
+            // (Its beam is done before a creature turns away.)
+            if (_starred) _vEnd[waves] = Mathf.Max(_tStrike + 0.2f, Mathf.Min(_vEnd[waves], _tExit - 0.1f));
             _vDel[waves] = _delivery;
             _vCount = waves + 1;
             _v = -1;
@@ -668,6 +788,7 @@ namespace WizardsVRC
             _filmOn = false;
             RestoreBody();
             _carrier = null;
+            ShutFilm();
             HideRig();
         }
 
@@ -696,17 +817,40 @@ namespace WizardsVRC
             Cues(t);
             if (!_on) return;
             float dt = Time.deltaTime;
+            if (_reel != null)
+            {
+                // The cast is this script's, and all that comes of it is the film's.
+                AnimateRune(t, dt);
+                AnimateCharge(t, dt);
+                AnimateAura(t, dt);
+                AnimateStage(t);
+                AnimatePulses(t);
+                AnimateLight(t);
+                if (_reeling && t < _tAfter)
+                {
+                    _reel.SetProgramVariable("t", Mathf.Max(0f, t - _tUnl));
+                    _reel.SendCustomEvent("Play");
+                }
+                if (_me || _watch) Film(t);
+                return;
+            }
+            if (_starred)
+            {
+                stars.Animate(t);
+                StarCues(t);
+            }
             AnimateRune(t, dt);
             AnimateCharge(t, dt);
             AnimateAura(t, dt);
             AnimateStage(t);
             AnimatePulses(t);
-            if (_special == CardDatabase.SPECIAL_WYRM) AnimateWyrm(t, dt);
-            else
             {
                 AnimateArrival(t, dt);
-                AnimateDisplay(t, dt);
-                AnimateCore(t, dt);
+                if (!_starred)
+                {
+                    AnimateDisplay(t, dt);
+                    AnimateCore(t, dt);
+                }
                 AnimateHeads(t, dt);
                 AnimateCarrier(t);
                 AnimateBeam(t);
@@ -725,6 +869,10 @@ namespace WizardsVRC
             float f = 0f;
             if (t < _tHalf) f = t / Mathf.Max(0.01f, _tHalf);
             else if (t < _tCast) f = 1f - (t - _tHalf) / Mathf.Max(0.01f, _tCast - _tHalf);
+            // Their creature takes the middle of the ring: the light swallows them as they let go, and they're back in their seat.
+            else if (Called() && t > _tUnl - LEAVES - 0.25f && t < _tUnl + 0.2f)
+                f = t < _tUnl - LEAVES ? (t - (_tUnl - LEAVES - 0.25f)) / 0.25f : 1f - (t - (_tUnl - LEAVES)) / (LEAVES + 0.2f);
+            else if (Called()) f = 0f;
             else if (t >= _tAfter && t < _tBack) f = (t - _tAfter) / Mathf.Max(0.01f, _tBack - _tAfter);
             else if (t >= _tBack) f = 1f - (t - _tBack) / Mathf.Max(0.01f, _tEnd - _tBack);
             SetFade(Mathf.Clamp01(f));
@@ -737,6 +885,25 @@ namespace WizardsVRC
                     fadeSphere.SetPositionAndRotation(head.position, head.rotation);
                 }
             }
+        }
+
+        // How long before the release the caster is gone (so that nobody sees the creature arrive in them).
+        private const float LEAVES = 0.28f;
+
+        /// <summary>Back to their seat: a wizard by their own client, a monster's body on every one.</summary>
+        private void LeaveTheMiddle()
+        {
+            if (_left) return;
+            _left = true;
+            Burst(portalBurst, _from + Vector3.up * 1f, 50);
+            Burst(portalBurst, _seatPos + Vector3.up * 1f, 50);
+            VRCPlayerApi local = Networking.LocalPlayer;
+            if (_me && _teleported && !_returned && Utilities.IsValid(local))
+            {
+                _returned = true;
+                local.TeleportTo(_seatPos, _seatRot, VRC_SceneDescriptor.SpawnOrientation.AlignPlayerWithSpawnPoint, false);
+            }
+            RestoreBody();
         }
 
         private void Cues(float t)
@@ -794,6 +961,7 @@ namespace WizardsVRC
                     if (_filmOn) Film(t);
                 }
             }
+            if (_cue == 3 && Called() && _cine && !_stays && t >= _tUnl - LEAVES) LeaveTheMiddle();
             if (_cue == 3 && t >= _tUnl)
             {
                 _cue = 4;
@@ -802,12 +970,13 @@ namespace WizardsVRC
             if (_cue == 4)
             {
                 // (A spell with staging of its own has no volleys: its rig is the attack. Its hit still lands here.)
-                if (_special == 0) StepVolleys(t);
+                // (Nor has one whose creature goes for its target itself.)
+                if (!_starGoes && _reel == null) StepVolleys(t);
                 if (t >= _tStrike)
                 {
                     _cue = 5;
                     _kickAt = t;
-                    Strike();
+                    if (_reel == null) Strike();
                 }
             }
             if (_cue == 5 && t >= _tAfter)
@@ -815,20 +984,14 @@ namespace WizardsVRC
                 _cue = 6;
                 if (_filmOn && cutscenePlayer != null) cutscenePlayer.StopFilm();
                 _filmOn = false;
+                ShutFilm();
                 if (!_cine) { Finish(); return; }
             }
             if (_cue == 6 && t >= _tBack)
             {
                 _cue = 7;
-                Burst(portalBurst, _from + Vector3.up * 1f, 50);
-                Burst(portalBurst, _seatPos + Vector3.up * 1f, 50);
-                Sound(whooshSound, _seatPos + Vector3.up);
-                if (_me && _teleported && !_returned && Utilities.IsValid(local))
-                {
-                    _returned = true;
-                    local.TeleportTo(_seatPos, _seatRot, VRC_SceneDescriptor.SpawnOrientation.AlignPlayerWithSpawnPoint, false);
-                }
-                RestoreBody();
+                if (!_left) Sound(whooshSound, _seatPos + Vector3.up);
+                LeaveTheMiddle();
             }
             if (_cue == 7 && t >= _tEnd) Finish();
         }
@@ -847,6 +1010,7 @@ namespace WizardsVRC
             RestoreBody();
             _on = false;
             _carrier = null;
+            ShutFilm();
             HideRig();
         }
 
@@ -881,6 +1045,7 @@ namespace WizardsVRC
                 }
                 Sound(_tier >= 2 && surgeSound != null ? surgeSound : releaseSound, chest);
             }
+            if (_reel != null) OpenFilm();
             if (_me && !_filmOn && cutscenePlayer != null && !cutscenePlayer.IsPlaying())
             {
                 cutscenePlayer.PlayFilm(_caster, _spell + "!", Color.Lerp(_color, Color.white, 0.35f));
@@ -979,6 +1144,7 @@ namespace WizardsVRC
         /// <summary>Where the volleys leave from: the core over the caster, a summoned creature, or (no staging) the caster's hand.</summary>
         private Vector3 Origin()
         {
+            if (_starred) return stars.Mouth();
             if (!_cine) return _hand;
             if (_creature) return _summonAt + Vector3.up * (1.2f * Mathf.Max(1f, _body * 0.8f));
             return _corePos;
@@ -994,12 +1160,7 @@ namespace WizardsVRC
             for (int b = 0; b < n; b++)
             {
                 Vector3 at = many ? HitFor(b) : _hit;
-                if (impactBurst != null)
-                {
-                    impactBurst.transform.position = at;
-                    impactBurst.transform.localScale = Vector3.one * big;
-                    impactBurst.Emit(14 + 6 * _vis);
-                }
+                HitBurst(at, big, 14 + 6 * _vis);
                 // Every other wave breaks into shards as it lands.
                 if ((_v & 1) == 1 && shardBurst != null)
                 {
@@ -1061,7 +1222,7 @@ namespace WizardsVRC
         /// <summary>Where the spell's subject belongs: the core's place over the caster, or the spot its creature stands on.</summary>
         private Vector3 SubjectHome()
         {
-            return _creature ? _summonAt : _corePos;
+            return _starred ? _from : _creature ? _summonAt : _corePos;
         }
 
         /// <summary>
@@ -1099,7 +1260,8 @@ namespace WizardsVRC
             }
             float k = Mathf.Clamp01((t - _tUnl) / Mathf.Max(0.05f, _tDisp - _tUnl));
             Vector3 home = SubjectHome();
-            Vector3 mid = _creature ? Vector3.up * (1.0f * _body) : Vector3.zero;
+            bool body = _creature || _starred;
+            Vector3 mid = body ? Vector3.up * (_starred ? 0.5f * stars.High() : 1.0f * _body) : Vector3.zero;
             Vector3 at = ArrivePos(home, k) + mid;
             Vector3 floor = new Vector3(home.x, _ground + 0.12f, home.z);
             int n;
@@ -1129,7 +1291,7 @@ namespace WizardsVRC
                 {
                     _arrCue = 1;
                     Burst(portalBurst, at, 30 + 8 * _vis);
-                    if (_creature) Shock(floor, 26, 0.5f);
+                    if (body) Shock(floor, 26, 0.5f);
                 }
             }
             else if (_arrive == CardDatabase.ARRIVE_CONVERGE)
@@ -1151,7 +1313,7 @@ namespace WizardsVRC
                 {
                     Transform g = portals[0];
                     float open = Mathf.Min(Ease(k / 0.3f), 1f - Ease((k - 0.75f) / 0.25f));
-                    float gs = (1.4f + 0.12f * _vis) * (_creature ? Mathf.Max(1f, _body) * 1.5f : 1f) * open;
+                    float gs = (1.4f + 0.12f * _vis) * (_starred ? 0.45f * stars.High() + 0.6f : _creature ? Mathf.Max(1f, _body) * 1.5f : 1f) * open;
                     g.SetPositionAndRotation(gate, Quaternion.FromToRotation(Vector3.up, _fwd));
                     g.localScale = new Vector3(Mathf.Max(0.01f, gs), 1f, Mathf.Max(0.01f, gs));
                     if (!g.gameObject.activeSelf) g.gameObject.SetActive(true);
@@ -1350,6 +1512,54 @@ namespace WizardsVRC
                     Vector3 ring = new Vector3(at.x, _ground + 0.3f + 0.9f * (_showBeats % 5), at.z);
                     Pulse(ring, (1.2f + 0.15f * rise) * _scale, 0.5f);
                     Burst(portalBurst, ring, 6 + 2 * _vis);
+                }
+            }
+        }
+
+        /// <summary>
+        /// What the ring does for the spell's creature: as it lands a ring of light goes out from under it; each time it cries out in
+        /// its display the light jumps, a ring and a spray of sparks go out along the floor, and the picture shakes. While it's on its
+        /// way to who it's for, the spell's light goes with it.
+        /// </summary>
+        private void StarCues(float t)
+        {
+            if (!_cine) return;
+            if (_showCue == 0 && t >= _tDisp)
+            {
+                _showCue = 1;
+                ShowHum(stars.Middle());
+            }
+            Vector3 floor = _from + Vector3.up * 0.12f;
+            if (stars.arrived)
+            {
+                _kickAt = t;
+                Pulse(_from, (2.4f + 0.4f * _tier) * _scale, 0.6f);
+                Shock(floor, 24 + 6 * _vis, 0.6f + 0.15f * _tier);
+            }
+            if (stars.cried)
+            {
+                _showKick = t;
+                _kickAt = t;
+                _arcFlash = t;
+                Pulse(_from, (3f + 0.6f * _tier) * _scale, 0.7f);
+                Shock(floor, 26 + 8 * _vis, 0.8f + 0.2f * _tier);
+                SoundAt(_tier >= 2 && surgeSound != null ? surgeSound : releaseSound, stars.Face(), 0.35f);
+            }
+            if (_starGoes && t >= _tBar && t < _tStrike)
+            {
+                Vector3 now = stars.Middle();
+                Vector3 d = now - _headPos;
+                if (d.sqrMagnitude > 0.0001f) _headDir = d.normalized;
+                _headPos = now;
+                if (_cue == 4 && t >= _vFly[0] && !_vFlown)
+                {
+                    // It sets off.
+                    _vFlown = true;
+                    _v = 0;
+                    _kickAt = t;
+                    _flareAt = t;
+                    Shock(floor, 26 + 6 * _vis, 0.7f);
+                    SoundAt(releaseSound, now, 0.8f);
                 }
             }
         }
@@ -1659,7 +1869,8 @@ namespace WizardsVRC
                 if (d == CardDatabase.CINE_BEAM) size = 0.9f;
                 size *= (0.75f + 0.08f * _vis) * _vSize;
                 h.localScale = new Vector3(size, size, size);
-                ShowShape(i, _vFinal && i == 0 && (_carrier != null || _creature) ? -1 : _shape);
+                ShowShape(i, (_vFinal && i == 0 && (_carrier != null || _creature)) || (_starred && stars.Shots() > 0) ? -1 : _shape);
+                if (_starred) stars.Drop(i);
             }
         }
 
@@ -1767,6 +1978,11 @@ namespace WizardsVRC
                     Quaternion face = Quaternion.LookRotation(dir);
                     h.rotation = _shape == 2 ? face * Quaternion.Euler(0f, 0f, t * 900f * _vFlip) : face;
                 }
+                if (_starred)
+                {
+                    if (hidden) stars.Drop(i);
+                    else stars.Throw(i, p, h.rotation, h.localScale.x * 1.25f);
+                }
                 if (i == 0) { _headPos = p; if (dir.sqrMagnitude > 0.00001f) _headDir = dir.normalized; }
                 // A runner under the floor throws up sparks as it goes.
                 if (_vd == CardDatabase.CINE_GROUND && impactBurst != null)
@@ -1779,9 +1995,10 @@ namespace WizardsVRC
                     // It's there: the head goes out (its trail lingers) and sparks fly off; the main one is the spell's hit.
                     _hLanded[i] = true;
                     ShowShape(i, -1);
+                    if (_starred) stars.Drop(i);
                     if (i > 0) Burst(impactBurst, p, 8 + 2 * _vis);
                 }
-                if (_vd == CardDatabase.CINE_BEAM && t >= _hTo[i]) { _hLanded[i] = true; h.gameObject.SetActive(false); }
+                if (_vd == CardDatabase.CINE_BEAM && t >= _hTo[i]) { _hLanded[i] = true; h.gameObject.SetActive(false); if (_starred) stars.Drop(i); }
             }
         }
 
@@ -1871,125 +2088,20 @@ namespace WizardsVRC
             _carrierLast = _headPos;
         }
 
-        // ------------------------------------------------------------------ Sunfire Wyrm (CardDatabase.SPECIAL_WYRM)
-
-        /// <summary>
-        /// Sunfire Wyrm's own arrival, display and attack, round its dragon. SunfireWyrm flies it, sheds its fire and
-        /// gives it its voice; this is the stage's part. It comes out of the caster on the release. Each time it comes
-        /// round them a ring of light spreads under them. It settles behind them (a blast along the floor) and roars at
-        /// the display's peak: a ring, sparks along the floor, the aura jumping, the dark lifting for a flash. As the
-        /// attack starts it goes, with another blast. Each target bursts as its head goes through them (sparks, shards,
-        /// its flames, a ring under them; the first makes them flinch). Then it pulls up and breathes fire on them
-        /// until the exit, and the spell's hit lands in the middle of that (Strike, as for any spell).
-        /// </summary>
-        private void AnimateWyrm(float t, float dt)
-        {
-            if (wyrm == null) return;
-            wyrm.Animate(t, dt);
-            if (t < _tUnl || t >= _tAfter) return;
-            Vector3 up = Vector3.up;
-            Vector3 floor = _from + up * 0.12f;
-            _headPos = wyrm.Head();
-            // The hum climbs again under its display, as under any spell's.
-            if (_showCue == 0 && t >= _tDisp)
-            {
-                _showCue = 1;
-                ShowHum(_from + up * (1.6f * _body));
-            }
-            if (t < _tBar)
-            {
-                // A ring of light under the caster each time it comes round them.
-                int laps = wyrm.Laps();
-                if (laps > _wyrmLaps)
-                {
-                    _wyrmLaps = laps;
-                    _showKick = t;
-                    _auraKick = t;
-                    Pulse(_from, (1.6f + 0.5f * laps) * _scale, 0.55f);
-                    Shock(floor, 10 + 3 * _vis, 0.3f + 0.1f * laps);
-                    SoundAt(whooshSound, _from + up * (1.2f * _body), 0.3f);
-                }
-            }
-            if (_wyrmCue == 0 && t >= _wyrmRest)
-            {
-                // It settles behind them.
-                _wyrmCue = 1;
-                _kickAt = t;
-                Shock(floor, 30 + 4 * _vis, 0.7f);
-            }
-            if (_wyrmCue == 1 && t >= _wyrmRoar)
-            {
-                // The display's peak: it roars.
-                _wyrmCue = 2;
-                _showKick = t;
-                _kickAt = t;
-                _arcFlash = t;
-                _auraKick = t;
-                Pulse(_from, (3f + 0.6f * _tier) * _scale, 0.7f);
-                Shock(floor, 30 + 10 * _vis, 0.8f + 0.2f * _tier);
-                Burst(portalBurst, _headPos, 20 + 6 * _vis);
-            }
-            if (_wyrmCue == 2 && t >= _tBar)
-            {
-                // It goes.
-                _wyrmCue = 3;
-                _kickAt = t;
-                Shock(floor, 40, 0.8f);
-                SoundAt(whooshSound, _headPos, 0.8f);
-            }
-            if (_wyrmCue != 3) return;
-            // Through each of them in turn: a burst on each as its head goes through.
-            int passed = wyrm.Passed();
-            while (_wyrmPassed < passed)
-            {
-                int k = _wyrmPassed;
-                _wyrmPassed++;
-                _kickAt = t;
-                Vector3 at = WyrmHit(k);
-                float big = ImpactSize() * 0.7f;
-                if (impactBurst != null)
-                {
-                    impactBurst.transform.position = at;
-                    impactBurst.transform.localScale = Vector3.one * big;
-                    impactBurst.Emit(14 + 6 * _vis);
-                }
-                if (shardBurst != null)
-                {
-                    shardBurst.transform.position = at;
-                    shardBurst.transform.localScale = Vector3.one * big;
-                    shardBurst.Emit(8 + 3 * _vis);
-                }
-                wyrm.Scorch(at);
-                Pulse(new Vector3(at.x, _aim.y, at.z), 2.2f + 0.25f * _vis, 0.5f);
-                Shock(new Vector3(at.x, _aim.y + 0.12f, at.z), 14 + 5 * _vis, 0.5f);
-                SoundAt(impactSound, at, k == 0 ? 0.7f : 0.45f);
-                if (k == 0 && _owner != null && !_friendly) _owner.CineFlinch();
-            }
-            if (t >= _wyrmHover)
-            {
-                // It pulls up before them and breathes.
-                _wyrmCue = 4;
-                _kickAt = t;
-            }
-        }
-
-        /// <summary>Where the wyrm's head meets the k-th target it goes through (HitFor, in its order, not the seats').</summary>
-        private Vector3 WyrmHit(int k)
-        {
-            if (!_aoe || _targetCount == 0) return _hit;
-            Vector3 target = wyrm.TargetAt(k);
-            Vector3 d = target - _from;
-            d.y = 0f;
-            Vector3 toward = d.sqrMagnitude > 0.001f ? d.normalized : _fwd;
-            return target - toward * 0.35f + Vector3.up * 1.0f;
-        }
-
         private void AnimateBeam(float t)
         {
             if (beam == null || !beam.gameObject.activeSelf) return;
             if (t >= _tRelEnd) { beam.gameObject.SetActive(false); return; }
-            Vector3 start = _origin;
+            Vector3 start = _starred ? stars.Mouth() : _origin;
             Vector3 end = _hit;
+            if (_starred && _aoe && _targetCount > 1)
+            {
+                // It sweeps across them all, from the first to the last by the hit, and back again after it.
+                float sweep = t < _tHit ? Ease((t - _tRel - 0.15f) / Mathf.Max(0.1f, _tHit - _tRel - 0.15f)) : 1f - Ease((t - _tHit) / Mathf.Max(0.1f, _tRelEnd - _tHit));
+                float along = sweep * (_targetCount - 1);
+                int one = Mathf.Clamp((int)along, 0, _targetCount - 2);
+                end = Vector3.Lerp(HitFor(one), HitFor(one + 1), along - one);
+            }
             Vector3 d = end - start;
             float len = d.magnitude;
             float k = t - _tRel;
@@ -2056,12 +2168,7 @@ namespace WizardsVRC
             for (int b = 0; b < bursts; b++)
             {
                 Vector3 bat = many ? HitFor(b) : at;
-                if (impactBurst != null)
-                {
-                    impactBurst.transform.position = bat;
-                    impactBurst.transform.localScale = Vector3.one * big;
-                    impactBurst.Emit((int)((35 + 22 * _vis) * burstMul));
-                }
+                HitBurst(bat, big, (int)((35 + 22 * _vis) * burstMul));
                 if (shardBurst != null && (im == CardDatabase.IMPACT_SHATTER || im == CardDatabase.IMPACT_SPIKES))
                 {
                     shardBurst.transform.position = bat;
@@ -2072,7 +2179,16 @@ namespace WizardsVRC
             if (many) _impactAt = new Vector3(_targets[0].x, _aim.y, _targets[0].z);
             else _impactAt = new Vector3(at.x, _aim.y, at.z);
             // The flash is on the target itself (an area spell's bursts and rings are on each of its targets instead).
-            if (impactFlash != null && !many && im != CardDatabase.IMPACT_RINGS && im != CardDatabase.IMPACT_VORTEX)
+            if (flashBurst != null)
+            {
+                for (int b = 0; b < bursts; b++)
+                {
+                    flashBurst.transform.position = many ? HitFor(b) : at;
+                    flashBurst.transform.localScale = Vector3.one * (Mathf.Lerp(1f, big, 0.5f) * (_friendly ? 0.6f : im == CardDatabase.IMPACT_NOVA ? 1.5f : 1f));
+                    flashBurst.Emit(1);
+                }
+            }
+            else if (impactFlash != null && !many && im != CardDatabase.IMPACT_RINGS && im != CardDatabase.IMPACT_VORTEX)
             {
                 impactFlash.position = at;
                 impactFlash.gameObject.SetActive(true);
@@ -2098,16 +2214,18 @@ namespace WizardsVRC
             }
             if (spikes != null && im == CardDatabase.IMPACT_SPIKES)
             {
-                float r0 = (_aoe ? 1.4f : 0.7f) * _tScale, r1 = (_aoe ? 2.8f : 1.5f) * _tScale;
+                // (An area spell's come up round each of its targets in turn.)
+                float r0 = 0.7f * _tScale, r1 = 1.5f * _tScale;
                 for (int i = 0; i < spikes.Length && i < 8; i++)
                 {
                     if (spikes[i] == null) continue;
                     float ang = (i * 45f + 20f * _flip) * Mathf.Deg2Rad;
                     float r = Mathf.Lerp(r0, r1, (i * 0.618f) % 1f);
                     Vector3 out_ = _right * Mathf.Cos(ang) + _fwd * Mathf.Sin(ang);
-                    _spikeAt[i] = _impactAt + out_ * r;
+                    Vector3 round = many ? new Vector3(_targets[i % _targetCount].x, _aim.y, _targets[i % _targetCount].z) : _impactAt;
+                    _spikeAt[i] = round + out_ * r;
                     _spikeRot[i] = Quaternion.AngleAxis(15f + 12f * ((i * 0.37f) % 1f), Vector3.Cross(Vector3.up, out_));
-                    _spikeH[i] = (0.9f + 0.9f * ((i * 0.53f) % 1f)) * big;
+                    _spikeH[i] = (0.8f + 0.8f * ((i * 0.53f) % 1f)) * Mathf.Lerp(1f, big, 0.3f);
                     spikes[i].SetPositionAndRotation(_spikeAt[i], _spikeRot[i]);
                     spikes[i].localScale = new Vector3(0.01f, 0.01f, 0.01f);
                     spikes[i].gameObject.SetActive(true);
@@ -2127,7 +2245,7 @@ namespace WizardsVRC
                 if (_tier >= 4 && skyfall != null)
                 {
                     skyfall.transform.position = _impactAt + Vector3.up * SkyHeight();
-                    skyfall.transform.localScale = Vector3.one * (_scale * 1.3f);
+                    skyfall.transform.localScale = Vector3.one * (Mathf.Lerp(1f, _scale, 0.45f) * 1.3f);
                     skyfall.Emit(140);
                 }
             }
@@ -2191,21 +2309,17 @@ namespace WizardsVRC
                 float ang = (_afterDone * 137.5f + 40f * _flip) * Mathf.Deg2Rad;
                 float rad = (0.9f + 0.45f * _afterDone) * _tScale;
                 Vector3 at = _impactAt + (_right * Mathf.Cos(ang) + _fwd * Mathf.Sin(ang)) * rad + Vector3.up * (0.6f + 0.25f * _afterDone);
-                if (impactBurst != null)
-                {
-                    impactBurst.transform.position = at;
-                    impactBurst.transform.localScale = Vector3.one * (big * 0.6f);
-                    impactBurst.Emit(20 + 8 * _vis);
-                }
+                HitBurst(at, big * 0.6f, 20 + 8 * _vis);
                 Shock(new Vector3(at.x, _aim.y + 0.12f, at.z), 12 + 3 * _vis, 0.3f + 0.05f * _vis);
                 SoundAt(impactSound, at, 0.35f);
             }
             if (impactFlash != null && impactFlash.gameObject.activeSelf)
             {
-                float peak = im == CardDatabase.IMPACT_NOVA ? 5.2f : im == CardDatabase.IMPACT_IMPLODE ? 3.2f : 2.4f;
-                float len = im == CardDatabase.IMPACT_NOVA ? 0.6f : 0.3f;
-                float s = r < 0.12f ? Mathf.Lerp(0.3f, peak, r / 0.12f) : Mathf.Lerp(peak, 0f, (r - 0.12f) / len);
-                s *= big;
+                // (A flash, not a shape: it's gone before it can be looked at.)
+                float peak = im == CardDatabase.IMPACT_NOVA ? 2.6f : im == CardDatabase.IMPACT_IMPLODE ? 1.9f : 1.5f;
+                float len = im == CardDatabase.IMPACT_NOVA ? 0.32f : 0.2f;
+                float s = r < 0.08f ? Mathf.Lerp(0.5f, peak, r / 0.08f) : Mathf.Lerp(peak, 0f, (r - 0.08f) / len);
+                s *= Mathf.Lerp(1f, big, 0.6f);
                 if (s <= 0.01f) impactFlash.gameObject.SetActive(false);
                 else impactFlash.localScale = new Vector3(s, s, s);
             }
@@ -2255,7 +2369,7 @@ namespace WizardsVRC
                 {
                     if (spikes[i] == null || !spikes[i].gameObject.activeSelf) continue;
                     float h = _spikeH[i] * rise * sink;
-                    float w = (0.22f + 0.03f * _vis) * (0.6f + 0.4f * rise);
+                    float w = _ownSpikes ? _spikeH[i] * (0.75f + 0.25f * rise) * Mathf.Min(1f, sink * 2f) : (0.22f + 0.015f * _vis) * (0.6f + 0.4f * rise);
                     spikes[i].localScale = new Vector3(Mathf.Max(0.01f, w), Mathf.Max(0.01f, h), Mathf.Max(0.01f, w));
                     if (sink <= 0.01f) spikes[i].gameObject.SetActive(false);
                 }
@@ -2293,6 +2407,8 @@ namespace WizardsVRC
             bool early = _cine && (_leave == CardDatabase.EXIT_SCATTER || _leave == CardDatabase.EXIT_SINK);
             float shut = early ? Mathf.Max(0.15f, (_tAfter - _tExit) * 0.6f) : 0.35f;
             float close = 1f - Ease((t - (early ? _tExit : _tAfter - shut)) / shut);
+            // (Its creature's stage opens over it.)
+            if (Called() && _cine) close = 1f - Ease((t - _tUnl - 0.1f) / 0.6f);
             float jump = 0.08f * Mathf.Exp(-Mathf.Max(0f, t - _flareAt) * 6f);
             float s = 2.6f * _scale * Mathf.Min(open, close) * (1f + 0.03f * Mathf.Sin(t * 14f) + jump);
             runeCircle.localScale = new Vector3(Mathf.Max(0.01f, s), Mathf.Max(0.01f, s), Mathf.Max(0.01f, s));
@@ -2340,7 +2456,8 @@ namespace WizardsVRC
             float lit = 0f;
             if (t >= ignite && t < _tUnl) lit = Mathf.Clamp01((t - ignite) / 0.1f);
             else if (t >= _tUnl && t < _tStrike + 0.3f)
-                lit = Mathf.Lerp(1f, 0.3f, Mathf.Clamp01((t - _tUnl) / 0.4f)) * (1f - Mathf.Clamp01((t - _tStrike) / 0.3f));
+                lit = Called() ? 1f - Mathf.Clamp01((t - _tUnl) / 0.4f)
+                               : Mathf.Lerp(1f, 0.3f, Mathf.Clamp01((t - _tUnl) / 0.4f)) * (1f - Mathf.Clamp01((t - _tStrike) / 0.3f));
             bool on = lit > 0.001f;
             if (auraShell.gameObject.activeSelf != on) auraShell.gameObject.SetActive(on);
             bool outer = on && _tier >= 3 && auraShellOuter != null;
@@ -2366,9 +2483,11 @@ namespace WizardsVRC
             float size = Mathf.Lerp(0.82f, 1.12f, build) * (1f + 0.5f * flare * flare);
             if (t >= _tUnl)
             {
-                // The release: it bursts outward as the spell goes, then settles close round the caster.
+                // The release: it bursts outward as the spell goes, then settles close round the caster (whatever the spell's
+                // size: what it called up is what's to be seen now).
                 float after = t - _tUnl;
-                size *= after < 0.3f ? 1f + 0.6f * (after / 0.3f) : Mathf.Lerp(1.6f, 0.55f, Mathf.Clamp01((after - 0.3f) / 0.35f));
+                float hug = (1.95f * _body + 0.35f) / (tall * size);
+                size *= after < 0.3f ? 1f + 0.6f * (after / 0.3f) : Mathf.Lerp(1.6f, hug, Mathf.Clamp01((after - 0.3f) / 0.35f));
             }
             size *= 1f + 0.16f * beat;
             float shimmer = 1f + 0.05f * Mathf.Sin(t * 23f);
@@ -2464,7 +2583,7 @@ namespace WizardsVRC
                     if (g == null) continue;
                     bool on = (_charge == CardDatabase.CHARGE_GYRO || _tier >= 4) && t >= _tCast && t < _tUnl + 0.3f;
                     // A HALO display: the same rings spin up round the spell's subject, and stay until the attack.
-                    bool halo = _cine && _show == CardDatabase.SHOW_HALO && t >= _tDisp && t < _tBar + 0.25f;
+                    bool halo = _cine && !Called() && _show == CardDatabase.SHOW_HALO && t >= _tDisp && t < _tBar + 0.25f;
                     if (g.gameObject.activeSelf != (on || halo)) g.gameObject.SetActive(on || halo);
                     if (halo)
                     {
@@ -2512,7 +2631,7 @@ namespace WizardsVRC
                 float t0 = _tCast + (_tUnl - _tCast) * (column ? 0.3f : 0.55f);
                 bool on = (column || _tier >= 3) && t >= t0 && t < _tUnl + 0.45f;
                 // An ASCEND display: a column of light through the spell's subject.
-                bool ascend = _cine && _show == CardDatabase.SHOW_ASCEND && t >= _tDisp && t < _tExp + 0.3f;
+                bool ascend = _cine && !Called() && _show == CardDatabase.SHOW_ASCEND && t >= _tDisp && t < _tExp + 0.3f;
                 if (castPillar.gameObject.activeSelf != (on || ascend)) castPillar.gameObject.SetActive(on || ascend);
                 if (ascend)
                 {
@@ -2617,7 +2736,9 @@ namespace WizardsVRC
                 if (on)
                 {
                     float deep = _tier >= 4 ? 0.7f : 0.5f;
-                    float a = deep * Mathf.Min(Mathf.Pow(Build(t), 0.7f), 1f - Ease((t - (_tAfter - 0.8f)) / 0.8f));
+                    // (A film brings a dark of its own, if it wants one.)
+                    float clears = _reel != null ? _tUnl : _tAfter - 0.8f;
+                    float a = deep * Mathf.Min(Mathf.Pow(Build(t), 0.7f), 1f - Ease((t - clears) / 0.8f));
                     float flash = Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 5f);
                     Color c = Color.Lerp(Color.black, _color, 0.12f + 0.45f * flash);
                     c.a = a * (1f - 0.4f * flash);
@@ -2627,12 +2748,14 @@ namespace WizardsVRC
             }
             if (skySigil != null)
             {
-                bool on = _tier >= 4 && t >= _tCast && t < _tAfter;
+                // (Where a creature comes of it, it has done its work with the release, and leaves the sky to that.)
+                float done = Called() ? _tUnl + 0.3f : _tStrike + 0.3f;
+                bool on = _tier >= 4 && t >= _tCast && t < Mathf.Min(_tAfter, done + 0.95f);
                 if (skySigil.gameObject.activeSelf != on) skySigil.gameObject.SetActive(on);
                 if (on)
                 {
                     float open = Ease((t - _tCast) / 0.8f);
-                    float close = Mathf.Clamp01(1f - Ease((t - (_tStrike + 0.3f)) / 0.9f));
+                    float close = Mathf.Clamp01(1f - Ease((t - done) / 0.9f));
                     float s = 7.5f * _scale * Mathf.Min(open, 0.6f + 0.4f * close);
                     skySigil.position = _from + Vector3.up * SkyHeight();
                     skySigil.rotation = Quaternion.Euler(0f, -_runeAngle * 0.5f, 0f);
@@ -2663,11 +2786,25 @@ namespace WizardsVRC
                 fxLight.intensity = peak * (Ease(Build(t)) + flick);
                 fxLight.range = 6f * _scale * (1f + 0.25f * (_tier - 1));
             }
+            else if (_reel != null)
+            {
+                fxLight.intensity = peak * (1f - Mathf.Clamp01((t - _tUnl) / 0.5f));
+                if (t > _tUnl + 0.5f) fxLight.gameObject.SetActive(false);
+            }
             else if (t < _tStrike)
             {
-                bool flying = _special != 0 || (_v >= 0 && _vFlown && t < _tHit);
-                fxLight.transform.position = flying ? _headPos : _origin;
+                bool flying = _v >= 0 && _vFlown && t < _tHit;
+                fxLight.transform.position = flying ? _headPos : _starred ? stars.Face() + _fwd * 0.6f : _origin;
                 fxLight.intensity = peak * (1f + 1.2f * Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 4f));
+                if (_starred && !flying)
+                {
+                    // A creature keeps its own colours: a soft light on its face, that jumps with its cries.
+                    fxLight.transform.position = stars.Face() + _fwd * (0.7f + 0.35f * stars.High()) + Vector3.up * (0.25f * stars.High());
+                    fxLight.color = Color.Lerp(_color, Color.white, 0.7f);
+                    fxLight.range = 3f + 2f * stars.High();
+                    fxLight.intensity = 0.55f + 0.9f * Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 4f);
+                }
+                else if (_starred) fxLight.color = Color.Lerp(_color, Color.white, 0.25f);
             }
             else
             {
@@ -2706,14 +2843,34 @@ namespace WizardsVRC
             if (!_filmOn || cutscenePlayer == null || t < _tCast || t >= _tAfter) return;
             if (!cutscenePlayer.IsFilming()) { _filmOn = false; return; }
             _camShake = 0f;
+            if (_reel != null && t >= _tUnl && _reeling && !(t >= _tExp && t < _tBar))
+            {
+                Vector3 e = (Vector3)_reel.GetProgramVariable("eye"), l = (Vector3)_reel.GetProgramVariable("look") - e;
+                float roll = (float)_reel.GetProgramVariable("roll");
+                cutscenePlayer.SetFilmLens((float)_reel.GetProgramVariable("fov"));
+                cutscenePlayer.SetFilmShot(e, Quaternion.LookRotation(l.sqrMagnitude > 0.0001f ? l : _fwd, Vector3.up) * Quaternion.Euler(0f, 0f, roll));
+                return;
+            }
+            cutscenePlayer.SetFilmLens(0f);
             if (t < _tUnl) ChargeShot(t);
             else if (t >= _tExp && t < _tBar) ExpendShot(t);
-            else if (_special == CardDatabase.SPECIAL_WYRM) WyrmShot(t);
+            else if (_starred)
+            {
+                // Its creature's shots are laid out for how big it is; what it throws, on its way and landing, from here.
+                if (stars.Film(t, _cam))
+                {
+                    _camPos = stars.camPos;
+                    _camLook = stars.camLook;
+                    _camShake = stars.camShake + 0.03f * (0.5f + 0.25f * _tier) * Mathf.Exp(-Mathf.Max(0f, t - _showKick) * 6f);
+                }
+                else if (t < _tStrike) FlightShot(t);
+                else VolleyShot(t);
+            }
             else if (t < _tDisp) ArrivalShot(t);
             else if (t < _tExp) DisplayShot(t);
             else VolleyShot(t);
             if (_friendly) _camShake *= 0.15f;
-            Vector3 pos = _camPos;
+            Vector3 pos = _starred && t >= _tUnl ? stars.Clear(_camPos) : _camPos;
             if (_camShake > 0.0001f) pos += new Vector3(Mathf.Sin(t * 71f), Mathf.Sin(t * 53f + 1.3f), Mathf.Sin(t * 61f + 2.1f)) * _camShake;
             Vector3 d = _camLook - pos;
             if (d.sqrMagnitude < 0.0001f) d = _fwd;
@@ -2729,7 +2886,7 @@ namespace WizardsVRC
         /// <summary>What the film looks at over the caster: the core, or the creature beside them.</summary>
         private Vector3 Focus()
         {
-            return _creature ? _summonAt + Vector3.up * (1.1f * _body) : _corePos;
+            return _starred ? stars.Face() : _creature ? _summonAt + Vector3.up * (1.1f * _body) : _corePos;
         }
 
         /// <summary>
@@ -2760,10 +2917,11 @@ namespace WizardsVRC
             {
                 float w0 = _tier >= 4 ? 0.5f : _tier >= 3 ? 0.3f : 0f;
                 float k = Mathf.Clamp01((w - w0) / (1f - w0));
-                Vector3 round = Quaternion.Euler(0f, (35f + 70f * k) * _flip, 0f) * (_fwd * (4.2f - 1.4f * k) * bodyK);
+                // (A big one's flames stand far out from them: the film stays outside.)
+                Vector3 round = Quaternion.Euler(0f, (35f + 70f * k) * _flip, 0f) * (_fwd * (_tier >= 3 ? 5.6f - 0.8f * k : 4.2f - 1.4f * k) * bodyK);
                 // It sinks as it closes in, to look up at the caster through the flames.
                 _camPos = _from + round + up * ((0.55f + 1.1f * (1f - k)) * _body);
-                _camLook = _from + up * ((1.25f + 0.3f * k) * _body);
+                _camLook = _from + up * ((1.25f + 0.3f * k) * _body + (_tier >= 3 ? 0.5f + 0.7f * k : 0f));
             }
             // The picture shakes more as the aura builds, and jumps with each of its beats.
             _camShake = (0.003f * _tier + (_tier >= 3 ? 0.012f * (_tier - 2) : 0f)) * w * w
@@ -2921,15 +3079,22 @@ namespace WizardsVRC
             if (r < hold)
             {
                 // It lands: on the target, shaken (a wave's lightly).
-                Vector3 look = _aim + up * 1.0f;
+                // (Further off for a big one: it's their face, and the number over it, that's wanted.)
+                float big = Mathf.Max(1f, 0.45f + 0.55f * _tScale);
+                Vector3 look = _aim + up * (1.0f * _tScale);
                 Vector3 pos;
-                if (cam == CardDatabase.CAM_LOW) { pos = _aim - _fwd * 2.6f + _right * (1.4f * side) + up * 0.3f; look = _aim + up * 1.6f; }
-                else if (cam == CardDatabase.CAM_CRANE) { pos = _aim + up * 5f - _fwd * 2.5f + _right * 1.5f; look = _aim; }
-                else if (cam == CardDatabase.CAM_FOLLOW) pos = _aim - _headDir * 3.2f + up * 1.4f;
-                else if (cam == CardDatabase.CAM_REVERSE) pos = _aim + _fwd * 2.4f + _right * (1.6f * side) + up * 1.4f;
-                else pos = _aim - _fwd * 3.6f + _right * (2.6f * side) + up * 1.5f;
+                if (cam == CardDatabase.CAM_LOW) { pos = _aim - _fwd * (2.8f * big) + _right * (1.5f * big * side) + up * 0.3f; look = _aim + up * (1.35f * _tScale); }
+                else if (cam == CardDatabase.CAM_CRANE) { pos = _aim + up * (3.3f * big) - _fwd * (3.7f * big) + _right * (1.9f * big * side); look = _aim + up * (0.8f * _tScale); }
+                else if (cam == CardDatabase.CAM_FOLLOW) pos = _aim - _fwd * (3.7f * big) + _right * (1.0f * big * side) + up * (1.4f * big);
+                else if (cam == CardDatabase.CAM_REVERSE) pos = _aim + _right * (3.9f * big * side) - _fwd * (0.9f * big) + up * (1.3f * big);
+                else pos = _aim - _fwd * (3.4f * big) + _right * (2.6f * big * side) + up * (1.5f * big);
                 // An area spell: back far enough to keep every target (and the number over it) in the shot.
-                if (_aoe) pos += (pos - look).normalized * (1.5f + 0.8f * Mathf.Max(0, _targetCount - 1));
+                if (_starred && _aoe && _targetCount > 1)
+                {
+                    pos = _from + _fwd * (0.9f + 0.5f * Mathf.Min(1f, r) + 0.7f * stars.Ahead()) + _right * ((0.42f * stars.Wide() + 1.5f + 0.35f * stars.Ahead()) * side) + up * 2.9f;
+                    look = _aim + up * 0.8f;
+                }
+                else if (_aoe) pos += (pos - look).normalized * (1.5f + 0.8f * Mathf.Max(0, _targetCount - 1));
                 _camPos = pos;
                 _camLook = look;
                 _camShake = 0.035f * (1f + 0.6f * _pips) * Mathf.Exp(-r * 6f) * (final ? (_impact == CardDatabase.IMPACT_NOVA ? 1.6f : 1f) : 0.4f);
@@ -2948,123 +3113,93 @@ namespace WizardsVRC
         }
 
         /// <summary>
-        /// Sunfire Wyrm's own shots (Tools/preview_sunfire_wyrm.py draws the film from these). The arrival: before the
-        /// caster, off to the side the dragon swings away from, so it comes out at the lens. The display: wide, drifting
-        /// round against its twirls as they climb; then low and to one side as it sweeps down behind the caster and
-        /// rears up; then low before the caster, looking up at them both, pushing in on its roar. The attack: wide
-        /// (one target: side on, the caster at one end of the picture and the target at the other, its loop over them
-        /// in full; several: from high behind the caster, the whole far side in the picture), following its head a
-        /// little; then its fire, from beyond whoever it burns, looking back past them at it and the caster under it.
-        /// The hit: wide again, shaken; then the wide turn round the ring as it burns away.
+        /// What a creature threw, in the air, the spell's own way, from clear of the creature itself: beside its path, low; from high
+        /// over it; alongside it; from beyond who it's for; or from the side, turning from the one to the other.
         /// </summary>
-        private void WyrmShot(float t)
+        private void FlightShot(float t)
         {
             Vector3 up = Vector3.up;
-            float bodyK = CamK();
-            Vector3 side0 = _right * _flip;      // the side it first turns towards
-            Vector3 head = _headPos;
-            if (t < _tDisp)
+            int k = Mathf.Clamp(_v, 0, _vCount - 1);
+            bool final = k == _vCount - 1;
+            float side = final ? _flip : -_flip;
+            int cam = final ? _cam : (_cam + 1 + k) % 5;
+            float u = Mathf.Clamp01((t - _vFly[k]) / Mathf.Max(0.05f, _vHit[k] - _vFly[k]));
+            Vector3 near = _from + _fwd * (0.3f * stars.Fit());
+            Vector3 mid = (near + _aim) * 0.5f;
+            float gap = Vector3.Distance(near, _aim);
+            float big = Mathf.Max(1f, 0.5f + 0.5f * _tScale);
+            float wide = _aoe ? 1.4f + 0.5f * Mathf.Max(0, _targetCount - 1) : 0f;
+            Vector3 chest = _aim + up * (1.0f * _tScale);
+            int d = _vDel[k];
+            if (_aoe && final && _targetCount > 1)
             {
-                // Out of the caster.
-                float k = Mathf.Clamp01((t - _tUnl) / Mathf.Max(0.05f, _tDisp - _tUnl));
-                float e = 1f - (1f - k) * (1f - k);
-                _camPos = _from + _fwd * ((2.4f + 2.0f * e) * bodyK) - side0 * (1.5f * bodyK) + up * ((1.15f + 0.35f * e) * _body);
-                _camLook = Vector3.Lerp(_from + up * (1.3f * _body), head, 0.35f + 0.3f * e);
-                _camShake = 0.03f * (1f + 0.5f * _tier) * Mathf.Exp(-(t - _tUnl) * 5f);
-                return;
+                // Everyone on that side: from behind and over the creature, going in past it with what it let loose.
+                float past = 0.42f * stars.Wide() + 1.5f + 0.35f * stars.Ahead();
+                float e = Ease(u);
+                _camPos = Vector3.Lerp(_from - _fwd * (0.7f * stars.Fit()) + _right * (past * side) + up * (stars.High() + 1.1f),
+                                       _from + _fwd * (0.9f + 0.7f * stars.Ahead()) + _right * (past * side) + up * 2.9f, e);
+                _camLook = Vector3.Lerp(_headPos, _aim + up * 0.8f, 0.55f + 0.4f * e);
             }
-            if (t < _tExp)
+            else if (d == CardDatabase.CINE_RAIN)
             {
-                float k = Mathf.Clamp01((t - _tDisp) / Mathf.Max(0.05f, _tExp - _tDisp));
-                if (k < 0.5f)
+                // Out of a ring in the sky: from beside them, low, looking up at it as it opens, and down with what falls.
+                _camPos = _aim - _fwd * (2.8f * big + 0.5f * wide) + _right * ((3.0f * big + wide) * side) + up * 0.8f;
+                _camLook = Vector3.Lerp(_aim + up * (4.8f * big), chest, Mathf.Clamp01(0.12f + 1.05f * u));
+            }
+            else if (d == CardDatabase.CINE_METEOR)
+            {
+                // It comes down on them: from beside them, low, looking up at what falls and coming down with it.
+                _camPos = _aim - _fwd * (2.8f * big + 0.5f * wide) + _right * ((3.0f * big + wide) * side) + up * 0.8f;
+                _camLook = Vector3.Lerp(_headPos, chest, 0.35f + 0.45f * u);
+            }
+            else if (d == CardDatabase.CINE_PORTAL)
+            {
+                Vector3 gate = portals != null && portals.Length > 1 && portals[1] != null ? portals[1].position : _aim + up * 3.5f;
+                if (u < 0.38f)
                 {
-                    // The twirls: wide, drifting round against them, so its coils cross the picture as they climb.
-                    float e = k / 0.5f;
-                    float a = (-20f + 60f * e) * Mathf.Deg2Rad;
-                    _camPos = _from + (_fwd * Mathf.Cos(a) - side0 * Mathf.Sin(a)) * ((5.2f - 0.4f * e) * bodyK) + up * ((1.2f + 0.7f * e) * _body + 0.3f * e);
-                    _camLook = _from + up * (1.45f * _body + 0.6f * e);
-                }
-                else if (k < 0.8f)
-                {
-                    // Down behind them and up: from in front and to one side, low, the caster before it.
-                    float e = Ease((k - 0.5f) / 0.3f);
-                    _camPos = _from + _fwd * ((5.2f - 0.8f * e) * bodyK) - side0 * ((2.6f - 0.6f * e) * bodyK) + up * ((1.3f - 0.3f * e) * _body);
-                    _camLook = Vector3.Lerp(_from + up * (1.7f * _body), Vector3.Lerp(_from + up * (1.5f * _body), _wyrmRestAt, 0.6f), e);
-                }
-                else
-                {
-                    // At rest over their shoulder, and the roar: from low before the caster, looking up at them both.
-                    float roar = Mathf.Clamp01((t - _wyrmRoar) / 0.3f);
-                    _camPos = _from + _fwd * ((3.4f - 0.5f * roar) * bodyK) - side0 * (1.1f * bodyK) + up * (0.75f * _body);
-                    _camLook = Vector3.Lerp(_from + up * (1.5f * _body), _wyrmRestAt, 0.6f);
-                    if (t >= _wyrmRoar) _camShake = 0.012f;
-                }
-                _camShake += 0.02f * (0.5f + 0.25f * _tier) * Mathf.Exp(-Mathf.Max(0f, t - _showKick) * 6f);
-                return;
-            }
-            Vector3 toward = _wyrmToward;
-            Vector3 side = _wyrmSide;
-            float dist = _wyrmDist;
-            float spread = _wyrmSpread;
-            Vector3 widePos, wideLook;
-            if (spread < 0.5f)
-            {
-                // One target: side on, the caster at one end of the picture and the target at the other.
-                Vector3 mid = _from + toward * (0.5f * dist);
-                widePos = mid - side * (0.75f * dist + 2.2f) - toward * 0.8f + up * 2.6f;
-                wideLook = mid + up * 1.9f;
-            }
-            else
-            {
-                // Several: from high behind the caster, the whole of the far side in the picture.
-                widePos = _from - toward * (4.6f + 0.43f * spread) + up * (3.2f + 0.5f * spread);
-                wideLook = _from + toward * (0.5f * dist + 1.1f) + up * 0.6f;
-            }
-            if (t < _wyrmHover - 0.1f)
-            {
-                // It goes, through them and round: the wide shot, following it a little.
-                float follow = 0.2f + 0.25f * Ease((t - _tBar) / Mathf.Max(0.2f, _wyrmHover - _tBar));
-                _camPos = widePos;
-                _camLook = Vector3.Lerp(wideLook, head, follow);
-                _camShake = 0.02f * Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 6f);
-                return;
-            }
-            if (t < _tStrike)
-            {
-                // The fire: from beyond whoever it burns, looking back past them at it and the caster under it.
-                Vector3 aim = wyrm.BreathAim(t);
-                if (spread < 0.5f)
-                {
-                    float big = Mathf.Max(1f, _tScale * 0.8f);
-                    _camPos = wyrm.TargetAt(0) + (toward * 1.6f - side * 2.6f) * big + up * 0.6f;
-                    _camLook = Vector3.Lerp(_wyrmHoverAt, aim, 0.35f);
+                    // Into the one gate, by the creature...
+                    _camPos = stars.Face() + _fwd * (0.75f * stars.Fit()) + _right * ((1.1f + 0.45f * stars.Fit()) * side) + up * 0.25f;
+                    _camLook = Vector3.Lerp(stars.Face(), _headPos, 0.6f);
                 }
                 else
                 {
-                    _camPos = _from + toward * (0.55f * dist) + side * (0.9f * spread + 3f) + up * 3.4f;
-                    _camLook = Vector3.Lerp(_wyrmHoverAt, aim, 0.3f);
+                    // ...and out of the other, over who it's for: from beside them, low, looking up at it.
+                    float e = Mathf.Clamp01((u - 0.38f) / 0.62f);
+                    _camPos = _aim - _fwd * ((3.4f - 0.4f * e) * big) + _right * (2.6f * big * side) + up * 0.7f;
+                    _camLook = Vector3.Lerp(u < 0.55f ? gate : _headPos, chest, 0.45f + 0.30f * e);
                 }
-                _camShake = 0.01f + 0.02f * Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 6f);
-                return;
             }
-            float r = t - _tStrike;
-            float hold = Mathf.Max(0.3f, _tExit - _tStrike);
-            if (r < hold)
+            else if (d == CardDatabase.CINE_BEAM)
             {
-                // It lands: wide again, every one of them burning, shaken.
-                _camPos = widePos + up * 0.4f - toward * 0.6f;
-                _camLook = wideLook;
-                _camShake = 0.035f * (1f + 0.6f * _pips) * Mathf.Exp(-r * 6f) * 1.6f + 0.03f * Mathf.Exp(-Mathf.Max(0f, t - _kickAt) * 8f);
-                return;
+                // Both ends of it.
+                _camPos = mid + _right * ((2.2f + 0.62f * gap) * side) + up * 1.9f - _fwd * (0.6f * u);
+                _camLook = Vector3.Lerp(Vector3.Lerp(stars.Face(), chest, 0.5f), chest, 0.35f * u);
             }
-            // Wide, turning slowly round the ring as it burns away (VolleyShot's last shot).
-            float w = r - hold;
-            Vector3 centre = (_from + _aim) * 0.5f;
-            float radius = Mathf.Max(6f, Vector3.Distance(_from, _aim) * 0.9f);
-            float height = _cam == CardDatabase.CAM_LOW ? 1.2f : _cam == CardDatabase.CAM_CRANE ? 7f : 3.8f;
-            Quaternion turn = Quaternion.Euler(0f, wideTurnDegrees * w * _flip, 0f);
-            _camPos = centre + turn * (_right * (radius * _flip) - _fwd * 1.5f) + up * height;
-            _camLook = centre + up * 0.8f;
+            else if (d == CardDatabase.CINE_GROUND || d == CardDatabase.CINE_WAVE)
+            {
+                // Along the floor: down there with it.
+                _camPos = mid + _right * ((2.2f * big + 0.40f * gap + wide) * side) + up * (0.55f + 0.5f * wide) - _fwd * 0.6f;
+                _camLook = Vector3.Lerp(_headPos + up * 0.4f, chest, 0.2f + 0.45f * u);
+            }
+            else if (d == CardDatabase.CINE_ORBIT)
+            {
+                _camPos = _aim - _fwd * (3.4f * big + wide) + _right * (2.8f * big * side) + up * (1.7f * big);
+                _camLook = Vector3.Lerp(_headPos, chest, 0.5f + 0.4f * u);
+            }
+            else if (cam == CardDatabase.CAM_LOW) { _camPos = mid + _right * ((2.0f + 0.35f * gap) * side) + up * 0.35f; _camLook = Vector3.Lerp(_headPos, chest, 0.35f * u); }
+            else if (cam == CardDatabase.CAM_FOLLOW) { _camPos = _headPos - _headDir * 1.3f + _right * (1.9f * side) + up * 0.7f; _camLook = Vector3.Lerp(_headPos + _headDir * 1.8f, chest, 0.5f * u); }
+            else if (cam == CardDatabase.CAM_REVERSE)
+            {
+                // From beyond who it's for, past their shoulder.
+                _camPos = _aim + _fwd * (2.6f * big + wide) + _right * ((1.8f + 1.1f * big) * side) + up * (1.0f + 0.9f * big);
+                _camLook = Vector3.Lerp(_headPos, stars.Face(), 0.30f * (1f - u));
+            }
+            else if (cam == CardDatabase.CAM_CRANE)
+            {
+                _camPos = mid + _right * ((1.8f + 0.42f * gap) * side) + up * (4.6f - 1.2f * u) - _fwd * 1.2f;
+                _camLook = Vector3.Lerp(_headPos, chest, 0.3f + 0.4f * u);
+            }
+            else { _camPos = mid + _right * ((2.4f + 0.55f * gap) * side) + up * 1.7f - _fwd * (0.8f * u); _camLook = Vector3.Lerp(Vector3.Lerp(stars.Face(), _headPos, 0.5f), chest, Ease(u)); }
         }
 
         // ------------------------------------------------------------------ helpers
@@ -3087,6 +3222,15 @@ namespace WizardsVRC
             ps.Emit(count);
         }
 
+        /// <summary>A burst of the school's own pictures off a hit: as wide as the hit is big, the pictures themselves only a little bigger.</summary>
+        private void HitBurst(Vector3 at, float big, int count)
+        {
+            if (impactBurst == null) return;
+            impactBurst.transform.position = at;
+            impactBurst.transform.localScale = Vector3.one * Mathf.Lerp(1f, big, 0.55f);
+            impactBurst.Emit(Mathf.CeilToInt(count * 0.5f));
+        }
+
         private void Sound(AudioClip clip, Vector3 at)
         {
             SoundAt(clip, at, 1f);
@@ -3095,7 +3239,7 @@ namespace WizardsVRC
         private void SoundAt(AudioClip clip, Vector3 at, float volume)
         {
             if (sfx == null || clip == null) return;
-            // (Never the rig itself: every effect of the spell hangs from that, and would be dragged along with the sound.)
+            // (Never this object itself: every part of the spell hangs on it, and would go with the sound.)
             if (sfx.transform != transform) sfx.transform.position = at;
             sfx.PlayOneShot(clip, volume);
         }
@@ -3104,6 +3248,19 @@ namespace WizardsVRC
         private void Recolor()
         {
             Swap(sparkRenderers, sparkMats);
+            Swap(pictureRenderers, pictureMats);
+            Swap(flashRenderers, flashMats);
+            _ownSpikes = false;
+            if (spikeModels != null && spikeModelLook != null)
+                for (int i = 0; i < spikeModels.Length && i < spikeModelLook.Length; i++)
+                {
+                    if (spikeModels[i] == null) continue;
+                    bool own = spikeModelLook[i] == _look;
+                    if (own) _ownSpikes = true;
+                    if (spikeModels[i].enabled != own) spikeModels[i].enabled = own;
+                }
+            if (spikePlain != null)
+                for (int i = 0; i < spikePlain.Length; i++) if (spikePlain[i] != null && spikePlain[i].enabled == _ownSpikes) spikePlain[i].enabled = !_ownSpikes;
             Swap(glowRenderers, glowMats);
             Swap(flameRenderers, flameMats);
             Swap(ringRenderers, ringMats);
@@ -3131,7 +3288,7 @@ namespace WizardsVRC
             {
                 if (_auraMat == null) _auraMat = auraShellRenderer.material;
                 _auraMat.SetColor("_Color", _color);
-                _auraMat.SetColor("_Core", Color.Lerp(_color, Color.white, 0.8f));
+                _auraMat.SetColor("_Core", Color.Lerp(_color, Color.white, 0.5f));
                 _auraMat.SetFloat("_Power", 0f);
             }
             if (auraShellOuterRenderer != null)
@@ -3178,7 +3335,7 @@ namespace WizardsVRC
             if (auraShell != null) auraShell.gameObject.SetActive(false);
             if (auraShellOuter != null) auraShellOuter.gameObject.SetActive(false);
             if (chargeAudio != null && chargeAudio.isPlaying) chargeAudio.Stop();
-            if (wyrm != null) wyrm.Hide();
+            if (stars != null) stars.Hide();
             HideAll(shockRings);
             HideAll(heads);
             HideAll(portals);

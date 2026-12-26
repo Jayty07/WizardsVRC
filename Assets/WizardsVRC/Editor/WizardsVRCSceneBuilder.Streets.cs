@@ -120,6 +120,7 @@ namespace WizardsVRC.EditorTools
             var stack = HubTiles(paper, new string[0], layers);
             var mats = HubMaterials(paper, stack);
             var made = MakeHubMeshes(paper, layers, new string[0], null);
+            RigMaterials(paper, ref mats);
             PlaceHubMeshes(root, made, mats, Mathf.Max(70f, z.detailDistance));
             Transform inside = InOpenWorld(z) ? OnlyFromWithin(root) : null;
             HubAir(root, paper);

@@ -1545,6 +1545,12 @@ namespace WizardsVRC
             if (_film && filmCamera != null) filmCamera.transform.SetPositionAndRotation(position, rotation);
         }
 
+        /// <summary>How wide the film camera's view is, degrees up and down (0: as it was built).</summary>
+        public void SetFilmLens(float fov)
+        {
+            if (_film && filmCamera != null) filmCamera.fieldOfView = fov > 1f ? fov : _baseFov;
+        }
+
         public void SetFilmCaption(string caption)
         {
             if (_film && filmLabel != null) filmLabel.text = caption.Length > 0 ? _filmTitle + "  -  " + caption : _filmTitle;
@@ -1557,6 +1563,7 @@ namespace WizardsVRC
             if (filmCamera != null)
             {
                 filmCamera.enabled = false;
+                if (_baseFov > 1f) filmCamera.fieldOfView = _baseFov;
                 if (_storyMask != -1) filmCamera.cullingMask = _storyMask;
             }
             if (screenRoot != null) screenRoot.SetActive(false);

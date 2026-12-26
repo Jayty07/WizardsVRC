@@ -4,30 +4,43 @@ using UnityEngine;
 namespace WizardsVRC
 {
     /// <summary>
-    /// The Sunfire Wyrm: the eastern dragon that spell summons, and the whole of its flight (SPELL_ANIMATIONS.md).
-    /// SpellCinematic stages the spell round it (the charge, the film, the bursts on whoever it hits); this is the
-    /// dragon itself. Local, one rig shared by every duel circle, like the rest of the spell rig.
+    /// Sunfire Wyrm: the eastern dragon that spell summons, the whole of its flight, and the film of it (SPELL_ANIMATIONS.md;
+    /// its court is Tools/blender/spells/sunfire_wyrm.py, and Editor/Spells/SunfireWyrmBuilder.cs puts it together).
     ///
-    ///   arrival   it comes out of the caster's chest, jaws wide, in a gout of flame
-    ///   display   it twirls round them three times, climbing; sweeps out and down to the floor behind them; and rears
-    ///             up over their shoulder, where it comes to rest and roars
+    ///   arrival   it comes out of the caster's chest, jaws wide, in a gout of flame; under them a sun opens in the floor
+    ///   display   it twirls round them three times, climbing: the sun's rays lift as it goes by, and each time round a gong
+    ///             goes, a ring of fire runs out and two lamps catch. It sweeps out and down to the floor behind them and
+    ///             rears up over their shoulder, another sun coming up behind it; and as it roars that one opens
     ///   attack    it flies at its target and through it (through every target in turn round the rim of the ring, for
     ///             a cast that hits them all), loops round, pulls up before them and breathes fire on them
-    ///   result    the fire goes on pouring over them as the spell's hit lands
-    ///   exit      it burns away from the tail up
+    ///   result    the fire goes on pouring over them as the spell's hit lands, and the floor under them runs
+    ///   exit      it burns away from the tail up, and the suns go in
     /// and from the moment it is out until it is gone it sheds fire: flames off its back the whole way along, embers
-    /// with them, more from its mane.
+    /// with them, more from its mane. Its caster never leaves the middle of the ring (STAYS).
     ///
     /// How it flies: every place it goes is a waypoint (Plan), the waypoints are joined by a smooth curve and walked
     /// into points a fixed distance apart, each with an 'up' carried along the curve so the body never flips (it
     /// rolls upright at a steady rate and leans into its turns), and the head's distance along the curve is a
     /// function of time (HeadDistance). Each body segment sits a fixed distance behind the head on the same curve,
     /// swaying, facing the one ahead. Tools/sunfire_wyrm_flight.py is this file in Python, to check the numbers and
-    /// to draw it (Tools/preview_sunfire_wyrm.py).
+    /// to draw it.
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class SunfireWyrm : UdonSharpBehaviour
     {
+        public const int CARD = 111;
+        public const float ARRIVES = 1.7f, ATTACKS = 3.6f, LANDS = 1.5f, GOES = 2.1f, QUICK = 1.5f;
+        // The caster stays where they are, in the middle of it; and it's told of the cast as the charge starts (Ready), to lay out its flight.
+        public const bool STAYS = true;
+
+        [HideInInspector] public Vector3 home, ahead;
+        [HideInInspector] public Vector3[] marks;
+        [HideInInspector] public int count;
+        [HideInInspector] public float girth = 1f, stature = 1f, t, tShow, tHold, tGo, tHit, tEnd;
+        [HideInInspector] public bool small;
+        [HideInInspector] public Vector3 eye, look;
+        [HideInInspector] public float fov = 50f, roll;
+
         private const int MAX_WAY = 96;
         private const int DENSE = 1500;
         private const int SUB = 8;
@@ -75,6 +88,16 @@ namespace WizardsVRC
         public AudioSource voice;
         public AudioClip roarSound;
         public AudioClip breathSound;
+
+        [Header("Its court (Tools/blender/spells/sunfire_wyrm.py)")]
+        public GameObject world;
+        public Transform court, disc, gate, mast, sun, wave;
+        public Transform[] rays, lamps, coals, beams, melts;
+        public Renderer night;
+        [Tooltip("What lights in the caster before it's out; the lamps' flames; what goes up as it goes through someone; sparks along the floor; the glare round the sun behind; what the floor throws up as it lands.")]
+        public ParticleSystem chestLight, lampFire, burst, sparks, glare, spatter, hoop;
+        public AudioSource bells;
+        public AudioClip gong1, gong2, gong3, outSound, pastSound, opensSound, throughSound, landsSound, goneSound;
 
         // ------------------------------------------------------------------ the curve
         private Vector3[] _way = new Vector3[MAX_WAY];
@@ -124,31 +147,69 @@ namespace WizardsVRC
 
         private void Start()
         {
+            _gateAt = gate.localPosition;
+            _mastAt = mast.localPosition;
             Hide();
         }
 
-        // ------------------------------------------------------------------ what SpellCinematic asks of it
+        // ------------------------------------------------------------------ the cues
 
-        /// <summary>Where its head is.</summary>
-        public Vector3 Head() { return _headAt; }
-        /// <summary>Where it comes to rest behind the caster, and where it pulls up to breathe.</summary>
-        public Vector3 Rest() { return _rest; }
-        public Vector3 Hover() { return _hover; }
-        /// <summary>The middle of whoever it burns, the flat direction to there from the caster, and that turned a quarter (the way it twirls).</summary>
-        public Vector3 Centre() { return _centre; }
-        public Vector3 Toward() { return _toward; }
-        public Vector3 Side() { return _side; }
-        /// <summary>How far its targets spread to either side of the line to their middle, and how far off that middle is.</summary>
-        public float Spread() { return _spread; }
-        public float Distance() { return _dist; }
-        public float RestTime() { return _tRest; }
-        public float RoarTime() { return _tRoar; }
-        public float HoverTime() { return _tHover; }
-        /// <summary>Its targets in the order it goes through them.</summary>
-        public Vector3 TargetAt(int k) { return _target[Mathf.Clamp(k, 0, Mathf.Max(0, _targetCount - 1))]; }
+        /// <summary>The charge has started, and everyone's place is known: it works its way out, a little each frame.</summary>
+        public void Ready()
+        {
+            if (small) PlanSmall();
+            else
+            {
+                Plan(home, ahead, 1f, stature, girth, marks[0], marks, count);
+                Schedule(0f, tShow, tHold, tGo, tHit, tHit + LANDS, tEnd);
+            }
+            SendCustomEventDelayedFrames(nameof(LayOn), 2);
+        }
+
+        public void LayOn()
+        {
+            if (_built || !_planned) return;
+            BuildSome(5);
+            if (!_built) SendCustomEventDelayedFrames(nameof(LayOn), 1);
+        }
+
+        public void Open()
+        {
+            if (!_planned) Ready();
+            if (!_built) BuildSome(1000);
+            _laps = 0; _through = 0; _part = 0; _ridden = false; _jolt = 0f; _spin = 0f; _whirl = 14f; _waveAt = -10f; _wick = 0; _wickAcc = 0f; roll = 0f;
+            if (_lift == null || _lift.Length != rays.Length) _lift = new float[rays.Length];
+            for (int i = 0; i < _lift.Length; i++) _lift[i] = 0f;
+            for (int i = 0; i < melts.Length; i++) { _meltAt[i] = -1f; melts[i].gameObject.SetActive(false); }
+            for (int i = 0; i < coals.Length; i++) coals[i].localScale = Vector3.one * 0.01f;
+            if (_sky == null) _sky = night.material;
+            court.gameObject.SetActive(!small);
+            night.gameObject.SetActive(!small);
+            night.transform.position = home;
+            wave.gameObject.SetActive(false);
+            court.SetPositionAndRotation(home - Vector3.up * 0.015f, Quaternion.LookRotation(ahead));
+            court.localScale = Vector3.one * _wrap;
+            world.SetActive(true);
+        }
+
+        public void Shut()
+        {
+            Hide();
+            world.SetActive(false);
+        }
+
+        public void Play()
+        {
+            float dt = Time.deltaTime;
+            Animate(t, dt);
+            Pass();
+            if (small) return;
+            Floor(dt);
+            Lens(dt);
+        }
 
         /// <summary>How many times it has been round the caster.</summary>
-        public int Laps()
+        private int Laps()
         {
             if (!_built) return 0;
             int n = 0;
@@ -157,7 +218,7 @@ namespace WizardsVRC
         }
 
         /// <summary>How many of its targets its head has gone through.</summary>
-        public int Passed()
+        private int Passed()
         {
             if (!_built) return 0;
             int n = 0;
@@ -165,8 +226,8 @@ namespace WizardsVRC
             return n;
         }
 
-        /// <summary>A burst of its flames at a point (SpellCinematic: on a target as it goes through them).</summary>
-        public void Scorch(Vector3 at)
+        /// <summary>A burst of its flames at a point (on a target as it goes through them).</summary>
+        private void Scorch(Vector3 at)
         {
             if (flames == null) return;
             flames.transform.position = at;
@@ -174,13 +235,300 @@ namespace WizardsVRC
             flames.Emit(10);
         }
 
-        public void Hide()
+        private void Hide()
         {
             _planned = false;
             _built = false;
             _shown = false;
             if (dragon != null && dragon.activeSelf) dragon.SetActive(false);
             if (voice != null && voice.isPlaying) voice.Stop();
+        }
+
+        // ------------------------------------------------------------------ the court it's called up in
+
+        private Material _sky;
+        private float[] _lift;
+        private float[] _meltAt = new float[MAX_TARGETS];
+        private int _laps, _through, _part, _wick;
+        private float _jolt, _spin, _whirl, _waveAt, _waveFor = 0.8f, _waveWide = 2f, _wickAcc;
+        private bool _ridden;
+        private Vector3 _gateAt, _mastAt;
+
+        private void Bell(AudioClip clip, Vector3 at, float volume)
+        {
+            if (clip == null) return;
+            bells.transform.position = at;
+            bells.PlayOneShot(clip, volume);
+        }
+
+        private void Ring(float wide, float seconds) { _waveAt = t; _waveWide = wide; _waveFor = seconds; }
+
+        /// <summary>The two suns, the lamps, the ring of fire and the ground under whoever it burns.</summary>
+        private void Floor(float dt)
+        {
+            Vector3 up = Vector3.up;
+            float leaves = Ease((t - (tEnd - 0.75f)) / 0.6f), here = 1f - leaves;
+            bool roaring = t >= _tRoar && t < tHold;
+            float glow = 0.46f * Ease(t / 0.5f) * (1f - Ease((t - (tEnd - 0.6f)) / 0.6f));
+            if (t >= _tRoar) glow *= 1f - 0.75f * Mathf.Exp(-(t - _tRoar) * 1.8f);
+            _sky.SetColor("_Color", new Color(0.13f, 0.045f, 0.07f, glow));
+
+            // ---- what happens once
+            if (_part == 0) { _part = 1; chestLight.transform.position = _o + up * (1.3f * _body); chestLight.Emit(14); Bell(outSound, _o + up * (1.3f * _body), 1f); _jolt = 0.05f; }
+            int laps = Laps();
+            if (laps > _laps)
+            {
+                // Round once more: a gong, a ring of fire along the floor, two more of the lamps.
+                _laps = laps;
+                Bell(laps == 1 ? gong1 : laps == 2 ? gong2 : gong3, gate.position + up * 2f, 1f);
+                Ring((2.2f + 0.45f * laps) * _wrap, 0.75f);
+                _whirl = 60f + 45f * laps;
+                sparks.transform.position = _o + up * 0.1f;
+                sparks.transform.localScale = Vector3.one * _wrap;
+                sparks.Emit(12 + 6 * laps);
+            }
+            if (_part == 1 && t >= _tRest - 1.25f) { _part = 2; Bell(opensSound, mast.position, 0.9f); }
+            if (_part == 2 && t >= _tRoar) { _part = 3; _whirl = 420f; _jolt = 0.05f; Ring(5.6f * _wrap, 1.0f); glare.Play(); sparks.transform.position = _o + up * 0.1f; sparks.Emit(50); }
+            if (_part == 3 && t >= tGo) { _part = 4; Bell(pastSound, _headAt, 1f); Ring(3.4f * _wrap, 0.7f); _jolt = 0.03f; }
+            if (_part == 4 && t >= tHit)
+            {
+                _part = 5; _jolt = 0.09f;
+                Bell(landsSound, _centre, 1f);
+                for (int k = 0; k < _targetCount; k++)
+                {
+                    Vector3 c = _target[k];
+                    burst.transform.position = c + up * (0.7f * _chest); burst.transform.localScale = Vector3.one * (0.8f + 0.4f * _chest); burst.Emit(30);
+                    spatter.transform.position = c + up * 0.15f; spatter.Emit(22);
+                    hoop.transform.position = c + up * _chest; hoop.Emit(1);
+                }
+            }
+            if (_part == 5 && t >= _tExit) { _part = 6; Bell(goneSound, _headAt, 1f); glare.Stop(); }
+
+            // ---- the sun in the floor: it comes round as it opens; its rays lift as the wyrm goes over them, and fall back
+            float e = Ease(t / 0.34f) * here;
+            disc.localScale = new Vector3(Mathf.Max(0.01f, e), 1f, Mathf.Max(0.01f, e));
+            disc.localRotation = Quaternion.Euler(0f, -100f * (1f - Ease(t / 0.5f)) + 100f * leaves, 0f);
+            Vector3 off = court.InverseTransformPoint(_headAt);
+            float where = Mathf.Atan2(off.x, off.z) * Mathf.Rad2Deg, low = t < _tRest ? Mathf.Clamp01((2.7f - off.y) / 1.2f) : 0f;
+            for (int i = 0; i < rays.Length; i++)
+            {
+                float a = 360f * i / rays.Length, d = Mathf.DeltaAngle(a, where);
+                _lift[i] = Mathf.Max(low * Mathf.Exp(-d * d / 420f), _lift[i] - dt * 2.1f);
+                if (roaring) _lift[i] = Mathf.Max(_lift[i], 0.35f + 0.10f * Mathf.Sin(t * 34f + i));
+                rays[i].localScale = Vector3.one * Mathf.Max(0.01f, Ease((t - 0.16f - 0.016f * i) / 0.3f) * here);
+                rays[i].localRotation = Quaternion.AngleAxis(-30f * _lift[i], Quaternion.Euler(0f, a, 0f) * Vector3.right);
+            }
+
+            // ---- the lamps come up out of the floor, and catch two by two from the front
+            int lit = Mathf.Min(coals.Length, _laps * 2);
+            for (int i = 0; i < lamps.Length; i++)
+            {
+                Vector3 p = lamps[i].localPosition;
+                p.y = -0.85f * (1f - Ease((t - 0.35f - 0.06f * i) / 0.45f) * here);
+                lamps[i].localPosition = p;
+                int pair = i < 3 ? 2 - i : i - 3;          // 0 = the two in front
+                float on = pair < _laps ? 1f : 0f;
+                coals[i].localScale = Vector3.one * Mathf.Max(0.01f, Mathf.MoveTowards(coals[i].localScale.x, on * here, dt * 5f) * (0.97f + 0.05f * Mathf.Sin(t * 19f + 2f * i)));
+            }
+            _wickAcc += dt * 26f * lit * here;
+            while (_wickAcc >= 1f)
+            {
+                _wickAcc -= 1f;
+                _wick = (_wick + 1) % coals.Length;
+                int pair = _wick < 3 ? 2 - _wick : _wick - 3;
+                if (pair >= _laps) continue;
+                lampFire.transform.position = coals[_wick].position + up * (0.12f * _wrap);
+                lampFire.Emit(1);
+            }
+
+            // ---- the sun behind: up out of the ground with its clouds; higher as the wyrm rears; its rays out as it roars
+            gate.localPosition = _gateAt + Vector3.down * (3.7f * (1f - Ease((t - 0.3f) / 1.0f) * here));
+            mast.localPosition = _mastAt + up * (1.6f * Ease((t - (_tRest - 1.25f)) / 1.2f) * (1f - Ease((t - _tExit) / 0.9f)));
+            _whirl = Mathf.Lerp(_whirl, t >= _tRoar && t < _tExit ? 38f : 14f, 1f - Mathf.Exp(-dt * 2.2f));
+            _spin += _whirl * dt;
+            sun.localRotation = Quaternion.AngleAxis(_spin, Vector3.forward);
+            float open = t >= _tRoar ? Mathf.Clamp01((t - _tRoar) / 0.22f) * (1f + 0.35f * Mathf.Sin(Mathf.Clamp01((t - _tRoar) / 0.6f) * Mathf.PI)) * (1f - Ease((t - _tExit) / 0.6f)) : 0f;
+            for (int i = 0; i < beams.Length; i++) beams[i].localScale = Vector3.one * Mathf.Max(0.02f, (0.18f + 0.82f * open) * (1f + 0.05f * open * Mathf.Sin(t * 12f + 2.1f * i)));
+            glare.transform.position = mast.position;
+
+            // ---- the ring of fire
+            float w = (t - _waveAt) / _waveFor;
+            bool running = w >= 0f && w < 1f;
+            if (wave.gameObject.activeSelf != running) wave.gameObject.SetActive(running);
+            if (running)
+            {
+                float r = Mathf.Lerp(0.5f * _wrap, _waveWide, 1f - (1f - w) * (1f - w));
+                wave.SetPositionAndRotation(_o + up * 0.01f, Quaternion.Euler(0f, 70f * w, 0f));
+                wave.localScale = new Vector3(r, 1.35f * (1f - w * w), r);
+            }
+
+            // ---- the floor runs under whoever the fire's on
+            for (int k = 0; k < _targetCount; k++)
+            {
+                if (_meltAt[k] < 0f)
+                {
+                    if (!_lit[k] && t < tHit) continue;
+                    _meltAt[k] = t;
+                    melts[k].SetPositionAndRotation(_target[k] + up * 0.01f, Quaternion.Euler(0f, 70f * k, 0f));
+                    melts[k].gameObject.SetActive(true);
+                }
+                float m = Mathf.Clamp01((t - _meltAt[k]) / 0.7f), g = (1f - (1f - m) * (1f - m)) * here * (0.75f + 0.45f * _chest);
+                melts[k].localScale = new Vector3(Mathf.Max(0.01f, g), Mathf.Max(0.01f, g * (0.35f + 0.65f * Ease((t - tHit) / 0.12f))), Mathf.Max(0.01f, g));
+            }
+        }
+
+        /// <summary>Through each of them in turn.</summary>
+        private void Pass()
+        {
+            int passed = Passed();
+            while (_through < passed)
+            {
+                Vector3 at = _target[_through] + Vector3.up * _chest;
+                _through++;
+                Scorch(at);
+                burst.transform.position = at;
+                burst.transform.localScale = Vector3.one * (small ? 0.5f : 0.6f + 0.4f * _chest);
+                burst.Emit(small ? 12 : 22);
+                hoop.transform.position = at;
+                hoop.Emit(1);
+                sparks.transform.position = _target[_through - 1] + Vector3.up * 0.1f;
+                sparks.Emit(small ? 5 : 14);
+                Bell(throughSound, at, _through == 1 ? (small ? 0.6f : 0.9f) : 0.6f);
+                _jolt = 0.05f;
+            }
+        }
+
+        // ------------------------------------------------------------------ the film
+
+        /// <summary>
+        /// Arrival: right before their chest, so that it comes out at the lens; then back, and round, as it swings into its first coil. Display: low, drifting
+        /// round against its turns; from straight over them, the whole coil going round on the sun; low beside them as it comes down behind; low before
+        /// them, looking up at them both as it rears; up into its face for the roar, the sun open behind it. Attack: over the lens; riding on its neck, till it's
+        /// nearly on them; wide, for its going through them and round; then beside it, its head at one side and whoever it burns at the other.
+        /// Result: in on them. Exit: before it, looking up as it goes.
+        /// </summary>
+        private void Lens(float dt)
+        {
+            Vector3 up = Vector3.up, head = _headAt;
+            float W = _wrap, B = _body;
+            Vector3 chest = _o + up * (1.3f * B);
+            roll = 0f;
+            if (t < 0.55f)
+            {
+                float e = t / 0.55f;
+                eye = _o + _f * ((1.75f + 0.75f * e) * W) - _r * (0.45f * W) + up * (1.02f * B); look = Vector3.Lerp(chest, head, 0.3f * e); fov = 46f + 24f * e; roll = -7f * e;
+            }
+            else if (t < tShow)
+            {
+                float e = Ease((t - 0.55f) / (tShow - 0.55f));
+                eye = _o + _f * ((2.9f + 2.0f * e) * W) - _r * (1.5f * W) + up * ((0.75f + 0.25f * e) * B); look = Vector3.Lerp(chest, head, 0.42f); fov = 60f;
+            }
+            else if (t < tShow + 1.15f)
+            {
+                float a = Mathf.Lerp(-20f, 42f, (t - tShow) / 1.15f) * Mathf.Deg2Rad;
+                eye = _o + (_f * Mathf.Cos(a) - _r * Mathf.Sin(a)) * (4.9f * W) + up * ((0.45f + 0.35f * (t - tShow)) * B); look = _o + up * (1.35f * B + 0.2f * W); fov = 58f;
+            }
+            else if (t < _tRest - 1.65f)
+            {
+                // From over them: which way is up turns against it.
+                float k = (t - tShow - 1.15f) / Mathf.Max(0.1f, _tRest - 1.65f - tShow - 1.15f);
+                eye = _o + up * ((7.4f - 0.9f * k) * W) - _f * (0.9f * W); look = _o + up * 0.6f; fov = 58f; roll = Mathf.Lerp(-28f, 34f, k);
+            }
+            else if (t < _tRest - 0.45f)
+            {
+                float e = Ease((t - (_tRest - 1.65f)) / 1.2f);
+                eye = _o - _f * ((0.7f - 2.2f * e) * W) - _r * ((4.9f - 0.8f * e) * W) + up * (0.55f * B); look = Vector3.Lerp(Vector3.Lerp(chest, head, 0.62f), Vector3.Lerp(_o + up * (1.5f * B), _rest, 0.7f), e); fov = 58f;
+            }
+            else if (t < tHold)
+            {
+                float e = Ease((t - _tRoar + 0.12f) / 0.35f);
+                eye = Vector3.Lerp(_o + _f * (3.5f * W) - _r * (3.7f * W) + up * (1.15f * B), _rest + _f * (2.8f * W) - _r * (2.2f * W) - up * (0.35f * W), e); look = Vector3.Lerp(Vector3.Lerp(_o + up * (1.5f * B), _rest, 0.72f) - _f * (0.7f * W), head - _r * 0.35f + up * 0.10f, e); fov = Mathf.Lerp(56f, 52f, e);
+                if (t >= _tRoar) _jolt = Mathf.Max(_jolt, 0.014f);
+            }
+            else if (!_ridden && t < _tHover && _sHead < _sRest + 3.0f * _size)
+            {
+                // It goes: over the caster's head and over the lens.
+                eye = _o + _toward * (4.3f * W) - _side * (0.8f * W) + up * (0.75f * B); look = head; fov = 58f;
+            }
+            else if (!_ridden && t < _tHover && _sHead < _sTarget[0] - 2.3f * _size)
+            {
+                float s = _sHead - 2.0f * _size;
+                Vector3 lean = UpAt(_sHead);
+                eye = At(s) + up * (1.0f * _size); look = At(_sHead + 2.6f * _size) + up * 0.15f; fov = 68f;
+                Vector3 across = Vector3.Cross(up, (look - eye).normalized);
+                roll = Mathf.Clamp(-30f * Vector3.Dot(lean, across), -16f, 16f);
+            }
+            else if (t < _tHover - 0.1f)
+            {
+                _ridden = true;
+                float follow = 0.2f + 0.25f * Ease((t - tGo) / Mathf.Max(0.2f, _tHover - tGo));
+                Vector3 wide;
+                if (_spread < 0.5f)
+                {
+                    // One of them: side on, the caster at one end of the picture and them at the other.
+                    Vector3 mid = _o + _toward * (0.5f * _dist);
+                    eye = mid - _side * (0.75f * _dist + 1.6f) - _toward * 0.8f + up * 2.2f; wide = mid + up * 1.9f;
+                }
+                else { eye = _o - _toward * (3.7f * W) + up * (4.1f * W + 0.45f * _spread); wide = _o + _toward * (0.5f * _dist + 1.1f) + up * 0.6f; }     // (this side of the sun)
+                look = Vector3.Lerp(wide, head, follow); fov = 60f;
+            }
+            else
+            {
+                float big = Mathf.Max(1f, 0.45f + 0.55f * _chest);
+                Vector3 burnt = _spread < 0.5f ? _target[0] + up * _chest : _centre + up;
+                float reach = Vector3.Distance(_hover, burnt);
+                Vector3 beside = Vector3.Lerp(_hover, burnt, 0.52f) - _side * (1.6f + 0.72f * reach) + up * 0.1f, between = Vector3.Lerp(_hover, burnt, 0.5f);
+                // (Several: from off its other shoulder, where its body isn't, with all of them before it.)
+                if (_spread >= 0.5f) beside = _hover - _toward * 1.3f - _side * 3.1f + up * 0.75f;
+                fov = 60f;
+                if (t < tHit) { eye = beside; look = between; _jolt = Mathf.Max(_jolt, 0.010f); }
+                else if (t < _tExit)
+                {
+                    float e = Ease((t - tHit) / 0.5f);
+                    if (_spread < 0.5f) { eye = Vector3.Lerp(beside, burnt - _toward * (3.0f * big) - _side * (2.9f * big) + up * (0.35f * big), 0.35f + 0.65f * e); look = Vector3.Lerp(between, burnt, 0.45f + 0.45f * e); }
+                    else { eye = beside + _toward * (0.8f * e) + up * 0.3f; look = Vector3.Lerp(between, burnt, 0.5f + 0.4f * e); }
+                }
+                else
+                {
+                    float w = Mathf.Clamp01((t - _tExit) / Mathf.Max(0.1f, tEnd - _tExit));
+                    eye = _hover + _toward * (2.9f + 0.4f * w) - _side * (1.7f + 1.3f * w) + up * (0.2f - 1.0f * w); look = Vector3.Lerp(_hover + up * 0.4f, head, 0.8f);
+                }
+            }
+            _jolt *= Mathf.Exp(-dt * 6f);
+            Vector3 shake = up * (_jolt * Mathf.Sin(t * 71f)) + _r * (_jolt * Mathf.Sin(t * 57f + 1f));
+            eye += shake; look -= shake;
+        }
+
+        // ------------------------------------------------------------------ a minion's: a wyrmling
+
+        /// <summary>One turn before whoever calls it, through whoever it's for, and out: a tenth of the wyrm.</summary>
+        private void PlanSmall()
+        {
+            Vector3 up = Vector3.up;
+            Plan(home, ahead, 1f, 1f, girth, marks[0], marks, count);      // (who's who, and how its lengths go; its way is laid again below)
+            _size = 0.40f;
+            for (int i = 0; i < _segCount; i++)
+            {
+                float across = i < segmentAcross.Length ? segmentAcross[i] : 0.5f, along = i < segmentAlong.Length ? segmentAlong[i] : 0.59f;
+                _segScale[i] = new Vector3(across, across, along) * _size;
+                _segBack[i] = (neck + i * spacing) * _size;
+            }
+            _wayCount = 0;
+            Way(_o + up * 0.35f);
+            for (int k = 0; k <= 8; k++) { float a = (45f * k - 40f) * Mathf.Deg2Rad; Way(_o + (_f * Mathf.Cos(a) + _r * Mathf.Sin(a)) * 0.55f + up * (0.6f + 0.13f * k)); }
+            _markRest = _wayCount - 1;
+            for (int j = 0; j < TWIRLS; j++) _markLap[j] = _wayCount - 1;
+            for (int k = 0; k < _targetCount; k++)
+            {
+                Vector3 way = _target[k] - (k == 0 ? _o : _target[k - 1]); way.y = 0f; way.Normalize();
+                Way(_target[k] - way * 1.0f + up * (_chest + 0.35f));
+                _markTarget[k] = _wayCount;
+                Way(_target[k] + up * _chest);
+                if (k == _targetCount - 1) { Way(_target[k] + way * 1.0f + up * (_chest + 0.5f)); Way(_target[k] + way * 0.9f + up * (_chest + 1.9f)); Way(_target[k] - way * 0.2f + up * (_chest + 2.7f)); Way(_target[k] - way * 1.2f + up * (_chest + 3.0f)); }
+            }
+            _markHover = _wayCount - 1;
+            BeginWalk();
+            _tUnl = 0f; _tDisp = 0f; _tExp = 0f; _tRest = 0f; _tBar = 0f; _tRoar = 1000000f; _tStrike = tHit; _tExit = tHit; _tHover = tEnd; _tAfter = tEnd; _draw = 0f;
         }
 
         // ------------------------------------------------------------------ laying out the flight
@@ -190,7 +538,7 @@ namespace WizardsVRC
         /// face, 'flip' which way it twirls (+1 or -1), 'body' the caster's size, 'targetScale' how big whoever it hits
         /// is, 'targets' the floor points of everyone an area cast hits ('count' of them; none = just 'aim').
         /// </summary>
-        public void Plan(Vector3 origin, Vector3 fwd, float flip, float body, float targetScale, Vector3 aim, Vector3[] targets, int count)
+        private void Plan(Vector3 origin, Vector3 fwd, float flip, float body, float targetScale, Vector3 aim, Vector3[] targets, int count)
         {
             Vector3 up = Vector3.up;
             _o = origin;
@@ -367,9 +715,9 @@ namespace WizardsVRC
 
         /// <summary>
         /// When it does what (seconds from the start of the cast): the release, the display's start and end, the attack's
-        /// start, the hit, the exit, and the end of the unleash (SpellCinematic's beats).
+        /// start, the hit, the exit, and the end of the unleash.
         /// </summary>
-        public void Schedule(float tUnl, float tDisp, float tExp, float tBar, float tStrike, float tExit, float tAfter)
+        private void Schedule(float tUnl, float tDisp, float tExp, float tBar, float tStrike, float tExit, float tAfter)
         {
             _tUnl = tUnl;
             _tDisp = tDisp;
@@ -526,6 +874,7 @@ namespace WizardsVRC
         private float HeadDistance(float t)
         {
             if (t <= _tUnl) return 0f;
+            if (small) return t < tHit ? _sTarget[_targetCount - 1] * Mathf.Pow(t / tHit, 1.35f) : Mathf.Min(_sEnd, _sTarget[_targetCount - 1] + 8.5f * (t - tHit));
             if (t < _tRest) return _sRest * Trap((t - _tUnl) / Mathf.Max(0.05f, _tRest - _tUnl), 0.10f, 0.30f);
             if (t < _tBar) return _sRest - _draw * Ease((t - (_tBar - 0.35f)) / 0.35f);
             if (t < _tHover)
@@ -539,7 +888,7 @@ namespace WizardsVRC
         }
 
         /// <summary>Where its fire goes: swept along its targets and back (one target: round it a little).</summary>
-        public Vector3 BreathAim(float t)
+        private Vector3 BreathAim(float t)
         {
             if (_targetCount <= 1)
             {
@@ -564,17 +913,12 @@ namespace WizardsVRC
         // ------------------------------------------------------------------ every frame
 
         /// <summary>
-        /// Called by SpellCinematic every frame of the cast: 't' seconds from its start. Through the charge it works its
-        /// curve out, a little each frame; from the release it flies.
+        /// Every frame from the release, 't' seconds on: it flies.
         /// </summary>
-        public void Animate(float t, float dt)
+        private void Animate(float t, float dt)
         {
             if (!_planned) return;
-            if (!_built)
-            {
-                BuildSome(t >= _tUnl - 0.1f ? 1000 : 6);
-                if (!_built) return;
-            }
+            if (!_built) return;
             if (t < _tUnl || t >= _tAfter)
             {
                 if (_shown)

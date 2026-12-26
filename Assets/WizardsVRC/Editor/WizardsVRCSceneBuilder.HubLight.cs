@@ -114,6 +114,32 @@ namespace WizardsVRC.EditorTools
                 }
             }
 
+            /// <summary>How far under a point the first thing is (up to 'far' metres), or -1 for nothing.</summary>
+            public float Below(float ox, float oy, float oz, float far, int[] stack)
+            {
+                float best = -1f;
+                if (_tris.Length == 0) return best;
+                int sp = 0;
+                stack[sp++] = 0;
+                while (sp > 0)
+                {
+                    Node n = _nodes[stack[--sp]];
+                    if (ox < n.lx || ox > n.hx || oz < n.lz || oz > n.hz || oy < n.ly || oy - far > n.hy) continue;
+                    if (n.n == 0) { stack[sp++] = n.a; stack[sp++] = n.a + 1; continue; }
+                    for (int i = n.a; i < n.a + n.n; i++)
+                    {
+                        Tri t = _tris[i];
+                        float det = t.ax * t.bz - t.az * t.bx;
+                        if (det > -1e-12f && det < 1e-12f) continue;
+                        float sx = ox - t.x, sz = oz - t.z, u = (sx * t.bz - sz * t.bx) / det, v = (t.ax * sz - t.az * sx) / det;
+                        if (u < -1e-5f || v < -1e-5f || u + v > 1.00001f) continue;
+                        float d = oy - (t.y + u * t.ay + v * t.by);
+                        if (d >= 0f && d <= far && (best < 0f || d < best)) best = d;
+                    }
+                }
+                return best;
+            }
+
             /// <summary>Whether anything stands between a point and what lies 'far' metres along a direction. stack: 64 numbers of this thread's own.</summary>
             public bool Blocked(float ox, float oy, float oz, float dx, float dy, float dz, float far, int[] stack)
             {

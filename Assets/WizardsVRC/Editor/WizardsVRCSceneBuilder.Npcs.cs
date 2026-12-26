@@ -106,7 +106,6 @@ namespace WizardsVRC.EditorTools
             _npcControllers.Clear();
             _lookSpecs.Clear();
             _monsterSpecs.Clear();
-            _spellSpecs.Clear();
             ResetCutscenes();   // the bodies' register and the stand-ins made from it (WizardsVRCSceneBuilder.Cutscenes.cs)
             if (AssetDatabase.IsValidFolder(NpcDir)) AssetDatabase.DeleteAsset(NpcDir);
         }

@@ -363,7 +363,7 @@ def p_leaf(t, s):
     x = light(t, 0.16, 12.0, 0.35, 0.25) + (v - 0.45) * s.get('tip', 0.55)
     x = np.where(np.abs(u) < 0.045, x + 0.3, x)
     if s.get('veins', True):
-        x = np.where((np.abs(((v - np.abs(u) * 1.1) * 6) % 1 - 0.5) < 0.09), x + 0.12, x)
+        x = np.where((np.abs(((v - np.abs(u) * 1.1) * 6) % 1 - 0.5) < 0.09), x + s.get('vein', 0.12), x)
     c = np.broadcast_to(s['color'], (len(x), 3)).copy()
     if 'color2' in s:
         c = mix(c, s['color2'], ss(s.get('c0', 0.45), s.get('c1', 1.0), v))
@@ -473,6 +473,127 @@ def p_shell(t, s):
                 second = np.where(near, best, np.minimum(second, d)); who = np.where(near, cell(*(g + 3).T), who); best = np.where(near, d, best)
     x = light(t, 0.16, 7.0, 0.4) + np.where(second - best < 0.12, -0.75, np.where(second - best < 0.24, 0.24, 0)) + (who - 0.5) * 0.35
     return ramp(s['color'], x)
+
+
+# ------------------------------------------------------------------ finer work, for things made to be seen close to
+_STAMPS = {}
+
+
+def stamp(name, u, v, frame=0):
+    """How much of a little picture (psxkit/sprites.py) covers u, v (-1 to 1 across it, v up)."""
+    k = (name, frame)
+    if k not in _STAMPS:
+        from . import sprites
+        _STAMPS[k] = np.clip(sprites.draw(name, frame, sprites.AT[name][2])[2], 0, 1)
+    a = _STAMPS[k]; n = len(a); x = np.floor((np.asarray(u) + 1) / 2 * n).astype(int); y = np.floor((1 - np.asarray(v)) / 2 * n).astype(int); on = (x >= 0) & (x < n) & (y >= 0) & (y < n)
+    return np.where(on, a[np.clip(y, 0, n - 1), np.clip(x, 0, n - 1)], 0.0)
+
+
+def flatwise(t):
+    """Each texel's place on the flat it lies in: metres across and up, whichever way its face looks."""
+    n = np.abs(t.face); x = np.where((n[:, 0] > n[:, 1]) & (n[:, 0] >= n[:, 2]), t.P[:, 2], t.P[:, 0]); y = np.where((n[:, 1] >= n[:, 0]) & (n[:, 1] >= n[:, 2]), t.P[:, 2], t.P[:, 1]); return x, y
+
+
+def pattern(t, s, x, c):
+    """What's woven into cloth or painted on a pot: motif = a sprite's name, or stripes, checks, tartan, diamonds, dots, scallops, waves, quilt, vines."""
+    m = s.get('motif')
+    if not m:
+        return x, c
+    mc, size = C(s.get('motif_color', (.95, .78, .35))), s.get('motif_size', .14); u, v = flatwise(t); a, b = (t.st[:, 0] * s['around'], t.P[:, 1] / size) if 'around' in s else (u / size, v / size); w = np.zeros(len(x))
+    if m == 'stripes':
+        w = ((a * 1.0) % 1 < s.get('motif_w', .42)) * 1.0; e = np.abs((a % 1) - s.get('motif_w', .42)) < .05; x = np.where(e, x - .12, x)
+    elif m == 'bands':
+        w = ((b * 1.0) % 1 < s.get('motif_w', .42)) * 1.0
+    elif m == 'checks':
+        w = ((np.floor(a) + np.floor(b)) % 2 == 0) * 1.0
+    elif m == 'tartan':
+        p, q = a % 1, b % 1; w = np.clip((p < .36) * .5 + (q < .36) * .5, 0, 1); thin = (np.abs(p - .68) < .05) | (np.abs(q - .68) < .05); c = np.where(thin[:, None], C(s.get('motif2', (1, .92, .7))), c); w = np.where(thin, 0, w)
+    elif m == 'diamonds':
+        p, q = (a + b) % 1, (a - b) % 1; w = ((p < .5) == (q < .5)) * 1.0; line = (np.minimum(np.abs(p - .5), np.minimum(p, 1 - p)) < .035) | (np.minimum(np.abs(q - .5), np.minimum(q, 1 - q)) < .035); x = np.where(line, x - .25, x)
+    elif m == 'dots':
+        row = np.floor(b); fu, fv = (a + .5 * (row % 2)) % 1 - .5, b - row - .5; w = (np.hypot(fu, fv) < s.get('motif_w', .22)) * 1.0
+    elif m == 'scallops':
+        row = np.floor(b); fu, fv = (a + .5 * (row % 2)) % 1 - .5, b - row; d = fv + np.sqrt(np.clip(.25 - fu * fu, 0, 1)) * 0 ; r = np.hypot(fu, fv - .0); w = ((r > .38) & (r < .52)) * 1.0; x = np.where(r < .38, x + (.5 - r) * .3, x)
+    elif m == 'waves':
+        w = (np.abs((b + .22 * np.sin(a * math.tau)) % 1 - .5) < s.get('motif_w', .14)) * 1.0
+    elif m == 'quilt':
+        i, j = np.floor(a), np.floor(b); fu, fv = a - i, b - j; cols = np.array([C(q) for q in s['patches']]); k = np.floor(cell(i, j, 3) * len(cols)).astype(int) % len(cols); c = cols[k]; kind = np.floor(cell(i, j, 8) * 5)
+        w = np.where(kind == 0, (np.hypot(fu - .5, fv - .5) < .2), np.where(kind == 1, ((fu * 4) % 1 < .4), np.where(kind == 2, (np.abs(fu - .5) + np.abs(fv - .5) < .3), np.where(kind == 3, ((np.floor(fu * 4) + np.floor(fv * 4)) % 2 == 0), False)))) * .55
+        g = np.minimum(np.minimum(fu, 1 - fu), np.minimum(fv, 1 - fv)); x = np.where(g < .045, x - .42, np.where((g < .13) & (g > .075) & (((fu + fv) * 11) % 1 < .55), x + .5, x))
+    elif m == 'vines':
+        k = b + .20 * np.sin(a * math.tau); r = np.abs(k % 1 - .5); leaf = ((a * 4) % 1 < .55) & (r < .26 * np.sin(((a * 4) % 1) / .55 * math.pi)); w = ((r < .045) | leaf) * 1.0
+    else:                               # little pictures, set out like bricks, each turned its own way if they may
+        row = np.floor(b); q = a + .5 * (row % 2); col = np.floor(q); fu, fv = (q - col - .5) * 2 / s.get('motif_w', .62), (b - row - .5) * 2 / s.get('motif_w', .62)
+        if s.get('motif_turn'):
+            r = cell(col, row, 6) * math.tau; fu, fv = fu * np.cos(r) + fv * np.sin(r), fv * np.cos(r) - fu * np.sin(r)
+        w = stamp(m, fu, fv, s.get('motif_frame', 0))
+    up = s.get('motif_when')            # (only where the cloth looks up, or only on the sides)
+    if up is not None:
+        w = np.where((t.N[:, 1] > .35) == bool(up), w, 0)
+    return np.where(w > .4, x + s.get('motif_lift', .05), x), mix(c, mc, np.clip(w, 0, 1) * s.get('motif_strong', 1.0))
+
+
+def trimmed(t, s, x, c):
+    """Bands of another colour along the part, each with a dark line either side: hems, braid, painted rims."""
+    along = t.st[:, 1]
+    for a, b, tc in s.get('trims', ()):
+        on = _band(along, a, b); rim = _band(along, a - .014, a) | _band(along, b, b + .014); c = np.where(on[:, None], C(tc), c); x = np.where(on, np.maximum(x, -.5) + .1, np.where(rim, x - .4, x))
+    return x, c
+
+
+def p_velvet(t, s):
+    """Upholstery: plush that's dark in the folds and pale where it's rubbed; pulled in at its buttons (tufts: [(x, y, z), ...]), stitched along its seams."""
+    x = light(t, .13, 6.0, .34, .20, 1.35, .07) + .10 * (noise(t.P, (9., 30., 9.), 4) - .5)
+    c = np.broadcast_to(s['color'], (len(x), 3)).copy()
+    if 'fade' in s:
+        c = mix(c, s['fade'], ss(s.get('fade0', 0.), s.get('fade1', 1.), t.st[:, 1]))
+    x, c = pattern(t, s, x, c); x, c = trimmed(t, s, x, c)
+    for q in s.get('tufts', ()):
+        d = t.P - np.array(q[:3], float); r = np.linalg.norm(d, axis=1); w = q[3] if len(q) > 3 else .10; a = np.arctan2(d[:, 1], d[:, 0] + d[:, 2]); x = x - .62 * np.clip(1 - r / (w * .55), 0, 1) - .24 * np.clip(1 - r / (w * 1.7), 0, 1) * (np.cos(a * 4) > .55) + .16 * np.clip(1 - np.abs(r - w) / (w * .5), 0, 1)
+    return ramp(c, np.round(x / .09) * .09)
+
+
+def p_oak(t, s):
+    """Furniture wood: long grain with a lazy wave in it, a knot here and there, dark in the corners and rubbed pale along its edges. grain: x, y, z or t (along the part)."""
+    if s.get('grain') == 't':
+        along, across = t.st[:, 1] * s.get('len', 1.0), t.st[:, 0] * s.get('round', .5)
+    else:
+        a = _axis(s); o = [k for k in range(3) if k != a]; n = np.abs(t.face); along = t.P[:, a]; across = np.where(n[:, o[0]] > n[:, o[1]], t.P[:, o[1]], t.P[:, o[0]])
+    x = light(t, .10, 5.0, .85, .14, 1.35, .07); c = np.broadcast_to(s['color'], (len(x), 3)).copy(); pid = np.zeros(len(x)); n = s.get('planks', 0)
+    if n:
+        u = across * n + .37; pid = np.floor(u); f = u - pid; g = np.minimum(f, 1 - f) / n; x = x + np.where(g < .010, -.8, np.where(g < .026, .16, 0)) + (cell(pid, 0, 5) - .5) * .30
+        ends = (along * s.get('board', .9) + cell(pid, 4) * 7) % 1; x = np.where(ends < .012, x - .7, x)
+    wave = .030 * np.sin(along * 7.0 + pid * 2.1) + .018 * noise(np.stack([along * 3, across * 6, pid], 1), 1., 3); kx, ky = np.floor(along * 1.7 + pid * .37), np.floor(across * 5.); has = cell(kx, ky, 11) > .82; dx, dy = (along * 1.7 + pid * .37 - kx - .5) / 1.7, (across * 5. - ky - .5) / 5.; r = np.hypot(dx * .45, dy); ring = np.where(has, np.exp(-(r / .045) ** 2) * .055, 0)
+    y = (across + wave + ring * np.sign(dy)) * s.get('fine', 60.); g = noise(np.stack([along * 2.2, y, pid * 5.3], 1), 1., 6); line = np.abs((y * .5 + .6 * g) % 1 - .5)
+    x = x + (g - .5) * .46 + np.where(line < .09, -.24, 0) + np.where(has & (r < .013), -.6, 0); c = mix(c, c * np.array([1.10, .92, .74]), np.clip(noise(np.stack([along * 1.3, across * 7, pid * 3.], 1), 1., 9) * 1.4 - .4, 0, 1))
+    x, c = trimmed(t, s, x, c)
+    return ramp(c, np.round(x / .08) * .08)
+
+
+def p_glaze(t, s):
+    """Glazed pottery: smooth, a bright patch of sky on its shoulder, its pattern under the glaze, a darker foot."""
+    x = light(t, .07, 4.0, .30, .22, 1.2, .05); c = np.broadcast_to(s['color'], (len(x), 3)).copy(); x, c = pattern(t, s, x, c); x, c = trimmed(t, s, x, c)
+    k = t.N @ np.array([-.45, .72, .53]); x = x + np.where(k > .965, .75, np.where(k > .90, .28, 0)) - .20 * np.clip(-t.N[:, 1], 0, 1)
+    return ramp(c, x)
+
+
+def p_knit(t, s):
+    """Knitting: rows of little Vs."""
+    n, r = s.get('stitch', .028), s.get('row', .024); u, v = flatwise(t); a = u / n; f = a - np.floor(a) - .5; b = (v + np.abs(f) * n * .9) / r; g = b - np.floor(b); x = light(t, .10, 6., .3, .18) + np.where(g < .24, -.34, .06) + np.where(np.abs(f) < .07, -.22, 0) - np.where(np.abs(f) > .43, .22, 0); c = np.broadcast_to(s['color'], (len(x), 3)).copy()
+    k = s.get('bands')
+    if k:
+        j = np.floor(b / s.get('band', 5)).astype(int); c = np.array([C(q) for q in k])[j % len(k)]
+    x, c = pattern(t, s, x, c); return ramp(c, x)
+
+
+def p_gilt(t, s):
+    """Gold leaf on carving: warm shade in the hollows, a hard bright line along what sticks out."""
+    h = t.N @ np.array([-.38, .80, .46]); x = light(t, .10, 7., 1.05, 0., 1.4, .08) + np.where(h > .82, .55, np.where(h > .45, .18, np.where(h < -.45, -.42, np.where(h < -.05, -.16, 0)))); c = np.broadcast_to(s['color'], (len(x), 3)).copy(); c = mix(c, C(s.get('deep', (.72, .34, .10))), np.clip(-x * .9, 0, .8)); x, c = trimmed(t, s, x, c); return ramp(c, x)
+
+
+def p_marble(t, s):
+    """Polished stone: clouds in it, a few long veins, a sheen on what looks up."""
+    q = noise(t.P, 2.6, 3); v1 = np.abs(noise(t.P + .25 * q[:, None], s.get('vein', 3.4), 11) - .5); x = light(t, .12, 5., .8, .22, 1.2, .06) + (q - .5) * .28; c = mix(np.broadcast_to(s['color'], (len(x), 3)), s.get('cloud', (.80, .72, .86)), np.clip(noise(t.P, 5., 5) * 1.6 - .6, 0, 1) * .5); k = v1 < s.get('width', .018); c = np.where(k[:, None], C(s.get('veins', (.62, .52, .70))), c); x = np.where(k, x - .12, x); x, c = pattern(t, s, x, c); x, c = trimmed(t, s, x, c); return ramp(c, x)
 
 
 KINDS = {k[2:]: v for k, v in globals().items() if k.startswith('p_')}

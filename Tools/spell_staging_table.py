@@ -6,9 +6,10 @@ The display is its own length (5 s, whatever the spell); the arrival, attack, re
 """
 # Per delivery (index = CardDatabase.CINE_*): seconds from leaving the caster to hitting, and how long the release lasts.
 FLIGHT = [1.4, 0.8, 1.3, 1.4, 2.2, 1.9, 1.5, 0.7, 2.0, 0.85, 1.7, 1.6, 1.75]
-IN, OUT = 0.9, 0.8                      # BattleManager.cineInSeconds, cineOutSeconds
+IN, OUT = 0.9, 0.25                     # BattleManager.cineInSeconds, cineOutSeconds
 DISPLAY = 5.0                           # CardDatabase.cineDisplaySeconds
-REST_MIN, REST_MAX = 3.6, 5.7           # BattleManager.spellRestSecondsMin, spellRestSecondsMax
+REST_MIN, REST_MAX = 4.9, 7.4           # BattleManager.spellRestSecondsMin, spellRestSecondsMax
+SHARES = 0.29, 0.36, 0.15, 0.20         # CardDatabase.PlanArrival, PlanAttack, PlanResult; the exit gets what's left
 GATHER = 0.1                            # gatherPerPip
 EXPEND, EXPEND_MAX = 0.4, 2.0           # expendSeconds, expendMaxSeconds
 CAST_SOUNDS = {'Fire': 2.9, 'Ice': 3.77, 'Storm': 3.46, 'Life': 3.17, 'Death': 3.0, 'Myth': 3.67, 'Balance': 3.06, 'Tech': 3.0}
@@ -28,12 +29,13 @@ def beats(u):
     """Arrival, display, attack, result, exit: the display is its own length, the others share the rest."""
     d = min(max(0.5, DISPLAY), u * 0.75)
     r = u - d
-    return r * 0.19, d, r * 0.48, r * 0.20, r * 0.13
+    return r * SHARES[0], d, r * SHARES[1], r * SHARES[2], r * SHARES[3]
 
 
-def volleys(pips, attack, delivery=1):
-    """Each volley's (slot start, flies, hits), seconds from the start of the attack: the wave (if any), then the finisher."""
-    w = waves(pips)
+def volleys(pips, attack, delivery=1, goes=False):
+    """Each volley's (slot start, flies, hits), seconds from the start of the attack: the wave (if any), then the finisher, which the
+    spell's creature winds up for first. goes: the creature goes for its target itself (it strikes once, with its whole weight)."""
+    w = 0 if goes else waves(pips)
     unit = attack / (w + 1.6)
     out = []
     for k in range(w):
@@ -41,7 +43,8 @@ def volleys(pips, attack, delivery=1):
         hit = end - min(0.3, unit * 0.2)
         out.append((start, hit - min(FLIGHT[3] * 0.8, (hit - start) * 0.8), hit))
     start = w * unit
-    out.append((start, attack - min(FLIGHT[delivery], (attack - start) * 0.8), attack))
+    flight = (attack - start) * 0.6 if goes else min(FLIGHT[delivery], (attack - start) * 0.62)
+    out.append((start, attack - flight, attack))
     return out
 
 
@@ -68,7 +71,8 @@ if __name__ == '__main__':
             assert beats(u)[1] >= 5.0 - 1e-6, (p, c)       # the display: at least 5 s
             assert u >= 5.0                                 # and so the spell after its cast
             for d in range(1, 13):
-                last = 0.0
-                for (start, fly, hit) in volleys(p, beats(u)[2], d):
-                    assert start >= last - 1e-6 and start < fly < hit and hit - fly >= 0.25, (p, d, start, fly, hit)
-                    last = hit
+                for goes in (False, True):
+                    last = 0.0
+                    for (start, fly, hit) in volleys(p, beats(u)[2], d, goes):
+                        assert start >= last - 1e-6 and start < fly < hit and hit - fly >= 0.25, (p, d, start, fly, hit)
+                        last = hit

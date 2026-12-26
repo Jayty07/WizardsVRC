@@ -57,6 +57,7 @@ namespace WizardsVRC.EditorTools
             var stack = HubTiles(paper, DormPictures(), layers);
             var mats = HubMaterials(paper, stack);
             var made = MakeHubMeshes(paper, layers, DormModels(), (list, forms) => DormMeshes(paper, forms, list));
+            RigMaterials(paper, ref mats);
             PlaceHubMeshes(root, made, mats, 88f);
             StarfallSea(root, z);
             StarfallBeam(root);

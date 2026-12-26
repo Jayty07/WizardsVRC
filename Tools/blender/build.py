@@ -73,19 +73,29 @@ def family_monsters(names, sheet, part):
 
 
 def family_summons(names, sheet, part):
-    import summons
-    from psxkit import finish
-    sp = specs('summons')
-    by = {'Spell_%d' % sp[k]['id']: k for k in (names or sorted(sp))}
-    solo('Summons', list(by), lambda n: summons.sculpt(n, sp[by[n]]), 256, 64, sheet, 205)
-    if not sheet:
-        finish.save_blend(os.path.join(ART, 'Summons%s.blend' % part))
+    """The spells' creatures, what they throw, their schools' stages, and how they all perform (stars.py): by the spell's number (100), or a
+    stage's (1000 and its look). All of them: also Art/Blender/Summons.blend."""
+    import stars
+    ids = [int(str(n).replace('Spell_', '')) for n in names]
+    if sheet:
+        print(stars.sheet(ids or sorted(stars.load()), sheet, ('Show',), 6, (200, 200)))
+        return
+    stars.write(ids, os.path.join(MODELS, 'Summons'), None if ids else os.path.join(ART, 'Summons%s.blend' % part))
+
+
+def family_spells(names, sheet, part):
+    """The spells (Tools/blender/spells, one file each; nothing of one is another's): Models/Spells/<Spell>, and Art/Blender/Spells/<Spell>.blend.
+    names: SmolderingBrand ..., or none for all of them. --sheet: just look at them."""
+    import spell_bench
+    for n in names or sorted(spell_bench.spells()):
+        spell_bench.build(n, None if sheet else os.path.join(MODELS, 'Spells', n), None if sheet else os.path.join(ART, 'Spells'), sheet and sheet.replace('.jpg', '_%s.jpg' % n))
 
 
 # what the game might put in the slots, for the contact sheets only
 LOOKS_LIKE = dict(Leaf=(.34, .56, .26), Petal=(1, .55, .75), Tuft=(.46, .66, .28), Rock=(.55, .55, .58), Cap=(.92, .28, .24), Crystal=(.45, .75, 1), Pot=(.80, .46, .30), Pool=(.2, .4, .5), Paint=(.80, .24, .18), Roof=(.55, .30, .25),
                   Globe=(1, .85, .5), Flame=(1, .6, .2), Trim=(.75, .55, .25), Wall=(.80, .74, .64), Cloth=(.3, .35, .65), School=(.6, .4, .9), Glow=(1, .8, .45), Neon=(1, .3, .8), Glass=(1, .82, .45), Stone=(.62, .6, .58), Wood=(.55, .38, .24), Body=(.6, .6, .62))
 _TILES = os.path.join(ROOT, 'Assets', 'WizardsVRC', 'Textures')
+
 
 
 def picture(name):
@@ -103,35 +113,14 @@ def family_props(names, sheet, part):
     """names: families (Street, Tavern, ...), or none for all of them."""
     import props
     from psxkit import finish, view
-    from psxkit.sculpt import Sculpt
     reg = props.load()
     only = None
     if names and names[0] not in reg:       # just look at some: names of models, not families (nothing is written)
         only, names = set(names), []
     for fam in names or sorted(reg):
         finish.fresh()
-        out = os.path.join(MODELS, fam)
-        os.makedirs(out, exist_ok=True)
-        done = []
-        for name, make, texels, o in reg[fam]:
-            if only and name not in only and name.rstrip('0123456789') not in only:
-                continue
-            s = Sculpt(name)
-            s.hewn = .026
-            s.thrift = 1.0 if fam in LEAN else 0.0
-            make(s)
-            s.bones = {}
-            if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
-                finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
-            if fam in LEAN:
-                finish.drop_hidden(s, o.get('ground', 'foot'))
-            while True:                 # (a picture as big as asked for, or twice that if its pieces won't fit)
-                try:
-                    done.append(finish.make(s, texels, o.get('colours', 40), ground=o.get('ground', 'foot'), reach=o.get('reach'))); break
-                except ValueError as e:
-                    if 'do not fit' not in str(e) or texels >= 512:
-                        raise
-                    texels *= 2; print('  %s: a bigger picture, %d' % (name, texels))
+        entries = [e for e in reg[fam] if not only or e[0] in only or e[0].rstrip('0123456789') in only]
+        done, book = models_of(fam, entries)
         if not done:
             continue
         if sheet:
@@ -140,34 +129,120 @@ def family_props(names, sheet, part):
         print('%-10s %3d models %6d tris' % (fam, len(done), sum(m.tris for m in done)), flush=True)
         if only:
             continue
-        pages, rest = [], sorted(done, key=lambda m: (-m.image.shape[0], m.name))
-        plain = [m for m in rest if m.image.shape[0] == 0]; rest = [m for m in rest if m.image.shape[0]]
-        while rest or plain:                # as few pages as will hold them, none over 512
-            take = []
-            for m in rest:
-                if sum(x.image.shape[0] ** 2 for x in take + [m]) <= 512 * 512 and finish.page_size(take + [m]):
-                    take.append(m)
-            rest = [m for m in rest if m not in take]
-            pages.append(take + plain); plain = []      # (those with no picture of their own go with the first page)
-        keep = set()
-        for i, ms in enumerate(pages):
-            page = fam + (str(i + 1) if len(pages) > 1 else '')
-            png = os.path.join(out, page + '.png')
-            painted = [m for m in ms if m.image.shape[0]]
-            if painted:
-                finish.save_png(png, finish.pack_page(painted, finish.page_size(painted)))
-                keep.add(page + '.png')
-            for k, m in enumerate(ms):
-                m.materials = [x if x[0] == '@' else page + ('' if x == 'Painted' else '__' + x) for x in m.materials]
-                finish.write_fbx(os.path.join(out, m.name + '.fbx'), m, page + '.png' if painted else None)
-                keep.add(m.name + '.fbx')
-                if not sheet:
-                    finish.dress_blend(m, png, at=((k % 12) * 2.5, (k // 12) * 2.5 + i * 24, 0))
-        for f in os.listdir(out):           # what's no longer designed goes
-            if f not in keep and not f.endswith('.meta'):
-                os.remove(os.path.join(out, f))
+        if AFLOAT:
+            raise SystemExit('%d pieces hang in the air (AFLOAT, above): nothing written.' % len(AFLOAT))
+        keep_family(fam, done, book, os.path.join(MODELS, fam), not sheet)
         if not sheet:
             finish.save_blend(os.path.join(ART, fam + '.blend'))
+
+
+AFLOAT = []             # what models_of found hanging in the air
+
+
+def models_of(fam, entries):
+    """Makes a family's models (or some of them): the finished models, and the book of how they move."""
+    from psxkit import finish, rig
+    from psxkit.sculpt import Sculpt
+    done = []; book = rig.Book(); fine = FINE.get(fam)
+    for name, make, texels, o in entries:
+        s = Sculpt(name)
+        s.hewn = 0.0 if fine else .026
+        s.thrift = o.get('thrift', fine[1]) if fine else 1.0 if fam in LEAN else 0.0
+        make(s)
+        rigged(s)
+        if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
+            finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
+        if fine and not o.get('loose'):         # (nothing may hang in the air beside the rest of it)
+            bad = rig.afloat(s, o.get('ground', 'foot'), o.get('fix'), floor=0.0)
+            for b in bad:
+                print('  AFLOAT %s/%s: %s' % (fam, name, b), flush=True)
+            AFLOAT.extend((name, b) for b in bad)
+        if fam in LEAN or fine:
+            drop_still(s, o.get('ground', 'foot'))
+        if fine:                    # (as many texels as its size deserves: everything equally sharp)
+            texels = texels_for(s, o.get('dens', fine[0]), texels)
+        while True:                 # (a picture as big as asked for, or bigger if its pieces won't fit)
+            try:
+                done.append(finish.make(s, texels, o.get('colours', 56 if fine else 40), ground=0.0 if fine and o.get('ground', 'foot') == 'foot' else o.get('ground', 'foot'), reach=o.get('reach'))); break
+            except ValueError as e:
+                if 'do not fit' not in str(e) or texels >= 512:
+                    raise
+                texels = min(512, texels + max(16, texels // 64 * 16)) if fine else texels * 2; fine or print('  %s: a bigger picture, %d' % (name, texels))
+        weights(done[-1])
+        book.add(name, s, rig.shade_of(done[-1], 0.0) if fine and o.get('ground', 'foot') == 'foot' and o.get('shade', True) else None)
+        done[-1].moves = s.moves if s.rest else None
+    return done, book
+
+
+def keep_family(fam, done, book, out, dress=True):
+    """Writes a family's models: as few pictures as will hold them all (none over 512), an FBX each, and Rigs.txt if any of them move."""
+    from psxkit import finish
+    os.makedirs(out, exist_ok=True)
+    pages, rest = [], sorted(done, key=lambda m: (-m.image.shape[0], m.name))
+    plain = [m for m in rest if m.image.shape[0] == 0]; rest = [m for m in rest if m.image.shape[0]]
+    while rest or plain:
+        take, sizes = [], []; full = 0
+        for m in rest:
+            k = m.image.shape[0]
+            if full + k * k <= 512 * 512 and finish.places(sizes + [k], 512) is not None:
+                take.append(m); sizes.append(k); full += k * k
+        ids = {id(m) for m in take}; rest = [m for m in rest if id(m) not in ids]
+        pages.append(take + plain); plain = []      # (those with no picture of their own go with the first page)
+    keep = set()
+    for i, ms in enumerate(pages):
+        page = fam + (str(i + 1) if len(pages) > 1 else '')
+        png = os.path.join(out, page + '.png')
+        painted = [m for m in ms if m.image.shape[0]]
+        if painted:
+            finish.save_png(png, finish.pack_page(painted, finish.page_size(painted)))
+            keep.add(page + '.png')
+        for k, m in enumerate(ms):
+            m.materials = [x if x[0] == '@' else page + ('' if x == 'Painted' else '__' + x) for x in m.materials]
+            finish.write_fbx(os.path.join(out, m.name + '.fbx'), m, page + '.png' if painted else None)
+            keep.add(m.name + '.fbx')
+            if dress:
+                finish.dress_blend(m, png, at=((k % 12) * 2.5, (k // 12) * 2.5 + i * 24, 0))
+    if book.lines:
+        book.save(os.path.join(out, 'Rigs.txt'), fam); keep.add('Rigs.txt')
+    for f in os.listdir(out):           # what's no longer designed goes
+        if f not in keep and not f.endswith('.meta'):
+            os.remove(os.path.join(out, f))
+
+
+def rigged(s):
+    """Only the joints a prop was given on purpose (Sculpt.joint) are its rig; whatever hangs on none of them hangs on its root."""
+    s.bones = {'Root': (None, (0.0, 0.0, 0.0)), **{b: (p if p in s.rest else 'Root', q) for b, (p, q) in s.bones.items() if b in s.rest}} if s.rest else {}
+
+
+def drop_still(s, ground):
+    """finish.drop_hidden, for a prop some of which moves: only what keeps still can be shut in for good."""
+    from psxkit import finish
+    if not s.rest:
+        return finish.drop_hidden(s, ground)
+    loose = [any(any(b in s.rest for b, x in s.w[i] if x > 1e-4) for i in q) for q in s.f]; keys = ('f', 'fst', 'fmat', 'fdetail', 'fpart', 'fcrease', 'floose'); off = {k: [a for a, l in zip(getattr(s, k), loose) if l] for k in keys}
+    for k in keys:
+        setattr(s, k, [a for a, l in zip(getattr(s, k), loose) if not l])
+    if s.f:
+        finish.drop_hidden(s, ground)
+    for k in keys:
+        setattr(s, k, getattr(s, k) + off[k])
+
+
+def weights(m):
+    """Every corner of a rigged model hangs on something."""
+    if m.bones:
+        m.w = [[(b if b in m.bones else 'Root', x) for b, x in (m.w[i] if i < len(m.w) else [])] or [('Root', 1.0)] for i in range(len(m.v))]
+
+
+def texels_for(s, dens, least=16):
+    """How big a picture gives every painted face 'dens' texels a metre."""
+    import math
+    import numpy as np
+    v = np.array(s.v, float); area = 0.0
+    for q, mat, det in zip(s.f, s.fmat, s.fdetail):
+        if s.paints[mat]['kind'] != 'tile':
+            p = v[list(q)]; area += sum(np.linalg.norm(np.cross(p[k] - p[0], p[k + 1] - p[0])) for k in range(1, len(q) - 1)) / 2 * det * det
+    return int(min(512, max(least, 16 * math.ceil(math.sqrt(area * dens * dens / .74) / 16)))) if area else least
 
 
 HUBS = {1: 'Starfall', 2: 'Archrock', 3: 'Bigdig'}         # each world's town; its streets wear the same picture
@@ -337,7 +412,16 @@ def shut(fam, name):
 
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
-FAMILIES = {'props': family_props, 'summons': family_summons, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
+FINE = {'Hall': (60, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
+
+
+def family_sprites(names, sheet, part):
+    """The sheet of little pictures effects are made of."""
+    from psxkit import sprites
+    print(sprites.write(ROOT))
+
+
+FAMILIES = {'sprites': family_sprites, 'props': family_props, 'summons': family_summons, 'spells': family_spells, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
 
 
 def main(argv):

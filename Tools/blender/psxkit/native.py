@@ -90,3 +90,9 @@ def pack(tri, chart, n, size, first, skirt=0.95):
     f = lib().pack; f.restype = ctypes.c_float
     k = f(tp, cp, len(c), int(n), int(size), ctypes.c_float(skirt), ctypes.c_float(first), place.ctypes.data_as(ctypes.POINTER(ctypes.c_int)))
     return k, place
+
+
+def touching(tris, piece, near=.002):
+    """Which pieces of a thing hang together: a number each, the same for all that touch (within 'near'), however far round. piece: whose each triangle is, 0 up."""
+    t, tp = _f(tris.reshape(-1, 9)); p, pp = _i(piece); n = int(p.max()) + 1 if len(p) else 0; root = np.zeros(max(1, n), np.int32)
+    lib().touching(tp, pp, len(t), n, ctypes.c_float(near), root.ctypes.data_as(ctypes.POINTER(ctypes.c_int)), None, 0); return root[:n]

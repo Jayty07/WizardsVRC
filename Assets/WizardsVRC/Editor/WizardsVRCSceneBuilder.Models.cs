@@ -29,7 +29,7 @@ namespace WizardsVRC.EditorTools
             public static Tint[] All(Color[] cs) { var t = new Tint[cs.Length]; for (int i = 0; i < t.Length; i++) t[i] = cs[i]; return t; }
         }
 
-        private struct ModelShape { public Mesh mesh; public string[] materials; public string family; }
+        private struct ModelShape { public Mesh mesh; public string[] materials; public string family; public string[] bones; }
 
         private static readonly Dictionary<string, GameObject> _modelAssets = new Dictionary<string, GameObject>();
         private static readonly Dictionary<string, ModelShape> _modelShapes = new Dictionary<string, ModelShape>();
@@ -41,9 +41,11 @@ namespace WizardsVRC.EditorTools
             _modelAssets.Clear();
             _modelShapes.Clear();
             _modelsMissing.Clear();
+            _rigFamilies.Clear();
             _modelMats.Clear();
             _lampPlaces.Clear();
             _lampsHere = null;
+            _stars = null;
         }
 
         /// <summary>An imported model file, or null (with one error in the Console) if it isn't there.</summary>
@@ -91,6 +93,20 @@ namespace WizardsVRC.EditorTools
                 var mats = mf.GetComponent<MeshRenderer>().sharedMaterials;
                 shape.materials = new string[mats.Length];
                 for (int i = 0; i < mats.Length; i++) shape.materials[i] = mats[i] != null ? mats[i].name : shape.family;
+            }
+            else
+            {
+                // (a prop with joints of its own: HubRigs.cs)
+                var skin = prefab != null ? prefab.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+                if (skin != null)
+                {
+                    shape.mesh = skin.sharedMesh;
+                    var mats = skin.sharedMaterials;
+                    shape.materials = new string[mats.Length];
+                    for (int i = 0; i < mats.Length; i++) shape.materials[i] = mats[i] != null ? mats[i].name : shape.family;
+                    shape.bones = new string[skin.bones.Length];
+                    for (int i = 0; i < shape.bones.Length; i++) shape.bones[i] = skin.bones[i] != null ? skin.bones[i].name : "";
+                }
             }
             _modelShapes[model] = shape;
             return shape.mesh != null;

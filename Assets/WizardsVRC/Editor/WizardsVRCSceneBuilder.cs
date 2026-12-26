@@ -531,6 +531,7 @@ namespace WizardsVRC.EditorTools
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.StandaloneWindows64)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Standalone, BuildTarget.StandaloneWindows64);
             PlayerSettings.colorSpace = ColorSpace.Linear;
+            PsxModelImport.Repair();
         }
 
         private static void AddSceneToBuildSettings()
@@ -565,7 +566,7 @@ namespace WizardsVRC.EditorTools
         private const bool SunShadows = false;
 
         /// <summary>Every runtime script; each needs an UdonSharp program asset in ProgramsDir.</summary>
-        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
+        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SpellStars", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
             // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubThings.cs, HubDorms.cs, HubStarfall.cs, HubArchrock.cs)
             "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
             "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle" };
@@ -574,8 +575,12 @@ namespace WizardsVRC.EditorTools
         private static bool CreateMissingPrograms()
         {
             bool created = false;
-            foreach (string name in ProgramNames)
+            // (The spells' own films, Scripts/Spells, are found by looking.)
+            var names = new List<string>(ProgramNames);
+            if (Directory.Exists(ScriptsDir + "/Spells")) foreach (var file in Directory.GetFiles(ScriptsDir + "/Spells", "*.cs")) names.Add("Spells/" + Path.GetFileNameWithoutExtension(file));
+            foreach (string path in names)
             {
+                string name = path.Substring(path.LastIndexOf('/') + 1);
                 string assetPath = ProgramsDir + "/" + name + ".asset";
                 var existing = AssetDatabase.LoadAssetAtPath<UdonSharpProgramAsset>(assetPath);
                 if (existing != null)
@@ -583,7 +588,7 @@ namespace WizardsVRC.EditorTools
                     MarkScriptVersionCurrent(existing);
                     continue;
                 }
-                var script = AssetDatabase.LoadAssetAtPath<MonoScript>(ScriptsDir + "/" + name + ".cs");
+                var script = AssetDatabase.LoadAssetAtPath<MonoScript>(ScriptsDir + "/" + path + ".cs");
                 if (script == null)
                 {
                     Debug.LogError("[WizardsVRC] Missing script " + name + ".cs");
@@ -1874,11 +1879,10 @@ namespace WizardsVRC.EditorTools
                     pr.velocityScale = 0.05f;
                     pr.lengthScale = 2f;
                 }
-                // Same emissive school material as the shield/blade icons: the built-in particle shaders can be stripped
-                // from the VRChat build (they rendered as magenta), so stay on the Standard shader.
-                Material pm = client.fxMats[k];
-                pr.sharedMaterial = pm;
-                pr.renderMode = ParticleSystemRenderMode.Billboard;
+                // The school's own little pictures: flames, snow, lightning, leaves... (WizardsVRC/PSX Mote, a shader of ours: the
+                // built-in particle ones can be stripped from the VRChat build).
+                pr.renderMode = k == CardDatabase.TECH ? ParticleSystemRenderMode.Stretch : ParticleSystemRenderMode.Billboard;
+                BurstPictures(ps, k);
                 client.castBursts[k] = ps;
             }
 

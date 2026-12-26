@@ -20,7 +20,6 @@ namespace WizardsVRC.EditorTools
         private const string SpecDir = "Tools/blender/specs";
         private static readonly SortedDictionary<string, NpcLook> _lookSpecs = new SortedDictionary<string, NpcLook>(System.StringComparer.Ordinal);
         /// <summary>The summoning spells of the last rebuild: id -> their place in the card tables.</summary>
-        private static readonly SortedDictionary<string, int> _spellSpecs = new SortedDictionary<string, int>(System.StringComparer.Ordinal);
         private static readonly SortedDictionary<string, MonsterEntry> _monsterSpecs = new SortedDictionary<string, MonsterEntry>(System.StringComparer.Ordinal);
 
         /// <summary>The name a character's model goes by: its own look's, whichever body (or stand-in) wears it.</summary>
@@ -57,16 +56,6 @@ namespace WizardsVRC.EditorTools
                 };
             }
             File.WriteAllText(SpecDir + "/monsters.json", SpecJson(kinds));
-            var spells = new SortedDictionary<string, object>(System.StringComparer.Ordinal);
-            var db = Object.FindObjectOfType<CardDatabase>();
-            foreach (var kv in _spellSpecs)
-                if (db != null)
-                    spells[kv.Key] = new Dictionary<string, object>
-                    {
-                        { "id", db.ids[kv.Value] }, { "name", db.names[kv.Value] }, { "school", db.schools[kv.Value] }, { "color", SpellSchoolColor(db.schools[kv.Value]) },
-                        { "kind", SpellLookFor(db, kv.Value).creature.kind.ToString() }, { "pips", db.pipCosts[kv.Value] },
-                    };
-            if (spells.Count > 0) File.WriteAllText(SpecDir + "/summons.json", SpecJson(spells));
             Debug.Log("[WizardsVRC] Wrote " + _lookSpecs.Count + " looks and " + _monsterSpecs.Count + " monsters to " + SpecDir + ".");
         }
 

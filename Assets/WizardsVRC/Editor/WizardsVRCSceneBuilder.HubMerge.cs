@@ -19,7 +19,7 @@ namespace WizardsVRC.EditorTools
     {
         private const string HubMeshDir = "Assets/WizardsVRC/Generated/Hubs";
         /// <summary>Change this when the code here (or in HubLight.cs) makes something different from the same paper.</summary>
-        private const string HubMeshVersion = "2";
+        private const string HubMeshVersion = "3";
 
         /// <summary>The ways loose things move, by the name they have on the paper, in the order Shaders/PSXHub.shader knows them.</summary>
         private static readonly string[] HubCharms =
@@ -39,6 +39,14 @@ namespace WizardsVRC.EditorTools
         [StructLayout(LayoutKind.Sequential)] private struct TileCorner { public Vector3 at; public Color32 light; public ushort u, v; public Color32 tile; }
         [StructLayout(LayoutKind.Sequential)] private struct CharmCorner { public Vector3 at; public Color32 light; public ushort u, v; public Vector4 charm; public Color32 charm2; }
 
+        /// <summary>A rigged prop's corner: TexCoord1 is the joint it hangs on, another that pulls at it and how hard. Or a corner of an effect's card: which effect, the card's own random number, which corner it is.</summary>
+        [StructLayout(LayoutKind.Sequential)] private struct RigCorner { public Vector3 at; public Color32 light; public ushort u, v, a, b, c, d; }
+
+        private static readonly VertexAttributeDescriptor[] RigLayout =
+        {
+            new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm16, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm16, 4),
+        };
         private static readonly VertexAttributeDescriptor[] PaintLayout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
@@ -69,9 +77,10 @@ namespace WizardsVRC.EditorTools
             public readonly List<PaintCorner> paint = new List<PaintCorner>();
             public readonly List<TileCorner> tile = new List<TileCorner>();
             public readonly List<CharmCorner> charm = new List<CharmCorner>();
+            public readonly List<RigCorner> rig = new List<RigCorner>(), fx = new List<RigCorner>();
             public readonly List<Vector3> plain = new List<Vector3>();
             public readonly List<int> triangles = new List<int>();
-            public int Corners { get { return paint.Count + tile.Count + charm.Count + plain.Count; } }
+            public int Corners { get { return paint.Count + tile.Count + charm.Count + rig.Count + fx.Count + plain.Count; } }
             /// <summary>It roams the whole hub (never judged out of sight by where it was built).</summary>
             public bool roams;
             /// <summary>How far its things stray (metres over the usual).</summary>
@@ -84,6 +93,8 @@ namespace WizardsVRC.EditorTools
             public string bucket;
             public int sort;                    // 0 = big, 1 = middling, 2 = small, 3 = loose
             public readonly List<HubPiece> pieces = new List<HubPiece>();
+            /// <summary>Whose effects, and whose shades, go with it.</summary>
+            public readonly List<HubPiece> effects = new List<HubPiece>(), shades = new List<HubPiece>();
             public readonly List<HubPart> done = new List<HubPart>();
             public long work;
         }
@@ -121,6 +132,9 @@ namespace WizardsVRC.EditorTools
                     string f = ModelsDir + "/" + m + ".fbx";
                     all.Append(m).Append(File.Exists(f) ? System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(f))) : "none");
                 }
+                var families = new SortedDictionary<string, bool>(System.StringComparer.Ordinal);
+                foreach (string m in models.Keys) families[m.Substring(0, m.IndexOf('/'))] = true;
+                foreach (string m in families.Keys) if (File.Exists(RigPath(m))) all.Append(m).Append(System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(RigPath(m)))));
                 return System.BitConverter.ToString(md5.ComputeHash(enc.GetBytes(all.ToString()))).Replace("-", "");
             }
         }
@@ -153,26 +167,29 @@ namespace WizardsVRC.EditorTools
                 EditorUtility.DisplayProgressBar("Rebuild MainWorld", paper.name + ": gathering its models (only when the hub has changed)", 0f);
                 var forms = new Dictionary<string, HubForm>();
                 foreach (var q in paper.pieces) Settle(q, FormOf(q.model, forms));
+                var sheet = new RigSheet();
+                var pieces = PartPieces(paper.pieces, sheet);
                 var wears = new Dictionary<HubPiece, HubWear[]>();
-                foreach (var q in paper.pieces)
+                foreach (var q in pieces)
                 {
                     if (q.form == null || q.Unseen) continue;
                     var w = new HubWear[q.form.wears.Length];
                     for (int i = 0; i < w.Length; i++) w[i] = WearOf(paper, q, i, layers);
                     wears[q] = w;
                 }
-                var light = new HubLight(paper.said) { lamps = paper.lamps.ToArray(), tree = ShadeTree(paper, wears) };
+                var light = new HubLight(paper.said) { lamps = paper.lamps.ToArray(), tree = ShadeTree(pieces, wears) };
                 light.Ready();
+                var ground = sheet.shades.Count > 0 ? GroundTree(paper) : null;
                 double gathered = watch.Elapsed.TotalSeconds;
 
-                var jobs = HubJobs(paper);
+                var jobs = HubJobs(pieces);
                 long corners = 0, triangles = 0;
                 const int atOnce = 40;
                 for (int from = 0; from < jobs.Count; from += atOnce)
                 {
                     EditorUtility.DisplayProgressBar("Rebuild MainWorld", paper.name + ": painting its light into " + paper.pieces.Count + " models (a minute or two, only when the hub has changed)", from / (float)jobs.Count);
                     int to = Mathf.Min(jobs.Count, from + atOnce);
-                    Parallel.For(from, to, () => new HubScratch(), (i, loop, scratch) => { DoHubJob(jobs[i], wears, light, scratch); return scratch; }, scratch => { });
+                    Parallel.For(from, to, () => new HubScratch(), (i, loop, scratch) => { DoHubJob(jobs[i], wears, light, scratch, paper, sheet, ground); return scratch; }, scratch => { });
                     for (int i = from; i < to; i++)
                     {
                         foreach (var part in jobs[i].done)
@@ -190,6 +207,7 @@ namespace WizardsVRC.EditorTools
 
                 Directory.CreateDirectory(HubMeshDir);
                 EditorUtility.DisplayProgressBar("Rebuild MainWorld", paper.name + ": keeping its meshes for next time", 1f);
+                KeepRigSheets(paper, sheet);
                 AssetDatabase.DeleteAsset(path);
                 kept = ScriptableObject.CreateInstance<HubMeshes>();
                 kept.madeFrom = print;
@@ -232,12 +250,12 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>What's merged with what.</summary>
-        private static List<HubJob> HubJobs(HubPaper paper)
+        private static List<HubJob> HubJobs(List<HubPiece> pieces)
         {
             // A group that sprawls (the gardens' paths, the sky) is cut into squares.
             var lo = new Dictionary<string, Vector3>();
             var hi = new Dictionary<string, Vector3>();
-            foreach (var q in paper.pieces)
+            foreach (var q in pieces)
             {
                 if (q.form == null || q.size > 60f) continue;
                 Vector3 a, b;
@@ -245,10 +263,10 @@ namespace WizardsVRC.EditorTools
                 hi[q.group] = hi.TryGetValue(q.group, out b) ? Vector3.Max(b, q.centre) : q.centre;
             }
             var jobs = new Dictionary<string, HubJob>();
-            foreach (var q in paper.pieces)
+            foreach (var q in pieces)
             {
                 if (q.form == null || q.Unseen) continue;
-                int sort = q.Loose ? 3 : q.size >= HubBig ? 0 : q.size >= HubMiddling ? 1 : 2;
+                int sort = q.Loose || q.moves ? 3 : q.size >= HubBig ? 0 : q.size >= HubMiddling ? 1 : 2;
                 string bucket = q.group;
                 int charm = q.Loose ? CharmOf(q) : 0;
                 if (CharmRoams(charm)) bucket = "Roaming";
@@ -258,11 +276,21 @@ namespace WizardsVRC.EditorTools
                     Vector3 wide = hi[q.group] - lo[q.group];
                     if (wide.x > 52f || wide.z > 52f) bucket = q.group + "." + Mathf.FloorToInt(q.centre.x / HubCell) + "." + Mathf.FloorToInt(q.centre.z / HubCell);
                 }
-                string key = bucket + "|" + sort;
-                HubJob j;
-                if (!jobs.TryGetValue(key, out j)) jobs[key] = j = new HubJob { bucket = bucket, sort = sort };
-                j.pieces.Add(q);
-                j.work += q.form.corners.Length;
+                System.Func<int, HubJob> of = at =>
+                {
+                    HubJob j;
+                    if (!jobs.TryGetValue(bucket + "|" + at, out j)) jobs[bucket + "|" + at] = j = new HubJob { bucket = bucket, sort = at };
+                    return j;
+                };
+                if (q.form.corners.Length > 0)
+                {
+                    HubJob j = of(sort);
+                    j.pieces.Add(q);
+                    j.work += q.form.corners.Length;
+                }
+                if (q.rig == null) continue;
+                if (q.rig.effects.Count > 0) of(3).effects.Add(q);
+                if (q.rig.shaded) of(2).shades.Add(q);
             }
             var list = new List<HubJob>(jobs.Values);
             list.Sort((a, b) => a.work != b.work ? b.work.CompareTo(a.work) : string.CompareOrdinal(a.bucket + a.sort, b.bucket + b.sort));
@@ -270,11 +298,11 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>Everything big enough to stand in the light: each triangle over about 40 cm of whatever stays put (not water, nor cut-out cloth).</summary>
-        private static LightTree ShadeTree(HubPaper paper, Dictionary<HubPiece, HubWear[]> wears)
+        private static LightTree ShadeTree(List<HubPiece> all_, Dictionary<HubPiece, HubWear[]> wears)
         {
             var lists = new List<float[]>();
             var pieces = new List<HubPiece>();
-            foreach (var q in paper.pieces) if (q.form != null && !q.Unseen && !q.Loose) { pieces.Add(q); lists.Add(null); }
+            foreach (var q in all_) if (q.form != null && !q.Unseen && !q.Loose) { pieces.Add(q); lists.Add(null); }
             Parallel.For(0, pieces.Count, i => { lists[i] = ShadeOf(pieces[i], wears[pieces[i]], 0.22f); });
             int n = 0;
             foreach (var l in lists) n += l.Length;
@@ -388,9 +416,9 @@ namespace WizardsVRC.EditorTools
             return new Color32(Kept(l.x * t.x + g.x), Kept(l.y * t.y + g.y), Kept(l.z * t.z + g.z), Byte(s.fire[i] * 0.9f));
         }
 
-        private static void DoHubJob(HubJob job, Dictionary<HubPiece, HubWear[]> wears, HubLight light, HubScratch s)
+        private static void DoHubJob(HubJob job, Dictionary<HubPiece, HubWear[]> wears, HubLight light, HubScratch s, HubPaper paper, RigSheet sheet, LightTree ground)
         {
-            var open = new HubPart[4];
+            var open = new HubPart[7];
             int made = 0;
             foreach (var q in job.pieces)
             {
@@ -403,6 +431,12 @@ namespace WizardsVRC.EditorTools
                     int[] t = q.form.triangles[part];
                     if (t.Length == 0) continue;
                     HubWear w = wear[part];
+                    if (q.moves)
+                    {
+                        // (What moves is painted: there's no telling which way a tile lies on something that turns.)
+                        if (w.skin != HubSkin.Paint) { lock (_modelsMissing) if (_modelsMissing.Add(q.model + "|moves")) Debug.LogError("[WizardsVRC] " + q.model + " has a part that moves and wears a tile (" + q.form.wears[part] + "): paint it instead."); continue; }
+                        w.skin = HubSkin.Rig;
+                    }
                     if (w.skin == HubSkin.Tile) Tiled(q, t, w, flip, Part(job, open, HubSkin.Tile, t.Length, ref made), s);
                     else if (w.skin == HubSkin.Water)
                     {
@@ -444,7 +478,8 @@ namespace WizardsVRC.EditorTools
                                     Vector2 uv = q.form.uvs[v];
                                     ushort u16 = (ushort)(Mathf.Clamp01(w.page.x + uv.x * w.page.z) * 65535f + 0.5f), v16 = (ushort)(Mathf.Clamp01(w.page.y + uv.y * w.page.w) * 65535f + 0.5f);
                                     Color32 l = LightOn(s, v, w);
-                                    if (q.Loose) { at = to.charm.Count; to.charm.Add(new CharmCorner { at = s.at[v], light = l, u = u16, v = v16, charm = spin, charm2 = spin2 }); }
+                                    if (q.moves) { at = to.rig.Count; to.rig.Add(new RigCorner { at = s.at[v], light = l, u = u16, v = v16, a = JointOf(q, q.form.jointA[v]), b = JointOf(q, q.form.jointB[v]), c = Sixteen(q.form.pull[v]) }); }
+                                    else if (q.Loose) { at = to.charm.Count; to.charm.Add(new CharmCorner { at = s.at[v], light = l, u = u16, v = v16, charm = spin, charm2 = spin2 }); }
                                     else { at = to.paint.Count; to.paint.Add(new PaintCorner { at = s.at[v], light = l, u = u16, v = v16 }); }
                                     s.map[v] = at;
                                 }
@@ -453,8 +488,18 @@ namespace WizardsVRC.EditorTools
                     }
                 }
             }
+            foreach (var q in job.effects)
+            {
+                int cards = 0;
+                foreach (var e in q.rig.effects) cards += e.cards;
+                AddEffects(q, Part(job, open, HubSkin.Fx, cards * 4, ref made), paper);
+            }
+            foreach (var q in job.shades) AddShade(q, Part(job, open, HubSkin.Shade, 25, ref made), sheet, ground, s.stack);
             job.done.RemoveAll(p => p.triangles.Count == 0);
         }
+
+        /// <summary>A joint's number on the hub's sheet (0: the prop's root, which never moves).</summary>
+        private static ushort JointOf(HubPiece q, int joint) { return (ushort)(joint == 0 ? 0 : q.joint + joint - 1); }
 
         /// <summary>The mesh of this skin still being filled, or a new one if the next piece might not fit (65,535 corners is what a small index can count).</summary>
         private static HubPart Part(HubJob job, HubPart[] open, HubSkin skin, int coming, ref int made)
@@ -532,6 +577,11 @@ namespace WizardsVRC.EditorTools
             Mesh m;
             if (p.paint.Count > 0) m = PackCorners(p.name, p.paint.ToArray(), p.triangles, PaintLayout);
             else if (p.tile.Count > 0) m = PackCorners(p.name, p.tile.ToArray(), p.triangles, TileLayout);
+            else if (p.rig.Count > 0 || p.fx.Count > 0)
+            {
+                m = PackCorners(p.name, (p.rig.Count > 0 ? p.rig : p.fx).ToArray(), p.triangles, RigLayout);
+                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * (p.rig.Count > 0 ? 2.5f : 5f));
+            }
             else if (p.charm.Count > 0)
             {
                 m = PackCorners(p.name, p.charm.ToArray(), p.triangles, CharmLayout);
@@ -588,17 +638,18 @@ namespace WizardsVRC.EditorTools
             foreach (var q in paper.pieces)
             {
                 if (q.form == null) continue;
+                HubForm form = q.whole ?? q.form;
                 Quaternion r = Quaternion.Euler(q.turn);
                 string group = q.size > 60f ? q.group + "." + q.model.Substring(q.model.IndexOf('/') + 1) : q.group;
                 if (q.Solid)
                 {
                     bool flip = q.scale.x * q.scale.y * q.scale.z < 0f;
-                    var p = new Vector3[q.form.corners.Length];
-                    for (int i = 0; i < p.Length; i++) p[i] = q.pos + r * Vector3.Scale(q.form.corners[i], q.scale);
-                    for (int s = 0; s < q.form.triangles.Length; s++)
+                    var p = new Vector3[form.corners.Length];
+                    for (int i = 0; i < p.Length; i++) p[i] = q.pos + r * Vector3.Scale(form.corners[i], q.scale);
+                    for (int s = 0; s < form.triangles.Length; s++)
                     {
-                        if (q.form.wears[s] == "@Water") continue;
-                        int[] t = q.form.triangles[s];
+                        if (form.wears[s] == "@Water") continue;
+                        int[] t = form.triangles[s];
                         for (int i = 0; i + 2 < t.Length; i += 3) add(group, p[t[i]], p[t[i + (flip ? 2 : 1)]], p[t[i + (flip ? 1 : 2)]]);
                     }
                 }
@@ -653,7 +704,7 @@ namespace WizardsVRC.EditorTools
                 var go = Child(parent, f[2] + f[1], Vector3.zero).gameObject;
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 var r = go.AddComponent<MeshRenderer>();
-                r.sharedMaterial = f[2] == "Paint" ? mats.paint : f[2] == "Charm" ? mats.charm : f[2] == "Tile" ? mats.tiles : f[2] == "Cut" ? mats.cut : mats.water;
+                r.sharedMaterial = f[2] == "Paint" ? mats.paint : f[2] == "Rig" ? mats.rig : f[2] == "Fx" ? mats.fx : f[2] == "Shade" ? mats.shade : f[2] == "Charm" ? mats.charm : f[2] == "Tile" ? mats.tiles : f[2] == "Cut" ? mats.cut : mats.water;
                 r.shadowCastingMode = ShadowCastingMode.Off;
                 r.receiveShadows = false;
                 r.lightProbeUsage = LightProbeUsage.Off;
