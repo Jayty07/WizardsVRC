@@ -69,7 +69,9 @@ size whatever the cell size. The zone's **Texture Style** picks a set of 64x64 P
 walls, buildings, roofs, low walls and trees: *Town* (cobbles, timber-framed plaster), *Garden* (flagstones, hedges),
 *Docks* (board-walled sheds), *Forge* (brick), *Forest* (dirt paths, leaf litter, hedges) or *Keep* (flagstones, big stone
 blocks). The zone colours tint them. They're made by `Tools/make_street_textures.py` (`Textures/Terrain`, `Textures/Street`):
-change a function there and run it again to repaint them.
+change a function there and run it again to repaint them, then run `Tools/make_tile_variants.py`: every one of them comes in
+three versions (`Cobble`, `Cobble_B`, `Cobble_C`) that meet edge to edge, and each repeat of it picks one at random, so a
+long road never shows the same patch over and over. (A few move as well, like sludge and molten gold: `Sludge_Anim`.)
 
 Water that reaches the map's edge carries on to the horizon (a sea past that edge), so a harbour or lake shore can open
 onto the water: put `~` right up to the edge instead of `#`.

@@ -8,6 +8,9 @@ Shader "WizardsVRC/PSXSurf"
     Properties
     {
         _MainTex ("Ripples", 2D) = "gray" {}
+        [HideInInspector] _TexB ("Second version", 2D) = "gray" {}
+        [HideInInspector] _TexC ("Third version", 2D) = "gray" {}
+        [Toggle] _Versions ("Each repeat picks one of the three", Float) = 0
         _FoamColor ("Foam Colour", Color) = (0.95, 0.98, 1, 1)
         _WaterColor ("Shallow Water Colour", Color) = (0.35, 0.75, 0.95, 1)
         _TileSize ("Ripple Tile Size (m)", Float) = 4
@@ -33,9 +36,9 @@ Shader "WizardsVRC/PSXSurf"
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _TexB, _TexC;
             fixed4 _FoamColor, _WaterColor;
-            float _TileSize, _Waves, _Speed, _Bob, _ColorDepth, _SnapRes;
+            float _TileSize, _Waves, _Speed, _Bob, _ColorDepth, _SnapRes, _Versions;
 
             struct appdata { float4 vertex : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct v2f
@@ -64,9 +67,18 @@ Shader "WizardsVRC/PSXSurf"
                 return o;
             }
 
+            float4 Tiled(float2 uv)
+            {
+                float2 dx = ddx(uv), dy = ddy(uv);
+                fixed4 col;
+                UNITY_BRANCH if (_Versions > 0.5) PSX_TILED(col, _MainTex, _TexB, _TexC, uv, dx, dy)
+                else col = tex2Dgrad(_MainTex, uv, dx, dy);
+                return col;
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
-                float r = tex2D(_MainTex, i.uv.xy).r;
+                float r = Tiled(i.uv.xy).r;
                 float d = i.uv.z;
                 // Lines of breaking waves rolling in to the shore (phase wobbles along the shore so they don't look ruled).
                 float phase = d * _Waves + _Time.y * _Speed + sin(i.uv.w * 37.0) * 0.15;

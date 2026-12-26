@@ -62,9 +62,9 @@ def _polys(sc):
     return v, polys, st, np.array(src)
 
 
-def face_out(sc, behind=()):
+def face_out(sc, behind=(), corners=False):
     """Turns every loose face (Sculpt.mesh with orient=False) towards whichever of its sides is more open to the sky.
-    behind: boxes (low corner, high corner) of what the game puts there, which count as solid."""
+    behind: boxes (low corner, high corner) of what the game puts there, which count as solid. corners: asks near each corner of a face too, not only in its middle (a roof's may lie under a dormer)."""
     loose = [i for i, on in enumerate(sc.floose) if on]
     if not loose:
         return
@@ -72,14 +72,15 @@ def face_out(sc, behind=()):
     for a, b in behind:
         c = np.array([[(b if i >> k & 1 else a)[k] for k in range(3)] for i in range(8)], float)
         tris += [c[list(t)] for t in ((0, 1, 3), (0, 3, 2), (4, 5, 7), (4, 7, 6), (0, 1, 5), (0, 5, 4), (2, 3, 7), (2, 7, 6), (0, 2, 6), (0, 6, 4), (1, 3, 7), (1, 7, 5))]
-    P, N = [], []
-    for i in loose:
+    P, N, own = [], [], []
+    for j, i in enumerate(loose):
         p = v[list(sc.f[i])]; n = np.zeros(3)
         for k in range(1, len(p) - 1):
             n += np.cross(p[k] - p[0], p[k + 1] - p[0])
-        n /= np.linalg.norm(n) + 1e-12
-        P += [p.mean(0) + n * .012, p.mean(0) - n * .012]; N += [n, -n]
-    sky = native.open_sky(np.array(tris), np.array(P), np.array(N), 64, 40.0, None).reshape(-1, 2)
+        n /= np.linalg.norm(n) + 1e-12; c = p.mean(0)
+        for q in [c] + ([c + (x - c) * .82 for x in p] if corners else []):
+            P += [q + n * .012, q - n * .012]; N += [n, -n]; own.append(j)
+    each = native.open_sky(np.array(tris), np.array(P), np.array(N), 64, 40.0, None).reshape(-1, 2); sky = np.zeros((len(loose), 2)); np.add.at(sky, own, each); sky /= np.bincount(own)[:, None]
     for i, (front, back) in zip(loose, sky):
         if back > front + .02:
             sc.f[i] = sc.f[i][::-1]; sc.fst[i] = list(sc.fst[i])[::-1]

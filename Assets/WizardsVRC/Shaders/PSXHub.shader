@@ -6,7 +6,8 @@
 //     its colour already, and say so with an alpha of 1)
 //   - HUB_TILES: walls, floors and roofs wear the hub's repeating pictures, all in one stack (a texture array), so a whole
 //     room's stone, wood and cloth is one draw call. Each corner says which picture, how many metres a tile is, and which
-//     way the pattern lies; it flows if it's falling water
+//     way the pattern lies; it flows if it's falling water. Each picture is there in three versions, one after the other, and
+//     every repeat picks one of them (PsxVersion in PSXCommon.cginc); some move
 //   - HUB_CHARM: loose things move by themselves (books circle, moths flutter, brooms sweep). It's all worked out here from
 //     where each stands and what kind it is, so thousands of them cost no script, no animator and no draw call of their own
 //   - HUB_ROOM: a private room, whose owner picks the colours. Its corners hold how much daylight (r), lamplight (g) and
@@ -32,6 +33,7 @@ Shader "WizardsVRC/PSX Hub"
         [Header(Repeating pictures)]
         [Toggle(HUB_TILES)] _Tiled ("Wears the hub's stack of pictures", Float) = 0
         [NoScaleOffset] _Tiles ("The stack", 2DArray) = "" {}
+        _Stills ("How many of its pictures keep still (the rest move)", Float) = 999
         [Toggle(HUB_CHARM)] _Charm ("Things move by themselves", Float) = 0
 
         [Header(A private room)]
@@ -71,6 +73,7 @@ Shader "WizardsVRC/PSX Hub"
             #if defined(HUB_TILES)
             Texture2DArray _Tiles;
             SamplerState sampler_Tiles;
+            float _Stills;
             #else
             sampler2D _MainTex;
             float4 _MainTex_ST;
@@ -266,7 +269,7 @@ Shader "WizardsVRC/PSX Hub"
                 // Laid flat on what lies, along the wall on what stands; or as the model has it.
                 float metres = max(v.extra.y * 25.5, 0.1), lies = v.extra.z * 255.0;
                 o.uv = lies < 0.5 ? wp.xz / metres : lies < 1.5 ? wp.zy / metres : lies < 2.5 ? wp.xy / metres : v.uv;
-                o.uv.y += frac(_Time.y * v.extra.w * 2.0);
+                o.uv.y += fmod(_Time.y * v.extra.w * 2.0, 289.0);     // (289 repeats on, the same versions come round again)
                 o.layer = floor(v.extra.x * 255.0 + 0.5);
                 #endif
                 #else
@@ -296,11 +299,21 @@ Shader "WizardsVRC/PSX Hub"
                 return o;
             }
 
+            #if defined(HUB_TILES)
+            // Which sheet of the stack a picture's repeat at 'uv' is on: first the pictures that keep still, three versions of each,
+            // then the ones that move, eight frames to a version.
+            float Sheet(float picture, float2 uv)
+            {
+                float version = PsxVersion(uv);
+                return picture < _Stills - 0.5 ? picture * 3.0 + version : _Stills * 3.0 + ((picture - _Stills) * 3.0 + version) * PSX_FRAMES + PsxFrame();
+            }
+            #endif
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float2 uv = lerp(i.uv, i.affineUv.xy / i.affineUv.z, PsxAffine(_Affine));
                 #if defined(HUB_TILES)
-                fixed4 col = _Tiles.SampleGrad(sampler_Tiles, float3(uv, i.layer), ddx(uv), ddy(uv));
+                fixed4 col = _Tiles.SampleGrad(sampler_Tiles, float3(uv, Sheet(i.layer, uv)), ddx(uv), ddy(uv));
                 #else
                 fixed4 col = tex2Dgrad(_MainTex, uv, ddx(uv), ddy(uv));
                 #endif

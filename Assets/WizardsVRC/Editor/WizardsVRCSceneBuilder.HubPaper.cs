@@ -75,6 +75,8 @@ namespace WizardsVRC.EditorTools
         {
             public string name, text;
             public int atlasWide, atlasHigh;
+            /// <summary>How many of its repeating pictures keep still (HubTiles counts them; the ones that move come after).</summary>
+            public int stills;
             /// <summary>Which texels of the hub's picture shine by themselves (filled when first asked).</summary>
             public bool[] shine;
             /// <summary>Where each painted page went on the hub's one picture (x, y, width, height, all 0-1, from the bottom left).</summary>
@@ -391,9 +393,15 @@ namespace WizardsVRC.EditorTools
             return px;
         }
 
+        /// <summary>How many frames a moving picture has (PSX_FRAMES in Shaders/PSXCommon.cginc).</summary>
+        private const int TileFrames = 8;
+
         /// <summary>
         /// The hub's repeating pictures as one stack (a texture array, 64 pixels a side, with mipmaps so far walls don't
-        /// sparkle), and which layer each is on. extra: pictures wanted besides the ones on the paper (a dorm's wallpapers).
+        /// sparkle), and which number each has in it. extra: pictures wanted besides the ones on the paper (a dorm's wallpapers).
+        /// Each is there in its three versions (Cobble, Cobble_B, Cobble_C), one sheet after the other, and the shader picks one
+        /// for every repeat. The ones that move (Lode_Anim: Tools/make_tile_variants.py) come last, eight frames to a version;
+        /// paper.stills says how many come before them.
         /// </summary>
         private static Texture2DArray HubTiles(HubPaper paper, IEnumerable<string> extra, Dictionary<string, int> layers)
         {
@@ -401,24 +409,39 @@ namespace WizardsVRC.EditorTools
             var names = new List<string>();
             foreach (var t in paper.tiles.Values) if (!paper.pages.ContainsKey(t.picture) && !names.Contains(t.picture)) names.Add(t.picture);
             foreach (string e in extra) if (!names.Contains(e)) names.Add(e);
-            var stack = new Texture2DArray(side, side, Mathf.Max(1, names.Count), TextureFormat.RGBA32, true, false)
+            var moving = names.FindAll(n => File.Exists(TexturesDir + "/" + n + "_Anim.png"));
+            names.RemoveAll(n => moving.Contains(n));
+            paper.stills = names.Count;
+            names.AddRange(moving);
+            if (names.Count > 255) Debug.LogError("[WizardsVRC] " + paper.name + " wears " + names.Count + " repeating pictures; its corners can only tell 255 apart.");
+            var stack = new Texture2DArray(side, side, Mathf.Max(1, (paper.stills + moving.Count * TileFrames) * 3), TextureFormat.RGBA32, true, false)
             {
                 name = "Hub_" + paper.name + "_Tiles", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat,
             };
             for (int i = 0; i < names.Count; i++)
             {
                 layers[names[i]] = i;
-                int w, h;
-                Color32[] px = PicturePixels(TexturesDir + "/" + names[i] + ".png", out w, out h);
-                var full = new Color32[side * side];
-                for (int y = 0; y < side; y++)
-                    for (int x = 0; x < side; x++)
+                bool moves = i >= paper.stills;
+                int frames = moves ? TileFrames : 1, first = (moves ? paper.stills + (i - paper.stills) * TileFrames : i) * 3, w = 0, h = 0;
+                Color32[] px = null;
+                for (int v = 0; v < 3; v++)
+                {
+                    // (a moving one's versions stand side by side on one sheet, their frames from the bottom up)
+                    if (v == 0 || !moves) px = PicturePixels(TexturesDir + "/" + names[i] + (moves ? "_Anim" : v == 0 ? "" : v == 1 ? "_B" : "_C") + ".png", out w, out h);
+                    int wide = moves ? w / 3 : w, high = h / frames;
+                    for (int f = 0; f < frames; f++)
                     {
-                        Color32 c = px == null ? new Color32(200, 180, 160, 255) : px[y * h / side * w + x * w / side];
-                        c.a = 255;
-                        full[y * side + x] = c;
+                        var full = new Color32[side * side];
+                        for (int y = 0; y < side; y++)
+                            for (int x = 0; x < side; x++)
+                            {
+                                Color32 c = px == null ? new Color32(200, 180, 160, 255) : px[(f * high + y * high / side) * w + (moves ? v * wide : 0) + x * wide / side];
+                                c.a = 255;
+                                full[y * side + x] = c;
+                            }
+                        stack.SetPixels32(full, first + v * frames + f, 0);
                     }
-                stack.SetPixels32(full, i, 0);
+                }
             }
             stack.Apply(true);
             Directory.CreateDirectory(HubMeshDir);
@@ -501,8 +524,11 @@ namespace WizardsVRC.EditorTools
             m.cut.renderQueue = 2450;
             m.tiles = HubMat(paper.name + "_TiledParts", "HUB_TILES");
             m.roomTiles = HubMat(paper.name + "_RoomTiles", "HUB_TILES HUB_ROOM");
-            m.tiles.SetTexture("_Tiles", stack);
-            m.roomTiles.SetTexture("_Tiles", stack);
+            foreach (var p in new[] { m.tiles, m.roomTiles })
+            {
+                p.SetTexture("_Tiles", stack);
+                p.SetFloat("_Stills", paper.stills);
+            }
             m.water = WaterAsset("PSX_Hub_" + paper.name + "_Water", false, w =>
             {
                 w.SetColor("_DeepColor", new Color(0.08f, 0.36f, 0.66f));

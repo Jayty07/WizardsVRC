@@ -18,6 +18,7 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Assets', '
 N = 64
 Y, X = np.mgrid[0:N, 0:N].astype(float)
 R = np.random.default_rng(7)
+PHASE = 0.0                 # where a moving picture is in its loop, 0 to 1 (make_tile_variants.py draws eight of each)
 
 
 def c(*v): return np.array(v, float)
@@ -213,7 +214,7 @@ def Mud():
 
 def Veil():
     """The light in an arch: slow clouds of it, pale enough to tint."""
-    n = noise(8, 71) * .6 + noise(16, 72) * .4; m = noise(8, 73); im = blank((.98, .86, .66)); w = .5 + .5 * np.sin(X * math.tau / 32 + n * 9 + np.sin(Y * math.tau / 64) * 2); mix(im, (1.0, .66, .52), w * .9); mix(im, (.62, .48, .92), np.clip(m * 2.2 - .9, 0, 1) * (1 - w * .5)); mix(im, (1, .98, .86), (w * n > .52) * .9); shade(im, .86 + .3 * n); return im
+    n = noise(8, 71) * .6 + noise(16, 72) * .4; m = noise(8, 73); im = blank((.98, .86, .66)); w = .5 + .5 * np.sin(X * math.tau / 32 + n * 9 + np.sin(Y * math.tau / 64) * 2 + PHASE * math.tau); mix(im, (1.0, .66, .52), w * .9); mix(im, (.62, .48, .92), np.clip(m * 2.2 - .9, 0, 1) * (1 - w * .5)); mix(im, (1, .98, .86), (w * n > .52) * .9); shade(im, .86 + .3 * n); return im
 
 
 def RoadDust():
@@ -300,7 +301,7 @@ def CopperShingle():
 # ---------------------------------------------------------------- Bigdig
 def Lode():
     """The singing gold, molten: slow bright currents."""
-    n = noise(8, 81); m = noise(16, 82); w = np.sin(X * math.tau / 32 + n * 8 + np.sin(Y * math.tau / 64 * 2 + m * 4)); im = blank((.98, .60, .14)); mix(im, (1.0, .84, .32), np.clip(w * 1.2, 0, 1)); mix(im, (.86, .36, .08), np.clip(-w * 1.4 - .3, 0, 1) * .9); mix(im, (1, .97, .74), (np.abs(w - .72) < .07) * .9); shade(im, .92 + .16 * m); return im
+    n = noise(8, 81); m = noise(16, 82); w = np.sin(X * math.tau / 32 + n * 8 + np.sin(Y * math.tau / 64 * 2 + m * 4) + PHASE * math.tau); im = blank((.98, .60, .14)); mix(im, (1.0, .84, .32), np.clip(w * 1.2, 0, 1)); mix(im, (.86, .36, .08), np.clip(-w * 1.4 - .3, 0, 1) * .9); mix(im, (1, .97, .74), (np.abs(w - .72) < .07) * .9); shade(im, .92 + .16 * m); return im
 
 
 def VeinRock():

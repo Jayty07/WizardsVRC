@@ -248,6 +248,7 @@ namespace WizardsVRC.EditorTools
                     m.mainTexture = tex;
                     m.mainTextureScale = Vector2.one;
                     m.SetFloat("_WorldUV", metres);
+                    TileVersions(m, tex);
                     EditorUtility.SetDirty(m);
                     return m;
                 }
@@ -324,6 +325,8 @@ namespace WizardsVRC.EditorTools
             mat.color = color;
             mat.mainTexture = NoiseTexture();
             mat.mainTextureScale = new Vector2(tiling, tiling);
+            mat.SetFloat("_Versions", 0f);              // (the speckle has only the one, and keeps still)
+            mat.SetFloat("_Moves", 0f);
             mat.SetColor("_EmissionColor", emission);
             mat.SetFloat("_SnapRes", PsxShake);
             mat.SetFloat("_Affine", PsxAffine);

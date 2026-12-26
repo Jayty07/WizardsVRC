@@ -719,6 +719,40 @@ namespace WizardsVRC.EditorTools
             return tex;
         }
 
+        /// <summary>
+        /// Gives a material the other two versions of its repeating picture (Cobble_B and Cobble_C beside Cobble, made by
+        /// Tools/make_tile_variants.py): every repeat then picks one of the three by itself (PsxVersion in Shaders/PSXCommon.cginc).
+        /// One that moves (Lode_Anim) gets its sheet of frames instead.
+        /// </summary>
+        private static void TileVersions(Material m, Texture2D tex)
+        {
+            string path = tex == null ? "" : AssetDatabase.GetAssetPath(tex);
+            Texture2D b = null, c = null;
+            if (path.EndsWith(".png"))
+            {
+                string stem = path.Substring(0, path.Length - 4);
+                b = TileTexture(stem + "_B.png");
+                c = TileTexture(stem + "_C.png");
+            }
+            bool all = b != null && c != null;
+            m.SetTexture("_TexB", all ? b : tex);
+            m.SetTexture("_TexC", all ? c : tex);
+            m.SetFloat("_Versions", all ? 1f : 0f);
+            string sheet = path.EndsWith(".png") ? path.Substring(0, path.Length - 4) + "_Anim.png" : "";
+            bool moves = sheet.Length > 0 && File.Exists(sheet) && m.HasProperty("_AnimTex");
+            if (moves)
+            {
+                var importer = AssetImporter.GetAtPath(sheet) as TextureImporter;
+                if (importer != null && importer.npotScale != TextureImporterNPOTScale.None)
+                {
+                    importer.npotScale = TextureImporterNPOTScale.None;     // (three versions wide: not a power of two)
+                    importer.SaveAndReimport();
+                }
+                m.SetTexture("_AnimTex", TileTexture(sheet));
+            }
+            if (m.HasProperty("_Moves")) m.SetFloat("_Moves", moves ? 1f : 0f);
+        }
+
         /// <summary>PSX material with a texture that tiles in world space every 'tile' metres (whatever the object's size).</summary>
         private static Material PsxTexMat(string name, Color color, Texture2D tex, float tile)
         {
@@ -730,6 +764,7 @@ namespace WizardsVRC.EditorTools
                 mat.mainTexture = tex;
                 mat.mainTextureScale = Vector2.one;
                 mat.SetFloat("_WorldUV", tile);
+                TileVersions(mat, tex);
             }
             EditorUtility.SetDirty(mat);
             return mat;
@@ -861,6 +896,7 @@ namespace WizardsVRC.EditorTools
             mat.shader = shader;
             if (mat.mainTexture == null)
                 mat.mainTexture = TileTexture(WaterTexDir + (waterfall ? "/WaterfallStreaks.png" : "/WaterRipple.png"));
+            TileVersions(mat, mat.mainTexture as Texture2D);
             mat.SetFloat("_SnapRes", PsxShake);
             EditorUtility.SetDirty(mat);
             return mat;

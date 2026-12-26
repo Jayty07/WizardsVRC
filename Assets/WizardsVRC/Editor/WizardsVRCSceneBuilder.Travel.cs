@@ -264,6 +264,7 @@ namespace WizardsVRC.EditorTools
                 mat.mainTexture = TileTexture(WaterTexDir + "/WaterRipple.png");
                 AssetDatabase.CreateAsset(mat, path);
             }
+            TileVersions(mat, mat.mainTexture as Texture2D);
             mat.SetFloat("_SnapRes", PsxShake);
             EditorUtility.SetDirty(mat);
             return mat;

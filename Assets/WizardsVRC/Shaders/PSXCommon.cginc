@@ -2,6 +2,8 @@
 //   PsxSnap      vertex snapping to a coarse screen grid (the PS1 had no sub-pixel precision, so models wobble)
 //   PsxDither    15-bit colour (32 levels per channel) with the PS1's 4x4 ordered dither, in chunky virtual pixels
 //   PsxHash      a steady per-vertex random number (for hand-painted vertex colour)
+//   PSX_TILED    a repeating picture that picks one of its three versions for every repeat
+//   PSX_MOVING   the same for one that moves, off its sheet of frames
 #ifndef PSX_COMMON_INCLUDED
 #define PSX_COMMON_INCLUDED
 
@@ -61,6 +63,45 @@ float PsxHash(float3 p)
     p *= 17.0;
     return frac(p.x * p.y * p.z * (p.x + p.y + p.z));
 }
+
+float PsxPermute(float x) { return fmod((34.0 * x + 1.0) * x, 289.0); }
+
+// Every repeating picture comes in three versions (Cobble, Cobble_B, Cobble_C: Tools/make_tile_variants.py) that are the same
+// along their edges, so any of them fits beside any other. This says which one (0, 1 or 2) lies at 'uv': each repeat has its
+// own, picked at random but always the same, for every player and every frame. (Whole numbers only, so no two cards disagree.)
+float PsxVersion(float2 uv)
+{
+    float2 c = floor(uv);
+    c -= 289.0 * floor(c / 289.0);
+    return floor(PsxPermute(PsxPermute(c.x) + c.y) * (3.0 / 289.0));
+}
+
+// col = a repeating picture at 'uv', in whichever of its versions a, b, c lies there. (dx, dy: ddx(uv) and ddy(uv), so that no
+// seam shows between two. These two are macros because not every compiler takes a picture as a function's argument.)
+#define PSX_TILED(col, a, b, c, uv, dx, dy) { \
+    float psxVersion = PsxVersion(uv); \
+    UNITY_BRANCH if (psxVersion < 0.5) col = tex2Dgrad(a, uv, dx, dy); \
+    else if (psxVersion < 1.5) col = tex2Dgrad(b, uv, dx, dy); \
+    else col = tex2Dgrad(c, uv, dx, dy); }
+
+// Some of them move (molten gold, twinkling stars, cogs that turn): eight frames, played four a second, round and round.
+#define PSX_FRAMES 8.0
+#define PSX_FRAME_RATE 4.0
+
+float PsxFrame()
+{
+    return min(PSX_FRAMES - 1.0, floor(frac(_Time.y * PSX_FRAME_RATE / PSX_FRAMES) * PSX_FRAMES));
+}
+
+// Where on its sheet (Lode_Anim: the three versions side by side, their frames from the bottom up) a moving picture is at 'uv'.
+#define PSX_SHEET_CELL float2(1.0 / 3.0, 1.0 / PSX_FRAMES)
+
+float2 PsxOnSheet(float2 uv)
+{
+    return (min(frac(uv), 0.9999) + float2(PsxVersion(uv), PsxFrame())) * PSX_SHEET_CELL;
+}
+
+#define PSX_MOVING(col, sheet, uv, dx, dy) { col = tex2Dgrad(sheet, PsxOnSheet(uv), (dx) * PSX_SHEET_CELL, (dy) * PSX_SHEET_CELL); }
 
 // Affine texture warp, unless the player turned the warping off.
 float PsxAffine(float amount)

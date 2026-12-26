@@ -11,6 +11,9 @@ Shader "WizardsVRC/PSXWater"
     Properties
     {
         _MainTex ("Ripples (R and G = two patterns)", 2D) = "gray" {}
+        [HideInInspector] _TexB ("Second version", 2D) = "gray" {}
+        [HideInInspector] _TexC ("Third version", 2D) = "gray" {}
+        [Toggle] _Versions ("Each repeat picks one of the three", Float) = 0
         _DeepColor ("Deep Colour", Color) = (0.05, 0.24, 0.62, 1)
         _ShallowColor ("Shallow Colour", Color) = (0.25, 0.68, 0.98, 1)
         _LineColor ("Ripple Line Colour", Color) = (0.62, 0.9, 1, 1)
@@ -50,14 +53,14 @@ Shader "WizardsVRC/PSXWater"
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _TexB, _TexC;
             float4 _MainTex_ST;
             fixed4 _DeepColor, _ShallowColor, _LineColor, _SparkleColor;
             float _Sparkle, _Alpha, _LineAlpha, _TileSize;
             float4 _Scroll;
             float _WaveHeight, _WaveLength, _WaveSpeed, _Shimmer, _CrestFoam;
             fixed4 _FoamColor;
-            float _FadeStart, _FadeEnd, _Clear, _SnapRes, _Affine, _ColorDepth;
+            float _FadeStart, _FadeEnd, _Clear, _SnapRes, _Affine, _ColorDepth, _Versions;
 
             struct appdata
             {
@@ -111,13 +114,22 @@ Shader "WizardsVRC/PSXWater"
                 return o;
             }
 
+            float4 Tiled(float2 uv)
+            {
+                float2 dx = ddx(uv), dy = ddy(uv);
+                fixed4 col;
+                UNITY_BRANCH if (_Versions > 0.5) PSX_TILED(col, _MainTex, _TexB, _TexC, uv, dx, dy)
+                else col = tex2Dgrad(_MainTex, uv, dx, dy);
+                return col;
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
                 float iw = 1.0 / max(i.affine1.z, 0.0001);
                 float2 uv1 = lerp(i.uv.xy, i.affine1.xy * iw, PsxAffine(_Affine));
                 float2 uv2 = lerp(i.uv.zw, i.affine2.xy * iw, PsxAffine(_Affine));
-                float a = tex2D(_MainTex, uv1).r;
-                float b = tex2D(_MainTex, uv2).g;
+                float a = Tiled(uv1).r;
+                float b = Tiled(uv2).g;
 
                 float3 col = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(0.35 + (a + b) * 0.35));
                 float on = saturate(max(a, b) * 1.2 - 0.45);

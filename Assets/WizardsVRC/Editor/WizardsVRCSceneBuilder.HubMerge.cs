@@ -473,6 +473,8 @@ namespace WizardsVRC.EditorTools
             Roomy(ref s.map, n * 4);
             for (int i = 0; i < n * 4; i++) s.map[i] = -1;
             byte layer = (byte)w.layer, metres = (byte)Mathf.Clamp(Mathf.RoundToInt(w.metres * 10f), 0, 255), flow = Byte(w.flow);
+            // (A piece that lays the picture out itself starts a few whole repeats further on or not, so that two of the same don't pick the same versions.)
+            int start = w.metres > 0f ? 0 : (int)(Mathf.Repeat(Mathf.Sin(q.pos.x * 12.9898f + q.pos.y * 37.719f + q.pos.z * 78.233f) * 4375.85f, 1f) * 15.99f);
             for (int i = 0; i + 2 < t.Length; i += 3)
             {
                 // Which way the pattern lies: flat on what lies, along the wall on what stands (each face for itself, so its corners agree).
@@ -488,7 +490,7 @@ namespace WizardsVRC.EditorTools
                     if (at < 0)
                     {
                         s.map[v * 4 + lies] = at = to.tile.Count;
-                        Vector2 uv = q.form.uvs[v];
+                        Vector2 uv = q.form.uvs[v] + new Vector2(start % 4, start / 4);
                         to.tile.Add(new TileCorner { at = s.at[v], light = LightOn(s, v, w), u = Mathf.FloatToHalf(uv.x), v = Mathf.FloatToHalf(uv.y), tile = new Color32(layer, metres, (byte)lies, flow) });
                     }
                     to.triangles.Add(at);

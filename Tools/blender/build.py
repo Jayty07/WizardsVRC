@@ -122,7 +122,7 @@ def family_props(names, sheet, part):
             make(s)
             s.bones = {}
             if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
-                finish.face_out(s, o.get('behind') or ([] if '_R' in name or '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')) else [((-9, -9, -9), (9, 14, -.02))]))
+                finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
             if fam in LEAN:
                 finish.drop_hidden(s, o.get('ground', 'foot'))
             while True:                 # (a picture as big as asked for, or twice that if its pieces won't fit)
@@ -239,6 +239,15 @@ def hub_blend(name, L):
             c = coll[q['group']] = bpy.data.collections.new(q['group']); bpy.context.scene.collection.children.link(c)
         o = bpy.data.objects.new(q['model'].split('/')[1], mesh[q['model']]); M = np.eye(4); M[:3, :3] = T @ rot(q['turn']) @ np.diag(q['scale']) @ T.T; M[:3, 3] = T @ q['pos']; import mathutils; o.matrix_world = mathutils.Matrix(M.tolist()); c.objects.link(o)
     finish.save_blend(os.path.join(ART, 'Hub_%s.blend' % name)); print('Hub_%s.blend: %d objects' % (name, len(bpy.data.objects)), flush=True)
+
+
+def shut(fam, name):
+    """What the game puts behind (or under) a model that's open there: boxes, see finish.face_out."""
+    if '_R' in name and fam == 'Town':
+        return [((-9, -9, -9), (9, -.35, 9))]
+    if '_P' in name or fam in ('Arch', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') or fam == 'Land' and (name == 'BedTop' or not name.startswith('Bed')):
+        return []
+    return [((-9, -9, -9), (9, 14, -.02))]
 
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag')          # built by the hundred: no more faces than their size needs, and none nobody can see

@@ -8,6 +8,8 @@
 //     in play, only a second colour on each corner, which breathes where the lamp is a fire
 //   - vertices snapped to a coarse screen grid (the PS1 wobble), partly affine texture mapping (the texture swim)
 //   - point-filtered textures, per-vertex fog, and 15-bit colour with the PS1's 4x4 ordered dither
+//   - a repeating texture comes in three versions, and every repeat picks one (PsxVersion in PSXCommon.cginc);
+//     a few move, eight frames round and round
 // Built-in pipeline, VR-safe (single-pass instanced).
 Shader "WizardsVRC/PSX"
 {
@@ -15,6 +17,11 @@ Shader "WizardsVRC/PSX"
     {
         _Color ("Color", Color) = (1,1,1,1)
         _MainTex ("Texture", 2D) = "white" {}
+        [HideInInspector] _TexB ("Texture, second version", 2D) = "white" {}
+        [HideInInspector] _TexC ("Texture, third version", 2D) = "white" {}
+        [Toggle] _Versions ("Each repeat picks one of the three", Float) = 0
+        [HideInInspector] _AnimTex ("Texture, all its frames", 2D) = "white" {}
+        [Toggle] _Moves ("It moves", Float) = 0
         _EmissionColor ("Emission", Color) = (0,0,0,0)
         _WorldUV ("World-space UVs: metres per texture tile (0 = mesh UVs)", Float) = 0
         _Cutoff ("Alpha Cutoff (0 = solid; e.g. 0.5 for banners with cut-out shapes)", Range(0,1)) = 0
@@ -53,12 +60,12 @@ Shader "WizardsVRC/PSX"
             #include "Lighting.cginc"
             #include "PSXCommon.cginc"
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _TexB, _TexC, _AnimTex;
             float4 _MainTex_ST;
             fixed4 _Color;
             fixed4 _EmissionColor;
             fixed4 _ShadowTint;
-            float _SnapRes, _Affine, _WorldUV, _ColorDepth, _VertexPaint, _Saturation, _PointLights, _Cutoff, _GlowAlpha;
+            float _SnapRes, _Affine, _WorldUV, _ColorDepth, _VertexPaint, _Saturation, _PointLights, _Cutoff, _GlowAlpha, _Versions, _Moves;
 
             struct appdata
             {
@@ -151,7 +158,11 @@ Shader "WizardsVRC/PSX"
                     dx = lying ? px.xz : (east ? px.zy : px.xy);
                     dy = lying ? py.xz : (east ? py.zy : py.xy);
                 }
-                fixed4 col = tex2Dgrad(_MainTex, uv, dx, dy) * _Color;
+                fixed4 col;
+                UNITY_BRANCH if (_Moves > 0.5) PSX_MOVING(col, _AnimTex, uv, dx, dy)
+                else if (_Versions > 0.5) PSX_TILED(col, _MainTex, _TexB, _TexC, uv, dx, dy)
+                else col = tex2Dgrad(_MainTex, uv, dx, dy);
+                col *= _Color;
                 if (_Cutoff > 0) clip(col.a - _Cutoff);
                 // A model's painted lamps, gems and eyes shine on their own, whatever light falls on them.
                 i.light = lerp(i.light, fixed3(1.25, 1.25, 1.25), _GlowAlpha * (1 - col.a));

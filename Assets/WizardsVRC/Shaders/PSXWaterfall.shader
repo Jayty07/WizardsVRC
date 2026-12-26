@@ -11,6 +11,9 @@ Shader "WizardsVRC/PSXWaterfall"
     Properties
     {
         _MainTex ("Streaks", 2D) = "gray" {}
+        [HideInInspector] _TexB ("Second version", 2D) = "gray" {}
+        [HideInInspector] _TexC ("Third version", 2D) = "gray" {}
+        [Toggle] _Versions ("Each repeat picks one of the three", Float) = 0
         _Color ("Water Colour", Color) = (0.22, 0.58, 0.95, 1)
         _StreakColor ("Streak Colour", Color) = (0.75, 0.92, 1, 1)
         _FoamColor ("Foam Colour", Color) = (1, 1, 1, 1)
@@ -40,9 +43,9 @@ Shader "WizardsVRC/PSXWaterfall"
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
 
-            sampler2D _MainTex;
+            sampler2D _MainTex, _TexB, _TexC;
             fixed4 _Color, _StreakColor, _FoamColor;
-            float _Alpha, _TileSize, _Speed, _Speed2, _Lip, _Splash, _Sway, _SnapRes, _ColorDepth;
+            float _Alpha, _TileSize, _Speed, _Speed2, _Lip, _Splash, _Sway, _SnapRes, _ColorDepth, _Versions;
 
             struct appdata
             {
@@ -87,9 +90,18 @@ Shader "WizardsVRC/PSXWaterfall"
                 return o;
             }
 
+            float4 Tiled(float2 uv)
+            {
+                float2 dx = ddx(uv), dy = ddy(uv);
+                fixed4 col;
+                UNITY_BRANCH if (_Versions > 0.5) PSX_TILED(col, _MainTex, _TexB, _TexC, uv, dx, dy)
+                else col = tex2Dgrad(_MainTex, uv, dx, dy);
+                return col;
+            }
+
             fixed4 frag (v2f i) : SV_Target
             {
-                float s = max(tex2D(_MainTex, i.uv.xy).r, tex2D(_MainTex, i.uv.zw).r);
+                float s = max(Tiled(i.uv.xy).r, Tiled(i.uv.zw).r);
                 float3 col = lerp(_Color.rgb, _StreakColor.rgb, saturate(s * 1.4 - 0.35));
                 float alpha = _Alpha;
                 // Foamy lip at the top and churning foam at the foot, broken up by the streaks.
