@@ -19,7 +19,7 @@ namespace WizardsVRC.EditorTools
     {
         private const string HubMeshDir = "Assets/WizardsVRC/Generated/Hubs";
         /// <summary>Change this when the code here (or in HubLight.cs) makes something different from the same paper.</summary>
-        private const string HubMeshVersion = "3";
+        private const string HubMeshVersion = "5";
 
         /// <summary>The ways loose things move, by the name they have on the paper, in the order Shaders/PSXHub.shader knows them.</summary>
         private static readonly string[] HubCharms =
@@ -135,6 +135,7 @@ namespace WizardsVRC.EditorTools
                 var families = new SortedDictionary<string, bool>(System.StringComparer.Ordinal);
                 foreach (string m in models.Keys) families[m.Substring(0, m.IndexOf('/'))] = true;
                 foreach (string m in families.Keys) if (File.Exists(RigPath(m))) all.Append(m).Append(System.BitConverter.ToString(md5.ComputeHash(File.ReadAllBytes(RigPath(m)))));
+                if (families.ContainsKey("Dorm")) all.Append(DormPaper().text);
                 return System.BitConverter.ToString(md5.ComputeHash(enc.GetBytes(all.ToString()))).Replace("-", "");
             }
         }
@@ -598,82 +599,6 @@ namespace WizardsVRC.EditorTools
             }
             return m;
         }
-
-        /// <summary>What you bump into, a mesh a group: pieces in their own shape, boxes round the plainer ones, and the unseen ramps and kerbs.</summary>
-        private static List<Mesh> HubSolids(HubPaper paper)
-        {
-            var at = new Dictionary<string, List<Vector3>>();
-            var tris = new Dictionary<string, List<int>>();
-            var weld = new Dictionary<string, Dictionary<Vector3Int, int>>();
-            System.Action<string, Vector3, Vector3, Vector3> add = (group, a, b, c) =>
-            {
-                List<Vector3> v;
-                if (!at.TryGetValue(group, out v))
-                {
-                    at[group] = v = new List<Vector3>();
-                    tris[group] = new List<int>();
-                    weld[group] = new Dictionary<Vector3Int, int>();
-                }
-                var w = weld[group];
-                int[] k = new int[3];
-                for (int i = 0; i < 3; i++)
-                {
-                    Vector3 p = i == 0 ? a : i == 1 ? b : c;
-                    var key = new Vector3Int(Mathf.RoundToInt(p.x * 400f), Mathf.RoundToInt(p.y * 400f), Mathf.RoundToInt(p.z * 400f));
-                    if (!w.TryGetValue(key, out k[i])) { w[key] = k[i] = v.Count; v.Add(p); }
-                }
-                if (k[0] == k[1] || k[1] == k[2] || k[0] == k[2]) return;
-                tris[group].AddRange(k);
-            };
-            System.Action<string, Vector3, Quaternion, Vector3> box = (group, p, r, size) =>
-            {
-                var c = new Vector3[8];
-                for (int i = 0; i < 8; i++) c[i] = p + r * new Vector3(((i & 1) == 0 ? -0.5f : 0.5f) * size.x, ((i & 2) == 0 ? -0.5f : 0.5f) * size.y, ((i & 4) == 0 ? -0.5f : 0.5f) * size.z);
-                for (int i = 0; i < HubBoxFaces.Length; i += 4)
-                {
-                    add(group, c[HubBoxFaces[i]], c[HubBoxFaces[i + 1]], c[HubBoxFaces[i + 2]]);
-                    add(group, c[HubBoxFaces[i]], c[HubBoxFaces[i + 2]], c[HubBoxFaces[i + 3]]);
-                }
-            };
-            foreach (var q in paper.pieces)
-            {
-                if (q.form == null) continue;
-                HubForm form = q.whole ?? q.form;
-                Quaternion r = Quaternion.Euler(q.turn);
-                string group = q.size > 60f ? q.group + "." + q.model.Substring(q.model.IndexOf('/') + 1) : q.group;
-                if (q.Solid)
-                {
-                    bool flip = q.scale.x * q.scale.y * q.scale.z < 0f;
-                    var p = new Vector3[form.corners.Length];
-                    for (int i = 0; i < p.Length; i++) p[i] = q.pos + r * Vector3.Scale(form.corners[i], q.scale);
-                    for (int s = 0; s < form.triangles.Length; s++)
-                    {
-                        if (form.wears[s] == "@Water") continue;
-                        int[] t = form.triangles[s];
-                        for (int i = 0; i + 2 < t.Length; i += 3) add(group, p[t[i]], p[t[i + (flip ? 2 : 1)]], p[t[i + (flip ? 1 : 2)]]);
-                    }
-                }
-                else if (q.Box > 0f)
-                {
-                    Bounds b = q.form.bounds;
-                    box(group, q.pos + r * Vector3.Scale(b.center, q.scale), r, Vector3.Scale(new Vector3(b.size.x * q.Box, b.size.y, b.size.z * q.Box), q.scale));
-                }
-            }
-            foreach (var b in paper.blocks) box(b.group, b.pos, Quaternion.Euler(b.turn), b.size);
-            var made = new List<Mesh>();
-            foreach (var kv in at)
-            {
-                var m = new Mesh { name = kv.Key + "|Solid", indexFormat = kv.Value.Count > 65535 ? IndexFormat.UInt32 : IndexFormat.UInt16 };
-                m.SetVertices(kv.Value);
-                m.SetTriangles(tris[kv.Key], 0);
-                m.RecalculateBounds();
-                made.Add(m);
-            }
-            return made;
-        }
-
-        // A box's six sides, facing out (corner i: +x if bit 0, +y if bit 1, +z if bit 2).
-        private static readonly int[] HubBoxFaces = { 0, 2, 3, 1, 5, 7, 6, 4, 4, 6, 2, 0, 1, 3, 7, 5, 2, 6, 7, 3, 4, 0, 1, 5 };
 
         /// <summary>
         /// Puts a hub's merged meshes in the scene: big ones always there (and hiding what's behind them), middling and small

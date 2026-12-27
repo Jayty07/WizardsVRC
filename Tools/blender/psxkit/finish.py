@@ -592,8 +592,10 @@ def write_fbx(path, m, texture):
 
 def dress_blend(m, png, at=(0, 0, 0)):
     """The model in the open .blend as you'd want to find it: textured, weighted, with its armature."""
-    ob = m.object
+    ob = getattr(m, 'object', None) or _blender_mesh(m.name, m.v, m.polys)          # (one that was made earlier and kept has only its numbers)
     me = ob.data
+    if not me.uv_layers:
+        me.uv_layers.new(name='UVMap')
     me.uv_layers.active.data.foreach_set('uv', np.asarray(m.uv, np.float32)[other_way([len(q) for q in m.polys])].reshape(-1))
     for i, s in enumerate(m.materials):
         key = os.path.basename(png) + ':' + s

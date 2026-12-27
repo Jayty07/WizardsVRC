@@ -258,9 +258,13 @@ def Whirl(s, i):
             two(s, L_ + R_, [(j, j + 1, 16 + j, 15 + j) for j in range(14)], 'spirit', .02)
         s.blob((0, 0, 0), (.05, .22, .22), 'spirit', n=10, k=4)
     else:
-        r = np.random.default_rng(12)
-        for k in range(34):
-            a, q = r.uniform(0, TAU), .4 + 2.2 * r.random() ** .7; s.gem((r.uniform(-.05, .05), q * math.sin(a), q * math.cos(a)), .035 + .03 * r.random(), .14 + .12 * r.random(), 'spirit', n=4, rot=(-math.degrees(a), 0, 0))
+        r = np.random.default_rng(12)                       # (sparks strung on five threads of it, that come out of one knot)
+        for k in range(5):
+            A = np.linspace(.0, 3.1, 13); P = [vec(.05 * math.sin(3 * a + k), (.06 + .80 * a) * math.sin(a + k * TAU / 5 + .5), (.06 + .80 * a) * math.cos(a + k * TAU / 5 + .5)) for a in A]; s.tube(P, [.012 - .008 * t for t in np.linspace(0, 1, 13)], 'spirit', n=4)
+            for j in range(2, 13):
+                if r.random() < .72:
+                    y, z = P[j][1], P[j][2]; s.gem(P[j], .030 + .03 * r.random(), .14 + .12 * r.random(), 'spirit', n=4, rot=(-math.degrees(math.atan2(y, z)), 0, 0))
+        s.blob((0, 0, 0), (.04, .10, .10), 'spirit', n=8, k=4)
 
 
 # ------------------------------------------------------------------ for the picture house, and the oldest thing in the river

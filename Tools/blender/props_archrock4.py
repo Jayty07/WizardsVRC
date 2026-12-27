@@ -451,15 +451,6 @@ def CellBars(s):
 
 # ------------------------------------------------------------------ the Looking Glass
 @prop(F, 64)
-def BarberChair(s):
-    """A barber's chair: brass, buttoned leather, a lever nobody should touch. Paint."""
-    mats(s, 99); s.lathe([(.36, 0), (.34, .08), (.12, .14), (.10, .44)], 'brass', n=10); cushion(s, (0, .54, .02), .66, .18, .64, 'pad'); cushion(s, (0, .98, -.34), .60, .78, .16, 'pad', rot=(-10, 0, 0)); cushion(s, (0, 1.48, -.44), .34, .22, .14, 'pad'); s.tube([(0, 1.30, -.40), (0, 1.42, -.44)], .03, 'brass', n=5)
-    for q in (-1, 1):
-        s.tube([(q * .38, .58, .28), (q * .40, .80, .30), (q * .40, .82, -.24)], .03, 'brass', n=5); s.box((q * .40, .84, .04), (.10, .05, .46), 'wood', bevel=.02); s.box((q * .36, .56, 0), (.06, .22, .62), 'brass', bevel=.02)
-    s.box((0, .26, .50), (.44, .05, .26), 'brass', rot=(-16, 0, 0)); s.tube([(0, .46, .30), (0, .28, .46)], .035, 'brass', n=5); s.tube([(.30, .24, -.1), (.52, .50, -.24)], .02, 'brass', n=4); s.blob((.52, .52, -.24), .04, 'red', n=6, k=4)
-
-
-@prop(F, 64)
 def BarberShelf(s):
     """What's under the glass: a marble shelf of tonics, combs in blue, a shaving mug. 2 m, top at y .92. Glow, Paint."""
     mats(s, 99); s.box((0, .88, .22), (2.0, .08, .44), 'white', bevel=.02); s.box((0, .46, .19), (1.9, .78, .36), 'pad', bevel=.02); [s.box((x, .46, .38), (.44, .60, .03), 'wood') for x in (-.7, -.23, .23, .7)]; [bottle(s, (-.86 + .15 * k, .92, .12 + .04 * (k % 2)), .26 + .06 * (k % 3), .05, ('glow', 'red', 'b3', 'gold', 'b2')[k % 5]) for k in range(6)]; jar(s, (.30, .92, .2), .24, .07, 'b2', 'steel'); [s.tube([(.28 + .02 * k, 1.0, .2), (.26 + .04 * k, 1.28, .19)], .010, 'dark', n=3) for k in range(3)]; s.tube([(.62, .92, .22), (.62, 1.04, .22)], .06, 'page', n=8); s.blob((.62, 1.06, .22), (.055, .04, .055), 'white', n=6, k=4); s.tube([(.64, 1.05, .22), (.74, 1.22, .20)], [.012, .02], 'wood', n=4); s.blob((.86, .97, .2), (.08, .05, .06), 'cloth', n=6, k=4)

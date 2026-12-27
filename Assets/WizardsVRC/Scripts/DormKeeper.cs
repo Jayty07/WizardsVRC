@@ -40,6 +40,8 @@ namespace WizardsVRC
         public string[] choiceNames;
         [Tooltip("Meshes, style by style: bed 0-7, desk 0-7...")]
         public Mesh[] things;
+        [Tooltip("What you bump into of each of them, in the same order (null: nothing).")]
+        public Mesh[] bodies;
         public int styles = 8;
         public Mesh[] crests;
         [Tooltip("Walls, then floors, then ceilings: which picture on the stack, metres a tile, and its tint.")]
@@ -118,6 +120,13 @@ namespace WizardsVRC
         {
             int i = thing * styles + style;
             return style >= styles || things == null || i >= things.Length ? null : things[i];
+        }
+
+        /// <summary>What you bump into of it.</summary>
+        public Mesh Body(int thing, int style)
+        {
+            int i = thing * styles + style;
+            return style >= styles || bodies == null || i >= bodies.Length ? null : bodies[i];
         }
 
         public Mesh Crest(int v) { return crests == null || v >= crests.Length ? null : crests[v]; }

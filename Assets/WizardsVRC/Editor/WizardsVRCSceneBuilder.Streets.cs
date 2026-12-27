@@ -269,6 +269,7 @@ namespace WizardsVRC.EditorTools
             wb.MusicArea(z, box, z.displayName);
             wb.safeBounds.Add(box);
             wb.safeNames.Add(z.displayName);
+            PokeOut(root);
             root.gameObject.SetActive(false);
             Debug.Log("[WizardsVRC World] " + z.displayName + ": laid out free of the grid: " + paper.pieces.Count + " models, " + paper.lamps.Count + " lamps, " + plan.beats.Count + " beats with " +
                       (outside.Count + within.Count) + " duel ring spots, " + caches + " caches, " + orbs.Count + " orbs, " + seats + " places to sit.");

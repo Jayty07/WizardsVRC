@@ -512,11 +512,10 @@ namespace WizardsVRC.EditorTools
             public Material paint, charm, tiles, cut, water, room, roomTiles, rig, fx, shade;
         }
 
-        private static HubMats HubMaterials(HubPaper paper, Texture2DArray stack)
+        /// <summary>The picture every painted thing on a paper wears: kept at its full size, texels hard, and smaller copies for far off.</summary>
+        private static Texture2D HubPicture(HubPaper paper)
         {
-            var m = new HubMats();
             string atlasPath = ModelsDir + "/Hubs/" + paper.atlas + ".png";
-            // Every painted thing in the hub wears this one picture: kept at its full size, texels hard, and smaller copies for far off.
             var importer = AssetImporter.GetAtPath(atlasPath) as TextureImporter;
             if (importer != null && (importer.maxTextureSize != 4096 || importer.filterMode != FilterMode.Point || !importer.mipmapEnabled || importer.textureCompression != TextureImporterCompression.Uncompressed ||
                                      importer.alphaIsTransparency || importer.wrapMode != TextureWrapMode.Clamp || importer.npotScale != TextureImporterNPOTScale.None))
@@ -537,11 +536,30 @@ namespace WizardsVRC.EditorTools
             else if (atlas.width != paper.atlasWide || atlas.height != paper.atlasHigh)
                 Debug.LogError("[WizardsVRC] " + atlasPath + " came in at " + atlas.width + " x " + atlas.height + " instead of " + paper.atlasWide + " x " + paper.atlasHigh +
                                ": set its Max Size to 4096 (select it, in the Inspector) and rebuild, or everything painted will be a smear.");
+            return atlas;
+        }
+
+        private static HubPaper _dormPaper;
+
+        /// <summary>Where the private rooms' painted pages are on their own picture (WorldData/Hubs/Dorm.txt, written by Tools/blender/build.py props Dorm).</summary>
+        private static HubPaper DormPaper()
+        {
+            string text = File.Exists(HubPaperDir + "/Dorm.txt") ? File.ReadAllText(HubPaperDir + "/Dorm.txt") : "";
+            if (_dormPaper == null || _dormPaper.text != text) _dormPaper = ReadHubPaper("Dorm");
+            return _dormPaper;
+        }
+
+        private static HubMats HubMaterials(HubPaper paper, Texture2DArray stack)
+        {
+            var m = new HubMats();
+            Texture2D atlas = HubPicture(paper);
             m.paint = HubMat(paper.name + "_Paint", "");
             m.charm = HubMat(paper.name + "_Charm", "HUB_CHARM");
             m.cut = HubMat(paper.name + "_Cut", "");
             m.room = HubMat(paper.name + "_Room", "HUB_ROOM");
             foreach (var p in new[] { m.paint, m.charm, m.cut, m.room }) p.mainTexture = atlas;
+            // (What's in the private rooms is the same in every hub, and has a picture to itself.)
+            if (paper.Marks("dorm").Count > 0) m.room.mainTexture = HubPicture(DormPaper());
             foreach (var p in new[] { m.paint, m.charm, m.room }) p.SetFloat("_GlowAlpha", 1f);
             m.cut.SetFloat("_Cutoff", 0.5f);
             m.cut.renderQueue = 2450;

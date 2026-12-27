@@ -315,7 +315,9 @@ namespace WizardsVRC.EditorTools
             four.win = HubSpeaker(bell, HubSound("Chime"), 0.7f, 14f);
             for (int x = 0; x < FourInARow.ACROSS; x++)
                 HubClick(ClickBox(t, "Column" + x, new Vector3((x - 3f) * D, 1.65f, 0f), Quaternion.identity, new Vector3(D * 0.94f, 1.6f, 0.3f)), four, "Drop" + x, "Drop a piece", b);
-            HubClick(ClickBox(t, "Clear", new Vector3(0f, 0.6f, 0f), Quaternion.identity, new Vector3(1.4f, 0.3f, 0.9f)), four, nameof(FourInARow.Clear), "Clear the board", b);
+            // (A bell at the end of the table clears it.)
+            Model(t, "Room/DeskBell", new Vector3(1.02f, 0.84f, 0f), Quaternion.Euler(0f, 90f, 0f), Vector3.one);
+            HubClick(ClickBox(t, "Clear", new Vector3(1.03f, 0.97f, 0f), Quaternion.identity, new Vector3(0.3f, 0.3f, 0.5f)), four, nameof(FourInARow.Clear), "Clear the board", b);
             foreach (float side in new[] { 0f, 180f })
             {
                 var label = WorldText(t, "FourLabel", new Vector3(0f, 2.72f, 0f), Quaternion.Euler(0f, side, 0f), new Vector2(900, 120), 0.0028f, "Stars to play", 60);

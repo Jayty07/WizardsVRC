@@ -82,7 +82,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/BattleQueuePad.cs` | Trigger zone that joins/leaves a battle queue: the boss arena teleporter pad, and the duelling circle (keeps whoever stands inside queued) |
 | `Assets/WizardsVRC/Scripts/RestoreOrb.cs` | Floating red / blue orb that drifts round the area on a wandering loop (server-clock timed, so everyone sees it in the same place): walk into it to restore health / mana (local; respawns after 30 s) |
 | `Assets/WizardsVRC/Scripts/MusicDirector.cs` | Local background music: picks the combat, character creation or hub track from what you're doing and where you are, crossfades between them, scales by the Music setting, and credits what's playing ("WildStar OST - Character Creation") over the HUD, on the map and on the title stage |
-| `Assets/WizardsVRC/Scripts/TavernJukebox.cs` | The tavern's synced video player: link, start time and pause are synced (anyone can change the song), everyone seeks to the same point, retries when VRChat rate-limits loads, and fades the speaker so it's only heard inside the tavern; mute and volume are per player. **Big screen** (synced) brings the screen down in front of the curtains at 2.2x the size for watching videos |
+| `Assets/WizardsVRC/Scripts/TavernJukebox.cs` | The tavern's synced video player: link, start time and pause are synced (anyone can change the song), everyone seeks to the same point, retries when VRChat rate-limits loads, and fades the speaker so it's only heard inside the tavern; mute and volume are per player. Nothing plays till somebody pastes a link or presses **Default song**, and the world's own music only makes way for it once a sound really comes out of it. **Big screen** (synced) brings the screen down in front of the curtains at 2.2x the size for watching videos |
 | `Assets/WizardsVRC/Scripts/FireFlicker.cs` | The tavern hearth's stylised fire: layered flame tongues stretch and sway, embers rise and the light flickers (local; only while you're near) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Magic.cs` | Crystals, gems and curios that hover and turn (native looping clips, a halo of shards round a fountain's crystal), and the hub's occlusion culling setup and bake |
 | `Assets/WizardsVRC/Scripts/PlayerHUD.cs` | Head-following HUD: name, level, health, mana, gold, and a segmented XP bar (fills in steps; on level-up it fills, flashes and starts again). In VR it sits lower and nearer the middle of your view, 1.5x bigger and turned to face your eyes (`headOffsetVR`, `vrScale`), or floats over your left hand (Settings > **VR HUD**, remembered) |
@@ -114,11 +114,14 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; `clear.py` keeps things off the stairs and out of the walls, `apart.py` keeps surfaces out of each other's planes; one `way_` script for each street (`build.py streets LanternRow`) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Streets.cs`, `...StreetMaps.cs` | Builds a street from its paper and hangs the game on it (the tunnel home, people, quest things, fights, the boss's tower, caches, orbs), and draws its page in the book's atlas from its real roads, houses and trees |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubSolid.cs` | What you bump into in the hubs and streets. Floors, walls and stairs are solid by their own shape; every prop has a body worked out from its shape (boxes round whatever of it stands between ankle and head height, so you walk under a tree's leaves but not through its trunk); low broad things you step up on; flowers, curtains and anything overhead you go through (the two lists of names at the top say which). Whatever's to be clicked is made to stick out of the body of the thing it's part of |
+| `Tools/blender/mend.py`, `lay_touch.py` | **Nothing floats.** `mend.py` goes over every prop as it's made and brings each loose part up to what should hold it, or ties it on (its table says which with what); a family with a part left hanging isn't written. `lay_touch.py` does the same for a whole hub or street: everything is let down onto what's really under it, or pushed back to the wall that's really there |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
 | `Assets/WizardsVRC/Shaders/PSXCommon.cginc` | The PS1 tricks the PSX shaders share: vertex snap, 15-bit ordered dither in chunky virtual pixels (`PSX_DITHER_RES`, 480 across), steady per-vertex random |
 | `Assets/WizardsVRC/Shaders/PSXWater.shader`, `PSXWaterfall.shader` | Spyro-style PSX water (vertex waves with a brightness shimmer and optional whitecaps, two scrolling pixel ripple layers, sparkles, affine warp, 15-bit dithered colour) and waterfall (racing streaks, foamy lip and foot, sway). Materials `Materials/PSX_Water`, `PSX_SeaSwell` (the open sea), `PSX_WaterFoam`, `PSX_Waterfall` are made once and then yours to tune; put them on any subdivided plane / sheet |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Round.cs` | The **duelling circles** (PvP encounter + countdown zone), flames, and the health / mana orbs |
+| `Assets/WizardsVRC/Scripts/SoundCheck.cs`, `MusicDirector.cs` | **Sound check**, on the book's Settings page: four chimes, each played a different way, then what the music is doing in words. See *Ambient sound* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Hangout.cs` | The working parts every place to hang out has, wherever a hub puts it: chairs you can sit in (`Seat.cs`), mugs everyone sees moved and the bell that brings them back, a mirror's switch, a synced video player with its screen and controls (`TavernJukebox`), shafts of light |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellStyles.cs` | Each attack spell's recipe (how it travels, how it lands, its wind-up, film style, bolt count, shape, handedness and arc), checked so no two travel and land alike |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellCast.cs` | Builds the rune board and casting wand, the choreography rig (rune, rings, column, bolts, beam, portals, bursts, spikes, stamp, light) re-coloured per school at runtime, the battle aura (two flame-shaped shells wearing `Shaders/AuraFlame.shader`, its flames and wind streaks), and the fade sphere; ring art by `Tools/make_spell_ring.py`, sounds by `Tools/make_spell_cast_sounds.py` |
@@ -402,6 +405,9 @@ wall, 13 in Archrock's cliffs, and 32 in Bigdig, in a street of scrapyard houses
 - **Making it yours.** The stylist's board inside has nineteen choices (walls, floor, ceiling, bed, desk, shelves, hearth, seats,
   lamps, pictures, a companion, rug, curtains, cloth, wood, the lamps' colour and brightness, the crest on the door, magic in the
   air), eight whole looks, and Surprise me. Everybody sees what you choose, and your look is saved with your character.
+- **In it.** You can sit on every seat; the fire burns (each look has a hearth of its own, from a boiler to a sleeping moon); and in the
+  tray under the board are three pens that draw on the air for everybody in the room. They come home by themselves, and the tray's end
+  wipes what's been drawn.
 
 `DormRoom` (synced: whose, locked, look, guests) and `DormKeeper` (one a hub, not synced) run them; to add a wallpaper, a floor or a
 colour, add a line to the lists at the top of `WizardsVRCSceneBuilder.HubDorms.cs`. The pictures on the desks
@@ -736,12 +742,17 @@ the build log says so. A recording can be turned down but not up, so a track tha
 `python3 Tools/measure_loudness.py --raise`, which makes the .mp3 itself louder without encoding it again (no quality is lost). While
 somebody speaks a recorded line, the music steps back to 0.45.
 
-**No VRC Spatial Audio Source, on anything.** The SDK's build panel warns that sounds have "no VRC Spatial Audio component" and offers
-to **Auto Fix** it. Leave that be. With that part on, a sound's volume drops with the distance to its object (40 m, unless set
-otherwise), and by VRChat's documentation even when it's a flat one; the music, the interface sounds and the voices stood in the middle
-of the map, far from everybody, which is most likely why the uploaded world was silent. It's a warning, not an error: the upload goes through. Should it get pressed anyway, no harm is done: when the world is packed the
-part comes off again (`PlainSoundBuildStep` in `WizardsVRCSceneBuilder.Audio.cs`, which says so in the Console), and the flat sounds
-follow the player's head as well. **WizardsVRC > Fix Sound** takes it off the open scene.
+**VRC Spatial Audio Source, on everything.** The SDK's build panel complains about sounds that have "no VRC Spatial Audio component" and
+offers to **Auto Fix** them one at a time. There's nothing for it to fix: every sound gets that part when the world is built, and again as you
+upload or press Play (`DressSounds` and `SoundBuildStep` in `WizardsVRCSceneBuilder.Audio.cs`), set so that VRChat leaves the sound as it is here:
+*Enable Spatialization* off, *Use AudioSource Volume Curve* on, *Gain* 0.1, *Far* as far as the sound itself carries (10,000 m for the music and
+the interface). Auto Fix wouldn't set them like that. **WizardsVRC > Fix Sound** does it to the open scene.
+
+**If you hear nothing**, open the book (B), **Settings**, **Sound check**. It rings a chime four ways: flat, flat without VRChat's part, from in front
+of you, and from in front of you without it; then it says what the music is doing: which track, how loud, whether it's switched off in the settings,
+and whether it's making way for a screen near you. What most likely silenced the castle before was that last one: the stage in the great hall played a
+YouTube video for everybody on arrival, and VRChat can play a video's picture without its sound. The screens now wait to be asked, and the music
+gives way only to a screen it can really hear.
 
 ## Performance
 
@@ -1041,7 +1052,7 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
 - **Music** (`MusicDirector`, built by `WizardsVRCSceneBuilder.Music.cs`, local to each player): the combat theme in
   every duel (from the top each fight), the character creation theme on the title stage and in the creator, and the
   hub theme in the castle grounds and the keep (nothing during the opening dream). Where a screen or a jukebox can be
-  heard (the commons, the theatre, the saloon...) the music makes way for it, but only while something's on that you can hear. Tracks crossfade; the hub and creation tracks carry on where they left off. The book's Settings page has
+  heard (the commons, the theatre, the saloon...) the music makes way for it, but only while something's on that you can hear: a video with no sound in it doesn't count. Tracks crossfade; the hub and creation tracks carry on where they left off. The book's Settings page has
   **Music: Full / Medium / Quiet / Off** (remembered). Tracks are `Audio/Music/Music_Hub_Temp.mp3` (a placeholder),
   `Music_Combat_World1.mp3` and `Music_CharacterCreation.mp3`; replace a file with one of the same name to change it.
   Any zone can have its own track too: drop the file into `Audio/Music` and type its name (without `.mp3`) into the

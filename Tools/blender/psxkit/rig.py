@@ -149,6 +149,19 @@ class Book:
         if out:
             self.lines += ['m|' + name] + out
 
+    def take(self, other):
+        """Everything another book says, its moves numbered as this one numbers them."""
+        said = {k: b for b, k in other.clips.items()}
+        for l in other.lines:
+            if l[:2] == 'b|':
+                q = l.split('|')
+                for i in (5, 6):
+                    k, rest = q[i].split(',', 1)
+                    if float(k) >= 0:
+                        q[i] = '%d,%s' % (self.clips.setdefault(said[int(float(k))], len(self.clips)), rest)
+                l = '|'.join(q)
+            self.lines.append(l)
+
     def save(self, path, family):
         with open(path, 'w', newline='\n') as f:
             f.write('\n'.join(['# How the %s models move, what comes off them and the shade they stand in. Written by Tools/blender (psxkit/rig.py): don\'t edit here.' % family] + ['c|%s' % base64.b64encode(b).decode() for b in self.clips] + self.lines) + '\n')
@@ -270,6 +283,8 @@ def afloat(sc, ground='foot', fix=None, times=10, near=.0025, floor=None):
             on = P0[:, :, 2].min(1) < lo[2] + .008
         elif fix == 'ceiling':
             on = P0[:, :, 1].max(1) > hi[1] - .008
+        elif fix == 'dorm':                     # (anywhere on a dorm room's own walls, floors or ceiling: props_dorm.py)
+            on = (abs(P0[:, :, 0]).max(1) > 5.185) | (P0[:, :, 2].min(1) < .012) | (P0[:, :, 2].max(1) > 8.985) | (P0[:, :, 1].min(1) < .008) | ((P0[:, :, 1].min(1) < .508) & (P0[:, :, 2].min(1) > 5.52)) | (P0[:, :, 1].max(1) > 4.69)
         else:                                   # (nothing to hold it but itself: it's one thing, whatever that is)
             count = np.bincount(root[piece]); on = root[piece] == int(count.argmax())
         held = set(root[piece[on]].tolist())

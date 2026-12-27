@@ -24,6 +24,10 @@ namespace WizardsVRC
         public GameObject inside;
         [Tooltip("What its owner can swap, in DormKeeper's order from the bed on.")]
         public MeshFilter[] things;
+        [Tooltip("What you bump into of each of those (null: it's flat, or hung up).")]
+        public MeshCollider[] bodies;
+        [Tooltip("The pens in the tray under the board.")]
+        public StarPen[] pens;
         [Tooltip("Everything that wears the room's cloth, wood and lamplight.")]
         public Renderer[] painted;
         [Tooltip("The door, its crest and the plate: seen from outside whether or not the room is.")]
@@ -268,6 +272,8 @@ namespace WizardsVRC
         {
             if (_seen == on) return;
             _seen = on;
+            // (Pens left lying about go back to their tray as the room's put away.)
+            if (!on && pens != null) foreach (StarPen p in pens) if (p != null) p.TidyAway();
             if (inside != null) inside.SetActive(on);
             if (on) Wear();
         }
@@ -312,6 +318,10 @@ namespace WizardsVRC
                     Mesh m = keeper.Thing(i, keeper.Pick(look, DormKeeper.BED + i));
                     things[i].sharedMesh = m;
                     things[i].gameObject.SetActive(m != null);
+                    if (bodies == null || i >= bodies.Length || bodies[i] == null) continue;
+                    Mesh body = keeper.Body(i, keeper.Pick(look, DormKeeper.BED + i));
+                    bodies[i].sharedMesh = body;
+                    bodies[i].enabled = body != null;
                 }
             MaterialPropertyBlock b = keeper.Colours(look);
             if (painted != null) foreach (Renderer r in painted) if (r != null) r.SetPropertyBlock(b);

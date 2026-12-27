@@ -9,11 +9,12 @@ using VRC.SDKBase;
 namespace WizardsVRC
 {
     /// <summary>
-    /// The tavern's video player. Everyone hears and sees the same song at the same point: the link, the server time
-    /// it started at and whether it is paused are synced, and each player seeks to match. Anyone can paste a link
-    /// (it takes over for everyone), go back to the default song, or pause and resume. The music is only heard inside
-    /// the tavern: the speaker fades out as you step out of the doors and back in as you return. Mute and volume are
-    /// just for you.
+    /// A screen anyone can put a video on (the castle's stage and theatre, the saloon...). Everyone hears and sees the same song at
+    /// the same point: the link, the server time it started at and whether it is paused are synced, and each player seeks to
+    /// match. Nothing's on until somebody pastes a link or presses Default song (which takes over for everyone). It's only heard
+    /// where it is: the speaker fades out as you step out of the room and back in as you return. Mute and volume are
+    /// just for you. The world's own music makes way for it, but only while its speaker is really making a sound (IsHeard):
+    /// videos often reach VRChat with a picture and no sound.
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.Manual)]
     public class TavernJukebox : UdonSharpBehaviour
@@ -21,7 +22,7 @@ namespace WizardsVRC
         [Header("Player")]
         public BaseVRCVideoPlayer player;
         public AudioSource speaker;
-        [Tooltip("Played when the instance opens and by the Default Song button.")]
+        [Tooltip("Played by the Default Song button.")]
         public VRCUrl defaultUrl;
 
         [Header("Controls")]
@@ -83,7 +84,6 @@ namespace WizardsVRC
         private void Start()
         {
             UpdateLabels();
-            if (_version == 0) SendCustomEventDelayedSeconds(nameof(InitIfEmpty), Networking.IsOwner(gameObject) ? 0.5f : 3f);
         }
 
         private void OnEnable()
@@ -92,13 +92,6 @@ namespace WizardsVRC
             _loadedVersion = -1;
             _ready = false;
             if (_version > 0) Load();
-        }
-
-        /// <summary>Nobody has started anything yet (a new instance): start the default song for everyone.</summary>
-        public void InitIfEmpty()
-        {
-            if (_version != 0 || defaultUrl == null || string.IsNullOrEmpty(defaultUrl.Get())) return;
-            StartForEveryone(defaultUrl);
         }
 
         // ------------------------------------------------------------------ controls
@@ -191,7 +184,21 @@ namespace WizardsVRC
         /// <summary>Is something playing on here that this player can hear? (The world's own music makes way for it, and only then: MusicDirector.)</summary>
         public bool IsHeard()
         {
-            return _ready && !_paused && !_muted && volume > 0.01f && player != null && player.IsPlaying;
+            return _ready && !_paused && !_muted && volume > 0.01f && player != null && player.IsPlaying && Time.time - _soundAt < 4f;
+        }
+
+        // When a sound last came out of the speaker, and when to listen to it next.
+        private float _soundAt = -99f, _listenAt;
+        private float[] _wave;
+
+        /// <summary>Is anything coming out of the speaker? (Asked a few times a second while it's turned up.)</summary>
+        private void Listen()
+        {
+            if (Time.time < _listenAt || speaker == null || speaker.volume < 0.02f || player == null || !player.IsPlaying) return;
+            _listenAt = Time.time + 0.2f;
+            if (_wave == null) _wave = new float[256];
+            speaker.GetOutputData(_wave, 0);
+            for (int i = 0; i < _wave.Length; i += 3) if (Mathf.Abs(_wave[i]) > 0.0002f) { _soundAt = Time.time; return; }
         }
 
         private bool NearEnough()
@@ -345,6 +352,7 @@ namespace WizardsVRC
                 float target = inside && !_muted ? volume : 0f;
                 float step = Time.deltaTime / Mathf.Max(0.05f, fadeSeconds);
                 speaker.volume = Mathf.MoveTowards(speaker.volume, target, step);
+                Listen();
             }
             // The player piano's keys dance while a song plays (only drawn near the saloon anyway).
             if (pianoKeys != null && pianoKeys.Length > 0)
@@ -401,7 +409,7 @@ namespace WizardsVRC
             if (volumeLabel != null) volumeLabel.text = "Your volume: " + Mathf.RoundToInt(volume * 100f) + "%";
             if (sizeLabel != null) sizeLabel.text = _bigScreen ? "Normal screen" : "Big screen";
             if (statusLabel == null) return;
-            if (_version == 0) statusLabel.text = "Nothing playing";
+            if (_version == 0) statusLabel.text = defaultUrl != null && !string.IsNullOrEmpty(defaultUrl.Get()) ? "Paste a link, or press Default song" : "Paste a link";
             else if (!_ready) return;
             else if (_paused) statusLabel.text = "Paused";
             else statusLabel.text = "Now playing: " + ShortUrl(_url);

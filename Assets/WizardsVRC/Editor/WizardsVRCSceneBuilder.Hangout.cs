@@ -120,7 +120,7 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// The controls: a link field and Play, Pause, Stop (the rooms) or Default song (the theatre), Mute and volume, on a
+        /// The controls: a link field and Play, Pause, Default song (where there is one) or Stop, Mute and volume, on a
         /// panel at 'pos' (+Z of 'rot' = the way you look at it). 'compact' is the small desk panel in a room.
         /// </summary>
         private static void TavernVideoControls(Transform t, TavernJukebox jukebox, Vector3 pos, Quaternion rot, bool compact, string title, string hint)
@@ -147,7 +147,8 @@ namespace WizardsVRC.EditorTools
             jukebox.statusLabel = Label(cr, "Status", new Vector2(0, 168), new Vector2(860, 50), "Nothing playing", 24, TextAnchor.MiddleCenter);
             jukebox.urlField = UrlField(cr, "Link", new Vector2(-95, 92), new Vector2(650, 72), target);
             Button(cr, "PlayLink", new Vector2(335, 92), new Vector2(170, 72), "Play", new Color(0.25f, 0.45f, 0.2f), target, nameof(TavernJukebox.OnUrlEntered));
-            if (compact) Button(cr, "Stop", new Vector2(-285, 0), new Vector2(270, 76), "Stop", JukeboxButton, target, nameof(TavernJukebox.StopForEveryone));
+            bool song = jukebox.defaultUrl != null && !string.IsNullOrEmpty(jukebox.defaultUrl.Get());
+            if (!song) Button(cr, "Stop", new Vector2(-285, 0), new Vector2(270, 76), "Stop", JukeboxButton, target, nameof(TavernJukebox.StopForEveryone));
             else Button(cr, "Default", new Vector2(-285, 0), new Vector2(270, 76), "Default song", JukeboxButton, target, nameof(TavernJukebox.PlayDefault));
             var pause = Button(cr, "Pause", new Vector2(0, 0), new Vector2(270, 76), "Pause", JukeboxButton, target, nameof(TavernJukebox.TogglePause));
             jukebox.pauseLabel = pause.GetComponentInChildren<Text>();

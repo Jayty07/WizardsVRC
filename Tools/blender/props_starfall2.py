@@ -155,19 +155,6 @@ def WallNiche(s):
     [cushion(s, (x, .60, .50), 1.0, .20, .80, 'pad') for x in (-1.1, 0, 1.1)]; [cushion(s, (q * 1.3, .84, .30), .5, .46, .2, 'gold', (-18, q * -14, 0)) for q in (-1, 1)]; [clump(s, (q * 1.95, 0, .4), .7, n=9, b=4) for q in (-1, 1)]
 
 
-@prop(F, 64, n=3)
-def FloorCushion(s, i):
-    """A cushion to flop on, a metre or so across: 0 round and tufted, 1 square with tassels, 2 a heap of them. Slots Paint, Cloth."""
-    mats(s, 99)
-    if i == 0:
-        s.blob((0, .17, 0), (.55, .18, .55), 'pad', n=12, k=5, power=2.6); s.blob((0, .33, 0), (.06, .04, .06), 'gold', n=6, k=3); [s.tube([(.06 * math.cos(a), .335, .06 * math.sin(a)), (.50 * math.cos(a), .27, .50 * math.sin(a))], .012, 'gold', n=3) for a in np.linspace(0, TAU, 9)[:-1]]
-    elif i == 1:
-        cushion(s, (0, .15, 0), 1.0, .30, 1.0, 'cloth', (0, 12, 0)); [s.spike((q * .36, .15, g * .36), (q * .52, .04, g * .52), .05, 'gold', n=5, steps=1) for q in (-1, 1) for g in (-1, 1)]
-    else:
-        for k, (x, y, z, rx, ry, rz, m) in enumerate(((0, .15, 0, 0, 10, 0, 'pad'), (.72, .15, .2, 0, 50, 0, 'cloth'), (-.62, .15, .36, 0, -30, 0, 'gold'), (.18, .15, .74, 0, 0, 0, 'cloth'), (.30, .44, .30, 6, 30, 4, 'pad'), (-.34, .42, .10, -20, -20, 10, 'cloth'), (.05, .52, -.30, -50, 5, 0, 'pad'), (.68, .50, -.12, -40, 40, 8, 'gold'))):
-            cushion(s, (x, y, z), .86, .28, .86, m, (rx, ry, rz))
-
-
 # ------------------------------------------------------------------ the gardens
 @prop(F, 64, ground=None)
 def CanalBridge(s):
@@ -468,14 +455,6 @@ def Firefly(s):
 
 
 # ------------------------------------------------------------------ the rooms
-@prop(F, 64)
-def TheatreSeat(s):
-    """A velvet love seat for the Lantern Theatre: 1.9 wide, a star on its back, cup holders, facing +z (seat .5). Slot Paint."""
-    mats(s, 99); s.box((0, .20, 0), (1.7, .34, .8), 'darky', bevel=.02); cushion(s, (0, .46, .04), 1.66, .24, .84, 'pad'); P = [(-.90, 0), (.90, 0), (.95, .70), (.62, .98), (.0, 1.12), (-.62, .98), (-.95, .70)]; s.slab(P, .22, 'pad', c=(0, .34, -.42), rot=(-10, 0, 0), bulge=.08); s.tube([(x, .34 + y * .985, -.42 - y * .176) for x, y in P[1:-1]], .06, 'gold', n=5); s.slab(star5(.20), .05, 'gold', c=(0, 1.02, -.42), rot=(-10, 0, 0))
-    for q in (-1, 1):
-        s.box((q * .92, .38, .02), (.18, .74, .86), 'pad', bevel=.03); s.blob((q * .92, .78, .02), (.12, .09, .46), 'pad', n=7, k=4); s.lathe([(.055, 0), (.055, .02)], 'gold', n=7) if False else s.tube([(q * .92, .82, .32), (q * .92, .88, .32)], .07, 'gold', n=8, cap1='ink')
-
-
 @prop(F, 64)
 def SnackCart(s):
     """A popcorn cart: glass box full, striped roof, two wheels, bottles of fizz. 1.5 x 2.3 high, facing +z. Slot Paint."""

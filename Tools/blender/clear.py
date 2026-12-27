@@ -350,3 +350,25 @@ if __name__ == '__main__':
             q = L.items[i]; print('  up   %-34s touches nothing, at (%.1f, %.1f, %.1f)' % (q['group'] + ':' + q['model'], *p))
         for i, f, p in B:
             q = L.items[i]; AIRY.search(q['model']) and f < .8 or print('  in   %-34s %3d%% at (%.1f, %.1f, %.1f), stands at (%.1f, %.1f, %.1f)' % (q['group'] + ':' + q['model'], f * 100, *p, *q['pos']))
+
+
+# What a hub's script put where people have to get by (found by walking everywhere there is with every prop solid): left out. (model, x, z)
+IN_THE_WAY = {
+    'Archrock': [('Street/Barrel', 38.3, 36.6), ('Street/Crate0', -37.4, -30.6), ('Street/Basket3', -36.6, -61.7), ('Starfall/ScopeSmall', -38.75, -61.6), ('Archrock/CushionPile1', -29.0, 4.2), ('Green/PotBush0', -36.5, -59.35), ('Green/PotAgave', 36.5, -61.6), ('Green/PotAgave', 38.75, -61.6), ('Room/BookPile1', -39.95, 36.65)],
+    'Bigdig': [('Room/LibraryLadder', -1.6, -49.3), ('Bigdig/CogTable0', -46.1, 37.7)],
+}
+
+
+def ways(L, say=True):
+    """Takes away what stands in a way that has to stay open."""
+    gone = []
+    for m, x, z in IN_THE_WAY.get(L.name, ()):
+        near = [(math.hypot(q['pos'][0] - x, q['pos'][2] - z), i) for i, q in enumerate(L.items) if q['k'] == 'm' and q['model'] == m]; d, i = min(near, default=(9, -1))
+        if d < .8:
+            gone.append(i)
+        elif say:
+            print('  (no %s in the way at %.1f, %.1f any more)' % (m, x, z), flush=True)
+    for i in sorted(set(gone), reverse=True):
+        del L.items[i]
+    if say and gone:
+        print('  %d things taken out of the way' % len(set(gone)), flush=True)

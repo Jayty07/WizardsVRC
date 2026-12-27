@@ -144,10 +144,10 @@ def marshal(L):
     # the pit by the stove
     R.put('Sight/Stove', .3, 9.0, 180, solid=.8); R.mark('hearth', .3, 9.4, 180); R.put('HideSofa1', -1.1, 7.4, 70, Paint='#3a5a8a'); R.put('HideSofa1', 1.7, 7.4, -70); R.put('WagonTable', .3, 6.9, 0, scale=.62)
     # two cells with their doors open: anyone may be arrested, for the picture
-    [R.put('CellBars', 6.9, z, a) for z, a in ((4.85, 180),)]
+    [R.put('CellBars', 6.9, z, a, solid=True) for z, a in ((4.85, 180),)]
     for z, p in ((5.9, 0), (10.4, 1)):
         R.put('Cot', 7.9, z + .8, 180, Cloth='Blanket'); R.put('Room/Stool', 5.6, z + 2.2, 0); R.put('Street/Jar1', 8.8, z + 2.2, 0, scale=.6, Pot='#d07848')
-    R.put('CellBars', 4.55, 7.3, 90) ; R.put('CellBars', 4.55, 11.7, 90); R.lamp(7, 2.4, 7.2, LAMP, 6, 1.0); R.lamp(7, 2.4, 12, LAMP, 6, 1.0)
+    R.put('CellBars', 4.55, 7.3, 90, solid=True); R.put('CellBars', 4.55, 11.7, 90, solid=True); R.lamp(7, 2.4, 7.2, LAMP, 6, 1.0); R.lamp(7, 2.4, 12, LAMP, 6, 1.0)
     # the front: a bench of the waiting, and the deputies' board
     R.put('PlankBench', -7.6, 2.4, 90); R.put('PlankTable2', -5.0, 3.0, 90, scale=.85); R.put('PlankBench', -3.6, 3.0, 270, scale=.85); R.put('Starfall/HatStand', 2.6, 1.0, 40); R.put('Checkpoint1', 5.9, 1.2, 0, scale=.8, Glow='#ff4030*1'); R.rug(-1.2, 3.4, 2, 90)
     # the bunks over the cells

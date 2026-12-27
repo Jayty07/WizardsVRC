@@ -175,7 +175,7 @@ def banks(L):
             scatter(R, street(R), (min(q * 17.6, q * 24.2), z0 + .4), (max(q * 17.6, q * 24.2), z1 - .4), ok=lambda x, z, ex=ex: abs(x) > ex(z) + 1.0, ways=ways, gap=1.3, most=34, seed=11 * c + (q > 0) * 5)
             if c in (0, 3):                      # and off the street, where the rock leaves room
                 scatter(R, street(R), (min(q * 24.2, q * 26.6), -81 if c == 0 else 45.2), (max(q * 24.2, q * 26.6), -63.4 if c == 0 else 66), ways=ways, gap=1.2, most=16, seed=40 + c)
-            moths(R, 7, (q * 21.6 - 3, z0 + 2), (q * 21.6 + 3, z1 - 2), (BANK + 2.2, BANK + 5), seed=60 + c + 9 * (q > 0)); R.air('Roller', q * 21.9, BANK + .45, (z0 + z1) / 2, 0, 'Tumble'); R.air('AirHat%d' % (c % 3), q * 20.4, BANK + 2.6, z0 + 9, 30, 'Drift', Paint=HUES[c]); R.air(('RopeDance', 'ShoeRing', 'CardFlock', 'DanceCactus0')[c], q * 23.4, BANK + (0, 2.4, 2.8, 0)[c], (z0 + z1) / 2 + 5.5, 40 * c, ('Dance', 'Juggle', 'Flock', 'Dance')[c], **(dict(Pot='#c84a3a') if c == 3 else {}))
+            moths(R, 7, (q * 21.6 - 3, z0 + 2), (q * 21.6 + 3, z1 - 2), (BANK + 2.2, BANK + 5), seed=60 + c + 9 * (q > 0)); R.air('Roller', q * 21.9, BANK + .45, (z0 + z1) / 2, 0, 'Tumble'); R.air('AirHat%d' % (c % 3), q * 20.4, BANK + 2.6, z0 + 9, 30, 'Drift', Paint=HUES[c]); R.air(('RopeDance', 'ShoeRing', 'CardFlock', 'DanceCactus0')[c], q * (23.4, 23.4, 23.4, 22.7)[c], BANK + (0, 2.4, 2.8, 0)[c], (z0 + z1) / 2 + (5.5, 5.5, 5.5, 1.8)[c], 40 * c, ('Dance', 'Juggle', 'Flock', 'Dance')[c], **(dict(Pot='#c84a3a') if c == 3 else {}))
     # things strung over it all: from the roofs to the steamer
     L.group = 'Lines'; R = zone(L, 'Lines', 0)
     for k, z in enumerate((-38.0, -27.0, -17.4, -6.0, 3.6, 13.6)):

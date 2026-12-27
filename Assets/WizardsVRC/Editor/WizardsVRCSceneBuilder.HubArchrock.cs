@@ -89,6 +89,7 @@ namespace WizardsVRC.EditorTools
             int seats = HubSeats(root, paper, ArchrockSeats, 3, b);
             BuildDorms(root, paper, made, mats, layers, b);
             ArchrockEdges(root);
+            PokeOut(root);
             Debug.Log("[WizardsVRC] Archrock: " + paper.pieces.Count + " models, " + paper.lamps.Count + " lamps, " + seats + " places to sit, " + paper.Marks("dorm").Count + " private rooms in the cliffs.");
             return about;
         }

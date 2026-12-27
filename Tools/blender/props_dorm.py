@@ -45,7 +45,7 @@ def _window():
     x, w, f, h = SEA; return (x - w / 2, x + w / 2, f, f + h)
 
 
-@prop(F, 16, ground=None)
+@prop(F, 16, ground=None, fix='dorm')
 def DormWalls(s):
     """The four walls, their pattern by the metre (slot @Paper)."""
     mats(s, 99); dx, dw, dh = DOOR
@@ -54,19 +54,19 @@ def DormWalls(s):
         plate(s, (q * W, 0, 0), (0, 0, 1), (0, 1, 0), cells(0, D, 1.6), cells(0, TOP, 1.6), 'tpaper', want=(-q, 0, 0), uv=1.0)
 
 
-@prop(F, 16, ground=None)
+@prop(F, 16, ground=None, fix='dorm', loose=True)
 def DormFloor(s):
     """The floor and the step up to the window, by the metre (slot @Floor)."""
     mats(s, 99); plate(s, (0, 0, 0), (1, 0, 0), (0, 0, 1), cells(-W, W, 1.6), [0, 1.4, 2.8, 4.2, 5.2, EDGE], 'tfloor', want=(0, 1, 0), uv=1.0); plate(s, (0, STEP, 0), (1, 0, 0), (0, 0, 1), cells(-W, W, 1.6), [EDGE, 6.7, 7.85, D], 'tfloor', want=(0, 1, 0), uv=1.0); quadz(s, [(-1.9, STEP / 2, 5.2), (1.9, STEP / 2, 5.2), (1.9, STEP / 2, EDGE), (-1.9, STEP / 2, EDGE)], 'tfloor', (0, 1, 0), [(-1.9, 0), (1.9, 0), (1.9, .35), (-1.9, .35)])
 
 
-@prop(F, 16, ground=None)
+@prop(F, 16, ground=None, fix='dorm')
 def DormCeil(s):
     """The ceiling, by the metre (slot @Ceil)."""
     mats(s, 99); plate(s, (0, TOP, 0), (1, 0, 0), (0, 0, 1), cells(-W, W, 1.6), cells(0, D, 1.6), 'tceil', want=(0, -1, 0), uv=1.0)
 
 
-@prop(F, 128, ground=None)
+@prop(F, 128, ground=None, fix='dorm')
 def DormTrim(s):
     """The woodwork: skirting, a rail to hang pictures from, beams, the door's frame, the steps' edges, the window over the sea with its cushioned seat and shelves either side of it."""
     dmats(s); dx, dw, dh = DOOR; x0, x1, y0, y1 = _window()
@@ -100,7 +100,7 @@ def DormTrim(s):
     s.box((-1.62, 1.35, .03), (.20, .30, .05), 'brass', bevel=.01); s.slab(crescent(.06), .03, 'gold', c=(-1.62, 1.35, .07))
 
 
-@prop(F, 64, ground=None)
+@prop(F, 64, ground=None, fix='dorm')
 def DormDoor(s):
     """The door leaf, hung on its left edge (x 0 to 1.86), 2.84 high, both sides alike: planks, straps, a small round light. Slot Timber."""
     dmats(s); w, h = 1.86, 2.84
@@ -110,7 +110,7 @@ def DormDoor(s):
         [s.box((w / 2 - .06, y, q * .055), (w - .2, .13, .03), 'iron', bevel=.005) for y in (.45, h - .45)]; [ball(s, (x, y, q * .075), .03, 'iron', 5, 3) for x in (.25, .8, 1.35) for y in (.45, h - .45)]; s.ringtube((w / 2, 1.95, q * .05), .23, .045, 'gold', n=12, k=4); quadz(s, [(w / 2 + .21 * math.cos(a), 1.95 + .21 * math.sin(a), q * .052) for a in np.linspace(0, TAU, 13)[:-1]], 'glow', (0, 0, q)); s.ringtube((w - .20, 1.12, q * .09), .08, .018, 'gold', n=9, k=4); ball(s, (w - .20, 1.21, q * .07), .035, 'gold')
 
 
-@prop(F, 32, ground=None, n=8)
+@prop(F, 32, n=8, ground=None, fix='dorm')
 def DormCrest(s, i):
     """What the owner hangs on the door, gold, .5 across, back to z 0: an owl, a leaf, a shell, a star, a flame, a snowflake, a bat, a cog."""
     dmats(s)
@@ -132,19 +132,13 @@ def DormCrest(s, i):
         cog(s, (0, 0, .03), .24, .05, 'brass', n=10, axis='z') if False else (s.slab([(r * math.cos(a), r * math.sin(a)) for k in range(10) for r, a in ((.19, TAU * (k - .25) / 10), (.25, TAU * (k - .16) / 10), (.25, TAU * (k + .16) / 10), (.19, TAU * (k + .25) / 10))], .05, 'brass', c=(0, 0, .03)), s.ringtube((0, 0, .06), .10, .025, 'gold', n=10, k=4), ball(s, (0, 0, .06), .04, 'glow'))
 
 
-@prop(F, 64, ground=None)
+@prop(F, 64, ground=None, fix='dorm')
 def DormPlate(s):
     """The name board beside a dorm's door, .95 x .56, back to z 0: its owner's name is written on it by the game. Slot Timber."""
     dmats(s); s.slab([(-.48, -.22), (.48, -.22), (.52, 0), (.48, .22), (.2, .27), (0, .34), (-.2, .27), (-.48, .22), (-.52, 0)], .06, 'timb', c=(0, 0, .04)); s.box((0, 0, .075), (.84, .34, .02), 'cream', bevel=.005); [s.tube([(q * .34, .26, .04), (q * .30, .46, .02)], .012, 'iron', n=4) for q in (-1, 1)]; [ball(s, (q * .45, 0, .08), .03, 'gold', 6, 4) for q in (-1, 1)]
 
 
-@prop(F, 64, ground=None)
-def DormBoard(s):
-    """The stylist's board inside the door, 1.9 x 1.5, back to z 0, its middle at y 0: a painter's palette for a crest, brushes in a tray. The game draws its buttons on it. Slot Timber."""
-    dmats(s); s.box((0, 0, .03), (1.86, 1.46, .05), 'night', bevel=.005); s.tube([(x, y, .05) for x, y in ((-.95, -.75), (.95, -.75), (.95, .75), (-.95, .75), (-.95, -.75))], .06, 'timbt', n=4); [ball(s, (q * .95, e * .75, .06), .07, 'gold', 7, 4) for q in (-1, 1) for e in (-1, 1)]; s.slab([(.24 * math.cos(a) * (1 + .15 * math.cos(2 * a)), .16 * math.sin(a)) for a in np.linspace(0, TAU, 14)[:-1]], .04, 'timb', c=(0, .94, .05)); [ball(s, (.15 * math.cos(a), .94 + .09 * math.sin(a), .08), (.035, .035, .015), m, 6, 3) for a, m in ((.3, 'red'), (1.2, 'amber'), (2.1, 'lime'), (3.0, 'sky'), (3.9, 'plum'))]; s.box((0, -.86, .12), (1.2, .06, .20), 'timb', bevel=.01); [s.tube([(-.4 + .2 * k, -.82, .12), (-.4 + .2 * k + .03, -.60, .10)], [.012, .02], ('red', 'sky', 'gold', 'lime', 'pink')[k], n=4) for k in range(5)]
-
-
-@prop(F, 64, ground=None)
+@prop(F, 64, ground=None, fix='dorm')
 def DormMirror(s):
     """The frame of the room's own mirror, 2.2 x 2.5 inside, back to z 0, its foot at y 0: a carved arch, two small lamps. Slots Timber, Glow."""
     dmats(s); P = arch_pts(0, 2.3, .04, 2.75, 'round', 8); s.tube([(x, y, .05) for x, y in P], .10, 'timbt', n=6); s.box((0, .02, .08), (2.6, .12, .26), 'timb', bevel=.02); quadz(s, [(x, y, .02) for x, y in P], 'steel', (0, 0, 1)); star(s, (0, 2.86, .08), .20); [(s.tube(bend([(q * 1.2, 1.55, .04), (q * 1.42, 1.5, .16), (q * 1.42, 1.72, .2)], 4), .025, 'gold', n=4), s.lathe([(0, 0)], 'gold') if False else ball(s, (q * 1.42, 1.84, .2), (.10, .13, .10), 'glow', 7, 5)) for q in (-1, 1)]
@@ -155,7 +149,7 @@ def _mattress(s, w=1.9, l=2.3, y=.42, blanket=1, pillows=2):
     s.box((0, y, .02), (w, .22, l), 'white', bevel=.05); s.blob((0, y + .16, .02 + l * .16), (w * .52, .17, l * .36), 'cloth', n=10, k=4, power=3.2); [cushion(s, (x, y + .24, -l * .36), w / 2 - .06, .22, .46, 'white', (-16, a, 0)) for x, a in (((-w / 4, 5), (w / 4, -6)) if pillows == 2 else ((0, 0),))]; s.box((0, y + .19, -l * .13), (w * 1.01, .10, .26), 'white', bevel=.03)
 
 
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormBed(s, i):
     """A bed, 2 x 2.5, its head to the left wall. 0 a four-poster with a night-sky tester, 1 a log bed under a toadstool, 2 a rowing boat, 3 a crescent moon, 4 iron with dragons at the posts, 5 a sleigh of ice, 6 a velvet one with bat's wings, 7 brass and cogs."""
     dmats(s); (bx, by, bz), bt = BED
@@ -246,7 +240,7 @@ def _seat(s, i, at=(0, 0, 1.18), back=True):
                 s.slab([(-.24, 0), (.24, 0), (.26, .5), (.12, .62), (0, .56 if i == 5 else .72), (-.12, .62), (-.26, .5)], .05, ('', '', '', '', '', 'ice', 'velvet', '')[i], c=(0, .56, -.27), rot=(-8, 0, 0))
 
 
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormDesk(s, i):
     """A desk against the right wall, with its chair: 0 a roll-top with an owl, 1 a tree stump with a bough over it, 2 a chart table on barrels, 3 a star table with a telescope, 4 an anvil and a slab, 5 a block of ice, 6 a writing desk on claws, 7 a workbench with a vice."""
     dmats(s)
@@ -300,7 +294,7 @@ def gear(s, c, r, m, n=10, t=.05, rot=(0, 0, 0), hub='gold'):
 
 
 # ------------------------------------------------------------------ what the room's things are kept in
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormStore(s, i):
     """Shelves and cupboards against the left wall, 3.4 wide: 0 a bookcase and its ladder, 1 a hollow tree to hang clothes in, 2 half a boat stood on end among sea chests, 3 a moon-door cabinet with worlds on its shelves, 4 a smith's rack and a strongbox, 5 an ice cupboard with flowers frozen in it, 6 three coffins of curiosities, 7 lockers with portholes."""
     dmats(s)
@@ -401,153 +395,10 @@ def DormStore(s, i):
 
 
 # ------------------------------------------------------------------ the hearth: every one of them round the same fire
-@prop(F, 64, ground=None)
-def DormFire(s):
-    """The fire itself, for any hearth: tongues over logs. Slot Glow (its colour)."""
-    dmats(s); s.paint('hot', 'glow', C(1, .97, .84), hot=C(1, 1, .95)); (hx, hy, hz), ht = HEARTH
-    with s.at((hx, hy, hz), ht):
-        [s.tube([(-.32, .30 + .05 * k, .36 + .12 * k), (.32, .32 + .05 * (1 - k), .52 - .10 * k)], .055, 'darkt', n=6, cap0='ember', cap1='ember') for k in (0, 1)]; [s.tube(bend([(x, .32, z), (x + .04 * q, .32 + h_ * .45, z), (x - .02 * q, .32 + h_, z)], 5), [w, w * 1.15, w * .9, w * .55, w * .25, .003], 'glow', n=6) for x, z, h_, w, q in ((-.20, .44, .46, .085, 1), (0, .42, .72, .12, -1), (.21, .46, .50, .09, 1), (.10, .54, .36, .06, -1))]; s.tube(bend([(0, .32, .50), (.02, .5, .50), (0, .70, .50)], 4), [.07, .075, .05, .025, .003], 'hot', n=5)
-
-
-@prop(F, 128, n=8, ground=None)
-def DormHearth(s, i):
-    """A fireplace against the right wall, 2.6 wide, its fire .45 out from the wall and .3 up: 0 stone with a clock on the mantel, 1 a clay oven grown over, 2 a ship's stove, 3 a crescent holding a star, 4 a dragon's open mouth, 5 a hearth of ice, 6 a black pointed arch with gargoyles, 7 a boiler. Slots Timber, Glow."""
-    dmats(s); s.paint('soot', 'stone', C(.12, .10, .12), crack=6); s.paint('warm', 'stone', C(.78, .70, .64), crack=4); s.paint('clay', 'plain', C(.80, .52, .36), brush=.5); s.paint('blackm', 'stone', C(.20, .17, .23), crack=3); s.paint('scale', 'plain', C(.62, .18, .12), brush=.7)
-
-    def mouth(w=1.1, h=1.05, kind='round', z0=.10, z1=.70, y0=.10):
-        """The inside of it: a dark box open to the front."""
-        x = w / 2; quadz(s, [(-x, y0, z0), (x, y0, z0), (x, y0 + h, z0), (-x, y0 + h, z0)], 'soot', (0, 0, 1)); quadz(s, [(-x, y0, z0), (x, y0, z0), (x, y0, z1), (-x, y0, z1)], 'soot', (0, 1, 0)); [quadz(s, [(q * x, y0, z0), (q * x, y0 + h, z0), (q * x, y0 + h, z1), (q * x, y0, z1)], 'soot', (-q, 0, 0)) for q in (-1, 1)]; quadz(s, [(-x, y0 + h, z0), (x, y0 + h, z0), (x, y0 + h, z1), (-x, y0 + h, z1)], 'soot', (0, -1, 0))
-    def grate(z=.45):
-        [s.tube([(x, .24, z - .22), (x, .24, z + .22), (x, .36, z + .26)], .018, 'iron', n=4) for x in np.linspace(-.36, .36, 5)]; [s.tube([(-.42, .22, z + q * .16), (.42, .22, z + q * .16)], .022, 'iron', n=4) for q in (-1, 1)]; [s.tube([(q * .38, .22, z + e * .16), (q * .38, .10, z + e * .16)], .02, 'iron', n=4) for q in (-1, 1) for e in (-1, 1)]
-    with s.at(*HEARTH):
-        if i == 0:
-            mouth(); grate(); [s.box((q * .86, .66, .36), (.62, 1.32, .72), 'warm', bevel=.03) for q in (-1, 1)]; [s.box((q * .60 + .0, .18 + .30 * k, .40), (.18 if k % 2 else .28, .28, .74), 'stone', bevel=.02) for q in (-1, 1) for k in range(4)]; s.box((0, 1.30, .36), (2.34, .30, .72), 'warm', bevel=.02); s.slab([(-.16, 0), (.16, 0), (.24, .34), (-.24, .34)], .10, 'stone', c=(0, 1.12, .74)); s.box((0, 1.54, .40), (2.6, .14, .86), 'timb', bevel=.02); s.rings([[(a * w, y, b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, w, d in ((1.6, 1.0, .60), (3.2, .72, .46), (TOP, .72, .46))], 'warm', crease=20); s.box((0, .05, .60), (2.4, .10, 1.2), 'stone', bevel=.02)
-            with s.at((0, 1.61, .50)):
-                s.rings([s.ring((0, y, 0), a, b, 8, phase=.5) for y, a, b in ((0, .22, .11), (.06, .20, .10), (.30, .17, .09), (.40, .08, .06))], 'timb', crease=30); quadz(s, [(.10 * math.cos(a), .20 + .10 * math.sin(a), .105) for a in np.linspace(0, TAU, 13)[:-1]], 'white', (0, 0, 1)); s.ringtube((0, .20, .105), .10, .014, 'gold', n=12, k=4); s.box((0, .235, .112), (.012, .07, .006), 'ink'); s.box((.025, .20, .112), (.05, .012, .006), 'ink')
-            [candle(s, (q * .85, 1.61, .50), .24, .035, 'brass') for q in (-1, 1)]; [s.box((.42 + .08 * k, 1.73, .46), (.06, .22 + .03 * (k % 2), .18), 'b%d' % k) for k in range(4)]; ball(s, (-.45, 1.70, .50), .09, 'glow', 8, 5); [s.tube([(1.10, .1, .84), (1.14, .95, .74)], .014, 'iron', n=4), s.tube([(1.20, .1, .84), (1.18, .90, .74)], .014, 'iron', n=4)]
-        elif i == 1:
-            mouth(1.0, .92); grate(); P = arch_pts(0, 1.0, .10, 1.0, 'round', 7); R = [(1.35, 0), (1.36, .5), (1.20, 1.1), (.86, 1.65), (.42, 1.95)]
-            for (x0, y0), (x1, y1) in zip(R, R[1:] + [(.0, 2.02)]):
-                n = 5
-                for k in range(n):
-                    a0, a1 = math.pi * k / n, math.pi * (k + 1) / n; f = lambda x, a, y: (x * math.cos(a), y, .04 + .80 * x / 1.36 * math.sin(a)); c = (a0 + a1) / 2
-                    if k == 2 and y1 < 1.2:
-                        continue
-                    quadz(s, [f(x0, a0, y0), f(x0, a1, y0), f(x1, a1, y1), f(x1, a0, y1)], 'clay', (math.cos(c), .4, math.sin(c)))
-            quadz(s, [(-.50, .10, .72), (-.50, 1.12, .72), (-.46, 1.12, .62), (-.46, .1, .8)], 'clay', (0, 0, 1)) if False else None; s.tube([(x, y, .78 - .06 * max(0, y - .5)) for x, y in P], .13, 'stone', n=5); s.box((0, .05, .62), (2.3, .10, 1.15), 'stone', bevel=.03); s.tube(bend([(-.1, 1.8, .34), (-.15, 2.8, .30), (.12, 3.6, .26), (0, TOP, .26)], 6), [.34, .30, .26, .25, .24, .24, .26], 'clay', n=8); [clump(s, p, r_, n=6, b=3) for p, r_ in (((-.9, 1.55, .5), .34), ((.8, 1.6, .5), .36), ((-1.2, .6, .7), .26), ((.2, 2.1, .4), .32), ((1.2, .3, .8), .26))]; [(s.tube([p, np.array(p) + [0, .14, .02]], .03, 'white', n=5), s.blob(np.array(p) + [0, .15, .02], (.10, .06, .10), m, n=7, k=3)) for p, m in (((.55, 1.9, .55), 'coral'), ((.72, 1.80, .60), 'amber'), ((-1.05, 1.32, .62), 'coral'), ((1.1, .1, 1.0), 'coral'), ((1.24, .1, .9), 'amber'))]; [s.tube([(-.95 + .09 * k, .16, .72 + .04 * (k % 2)), (-.95 + .09 * k, .18, 1.12)], .05, 'barkt', n=6, cap1='cut') for k in range(3)]
-            for a, b in (((-.62, .72), (-.46, .10)), ((.62, .72), (.46, .10))): quadz(s, [(a[0], .10, .74), (a[0], 1.1, .70), (b[0], 1.1, .66), (b[0], .10, .70)], 'clay', (0, 0, 1))
-        elif i == 2:
-            mouth(.80, .78, z0=.18, z1=.72, y0=.22); grate(); s.rings([s.ring((0, y, .46), a, a * .92, 12) for y, a in ((.16, .42), (.22, .56), (.60, .66), (1.05, .60), (1.24, .44), (1.32, .46), (1.36, .40))], 'iron', crease=40) if False else None
-            for k in range(12):          # a round belly with a gap for its door
-                a0, a1 = TAU * k / 12, TAU * (k + 1) / 12; c = (a0 + a1) / 2
-                for (y0, r0), (y1, r1) in zip(((.14, .44), (.24, .58), (.62, .68)), ((.24, .58), (.62, .68), (1.02, .62))):
-                    if math.sin(c) > .75 and y0 >= .24:
-                        continue
-                    f = lambda a, r, y: (r * math.cos(a), y, .46 + r * .84 * math.sin(a)); quadz(s, [f(a0, r0, y0), f(a1, r0, y0), f(a1, r1, y1), f(a0, r1, y1)], 'iron', (math.cos(c), 0, math.sin(c)))
-            s.rings([s.ring((0, y, .46), a, a * .84, 12) for y, a in ((1.0, .62), (1.22, .46), (1.30, .50), (1.36, .44))], 'iron', crease=30); [s.belt((0, y, .46), r, r * .84, .06, .03, 'brass', n=12) for y, r in ((1.02, .64), (.22, .60))]; [paw(s, (q * .42, 0, .46 + e * .32), .11, 'brass') for q in (-1, 1) for e in (-1, 1)]; [s.tube([(q * .42, .05, .46 + e * .32), (q * .40, .20, .46 + e * .28)], .06, 'iron', n=5) for q in (-1, 1) for e in (-1, 1)]; s.tube([(0, 1.3, .40), (0, 2.8, .40), (0, 3.4, .24), (0, TOP, .24)], .15, 'iron', n=8); [s.belt((0, y, .40 if y < 3 else .24), .165, .165, .07, .02, 'brass', n=8) for y in (1.9, 2.8, 4.2)]
-            with s.at((.70, .24, 1.0), (0, -62, 0)):
-                s.box((0, .38, 0), (.62, .74, .05), 'iron', bevel=.02); [s.box((0, .22 + .14 * k, .03), (.42, .05, .03), 'glow') for k in range(3)]
-            s.box((0, 1.60, .22), (2.5, .10, .44), 'timb', bevel=.03); [s.tube(bend([(q * 1.05, 1.02, .05), (q * 1.05, 1.42, .08), (q * 1.05, 1.55, .32)], 3), .05, 'timbt', n=5) for q in (-1, 1)]; s.lathe([(0, 0)], 'copper') if False else None
-            with s.at((.85, 1.65, .24)):
-                s.lathe([(.12, 0), (.16, .08), (.13, .18), (.05, .22)], 'copper', n=9); s.tube(bend([(.13, .08, 0), (.24, .12, 0), (.27, .22, 0)], 3), .025, 'copper', n=5); s.ringtube((0, .24, 0), .11, .012, 'brass', n=10, k=3, arc=180)
-            [s.tube([(-.95 + .16 * k, 1.65, .22), (-.95 + .16 * k, 1.90 - .04 * k, .22)], [.06, .05], ('white', 'sky', 'coral')[k], n=7) for k in range(3)]; s.tube([(-1.1, 2.55, .14), (1.1, 2.55, .14)], .015, 'rope', n=3); [(s.blob((x, 2.28, .14), (.06, .16, .03), 'steel', n=7, k=4), s.slab([(0, 0), (.08, -.10), (-.08, -.10)], .015, 'steel', c=(x, 2.14, .14))) for x in (-.8, -.45, .5, .85)]; s.box((0, .05, .60), (2.0, .10, 1.2), 'stone', bevel=.02)
-        elif i == 3:
-            s.rings([s.ring((0, y, .62), a, a * .72, 14) for y, a in ((0, 1.2), (.08, 1.2), (.10, 1.1))], 'navy', crease=20); s.slab([(1.25 * x, 1.25 * y) for x, y in crescent(1.0, .30, 15)], .22, 'gold', c=(0, 1.30, .34), rot=(0, 0, 90)); s.rings([s.ring((0, y, .46), a, a, 10) for y, a in ((.06, .32), (.14, .10), (.18, .10))], 'gold', crease=30) if False else None; s.lathe([(0, 0)], 'gold') if False else s.rings([s.ring((0, y, .46), a, a * .8, 12) for y, a in ((.10, .20), (.16, .44), (.28, .56), (.30, .50), (.20, .36))], 'steel', crease=30, cap1='ember'); [star(s, (x, y, z), r, 'glow', .05, (0, 0, a)) for x, y, z, r, a in ((0, 1.75, .46, .26, 0), (-.55, 1.95, .36, .12, 20), (.52, 2.05, .36, .15, 40), (-.32, 2.35, .30, .09, 10), (.24, 2.5, .3, .11, 0))]; [s.tube([(x, y + .1, z), (x * .8, TOP, z - .06)], .007, 'gold', n=3) for x, y, z in ((0, 1.95, .46), (-.55, 2.03, .36), (.52, 2.15, .36), (-.32, 2.42, .3), (.24, 2.58, .3))]
-            s.box((0, 3.05, .10), (2.4, .06, .20), 'timb', bevel=.01) if False else None; [(s.tube([(q * 1.12, 0, .30), (q * 1.12, 1.25, .30)], .05, 'timbt', n=6), ball(s, (q * 1.12, 1.42, .30), .17, m, 10, 6), s.ringtube((q * 1.12, 1.42, .30), .24, .016, 'gold', n=12, k=4, rot=(72, 0, 14 * q))) for q, m in ((-1, 'coral'), (1, 'sky'))]
-        elif i == 4:
-            mouth(1.1, .95); grate(); s.blob((0, 1.55, .30), (1.18, .62, .72), 'scale', n=12, k=6); [s.box((q * .98, .60, .34), (.66, 1.24, .64), 'scale', bevel=.10) for q in (-1, 1)]; s.blob((0, 1.28, .92), (.62, .24, .40), 'scale', n=10, k=5); [s.blob((q * .24, 1.38, 1.24), (.12, .09, .09), 'scale', n=7, k=4) for q in (-1, 1)]; [ball(s, (q * .24, 1.38, 1.32), .045, 'ink', 5, 3) for q in (-1, 1)]; [(s.blob((q * .62, 1.78, .74), (.20, .17, .14), 'gold', n=8, k=4), s.blob((q * .64, 1.78, .85), (.05, .15, .05), 'ink', n=5, k=4), s.blob((q * .62, 1.96, .72), (.28, .09, .20), 'scale', n=7, k=3, rot=(0, 0, q * -18))) for q in (-1, 1)]; [s.spike((q * .66, 1.95, .30), (q * 1.15, 2.95, .10), .16, 'bone', n=6, steps=3) for q in (-1, 1)]; [s.spike((q * 1.05, 1.5, .4), (q * 1.45, 1.85, .2), .10, 'gold', n=5, steps=1) for q in (-1, 1)]
-            [s.spike((x, 1.16, .84 - .25 * abs(x)), (x, .90, .86 - .25 * abs(x)), .06, 'bone', n=5, steps=1) for x in np.linspace(-.48, .48, 6)]; [s.spike((x, .14, .86 - .25 * abs(x)), (x, .34, .86 - .25 * abs(x)), .05, 'bone', n=5, steps=1) for x in np.linspace(-.48, .48, 6)]; s.box((0, .07, .55), (1.9, .14, .95), 'scale', bevel=.04); [s.spike((0, 2.1 + .32 * k, .22 - .04 * k), (0, 2.45 + .32 * k, .10), .14 - .02 * k, 'gold', n=4, steps=1) for k in range(3)]; s.rings([[(a * w, y, b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, w, d in ((1.9, .55, .40), (TOP, .48, .34))], 'soot', crease=20)
-        elif i == 5:
-            mouth(1.1, 1.0); [s.gem((q * .82, .72, .38), .30, 1.7, ('iced', 'ice')[(q > 0)], n=6, rot=(0, 0, q * -3)) for q in (-1, 1)]; [s.gem((q * 1.14, .50, .30), .20, 1.15, 'ice', n=6, rot=(0, 0, q * -9)) for q in (-1, 1)]; s.box((0, 1.34, .38), (2.3, .34, .76), 'iced', bevel=.05); s.box((0, 1.54, .40), (2.6, .10, .86), 'ice', bevel=.03); s.blob((0, 1.60, .42), (1.25, .09, .40), 'snow', n=12, k=3); [s.spike((x, 1.20, .74), (x, 1.20 - h_, .74), .045, 'ice', n=5, steps=1) for x, h_ in zip(np.linspace(-.95, .95, 12), (.34, .2, .42, .26, .16, .30, .22, .36, .18, .4, .24, .3))]; s.rings([[(a * w, y, b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, w, d in ((1.6, .85, .54), (2.8, .55, .40), (TOP, .50, .36))], 'ice', crease=20); s.box((0, .05, .60), (2.4, .10, 1.2), 'iced', bevel=.03); [s.box((0, 2.35, .50), (.06, .75, .05), 'snow', rot=(-12, 0, a)) for a in (0, 60, 120)]; ball(s, (0, 2.35, .53), .08, 'glow'); [s.gem((x, 1.66, .5), .06, h_, 'glow', n=5) for x, h_ in ((-.9, .34), (-.75, .22), (.85, .3))]
-            with s.at((.45, 1.64, .48)):          # a snowman on the mantel
-                ball(s, (0, .09, 0), .10, 'white', 8, 5); ball(s, (0, .23, 0), .07, 'white', 8, 5); s.spike((0, .23, .06), (0, .22, .14), .015, 'amber', n=4, steps=1); s.belt((0, .16, 0), .065, .065, .03, .015, 'red', n=8)
-        elif i == 6:
-            mouth(1.1, 1.0); grate(); P = arch_pts(0, 1.24, .08, 1.45, 'point', 9); s.tube([(x, y, .74) for x, y in P], .15, 'blackm', n=5); s.tube([(x * 1.22, y * 1.08, .68) for x, y in P], .10, 'blackm', n=5)
-            for k in range(1, len(P) - 2):
-                (x0, y0), (x1, y1) = P[k], P[k + 1]
-                if max(y0, y1) > 1.05: quadz(s, [(x0, max(1.05, 1.05), .70), (x1, 1.05, .70), (x1, max(y1, 1.06), .70), (x0, max(y0, 1.06), .70)], 'soot', (0, 0, 1))
-            [s.box((q * .95, .80, .34), (.58, 1.6, .68), 'blackm', bevel=.03) for q in (-1, 1)]; [s.spike((q * .95, 1.6, .34), (q * .95, 2.75, .34), .20, 'blackm', n=4, steps=1) for q in (-1, 1)]; s.box((0, 1.86, .34), (1.4, .52, .60), 'blackm', bevel=.03); s.box((0, 2.14, .40), (2.0, .10, .76), 'timb', bevel=.02); s.rings([[(a * w, y, b * d) for a, b in ((-1, 0), (1, 0), (1, 1), (-1, 1))] for y, w, d in ((2.2, .72, .5), (3.6, .46, .36), (TOP, .46, .36))], 'blackm', crease=20); s.box((0, .05, .60), (2.4, .10, 1.2), 'blackm', bevel=.02)
-            for q in (-1, 1):
-                with s.at((q * .95, 1.66, .62), (0, q * 14, 0)):
-                    s.blob((0, .10, 0), (.13, .16, .13), 'blackm', n=8, k=5); s.blob((0, .30, .06), (.10, .09, .11), 'blackm', n=7, k=4); [s.spike((e * .06, .36, .02), (e * .12, .50, -.03), .035, 'blackm', n=4, steps=1) for e in (-1, 1)]; [ball(s, (e * .04, .32, .15), .018, 'glow', 4, 3) for e in (-1, 1)]; [s.slab([(0, 0), (e * .30, .24), (e * .34, .04), (e * .22, -.02), (e * .18, -.14), (e * .06, -.10)], .03, 'blackm', c=(e * .06, .16, -.08), rot=(0, e * -18, 0)) for e in (-1, 1)]
-            [candle(s, (-.7 + .20 * k, 2.19, .5), .18 + .10 * (k % 3), .034) for k in (0, 1, 2, 5, 6, 7)]; s.blob((0, 2.30, .48), (.10, .11, .12), 'bone', n=8, k=5); [ball(s, (q * .04, 2.30, .59), .024, 'ink', 5, 3) for q in (-1, 1)]
-        else:
-            mouth(.86, .80, z0=.16, z1=.74, y0=.20); grate()
-            for k in range(14):
-                a0, a1 = TAU * k / 14, TAU * (k + 1) / 14; c = (a0 + a1) / 2
-                if not (math.sin(c) > .78):
-                    f = lambda a, y: (.80 * math.cos(a), y, .52 + .60 * math.sin(a)); quadz(s, [f(a0, .12), f(a1, .12), f(a1, 1.05), f(a0, 1.05)], 'copper', (math.cos(c), 0, math.sin(c)))
-            s.rings([s.ring((0, y, .52), a, a * .75, 14) for y, a in ((1.04, .80), (1.9, .80), (2.15, .60), (2.3, .30))], 'copper', crease=40); [s.belt((0, y, .52), .82, .62, .09, .03, 'brass', n=14) for y in (.16, 1.06, 1.86)]; [ball(s, (.84 * math.cos(a), y, .52 + .64 * math.sin(a)), .035, 'gold', 5, 3) for y in (1.06, 1.86) for a in np.linspace(.2, math.pi - .2, 7)]; s.ringtube((0, 1.46, 1.12), .20, .045, 'brass', n=14, k=5); quadz(s, [(.19 * math.cos(a), 1.46 + .19 * math.sin(a), 1.12) for a in np.linspace(0, TAU, 15)[:-1]], 'white', (0, 0, 1)); s.box((.05, 1.51, 1.14), (.02, .16, .01), 'red', rot=(0, 0, -45)); s.tube([(0, 2.25, .52), (0, 3.3, .52), (0, 3.7, .24), (0, TOP, .24)], .17, 'copper', n=8); [s.belt((0, y, z), .19, .19, .08, .025, 'brass', n=8) for y, z in ((2.5, .52), (3.2, .52), (4.3, .24))]
-            for q in (-1, 1):
-                s.tube(bend([(q * .78, 1.6, .4), (q * 1.12, 1.6, .36), (q * 1.15, .9, .30), (q * 1.15, 0, .30)], 6), .06, 'brass', n=6); s.ringtube((q * 1.15, 1.02, .42), .13, .025, 'red', n=10, k=4); [s.tube([(q * 1.15 - .12 * math.cos(a), 1.02 - .12 * math.sin(a), .42), (q * 1.15 + .12 * math.cos(a), 1.02 + .12 * math.sin(a), .42)], .012, 'red', n=3) for a in (0, 1.05, 2.1)]
-            [gear(s, (x, y, .14), r, m, n) for x, y, r, m, n in ((-1.0, 2.5, .30, 'brass', 11), (-.62, 2.86, .22, 'steel', 9), (.98, 2.6, .34, 'copper', 12))]; s.box((0, .06, .62), (2.2, .12, 1.3), 'iron', bevel=.02)
-
-
-# ------------------------------------------------------------------ seats round the rug
-def _settee(s, i, w):
-    """A seat w wide facing +z, its cushions' top at y .46: a sofa or an armchair of the style."""
-    x = w / 2; n = max(1, int(round(w / .9)))
-    if i == 0:
-        s.box((0, .22, 0), (w + .24, .20, .84), 'padd', bevel=.04); [s.tube([(q * (x + .02), .12, .32 * e), (q * (x + .02), 0, .34 * e)], [.05, .035], 'timbt', n=5) for q in (-1, 1) for e in (-1, 1)]; [cushion(s, ((k - (n - 1) / 2) * w / n, .40, .06), w / n - .02, .18, .74, 'pad') for k in range(n)]; s.rings([[(a * (x + .16), y, z) for a, z in ((-1, -.44), (1, -.44), (1, -.20 - .02 * k), (-1, -.20 - .02 * k))] for k, y in enumerate((.25, .7, 1.02))], 'pad', crease=40); s.tube([(-x - .18, 1.02, -.34), (x + .18, 1.02, -.34)], .12, 'pad', n=8); [ball(s, (a, y, -.20), .028, 'gold', 5, 3) for a in np.linspace(-x + .12, x - .12, 3 * n) for y in (.66, .86)]
-        for q in (-1, 1):
-            s.box((q * (x + .10), .42, -.02), (.18, .40, .80), 'pad', bevel=.04); s.tube([(q * (x + .12), .64, -.40), (q * (x + .12), .64, .40)], .12, 'pad', n=8); s.ringtube((q * (x + .12), .64, .41), .06, .018, 'gold', n=8, k=4)
-    elif i == 1:
-        s.tube([(-x - .12, .22, 0), (x + .12, .22, 0)], .34, 'barkt', n=9, flat=(1, .62), cap0='cut', cap1='cut'); [cushion(s, ((k - (n - 1) / 2) * w / n, .40, .04), w / n - .04, .18, .62, 'pad', (0, 5 * (-1) ** k, 0)) for k in range(n)]; [s.tube(bend([(a, .2, -.24), (a * 1.03, .7, -.34), (a * .98, 1.08 + .1 * math.cos(a * 4), -.40)], 3), .055, 'barkt', n=6) for a in np.linspace(-x, x, 2 * n + 1)]; [s.tube([(-x - .06, y, -.33 - .04 * j), (x + .06, y + .03, -.33 - .04 * j)], .045, 'barkt', n=5) for j, y in enumerate((.70, .98))]; [cushion(s, ((k - (n - 1) / 2) * w / n, .72, -.24), w / n * .7, .44, .16, 'padd', (-14, 0, 6 * (-1) ** k)) for k in range(n)]; [clump(s, (q * (x + .05), .30, .28), .24, n=6, b=3) for q in (-1, 1)]
-    elif i == 2:
-        s.box((0, .30, 0), (w + .10, .10, .74), 'timb', bevel=.02); [s.box((q * (x + .02), .32, 0), (.09, .64, .78), 'timby', bevel=.02) for q in (-1, 1)]; [s.box((0, y, -.34 - .06 * j), (w + .10, .16, .05), 'timb', bevel=.01) for j, y in enumerate((.58, .78, .98))]
-        for k in range(n):
-            c = (k - (n - 1) / 2) * w / n; cushion(s, (c, .41, .04), w / n - .04, .14, .68, 'pad'); [s.box((c + (j - 1) * w / n * .28, .478, .04), (.07, .012, .62), 'white') for j in range(3)]; cushion(s, (c, .72, -.24), w / n * .74, .42, .14, 'white', (-14, 0, 0)); s.box((c, .72, -.165), (w / n * .50, .10, .02), 'pad', rot=(-14, 0, 0))
-        [s.tube(bend([(q * (x + .02), .64, .36), (q * (x + .12), .74, .20), (q * (x + .02), .64, 0), (q * (x + .12), .76, -.2), (q * (x + .02), 1.02, -.42)], 8), .03, 'rope', n=5) for q in (-1, 1)]; [ball(s, (q * (x + .02), .70, .36), .07, 'gold') for q in (-1, 1)]
-    elif i == 3:
-        A = np.linspace(-math.pi * .80, -math.pi * .20, 9); R = x + .32
-        s.rings([[(q * math.cos(a), y, .55 + q * math.sin(a) * .72 + z) for q, y, z in ((R - .10, .20, 0), (R + .12, .24, 0), (R + .16, 1.02 - .3 * abs(math.cos(a)), 0), (R + .02, 1.06 - .3 * abs(math.cos(a)), 0), (R - .12, .46, 0))] for a in A], 'pad', crease=50); s.rings([s.ring((0, y, .06), a, b, 12, power=2.6) for y, a, b in ((.10, x + .02, .36), (.18, x + .12, .44), (.36, x + .12, .44), (.46, x + .02, .38))], 'padd', crease=40, cap1='pad'); [s.spike((q * (x + .22), .66, .28), (q * (x + .34), .98, .46), .09, 'gold', n=6, steps=2) for q in (-1, 1)]; [star(s, ((k - (n - 1) / 2) * w / n, .74, -.18), .16, 'gold', .04, (-10, 0, 14 * k)) for k in range(n)]; [ball(s, (q * x * .7, .06, .06 + e * .24), .07, 'gold') for q in (-1, 1) for e in (-1, 1)]
-    elif i == 4:
-        s.box((0, .28, 0), (w + .16, .10, .78), 'iron', bevel=.02); [s.tube(bend([(q * (x + .04), .28, .34), (q * (x + .10), .12, .38), (q * (x + .04), 0, .42)], 3), .04, 'iron', n=5) for q in (-1, 1)]; [s.tube([(q * (x + .04), .28, -.36), (q * (x + .06), 0, -.42)], .04, 'iron', n=5) for q in (-1, 1)]; [cushion(s, ((k - (n - 1) / 2) * w / n, .40, .04), w / n - .03, .16, .70, 'pad') for k in range(n)]; s.box((0, .74, -.36), (w, .60, .12), 'leather', rot=(-8, 0, 0), bevel=.03); [ball(s, (a, y, -.29 - (y - .74) * .14), .026, 'gold', 5, 3) for a in np.linspace(-x + .08, x - .08, 4 * n) for y in (.50, .98)]; [s.spike((a, 1.02, -.41), (a, 1.34, -.46), .06, 'iron', n=4, steps=1) for a in np.linspace(-x, x, 2 * n + 1)]; [(s.tube([(q * (x + .06), .62, .36), (q * (x + .06), .66, -.38)], .055, 'iron', n=5), s.tube([(q * (x + .06), .28, .34), (q * (x + .06), .62, .36)], .035, 'iron', n=5), ball(s, (q * (x + .06), .64, .40), .08, 'gold')) for q in (-1, 1)]
-    elif i == 5:
-        [s.tube(bend([(q * (x + .02), .05, -.52), (q * (x + .02), .04, .30), (q * (x + .02), .16, .56), (q * (x + .02), .40, .50)], 6), .04, 'steel', n=5) for q in (-1, 1)]; [s.tube([(q * (x + .02), .05, z), (q * (x + .02), .28, z)], .03, 'steel', n=4) for q in (-1, 1) for z in (-.3, .22)]; s.box((0, .30, 0), (w + .16, .10, .78), 'iced', bevel=.03); s.slab([(-x - .10, 0), (x + .10, 0), (x + .14, .62), (x * .6, .78), (0, .70), (-x * .6, .78), (-x - .14, .62)], .10, 'ice', c=(0, .34, -.38), rot=(-8, 0, 0)); [s.box((q * (x + .06), .48, -.04), (.10, .34, .66), 'ice', bevel=.03) for q in (-1, 1)]
-        for k in range(n):
-            c = (k - (n - 1) / 2) * w / n; cushion(s, (c, .41, .04), w / n - .02, .16, .68, 'pad'); s.blob((c, .60, -.26), (w / n * .46, .26, .13), 'snow', n=9, k=5); s.blob((c + .1, .47, .28), (w / n * .34, .07, .22), 'snow', n=8, k=3)
-    elif i == 6:
-        s.box((0, .26, 0), (w + .12, .14, .74), 'timbd', bevel=.02); [leg(s, (q * (x - .02), .24, e * .30), (q * (x + .06), 0, e * .36), .045) for q in (-1, 1) for e in (-1, 1)]; [cushion(s, ((k - (n - 1) / 2) * w / n, .39, .04), w / n - .03, .18, .68, 'pad') for k in range(n)]
-        for k in range(n):
-            c = (k - (n - 1) / 2) * w / n; h_ = w / n / 2; s.slab([(-h_, 0), (h_, 0), (h_, .72), (h_ * .55, 1.02), (0, 1.26), (-h_ * .55, 1.02), (-h_, .72)], .10, 'timbd', c=(c, .36, -.34), rot=(-6, 0, 0)); s.slab([(-h_ * .72, .06), (h_ * .72, .06), (h_ * .72, .68), (0, 1.02), (-h_ * .72, .68)], .05, 'velvet', c=(c, .38, -.29), rot=(-6, 0, 0)); s.spike((c, 1.60, -.46), (c, 1.86, -.48), .045, 'gold', n=4, steps=1)
-        [(s.tube(bend([(q * (x + .02), .62, -.34), (q * (x + .08), .66, 0), (q * (x + .04), .60, .30), (q * (x + .10), .48, .34)], 5), .05, 'timbt', n=5), s.tube([(q * (x + .03), .30, .30), (q * (x + .05), .60, .28)], .035, 'timbt', n=5)) for q in (-1, 1)]
-    else:
-        s.box((0, .26, 0), (w + .14, .10, .74), 'copper', bevel=.02); [s.ringtube((q * x * .85, .05 + .045 * k, e * .28), .06, .016, 'steel', n=8, k=4, rot=(90, 0, 0)) for q in (-1, 1) for e in (-1, 1) for k in range(5)]; [cushion(s, ((k - (n - 1) / 2) * w / n, .39, .04), w / n - .03, .18, .70, 'pad') for k in range(n)]; [cushion(s, ((k - (n - 1) / 2) * w / n, .74, -.28), w / n - .05, .54, .18, 'padd', (-10, 0, 0)) for k in range(n)]; s.tube([(-x - .05, .30, -.36), (-x - .05, 1.08, -.44), (x + .05, 1.08, -.44), (x + .05, .30, -.36)], .045, 'brass', n=6); [gear(s, (q * (x + .10), .50, 0), .24, m, 10, .05, (0, 90, 0)) for q, m in ((-1, 'brass'), (1, 'copper'))]; [s.tube([(q * (x + .08), .66, -.42), (q * (x + .08), .68, .34)], .05, 'timbt', n=6) for q in (-1, 1)]
-
-
-@prop(F, 128, n=8, ground=None)
-def DormSofa(s, i):
-    """Seats before the hearth: a settee for two with its back to the door's side, an armchair, a pouffe and a low table, in the style's own way."""
-    dmats(s)
-    with s.at(*SOFA):
-        with s.at((0, 0, -1.45)):
-            _settee(s, i, 1.8)
-        with s.at((1.66, 0, .10), (0, -90, 0)):
-            _settee(s, i, .80)
-        with s.at((-1.52, 0, .20)):          # a pouffe
-            if i in (0, 4, 6): s.rings([s.ring((0, y, 0), a, a, 12) for y, a in ((.04, .30), (.14, .37), (.30, .37), (.40, .30))], 'pad', crease=60); ball(s, (0, .41, 0), .04, 'gold'); [ball(s, (.24 * math.cos(a), .04, .24 * math.sin(a)), .06, ('timb', '', '', '', 'iron', '', 'timbd')[i]) for a in (.6, 2.2, 3.8, 5.4)]
-            elif i == 1: s.tube([(0, 0, 0), (0, .30, 0)], [.16, .13], 'white', n=8); s.rings([s.ring((0, y, 0), a, a, 11) for y, a in ((.28, .16), (.26, .38), (.36, .39), (.46, .26), (.50, .05))], 'pad', crease=60); [s.blob((.22 * math.cos(a), .44, .22 * math.sin(a)), (.07, .04, .07), 'white', n=6, k=3) for a in (.4, 2.4, 4.4)]
-            elif i == 2: s.tube([(0, 0, 0), (0, .16, 0), (0, .34, 0), (0, .42, 0)], [.26, .32, .32, .27], 'woodt', n=10); [s.belt((0, y, 0), .315, .315, .05, .015, 'iron', n=10) for y in (.12, .34)]; cushion(s, (0, .46, 0), .54, .12, .54, 'pad')
-            elif i == 3: s.slab(star5(.46, 5, .60), .30, 'pad', c=(0, .22, 0), rot=(90, 0, 0)); star(s, (0, .39, 0), .20, 'gold', .03, (90, 0, 0))
-            elif i == 5: s.blob((0, .20, 0), (.38, .22, .38), 'snow', n=11, k=5); s.blob((0, .32, 0), (.26, .10, .26), 'pad', n=9, k=4)
-            else: [s.ringtube((0, .06 + .055 * k, 0), .22, .02, 'steel', n=10, k=4, rot=(90, 0, 0)) for k in range(5)]; s.rings([s.ring((0, y, 0), a, a, 12) for y, a in ((.32, .32), (.36, .35), (.44, .34), (.46, .28))], 'pad', crease=50); s.belt((0, .36, 0), .355, .355, .04, .015, 'brass', n=12)
-        with s.at((0, 0, .10)):              # the low table, and what's on it
-            if i == 0: [bk(s, (0, .07 * k, 0), .62 - .02 * (k % 3), .07, .84 - .03 * (k % 2), 'b%d' % (k % 7), 9 * (-1) ** k) for k in range(5)]; s.box((0, .38, 0), (.86, .05, 1.10), 'timb', bevel=.02); top = .41
-            elif i == 1: s.rings([s.ring((0, y, 0), a, a, 11) for y, a in ((0, .56), (.08, .44), (.30, .40), (.36, .44))], 'barky', crease=40, cap1='cut'); s.ringtube((0, .365, 0), .24, .010, 'barkt', n=12, k=3, rot=(90, 0, 0)); top = .37
-            elif i == 2: [s.box((0, y, z), (1.0, .11, .05), 'timb') for y in (.08, .24) for z in (-.34, .34)]; [s.box((x, .18, 0), (.05, .34, .66), 'timbd') for x in (-.46, .46)]; s.box((0, .36, 0), (1.06, .05, .76), 'timb', bevel=.01); top = .385
-            elif i == 3: s.ringtube((0, .20, 0), .44, .03, 'gold', n=16, k=5, rot=(62, 0, 0)); s.ringtube((0, .20, 0), .44, .03, 'gold', n=16, k=5, rot=(118, 40, 0)); ball(s, (0, .20, 0), .13, 'glow', 9, 6); s.rings([s.ring((0, y, 0), .54, .54, 16) for y in (.37, .41)], 'navy', crease=20); top = .41
-            elif i == 4: s.rings([[(a * w, y, b * w * .8) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((0, .42), (.10, .38), (.20, .24), (.28, .26), (.34, .50))], 'iron', crease=20); s.box((0, .38, 0), (1.12, .08, .86), 'stone', bevel=.02); top = .42
-            elif i == 5: s.rings([[(a * w, y, b * w * .74) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((0, .50), (.30, .56), (.38, .50))], 'iced', crease=20, cap1='ice'); [s.blob((.18 * math.cos(a), .14, .12 * math.sin(a)), .05, 'coral', n=6, k=3) for a in (1, 3, 5)]; top = .385
-            elif i == 6: [(s.blob((x, .10, z), (.09, .10, .10), 'bone', n=7, k=4), s.tube([(x, .18, z), (x * .8, .32, z * .8)], .04, 'timbt', n=5)) for x, z in ((-.36, -.26), (.36, -.26), (-.36, .26), (.36, .26))]; s.slab([(-.62, 0), (-.40, .40), (.40, .40), (.62, 0), (.40, -.40), (-.40, -.40)], .06, 'timbd', c=(0, .36, 0), rot=(90, 0, 0)); top = .39
-            else: s.tube([(0, 0, 0), (0, .32, 0)], [.18, .07], 'iron', n=8); gear(s, (0, .35, 0), .58, 'brass', 16, .06, (90, 0, 0), 'copper') if False else s.slab([(q_ * math.cos(a), q_ * math.sin(a)) for k in range(14) for q_, a in ((.50, TAU * (k - .25) / 14), (.58, TAU * (k - .15) / 14), (.58, TAU * (k + .15) / 14), (.50, TAU * (k + .25) / 14))], .06, 'brass', c=(0, .36, 0), rot=(90, 0, 0)); s.ringtube((0, .39, 0), .34, .02, 'copper', n=14, k=4, rot=(90, 0, 0)); top = .39
-            with s.at((-.12, top, .10)):
-                s.tube([(0, 0, 0), (0, .05, 0), (0, .12, 0), (0, .17, 0)], [.08, .12, .11, .05], ('white', 'mossy', 'sky', 'navy', 'red', 'white', 'plum', 'copper')[i], n=9); ball(s, (0, .19, 0), .025, 'gold', 5, 3); s.tube(bend([(.10, .06, 0), (.17, .09, 0), (.20, .17, 0)], 3), [.03, .024, .018, .014], ('white', 'mossy', 'sky', 'navy', 'red', 'white', 'plum', 'copper')[i], n=5); s.ringtube((-.13, .10, 0), .045, .012, 'gold', n=8, k=4)
-            [mug(s, (x, top, z), m, .042, .08, 'amber') for x, z, m in ((.22, .22, 'white'), (.20, -.22, 'pad'))]; bk(s, (-.18, top, -.26), .17, .04, .24, 'b%d' % ((i + 2) % 7), 22)
-
-
+# (the hearths and what burns in them: props_dorm_hearths.py)
+# (seats round the rug: props_dorm_seats.py)
 # ------------------------------------------------------------------ light
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormLamp(s, i):
     """The room's light: something hung over the rug, a lamp by the bed, one by the door. 0 a wheel of candles, 1 jars of fireflies, 2 a ship's lantern and glass floats, 3 the moon and its stars, 4 iron fire baskets, 5 a snowflake, 6 a candelabrum with bats, 7 bulbs on copper pipe. Slot Glow."""
     dmats(s); hx, hz = 1.35, 2.9
@@ -619,7 +470,7 @@ def poly(s, P, m, z=.045):
     quadz(s, [(x, y, z) for x, y in P], m, (0, 0, 1))
 
 
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormArt(s, i):
     """Six things on the walls: a portrait by the hearth, something tall by the step, something over the desk, by the bed, by the door, over the board. 0 a scholar's, 1 pressed leaves and a wreath, 2 the sea's, 3 the sky's, 4 a smith's shields, 5 winter's, 6 a family of bats, 7 plans and clocks."""
     dmats(s); at = lambda k: s.at(*WALLS[k])
@@ -741,7 +592,7 @@ def _cat(s, p, m, yaw=0, k=1.0, curled=True, eye='lime'):
             s.tube([(0, 0, 0), (0, .14, 0), (0, .30, .02), (0, .38, .03)], [.13, .15, .10, .07], m, n=9); s.blob((0, .46, .05), (.10, .09, .09), m, n=8, k=5); [s.spike((q * .05, .52, .04), (q * .08, .63, .02), .035, m, n=4, steps=1) for q in (-1, 1)]; [ball(s, (q * .04, .47, .13), .018, eye, 5, 3) for q in (-1, 1)]; [s.blob((q * .06, .02, .13), (.035, .03, .05), m, n=5, k=3) for q in (-1, 1)]; s.tube(bend([(.06, .04, -.12), (.26, .05, -.06), (.24, .10, .12), (.14, .06, .2)], 6), .03, m, n=5)
 
 
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormPet(s, i):
     """A companion in the corner by the mirror and plants by the door and the step: 0 an owl on its perch, 1 a hedgehog and a rabbit in a basket, 2 an octopus in a tank, 3 a cat with stars in its coat, 4 a baby dragon on coals, 5 two penguins, 6 a black cat and a plant that bites, 7 a clockwork dog."""
     dmats(s); A, B, E = (4.42, 0, .84), (-4.72, 0, 5.02), (4.62, 0, 4.86); POT = ('padd', 'barky', 'sky', 'navy', 'iron', 'ice', 'timbd', 'copper')[i]
@@ -792,7 +643,7 @@ def DormPet(s, i):
 
 
 # ------------------------------------------------------------------ underfoot, and at the window
-@prop(F, 128, n=8, ground=None)
+@prop(F, 128, n=8, ground=None, fix='dorm')
 def DormRug(s, i):
     """A rug before the hearth and a small one by the bed: 0 the sun and moon, 1 a leaf, 2 a scallop shell, 3 a star, 4 flames, 5 a white fur, 6 a bat, 7 a cog. Slot Fabric."""
     dmats(s)
@@ -818,7 +669,7 @@ def DormRug(s, i):
     lay([(math.cos(a) * .85, math.sin(a) * .55) for a in np.linspace(0, TAU, 15)[:-1]], STEP + .012, ed, 1.0, (-1.55, 7.0)); lay([(math.cos(a) * .85, math.sin(a) * .55) for a in np.linspace(0, TAU, 15)[:-1]], STEP + .018, mid, .84, (-1.55, 7.0))
 
 
-@prop(F, 64, n=8, ground=None)
+@prop(F, 64, n=8, ground=None, fix='dorm')
 def DormDrape(s, i):
     """What hangs at the window over the sea: 0 full curtains tied back, 1 vines, 2 a sail reefed up, 3 gauze with stars, 4 a pelmet of chain and iron, 5 icicles and white fur, 6 velvet in swags, 7 a roller blind on cogs. Slot Fabric."""
     dmats(s); x0, x1, y0, y1 = _window(); z = D - .24; top = y1 + .16

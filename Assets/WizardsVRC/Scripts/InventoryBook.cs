@@ -90,6 +90,8 @@ namespace WizardsVRC
         public CastPattern castPattern;
         [Tooltip("Background music (the Music setting sets its volume).")]
         public MusicDirector music;
+        [Tooltip("Four chimes and what the music's doing (the Sound check button).")]
+        public SoundCheck soundCheck;
         public Text changeCharacterLabel;
         public Text settingsStatus;
 
@@ -324,6 +326,8 @@ namespace WizardsVRC
         {
             if (music != null) music.SetMasterVolume(1f - _musicStep / 3f);
         }
+
+        public void SettingSoundCheck() { if (soundCheck != null) soundCheck.Run(); }
 
         private string MusicText()
         {

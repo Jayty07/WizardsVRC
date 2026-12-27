@@ -119,8 +119,11 @@ def family_props(names, sheet, part):
         if only:
             continue
         if AFLOAT:
-            raise SystemExit('%d pieces hang in the air (AFLOAT, above): nothing written.' % len(AFLOAT))
+            if not os.environ.get('AFLOAT_FOR_NOW'):        # (a family that's halfway through being remade)
+                raise SystemExit('%d pieces hang in the air (AFLOAT, above): nothing written.' % len(AFLOAT))
         keep_family(fam, done, book, os.path.join(MODELS, fam), not sheet)
+        if fam == 'Dorm':
+            dorm_sheet()
         if not sheet:
             finish.save_blend(os.path.join(ART, fam + '.blend'))
 
@@ -128,39 +131,109 @@ def family_props(names, sheet, part):
 AFLOAT = []             # what models_of found hanging in the air
 
 
-def models_of(fam, entries):
-    """Makes a family's models (or some of them): the finished models, and the book of how they move."""
+def one_model(fam, entry):
+    """Makes one of a family's models: (the finished model, what the family's book says of how it moves, what hangs in the air)."""
     from psxkit import finish, rig
     from psxkit.sculpt import Sculpt
-    done = []; book = rig.Book(); fine = FINE.get(fam)
-    for name, make, texels, o in entries:
-        s = Sculpt(name)
-        s.hewn = 0.0 if fine else .026
-        s.thrift = o.get('thrift', fine[1]) if fine else 1.0 if fam in LEAN else 0.0
-        make(s)
-        rigged(s)
-        if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
-            finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
-        if fine and not o.get('loose'):         # (nothing may hang in the air beside the rest of it)
-            bad = rig.afloat(s, o.get('ground', 'foot'), o.get('fix'), floor=0.0)
-            for b in bad:
-                print('  AFLOAT %s/%s: %s' % (fam, name, b), flush=True)
-            AFLOAT.extend((name, b) for b in bad)
-        if fam in LEAN or fine:
-            drop_still(s, o.get('ground', 'foot'))
-        if fine:                    # (as many texels as its size deserves: everything equally sharp)
-            texels = texels_for(s, o.get('dens', fine[0]), texels)
-        while True:                 # (a picture as big as asked for, or bigger if its pieces won't fit)
-            try:
-                done.append(finish.make(s, texels, o.get('colours', 56 if fine else 40), ground=0.0 if fine and o.get('ground', 'foot') == 'foot' else o.get('ground', 'foot'), reach=o.get('reach'))); break
-            except ValueError as e:
-                if 'do not fit' not in str(e) or texels >= 512:
-                    raise
-                texels = min(512, texels + max(16, texels // 64 * 16)) if fine else texels * 2; fine or print('  %s: a bigger picture, %d' % (name, texels))
-        weights(done[-1])
-        book.add(name, s, rig.shade_of(done[-1], 0.0) if fine and o.get('ground', 'foot') == 'foot' and o.get('shade', True) else None)
-        done[-1].moves = s.moves if s.rest else None
-    return done, book
+    name, make, texels, o = entry; fine = FINE.get(fam); bad = []
+    s = Sculpt(name)
+    s.hewn = o.get('hewn', 0.0 if fine else .026)          # (soft: upholstery and the like, in a family that's otherwise hewn and thrifty)
+    s.thrift = o.get('thrift', fine[1] if fine else 1.0 if fam in LEAN else 0.0)
+    make(s)
+    rigged(s)
+    if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
+        finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
+    if fine and not o.get('loose'):         # (nothing may hang in the air beside the rest of it)
+        bad = rig.afloat(s, o.get('ground', 'foot'), o.get('fix'), floor=0.0)
+    if fam in LEAN or fine:
+        drop_still(s, o.get('ground', 'foot'))
+    if fine:                    # (as many texels as its size deserves: everything equally sharp)
+        texels = texels_for(s, o.get('dens', fine[0]), texels)
+    while True:                 # (a picture as big as asked for, or bigger if its pieces won't fit)
+        try:
+            m = finish.make(s, texels, o.get('colours', 56 if fine else 40), ground=0.0 if fine and o.get('ground', 'foot') == 'foot' else o.get('ground', 'foot'), reach=o.get('reach')); break
+        except ValueError as e:
+            if 'do not fit' not in str(e) or texels >= 512:
+                raise
+            texels = min(512, texels + max(16, texels // 64 * 16)) if fine else texels * 2; fine or print('  %s: a bigger picture, %d' % (name, texels))
+    weights(m)
+    book = rig.Book(); book.add(name, s, rig.shade_of(m, 0.0) if fine and o.get('ground', 'foot') == 'foot' and o.get('shade', True) else None); return m, book, bad
+
+
+_TOOLS = {}
+
+
+def key_of(fam, entry):
+    """What a model is made from, in a word: the lines that draw it, the tools they use, what's asked for. The same word: the same model."""
+    import ast
+    import hashlib
+    import inspect
+    import re
+    import mend
+    name, make, texels, o = entry; fn = getattr(make, 'draws', make)
+
+    def tools(mod, seen):
+        """A module without its props, and the modules it takes tools from."""
+        if mod in _TOOLS:
+            return _TOOLS[mod]
+        src = open(os.path.join(HERE, mod + '.py')).read(); lines = src.split('\n')
+        for n in ast.parse(src).body:
+            if isinstance(n, ast.FunctionDef) and any(isinstance(d, ast.Call) and getattr(d.func, 'id', '') == 'prop' for d in n.decorator_list):
+                lines[n.decorator_list[0].lineno - 1:n.end_lineno] = [''] * (n.end_lineno - n.decorator_list[0].lineno + 1)
+        text = '\n'.join(l for l in lines if l); more = [m for m in re.findall(r'^(?:from|import) (\w+)', src, re.M) if m not in seen and m != 'props' and os.path.exists(os.path.join(HERE, m + '.py'))]; out = text + ''.join(tools(m, seen | {mod, m}) for m in sorted(set(more)))
+        _TOOLS[mod] = out; return out
+    if not _TOOLS:
+        kit = os.path.join(HERE, 'psxkit'); _TOOLS['psxkit'] = ''.join(open(os.path.join(kit, f)).read() for f in sorted(os.listdir(kit)) if f.endswith(('.py', '.c')))
+    said = repr((fam, name, texels, sorted((k, v) for k, v in o.items()), FINE.get(fam), fam in LEAN)) + inspect.getsource(fn) + tools(fn.__module__, {fn.__module__}) + _TOOLS['psxkit'] + inspect.getsource(one_model) + (''.join(open(os.path.join(HERE, f)).read() for f in ('mend.py', 'mend.c')) if fam in MENDED else '') + (lambda b: repr(b) + inspect.getsource(mend.backed) if b else '')(mend.backs_of(fam, name)); return hashlib.sha1(said.encode()).hexdigest()[:20]
+
+
+def _kept(fam, entry):
+    """Where a finished model is kept."""
+    import tempfile
+    return os.path.join(tempfile.gettempdir(), 'wizardsvrc_models', fam, entry[0] + '-' + key_of(fam, entry) + '.pkl')
+
+
+def family_make(names, sheet, part):
+    """(a hand of models_of's) makes some of a family's models and keeps them: make Hall Runner0 Runner1..."""
+    import pickle
+    import props
+    global MAKING
+    MAKING = fam = names[0]; want = set(names[1:])
+    for i, e in enumerate(e for e in props.load()[fam] if e[0] in want):
+        path = _kept(fam, e); r = one_model(fam, e); os.makedirs(os.path.dirname(path), exist_ok=True); r[0].object = None          # (its numbers are enough: finish.dress_blend makes the object again)
+        with open(path + '.%d' % os.getpid(), 'wb') as f:
+            pickle.dump(r, f, 4)
+        os.replace(path + '.%d' % os.getpid(), path); (i + 1) % 50 or print('  %d made' % (i + 1), flush=True)
+
+
+def models_of(fam, entries):
+    """Makes a family's models (or some of them): the finished models, and the book of how they move. What a fine family's models come to is kept
+    in the temporary folder, so only those whose own lines (or tools) have changed are made again, a few at a time."""
+    import pickle
+    import subprocess
+    from psxkit import rig
+    global MAKING
+    MAKING = fam; done = []; whole = rig.Book()
+    if FINE.get(fam):
+        paths = [_kept(fam, e) for e in entries]; todo = [e[0] for e, p in zip(entries, paths) if not os.path.exists(p)]
+        if todo:
+            n = min(os.cpu_count() or 1, 1 + len(todo) // 4); print('%s: %d of %d models to make' % (fam, len(todo), len(entries)), flush=True)
+            if n == 1:
+                family_make([fam] + todo, None, '')
+            else:
+                hands = [subprocess.Popen([sys.executable, os.path.join(HERE, 'build.py'), 'make', fam] + todo[k::n]) for k in range(n)]
+                if any([h.wait() for h in hands]):
+                    raise SystemExit('Not every model could be made (above).')
+    for i, e in enumerate(entries):
+        if FINE.get(fam):
+            with open(paths[i], 'rb') as f:
+                m, book, bad = pickle.load(f)
+        else:
+            m, book, bad = one_model(fam, e)
+        for b in bad:
+            print('  AFLOAT %s/%s: %s' % (fam, e[0], b), flush=True)
+        AFLOAT.extend((e[0], b) for b in bad); done.append(m); whole.take(book)
+    return done, whole
 
 
 def keep_family(fam, done, book, out, dress=True):
@@ -201,6 +274,18 @@ def keep_family(fam, done, book, out, dress=True):
 def rigged(s):
     """Only the joints a prop was given on purpose (Sculpt.joint) are its rig; whatever hangs on none of them hangs on its root."""
     s.bones = {'Root': (None, (0.0, 0.0, 0.0)), **{b: (p if p in s.rest else 'Root', q) for b, (p, q) in s.bones.items() if b in s.rest}} if s.rest else {}
+    if MAKING in MENDED:                 # (and in the old families, whatever stops short of what holds it is brought up to it: mend.py)
+        import mend
+        import props
+        o = next((e[3] for e in props.load()[MAKING] if e[0] == s.name), {}); left = mend.mended(s, MAKING, o)
+        if not FINE.get(MAKING):
+            AFLOAT.extend((s.name, b) for b in left); [print('  AFLOAT %s/%s: %s' % (MAKING, s.name, b), flush=True) for b in left]
+    if MAKING:                           # (and what can be seen from behind gets a back)
+        import mend
+        mend.backed(s, MAKING)
+
+
+MAKING = None           # the family being made
 
 
 def drop_still(s, ground):
@@ -249,19 +334,31 @@ def streets_of(world):
     return out
 
 
+OWN = {1: 'LanternAtlas'}          # worlds whose town has so much in it that it needs a picture to itself: what their streets' picture is called
+
+
 def world_atlas(world):
-    """The one picture everything painted in a world's town and streets shares, made afresh from what their papers use, and where each page went written back into every paper."""
+    """The one picture everything painted in a world's town and streets shares (or the town's, and the streets')."""
+    import hublay
+    town = [os.path.join(hublay.OUT, HUBS[world] + '.txt')]; streets = [os.path.join(hublay.STREETS, k + '.txt') for k in streets_of(world)]
+    for name, papers in (((HUBS[world] + 'Atlas', town), (OWN[world], streets)) if world in OWN else ((HUBS[world] + 'Atlas', town + streets),)):
+        atlas(world, name, [p for p in papers if os.path.exists(p)])
+
+
+def atlas(world, name, papers):
+    """A picture of everything painted that these papers use, made afresh, and where each page went written back into every one of them."""
     import re
     import numpy as np
     from PIL import Image
-    import hublay
-    papers = [os.path.join(hublay.OUT, HUBS[world] + '.txt')] + [os.path.join(hublay.STREETS, k + '.txt') for k in streets_of(world)]; papers = [p for p in papers if os.path.exists(p)]; text = {p: open(p).read().split('\n') for p in papers}; fams, once = set(), {}
+    text = {p: open(p).read().split('\n') for p in papers}; fams, once = {}, {}          # (fams: the models each family's called on for; None: all of them)
     for lines in text.values():
         for l in lines:
             if l.startswith('m|'):
-                fams.add(l[2:].split('/')[0])
-            elif l.startswith('u|'):
-                fams.add(l[2:])
+                f, m = l[2:].split('|')[0].split('/')
+                if fams.setdefault(f, set()) is not None:
+                    fams[f].add(m)
+            elif l.startswith('u|') and (l != 'u|Dorm' or name == 'DormAtlas'):          # (the dorms' things have a picture to themselves: dorm_sheet)
+                fams[l[2:]] = None
             elif l.startswith('t|'):                # (pictures that don't repeat, a school's banner or its carpet, go on it too)
                 q = l.split('|')[2]
                 if Image.open(picture(q)).size != (64, 64):
@@ -270,7 +367,10 @@ def world_atlas(world):
     for fam in sorted(fams):
         d = os.path.join(MODELS, fam)
         if os.path.isdir(d):
-            pages.update({f[:-4]: os.path.join(d, f) for f in sorted(os.listdir(d)) if f.endswith('.png')})
+            every = [f for f in sorted(os.listdir(d)) if f.endswith('.png')]
+            if fams[fam] is not None and len(every) > 1:        # (only the pages that somebody here is painted on)
+                said = b''.join(open(os.path.join(d, m + '.fbx'), 'rb').read() for m in sorted(fams[fam]) if os.path.exists(os.path.join(d, m + '.fbx'))); every = [f for f in every if re.search(rb'(?<![A-Za-z0-9])' + re.escape(f.encode()), said)]
+            pages.update({f[:-4]: os.path.join(d, f) for f in every})
     todo = [(n, Image.open(f).convert('RGBA'), False) for n, f in pages.items()] + [(n, Image.open(picture(n)).convert('RGBA'), True) for n in sorted(once)]; free, spots, cells = [], {}, 0
     for n, im, _ in sorted(todo, key=lambda q: (-max(q[1].size), q[0])):          # (a square of a power of two each, cut out of cells of 512)
         k = 512
@@ -289,19 +389,27 @@ def world_atlas(world):
     while H < rows * 512:
         H *= 2
     if H > 4096:
-        raise SystemExit('World %d wears %d pages of 512: more than a picture of 4096 x 4096 holds' % (world, cells))
+        raise SystemExit('%s: %d pages of 512 are more than a picture of 4096 x 4096 holds' % (name, cells))
     A = np.zeros((H, cols * 512, 4), np.uint8); at = []
     for n, im, own in todo:
         a = np.asarray(im).copy(); h, w = a.shape[:2]; cell, x, y = spots[n]; x += cell % cols * 512; y += cell // cols * 512
         if own:             # (its alpha means glow on here, so theirs is only kept where it cuts the cloth's edge)
             a[..., 3] = np.where(a[..., 3] < 128, 0, 255) if a[..., 3].min() < 128 else 255
         A[y:y + h, x:x + w] = a; at.append('a|%s|%d|%d|%d|%d' % (n, x, H - y - h, w, h))          # (Unity counts a picture's rows from the bottom)
-    out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, HUBS[world] + 'Atlas.png'))
+    out = os.path.join(MODELS, 'Hubs'); os.makedirs(out, exist_ok=True); Image.fromarray(A).save(os.path.join(out, name + '.png'))
     for p, lines in text.items():
         rest = [l for l in lines[1:] if l[:2] not in ('i|', 'a|')]
         with open(p, 'w', newline='\n') as f:
-            f.write('\n'.join(lines[:1] + ['i|%d|%d|%sAtlas' % (cols * 512, H, HUBS[world])] + at + rest))
-    print('World %d: %d pages in %d cells on %d x %d, shared by %s' % (world, len(todo), cells, cols * 512, H, ', '.join(os.path.basename(p)[:-4] for p in papers)), flush=True)
+            f.write('\n'.join(lines[:1] + ['i|%d|%d|%s' % (cols * 512, H, name)] + at + rest))
+    print('%s: %d pages in %d cells on %d x %d, for %s' % (name, len(todo), cells, cols * 512, H, ', '.join(os.path.basename(p)[:-4] for p in papers)), flush=True)
+
+
+def dorm_sheet():
+    """The picture everything in the hubs' private rooms wears (Models/Hubs/DormAtlas.png), and where each page of it is (WorldData/Hubs/Dorm.txt)."""
+    p = os.path.join(ROOT, 'Assets', 'WizardsVRC', 'WorldData', 'Hubs', 'Dorm.txt')
+    with open(p, 'w', newline='\n') as f:
+        f.write("# Where the dorms' painted pages are on their own picture. Written by Tools/blender/build.py props Dorm.\nu|Dorm\n")
+    atlas(None, 'DormAtlas', [p])
 
 
 def paper(L, path, also=(), extra=()):
@@ -320,8 +428,10 @@ def family_hubs(names, sheet, part):
     import apart
     import clear
     import hublay
+    import lay_touch
+    import props_caulk
     for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); apart.apart(L); clear.rings(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); clear.ways(L); lay_touch.touch(L); apart.apart(L); clear.rings(L); props_caulk.put(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
         say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())
@@ -339,6 +449,8 @@ def family_streets(names, sheet, part):
     import importlib
     import apart
     import hublay
+    import lay_touch
+    import props_caulk
     from props import REGISTRY
     from psxkit import finish
     from psxkit.sculpt import Sculpt
@@ -349,7 +461,9 @@ def family_streets(names, sheet, part):
             print('  %s: %s' % (name, b), flush=True)
         if bad and part != 'draft':
             raise SystemExit('%s breaks %d rules; not written.' % (name, len(bad)))
+        lay_touch.touch(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
         apart.apart(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
+        props_caulk.put(w.L)
         finish.fresh(); out = os.path.join(MODELS, name); os.makedirs(out, exist_ok=True); keep, tris = set(), 0
         for n, make, tx, o in REGISTRY[name]:
             s = Sculpt(n); s.hewn = .026; s.thrift = 1.0; make(s); s.bones = {}
@@ -401,7 +515,8 @@ def shut(fam, name):
 
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
-FINE = {'Hall': (60, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
+MENDED = ('Dorm', 'Room', 'Starfall', 'Archrock', 'Bigdig', 'Green', 'Street', 'Castle', 'Sight', 'Town', 'Land', 'Far', 'Chasm')          # nothing of these may hang in the air either: mend.py brings loose parts up to what holds them
+FINE = {'Hall': (48, .30), 'Dorm': (48, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
 
 
 def family_sprites(names, sheet, part):
@@ -410,7 +525,7 @@ def family_sprites(names, sheet, part):
     print(sprites.write(ROOT))
 
 
-FAMILIES = {'sprites': family_sprites, 'props': family_props, 'spells': family_spells, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
+FAMILIES = {'make': family_make, 'sprites': family_sprites, 'props': family_props, 'spells': family_spells, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
 
 
 def main(argv):
@@ -424,7 +539,7 @@ def main(argv):
     if '--part' in argv:
         i = argv.index('--part'); part = argv[i + 1]; del argv[i:i + 2]
     what = argv[0] if argv else 'all'
-    fams = list(FAMILIES) if what == 'all' else [what]
+    fams = [f for f in FAMILIES if f != 'make'] if what == 'all' else [what]
     for f in fams:
         FAMILIES[f](argv[1:], sheet, part)
 

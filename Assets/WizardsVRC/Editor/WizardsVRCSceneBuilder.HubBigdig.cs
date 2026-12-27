@@ -90,6 +90,7 @@ namespace WizardsVRC.EditorTools
             int seats = HubSeats(root, paper, BigdigSeats, 3, b);
             BuildDorms(root, paper, made, mats, layers, b);
             BigdigEdges(root);
+            PokeOut(root);
             Debug.Log("[WizardsVRC] Bigdig: " + paper.pieces.Count + " models, " + paper.lamps.Count + " lamps, " + seats + " places to sit, " + paper.Marks("dorm").Count + " private rooms on the rim.");
             return about;
         }

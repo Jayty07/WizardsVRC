@@ -89,7 +89,7 @@ namespace WizardsVRC.EditorTools
 
         // ------------------------------------------------------------------ seats, mugs
 
-        /// <summary>Somewhere to sit on a piece of furniture that's already there.</summary>
+        /// <summary>Somewhere to sit on a piece of furniture that's already there (nothing, if it's to look for room to get in and out and there's none).</summary>
         private static Seat HubSeat(Transform parent, string name, Vector3 floor, Quaternion turn, float height, List<UdonSharpBehaviour> behaviours, bool lookForRoom = true)
         {
             var go = ClickBox(parent, name, floor, turn, new Vector3(0.58f, 0.5f, 0.58f));
@@ -98,22 +98,118 @@ namespace WizardsVRC.EditorTools
             Transform enter = Child(go.transform, "SitHere", new Vector3(0f, height, 0f)), exit = Child(go.transform, "StandHere", new Vector3(0f, 0.08f, 0.95f));
             if (lookForRoom)
             {
+                bool room = false;
+                ReachOut(box);
                 // Stand up where there's a floor and nothing in the way: in front, or to a side, or behind.
-                foreach (Vector3 to in new[] { new Vector3(0f, 0f, 0.95f), new Vector3(0.95f, 0f, 0f), new Vector3(-0.95f, 0f, 0f), new Vector3(0f, 0f, -0.95f), new Vector3(0f, 0f, 1.5f) })
+                foreach (Vector3 to in new[] { new Vector3(0f, 0f, 0.8f), new Vector3(0f, 0f, 0.95f), new Vector3(0.95f, 0f, 0f), new Vector3(-0.95f, 0f, 0f), new Vector3(0f, 0f, -0.95f), new Vector3(0.7f, 0f, 0.8f), new Vector3(-0.7f, 0f, 0.8f), new Vector3(0f, 0f, 1.5f), new Vector3(1.5f, 0f, 0f), new Vector3(-1.5f, 0f, 0f), new Vector3(0f, 0f, -1.5f) })
                 {
                     Vector3 p = go.transform.TransformPoint(to + Vector3.up * 0.1f);
                     RaycastHit hit;
                     if (Physics.CheckCapsule(p + Vector3.up * 0.4f, p + Vector3.up * 1.6f, 0.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (!Physics.Raycast(p + Vector3.up * 0.4f, Vector3.down, out hit, 1.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     exit.position = hit.point + Vector3.up * 0.05f;
+                    room = true;
                     break;
                 }
+                if (!room) { Object.DestroyImmediate(go); return null; }          // (boxed in by the rest of the furniture: another one, then)
             }
             HubStation(go, enter, exit, true);
             var seat = UdonSharpUndo.AddComponent<Seat>(go);
             SetInteractText(seat, "Sit");
             behaviours.Add(seat);
             return seat;
+        }
+
+        /// <summary>
+        /// You can't point through something solid, and a chair is: so what you point at to sit goes a little outside the chair's own body, in
+        /// front of it (a long way, if it's a bunk), behind, to the sides and over its back.
+        /// </summary>
+        private static void ReachOut(BoxCollider box)
+        {
+            Transform t = box.transform;
+            Vector3 lo = box.center - box.size * 0.5f, hi = box.center + box.size * 0.5f, c = box.center;
+            foreach (Vector3 way in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right, Vector3.up })
+            {
+                bool up = way == Vector3.up;
+                float half = Mathf.Abs(Vector3.Dot(box.size, way)) * 0.5f, most = up ? 0.9f : way == Vector3.forward ? 1f : 0.36f, far = 0f;
+                Vector3 across = up ? Vector3.right * 0.2f : Vector3.Cross(Vector3.up, way) * 0.2f, along = up ? Vector3.forward * 0.2f : Vector3.up * 0.14f;
+                for (int i = -1; i <= 1; i++)
+                    for (int j = -1; j <= 1; j++)
+                    {
+                        float d = ShutIn(t.TransformPoint(c + across * i + along * j + way * (half - 0.01f)), t.TransformDirection(way));
+                        if (d <= most) far = Mathf.Max(far, d);
+                    }
+                if (far <= 0f) continue;
+                Vector3 end = c + way * (half + far + 0.03f);
+                lo = Vector3.Min(lo, end);
+                hi = Vector3.Max(hi, end);
+            }
+            box.center = (lo + hi) * 0.5f;
+            box.size = hi - lo;
+        }
+
+        /// <summary>
+        /// And whatever else there is to click in a hub: where it's shut up inside the body of the thing it's part of (a chime in its frame, a
+        /// pen in its stand), it's made to stick out of that, the shortest way.
+        /// </summary>
+        private static int PokeOut(Transform root)
+        {
+            Physics.SyncTransforms();
+            Vector3[] ways = { Vector3.forward, Vector3.back, Vector3.right, Vector3.left, Vector3.up };
+            int n = 0;
+            foreach (var script in root.GetComponentsInChildren<UdonSharpBehaviour>(true))
+            {
+                var box = script.GetComponent<BoxCollider>();
+                if (box == null || script is Seat || script.GetType().GetMethod("Interact").DeclaringType == typeof(UdonSharpBehaviour)) continue;
+                Transform t = box.transform;
+                Vector3 size = Vector3.Scale(box.size, t.lossyScale), c = t.TransformPoint(box.center);
+                var need = new float[5];
+                int best = 0;
+                for (int w = 0; w < 5; w++)
+                {
+                    Vector3 way = t.rotation * ways[w];
+                    float half = Mathf.Abs(Vector3.Dot(size, ways[w])) * 0.5f;
+                    Vector3 u = ways[w].y != 0f ? Vector3.right : Vector3.up, v = Vector3.Cross(ways[w], u);
+                    for (int i = -1; i <= 1; i++)
+                        for (int j = -1; j <= 1; j++)
+                        {
+                            Vector3 off = t.rotation * (Vector3.Scale(u, size) * (0.3f * i) + Vector3.Scale(v, size) * (0.3f * j));
+                            need[w] = Mathf.Max(need[w], ShutIn(c + off + way * (half - 0.012f), way));
+                        }
+                    RaycastHit near;
+                    if (need[w] <= 0f && Physics.Raycast(c + way * (half - 0.012f), way, out near, 0.3f, ~0, QueryTriggerInteraction.Ignore)) need[w] = 1.5f;       // (nobody points at it from inside a wall)
+                    if (need[w] < need[best]) best = w;
+                }
+                if (need[best] <= 0f) continue;
+                Vector3 lo = box.center - box.size * 0.5f, hi = box.center + box.size * 0.5f;
+                for (int w = 0; w < 5; w++)
+                {
+                    if (w != best && (w == 4 || best == 4 || w / 2 != best / 2 || need[w] > need[best] + 0.12f)) continue;
+                    Vector3 more = ways[w] * ((need[w] + 0.03f) / Mathf.Max(0.01f, Mathf.Abs(Vector3.Dot(t.lossyScale, ways[w]))));
+                    lo = Vector3.Min(lo, lo + more);
+                    hi = Vector3.Max(hi, hi + more);
+                }
+                box.center = (lo + hi) * 0.5f;
+                box.size = hi - lo;
+                n++;
+            }
+            return n;
+        }
+
+        /// <summary>How far it is, this way, till you're out of the solid thing that a place is inside of (0: it's inside nothing).</summary>
+        private static float ShutIn(Vector3 p, Vector3 way)
+        {
+            const float far = 3f;
+            RaycastHit hit;
+            float skin = -1f, at = far;
+            for (int k = 0; k < 8 && at > 0.004f; k++)          // (the last way into something solid before you get there, coming from outside)
+            {
+                if (!Physics.Raycast(p + way * at, -way, out hit, at, ~0, QueryTriggerInteraction.Ignore)) break;
+                skin = at - hit.distance;
+                at = skin - 0.003f;
+            }
+            if (skin < 0f) return 0f;
+            return Physics.Raycast(p, way, out hit, skin, ~0, QueryTriggerInteraction.Ignore) ? 0f : skin;           // (something faces you before that: you're outside)
         }
 
         private static VRC.SDK3.Components.VRCStation HubStation(GameObject go, Transform enter, Transform exit, bool seated)
@@ -160,7 +256,7 @@ namespace WizardsVRC.EditorTools
                     for (int i = 0; i < left.Count; i++) if (gap[i] > 0.3f && (best < 0 || gap[i] > gap[best])) best = i;
                     if (best < 0) break;
                     HubMark at = left[best];
-                    HubSeat(place, "Seat" + n, at.pos, Quaternion.Euler(0f, at.turn.y, 0f), at.Num("h", 0.5f), behaviours);
+                    if (HubSeat(place, "Seat" + n, at.pos, Quaternion.Euler(0f, at.turn.y, 0f), at.Num("h", 0.5f), behaviours) == null) { gap[best] = 0f; n--; continue; }
                     made++;
                     for (int i = 0; i < left.Count; i++) gap[i] = Mathf.Min(gap[i], (left[i].pos - at.pos).sqrMagnitude);
                 }

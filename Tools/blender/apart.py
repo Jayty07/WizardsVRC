@@ -30,6 +30,7 @@ def shape(model, fresh=False):
     if model in _shape and not fresh:
         return _shape[model]
     import build
+    import mend
     import props
     from psxkit import finish
     from psxkit.sculpt import Sculpt
@@ -41,12 +42,15 @@ def shape(model, fresh=False):
     own = os.path.exists(os.path.join(HERE, 'way_%s.py' % fam.lower())); f = make
     while getattr(f, '__closure__', None) and any(callable(c.cell_contents) and getattr(c.cell_contents, '__module__', '').startswith('props') for c in f.__closure__):
         f = next(c.cell_contents for c in f.__closure__ if callable(c.cell_contents) and getattr(c.cell_contents, '__module__', '').startswith('props'))
-    src = inspect.getsourcefile(f); kit = [os.path.join(HERE, 'psxkit', q) for q in ('sculpt.py', 'finish.py', 'native.c')]; out = os.path.join(tempfile.gettempdir(), 'wizardsvrc_shapes'); os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, '%s_%s_%s.npy' % (fam, name, hashlib.md5(''.join(_key(q) for q in [src] + kit).encode()).hexdigest()[:12]))
+    src = inspect.getsourcefile(f); kit = [os.path.join(HERE, 'psxkit', q) for q in ('sculpt.py', 'finish.py', 'native.c')] + ([os.path.join(HERE, q) for q in ('mend.py', 'mend.c')] if fam in build.MENDED else []); fine = build.FINE.get(fam); out = os.path.join(tempfile.gettempdir(), 'wizardsvrc_shapes'); os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, '%s_%s_%s.npy' % (fam, name, hashlib.md5((''.join(_key(q) for q in [src] + kit) + repr(mend.backs_of(fam, name) or '')).encode()).hexdigest()[:12]))
     if not own and os.path.exists(path):
         T = np.load(path)
     else:
-        s = Sculpt(name); s.hewn = .026; s.thrift = 1.0 if own or fam in build.LEAN else 0.0; make(s); s.bones = {}
+        s = Sculpt(name); s.hewn = o.get('hewn', 0.0 if fine else .026); s.thrift = o.get('thrift', fine[1] if fine else 1.0 if own or fam in build.LEAN else 0.0); make(s)
+        if fam in build.MENDED:
+            mend.mended(s, fam, o)
+        mend.backed(s, fam); s.bones = {}
         if any(s.floose) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') and name != 'Card':
             finish.face_out(s, o.get('behind') or build.shut(fam, name), fam == 'Town')
         if not own and fam in build.LEAN:

@@ -21,8 +21,9 @@ namespace WizardsVRC
     /// carry on where they left off, unless marked to restart. The player's music volume (book settings) scales it all.
     /// In a room with a screen or a jukebox the music makes way for whatever's on it, for as long as it's on and you can hear it,
     /// and it steps back while somebody speaks a recorded line.
-    /// The tracks (and, one after the other, every other flat sound in the world) stay by your head. A flat sound should be
-    /// heard wherever its object is, but not if VRChat's Spatial Audio Source gets onto it: then it's gone 40 m away.
+    /// The tracks (and, one after the other, every other flat sound in the world) stay by your head: a flat sound should be
+    /// heard wherever its object is, but some of VRChat's settings make it fade with the distance to that. Report says what
+    /// the music's doing and why (the book's Sound check).
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MusicDirector : UdonSharpBehaviour
@@ -217,6 +218,27 @@ namespace WizardsVRC
                 if (voices[i] != null && voices[i].isPlaying) return true;
             return false;
         }
+
+        /// <summary>What the music is doing, in words, and whether anything is really coming out of it (the book's Sound check).</summary>
+        public string Report()
+        {
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (sources == null || _level == null || !Utilities.IsValid(me)) return "The music hasn't started yet.";
+            if (_master <= 0.001f) return "The music is off: press the Music button on this page.";
+            if (_want < 0 || _want >= sources.Length) return ScreenHeard(me.GetPosition()) ? "The music makes way for the screen that's playing here." : "There's no music in this spot.";
+            AudioSource s = sources[_want];
+            if (s == null || s.clip == null) return "This place's track is missing from the world.";
+            string track = NowPlaying();
+            if (track.Length == 0) track = s.clip.name;
+            if (!s.isPlaying) return track + " should be playing here, but isn't.";
+            if (_wave == null) _wave = new float[256];
+            s.GetOutputData(_wave, 0);
+            float loudest = 0f;
+            for (int i = 0; i < _wave.Length; i++) loudest = Mathf.Max(loudest, Mathf.Abs(_wave[i]));
+            string at = " (volume " + Mathf.RoundToInt(s.volume * 100f) + "%)";
+            return loudest > 0.0002f ? track + " is playing" + at + ". If you can't hear it, look at VRChat's own World volume." : track + " is playing" + at + ", but no sound is coming out of it.";
+        }
+        private float[] _wave;
 
         private bool Restarts(int i)
         {

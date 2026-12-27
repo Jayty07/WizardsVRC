@@ -318,8 +318,10 @@ def CogTile():
 
 
 def Quilted():
-    """Leather, buttoned: pale, for tinting."""
-    u, v = (X + Y) % 32, (X - Y) % 32; d = np.minimum(np.minimum(u, 32 - u), np.minimum(v, 32 - v)); im = blank((.80, .77, .74)); shade(im, .70 + .36 * np.clip(d / 9, 0, 1)); bx, by = (X + .5) % 32 - 16, (Y + .5) % 32 - 16; b1 = np.hypot((X + .5 + 16) % 32 - 16, (Y + .5 + 16) % 32 - 16); b2 = np.hypot(bx, by); b = np.minimum(b1, b2); mix(im, (1.0, .94, .80), b < 1.6); shade(im, np.where((b >= 1.6) & (b < 2.6), .62, 1)); shade(im, .95 + .1 * noise(16, 89)); grain(im, .03); return im
+    """Deep-buttoned padding: plump diamonds, and at the corners of them cloth-covered buttons down in their dimples. Pale, for tinting."""
+    u, v = (X + Y) % 32, (X - Y) % 32; d = np.minimum(np.minimum(u, 32 - u), np.minimum(v, 32 - v)); im = blank((.80, .77, .74)); t = np.clip(d / 11, 0, 1); shade(im, .72 + .33 * np.sqrt(1 - (1 - t) ** 2))
+    b1 = np.hypot((X + .5 + 16) % 32 - 16, (Y + .5 + 16) % 32 - 16); b2 = np.hypot((X + .5) % 32 - 16, (Y + .5) % 32 - 16); near = b1 < b2; b = np.minimum(b1, b2); by = np.where(near, (Y + .5 + 16) % 32 - 16, (Y + .5) % 32 - 16)
+    low = ((u - v) / 2 + 16) % 32 - 16; shade(im, 1 - .07 * np.sin(low / 16 * np.pi / 2) * t); shade(im, np.interp(b, [0, 2.2, 3.2, 7.5], [.80, .66, .70, 1])); shade(im, np.where((b < 2.0) & (by < 0), 1.18, 1)); shade(im, .97 + .06 * noise(16, 89)); grain(im, .025); return im
 
 
 def Tartan():

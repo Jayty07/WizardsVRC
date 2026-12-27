@@ -130,6 +130,7 @@ namespace WizardsVRC.EditorTools
                 mats, b, air, sounds);
             int seats = HubSeats(root, paper, StarfallSeats, 1, b);
             BuildDorms(root, paper, made, mats, layers, b);
+            PokeOut(root);
 
             // ---- the edges
             Transform bounds = Child(root, "Bounds", Vector3.zero);

@@ -128,16 +128,6 @@ def Hammock(s, i):
 
 
 @prop(F, 64)
-def TubSeat(s):
-    """Half an enamel bath with a hide in it. Paint."""
-    mats(s, 99); P = [(-.60, 0), (-.58, .44), (-.44, .66), (-.2, .72)]
-    rows = []
-    for t in np.linspace(0, 1, 9):
-        a = math.radians(-150 + 300 * t); k = .5 - .5 * math.cos(a); rows.append([(r * math.sin(a) * .92, y * (1 + .55 * k) if y > .3 else y, -r * math.cos(a) * .80 + .06) for r, y in ((.34, .14), (.50, .22), (.56, .48), (.62, .60), (.56, .62), (.48, .48), (.42, .30))])
-    s.rings(rows, 'enam', closed=False, cap0=False, cap1=False, crease=60); s.rings([r[::-1] for r in rows], 'enam', closed=False, cap0=False, cap1=False, crease=60); s.lathe([(.36, .13), (.44, .18), (.44, .32)], 'enam', n=12); cushion(s, (0, .42, .06), .82, .20, .74, 'hide'); cushion(s, (0, .74, -.26), .66, .44, .16, 'hide', rot=(-14, 0, 0)); [s.blob((q * .30, .08, z), (.08, .10, .08), 'brass', n=6, k=4) for q in (-1, 1) for z in (-.26, .32)]
-
-
-@prop(F, 64)
 def Bunk(s):
     """Two beds in a rack of pipes, each with its own lamp and somebody's boots under. 2.1 x 1, 2.2 high. Paint, Fabric, Glow."""
     mats(s, 99)

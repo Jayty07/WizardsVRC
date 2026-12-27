@@ -135,6 +135,7 @@ namespace WizardsVRC.EditorTools
                 lights[k] = new HubLight { lamps = lamps, tree = new LightTree(all, n / 9) };
                 lights[k].Ready();
             }
+            HubPaper dorm = DormPaper();
             var names = new List<string>(pieces.Keys);
             var done = new HubPart[names.Count];
             var shine = new bool[names.Count][];
@@ -148,21 +149,51 @@ namespace WizardsVRC.EditorTools
                     Vector4 page;
                     string w = f.wears[p];
                     int cut = w.IndexOf("__");
-                    if (cut > 0 && paper.pages.TryGetValue(w.Substring(0, cut), out page)) shine[i][p] = Shines(paper, f, p, page);
-                    if (w[0] != '@' && !paper.pages.ContainsKey(cut > 0 ? w.Substring(0, cut) : w)) Debug.LogError("[WizardsVRC] The hub's picture has no page for " + names[i] + " (" + w + ").");
+                    if (cut > 0 && dorm.pages.TryGetValue(w.Substring(0, cut), out page)) shine[i][p] = Shines(dorm, f, p, page);
+                    if (w[0] != '@' && !dorm.pages.ContainsKey(cut > 0 ? w.Substring(0, cut) : w)) Debug.LogError("[WizardsVRC] The dorms' picture has no page for " + names[i] + " (" + w + ").");
                 }
             }
             System.Threading.Tasks.Parallel.For(0, names.Count, () => new HubScratch(), (i, loop, s) =>
             {
                 char last = names[i][names[i].Length - 1];
                 bool outside = names[i] == "DormDoor" || names[i] == "DormPlate" || names[i].StartsWith("DormCrest");
-                done[i] = DormPart(paper, pieces[names[i]], names[i], lights[char.IsDigit(last) ? last - '0' : 0], shine[i], outside, s);
+                done[i] = DormPart(paper, dorm, pieces[names[i]], names[i], lights[char.IsDigit(last) ? last - '0' : 0], shine[i], outside, s);
                 return s;
             }, s => { });
             foreach (var p in done) if (p != null) made.Add(PackCorners(p.name, p.tile.ToArray(), p.triangles, p.roams ? RoomLayout : TileLayout));
+            // What each can be bumped into by (the room's up a step from z 5.5 on).
+            foreach (string n in names)
+            {
+                bool solid = n == "DormTrim" || n == "DormBoard" || n == "DormMirror";
+                foreach (string t in DormSolids) solid |= n.StartsWith("Dorm" + t);
+                if (!solid) continue;
+                var q = pieces[n];
+                var at = new List<Vector3>();
+                var tris = new List<int>();
+                foreach (var b in BodyOf(q.form, q, p => p.z > 5.5f ? 0.5f : 0f, 0.13f))
+                {
+                    int from = at.Count;
+                    for (int i = 0; i < 8; i++) at.Add(b.center + new Vector3(((i & 1) == 0 ? -0.5f : 0.5f) * b.size.x, ((i & 2) == 0 ? -0.5f : 0.5f) * b.size.y, ((i & 4) == 0 ? -0.5f : 0.5f) * b.size.z));
+                    for (int i = 0; i < HubBoxFaces.Length; i += 4)
+                    {
+                        tris.AddRange(new[] { from + HubBoxFaces[i], from + HubBoxFaces[i + 1], from + HubBoxFaces[i + 2] });
+                        tris.AddRange(new[] { from + HubBoxFaces[i], from + HubBoxFaces[i + 2], from + HubBoxFaces[i + 3] });
+                    }
+                }
+                if (at.Count == 0) continue;
+                var m = new Mesh { name = "Dorm|" + n + DormBody };
+                m.SetVertices(at);
+                m.SetTriangles(tris, 0);
+                m.RecalculateBounds();
+                made.Add(m);
+            }
         }
 
-        private static HubPart DormPart(HubPaper paper, HubPiece q, string name, HubLight light, bool[] shines, bool outside, HubScratch s)
+        /// <summary>The things in a dorm you'd walk into, and what their bodies' names end with.</summary>
+        private static readonly string[] DormSolids = { "Bed", "Desk", "Store", "Hearth", "Sofa", "Lamp", "Pet" };
+        private const string DormBody = " body";
+
+        private static HubPart DormPart(HubPaper paper, HubPaper dorm, HubPiece q, string name, HubLight light, bool[] shines, bool outside, HubScratch s)
         {
             var f = q.form;
             LightPiece(q, light, s);
@@ -176,7 +207,7 @@ namespace WizardsVRC.EditorTools
                 int cut = w.IndexOf("__");
                 string slot = tiled ? "" : cut > 0 ? w.Substring(cut + 2) : "";
                 Vector4 page = Vector4.zero;
-                if (!tiled) paper.pages.TryGetValue(cut > 0 ? w.Substring(0, cut) : w, out page);
+                if (!tiled) dorm.pages.TryGetValue(cut > 0 ? w.Substring(0, cut) : w, out page);
                 // Whose colour: its own (plain, or its own but shining), the cloth's, the wood's, the lamps'.
                 byte whose = 0, glow = 0;
                 Color own = Color.white;
@@ -321,6 +352,14 @@ namespace WizardsVRC.EditorTools
             var things = new List<Mesh>();
             foreach (string t in DormThings) for (int k = 0; k < 8; k++) things.Add(get("Dorm" + t + k));
             keeper.things = things.ToArray();
+            var bodies = new List<Mesh>();
+            foreach (string t in DormThings)
+                for (int k = 0; k < 8; k++)
+                {
+                    Mesh body;
+                    bodies.Add(mesh.TryGetValue("Dorm" + t + k + DormBody, out body) ? body : null);
+                }
+            keeper.bodies = bodies.ToArray();
             keeper.styles = 8;
             keeper.crests = new Mesh[8];
             for (int k = 0; k < 8; k++) keeper.crests[k] = get("DormCrest" + k);
@@ -344,7 +383,7 @@ namespace WizardsVRC.EditorTools
                 int n = (int)m.Num("n");
                 int bay = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(m.pos.x, m.pos.z) * Mathf.Rad2Deg, 360f) / 15f) % 24;
                 keeper.houseAt[bay] = (int)m.Num("house");          // (only the rim's keeper asks)
-                rooms[n] = DormRoomAt(root, holder, m, n, get, mats, front, keeper, b);
+                rooms[n] = DormRoomAt(root, holder, m, n, get, mesh, mats, front, keeper, b);
             }
             keeper.rooms = rooms;
             DormKit(holder, keeper, b);
@@ -478,7 +517,7 @@ namespace WizardsVRC.EditorTools
             keeper.plan = plan;
         }
 
-        private static DormRoom DormRoomAt(Transform root, Transform holder, HubMark m, int n, System.Func<string, Mesh> get, HubMats mats, Material front, DormKeeper keeper, List<UdonSharpBehaviour> b)
+        private static DormRoom DormRoomAt(Transform root, Transform holder, HubMark m, int n, System.Func<string, Mesh> get, Dictionary<string, Mesh> mesh, HubMats mats, Material front, DormKeeper keeper, List<UdonSharpBehaviour> b)
         {
             Transform t = Child(holder, "Room" + n, m.pos);
             t.localRotation = m.Rot;
@@ -530,6 +569,23 @@ namespace WizardsVRC.EditorTools
             mirror.transform.localPosition = new Vector3(2.3f, 0.12f, 0.02f);
             painted.Add(mirror.GetComponent<Renderer>());
             painted.Add(DormPiece(inside, "Fire", get("DormFire"), mats.room).GetComponent<Renderer>());
+            DormFlames(inside, new Vector3(4.74f, 0.34f, 2.9f));
+            foreach (string n2 in new[] { "Trim", "Board", "Mirror" })
+            {
+                Mesh body;
+                if (!mesh.TryGetValue("Dorm" + n2 + DormBody, out body)) continue;
+                var g = Child(inside, n2 + "Body", n2 == "Board" ? board.transform.localPosition : n2 == "Mirror" ? mirror.transform.localPosition : Vector3.zero).gameObject;
+                g.AddComponent<MeshCollider>().sharedMesh = body;
+            }
+            room.pens = DormPens(inside, b);
+            room.bodies = new MeshCollider[DormThings.Length];
+            for (int i = 0; i < DormThings.Length; i++)
+            {
+                Mesh body;
+                if (System.Array.IndexOf(DormSolids, DormThings[i]) < 0) continue;
+                room.bodies[i] = Child(inside, DormThings[i] + "Body", Vector3.zero).gameObject.AddComponent<MeshCollider>();
+                if (mesh.TryGetValue("Dorm" + DormThings[i] + 0 + DormBody, out body)) room.bodies[i].sharedMesh = body;
+            }
             room.things = new MeshFilter[DormThings.Length];
             for (int i = 0; i < DormThings.Length; i++)
             {
@@ -543,11 +599,50 @@ namespace WizardsVRC.EditorTools
 
             // ---- somewhere to sit (always there, so everyone sees you sitting)
             Transform seats = Child(t, "Seats", Vector3.zero);
-            HubSeat(seats, "Settee0", new Vector3(0.12f, 0f, 2.35f), Quaternion.Euler(0f, 90f, 0f), 0.46f, b, false);
-            HubSeat(seats, "Settee1", new Vector3(0.12f, 0f, 3.45f), Quaternion.Euler(0f, 90f, 0f), 0.46f, b, false);
-            HubSeat(seats, "DeskChair", new Vector3(4.0f, 0.5f, 7.3f), Quaternion.Euler(0f, 90f, 0f), 0.48f, b, false);
-            HubSeat(seats, "Window", new Vector3(0f, 0.5f, 8.62f), Quaternion.Euler(0f, 180f, 0f), 0.5f, b, false);
+            // (What you point at to sit goes all round the seat, back and arms too, a little outside its body: a body in the way can't be pointed through.)
+            DormSeat(seats, "Settee0", new Vector3(0.12f, 0f, 2.49f), 90f, 0.46f, new Vector3(-0.58f, 0.02f, -0.58f), new Vector3(0.41f, 1.10f, 0.46f), 0.80f, b);
+            DormSeat(seats, "Settee1", new Vector3(0.12f, 0f, 3.31f), 90f, 0.46f, new Vector3(-0.41f, 0.02f, -0.58f), new Vector3(0.58f, 1.10f, 0.46f), 0.80f, b);
+            DormSeat(seats, "ArmChair", new Vector3(1.6f, 0f, 1.30f), 0f, 0.46f, new Vector3(-0.56f, 0.02f, -0.58f), new Vector3(0.56f, 1.10f, 0.46f), 0.80f, b);
+            DormSeat(seats, "DeskChair", new Vector3(4.0f, 0.5f, 7.3f), 90f, 0.48f, new Vector3(-0.38f, 0.02f, -0.42f), new Vector3(0.38f, 1.25f, 0.30f), -0.85f, b);
+            DormSeat(seats, "Window", new Vector3(0f, 0.5f, 8.62f), 180f, 0.5f, new Vector3(-0.60f, 0.02f, -0.30f), new Vector3(0.60f, 0.80f, 0.50f), 0.95f, b);
             return room;
+        }
+
+        /// <summary>Somewhere to sit in a dorm: low, high = the box you point at, in the seat's own frame; out = how far in front of it you stand up (behind it, if it's less than nothing).</summary>
+        private static void DormSeat(Transform seats, string name, Vector3 at, float turn, float height, Vector3 low, Vector3 high, float outward, List<UdonSharpBehaviour> b)
+        {
+            var seat = HubSeat(seats, name, at, Quaternion.Euler(0f, turn, 0f), height, b, false);
+            var box = seat.GetComponent<BoxCollider>();
+            box.center = (low + high) * 0.5f;
+            box.size = high - low;
+            seat.transform.Find("StandHere").localPosition = new Vector3(0f, 0.08f, outward);
+        }
+
+        /// <summary>A dorm's fire: tongues of flame that lick and flicker, sparks off them, its crackle.</summary>
+        private static void DormFlames(Transform inside, Vector3 at)
+        {
+            var flames = Fx(inside, "Flames", at + new Vector3(0f, 0.16f, 0f), "flame size .30 .52 grow .30 life .45 .85 speed .02 .12 up .62 rate 17 most 26 ball .15 waver .10 solid .95 round", new Color(1f, 0.86f, 0.46f), new Color(1f, 0.55f, 0.18f));
+            var shape = flames.shape;
+            shape.scale = new Vector3(0.7f, 0.4f, 1.7f);         // (as wide as the logs are long)
+            var sparks = Fx(inside, "Sparks", at + new Vector3(0f, 0.25f, 0f), "ember size .025 .055 life .7 1.5 speed .05 .3 up .75 rate 5 most 12 ball .16 waver .35 solid .8", new Color(1f, 0.75f, 0.35f), new Color(1f, 0.45f, 0.15f));
+            foreach (var p in new[] { flames, sparks }) { var main = p.main; main.playOnAwake = true; main.prewarm = true; }
+            AmbientPoint(inside, at + new Vector3(0f, 0.2f, 0f), "Amb_Fire", 0.45f, 1.2f, 7f);
+        }
+
+        /// <summary>The three pens in the cups of the tray under a dorm's board (Tools/blender/props_dorm_board.py says where), and the tray, which wipes what they've drawn and calls them back.</summary>
+        private static StarPen[] DormPens(Transform inside, List<UdonSharpBehaviour> b)
+        {
+            Color[] inks = { new Color(1f, 0.95f, 0.85f), new Color(0.35f, 0.75f, 1f), new Color(1f, 0.42f, 0.55f) };
+            var pens = new StarPen[inks.Length];
+            for (int k = 0; k < inks.Length; k++)
+            {
+                pens[k] = MakeStarPen(inside, new Vector3(-0.45f + 0.32f * (k - 1), 0.54f, 0.16f), inks[k], b);
+                pens[k].transform.localScale = Vector3.one * 0.62f;
+                pens[k].line.widthMultiplier = 1f;
+            }
+            var tray = ClickBox(inside, "PenTray", new Vector3(-0.45f, 0.44f, 0.20f), Quaternion.identity, new Vector3(1.2f, 0.16f, 0.26f));
+            HubScript<PenStand>(tray, b, "Wipe the drawings and fetch the pens").pens = pens;
+            return pens;
         }
 
         /// <summary>What goes with you from room to room: the stylist's board, the mirror's glass, a lamp for your avatar, whatever's drifting about.</summary>

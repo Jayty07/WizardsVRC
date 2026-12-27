@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using UdonSharpEditor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -10,18 +11,17 @@ using UnityEngine.SceneManagement;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// Every sound in the world is a plain Unity AudioSource, with nothing of VRChat's on it: what you hear in the editor is
-    /// what you hear in VRChat.
+    /// Every sound in the world plays by its own AudioSource's settings: what you hear in the editor is what you hear in VRChat.
     ///
-    /// The SDK would like a "VRC Spatial Audio Source" on each of them, and its Auto Fix puts one on. That part is most
-    /// likely what silenced the uploaded world: by VRChat's documentation a sound with it drops off with the distance to its
-    /// object (40 m, unless set otherwise) even when it's flat (2D) and "Enable Spatialization" is off, and the music, the
-    /// interface and the voices stood in the middle of the map, hundreds of metres from anybody. (On 3D sounds it adds
-    /// 10 dB and a falloff of its own.) So:
-    ///   - a rebuild leaves every sound without it (PlainSound), and so does WizardsVRC > Fix Sound for the open scene;
-    ///   - whenever the world is packed, for an upload or a Build &amp; Test, any that Auto Fix put on since is taken off again
-    ///     (PlainSoundBuildStep), so pressing Auto Fix does no harm. The SDK's warning about it is only a warning;
-    ///   - and the flat sounds follow your head all the same (MusicDirector), so that none of them is ever far from you.
+    /// The SDK wants a "VRC Spatial Audio Source" beside each of them, and offers to Auto Fix the ones without; but the one it puts
+    /// on is VRChat's own idea of the sound (10 dB louder, gone 40 m away). So the builder puts one on every sound itself, set to
+    /// leave it alone (DressSounds): not spatialized, the AudioSource's own falloff, next to no gain (not none: sounds with a gain
+    /// of exactly 0 have been known to fall silent). That's how VRChat's page on it says to have flat music, and it leaves the
+    /// SDK's panel nothing to complain of. Whenever the world is packed or played, any that aren't so (a sound added by hand, one
+    /// that Auto Fix got to first) are put right in the packed copy (SoundBuildStep).
+    ///
+    /// The flat sounds follow your head all the same (MusicDirector), so that none of them is ever far from you, and
+    /// the book's Settings have a Sound check that says what the music is doing.
     ///
     /// And how loud everything is (VolumeFor): the music comes first, and the rest is set against it.
     /// </summary>
@@ -78,28 +78,67 @@ namespace WizardsVRC.EditorTools
             return Mathf.Clamp01(Mathf.Pow(10f, (lufs - (known ? _loudness[name].lufs : UnmeasuredLufs)) / 20f));
         }
 
-        // ================================================================== plain sounds
+        // ================================================================== VRChat's part on every sound
         /// <summary>
-        /// Takes VRChat's Spatial Audio Source (and the spatializer) off every sound, on or off, near or far. Returns how many had it.
+        /// Every sound with VRChat's Spatial Audio Source on it, set to keep its hands off. Returns how many had none, or one set some
+        /// other way. (The Sound check's own two sounds are left without, to hear the difference: SoundCheck.)
         /// </summary>
-        public static int PlainSound(Scene scene)
+        public static int DressSounds(Scene scene)
         {
             int count = 0;
             foreach (var root in scene.GetRootGameObjects())
-            {
-                foreach (var part in root.GetComponentsInChildren<VRC.SDKBase.VRC_SpatialAudioSource>(true))
-                {
-                    UnityEngine.Object.DestroyImmediate(part);
-                    count++;
-                }
                 foreach (var src in root.GetComponentsInChildren<AudioSource>(true))
                 {
-                    if (!src.spatialize) continue;
+                    if (src.name.StartsWith(BareSound)) continue;
+                    var part = src.GetComponent<VRC.SDKBase.VRC_SpatialAudioSource>();
+                    float far = src.spatialBlend > 0f ? src.maxDistance : 10000f;
+                    if (part != null && part.enabled && !part.EnableSpatialization && part.UseAudioSourceVolumeCurve && part.Gain < 0.2f && part.Gain > 0f && Mathf.Approximately(part.Far, far) && !src.spatialize) continue;
+                    if (part == null) part = src.gameObject.AddComponent<VRC.SDK3.Components.VRCSpatialAudioSource>();
+                    part.enabled = true;
+                    part.EnableSpatialization = false;
+                    part.UseAudioSourceVolumeCurve = true;
+                    part.Gain = 0.1f;
+                    part.Near = 0f;
+                    part.Far = far;
+                    part.VolumetricRadius = 0f;
                     src.spatialize = false;
+                    EditorUtility.SetDirty(part);
                     EditorUtility.SetDirty(src);
+                    count++;
                 }
-            }
             return count;
+        }
+
+        /// <summary>What the names of sounds without VRChat's part on them start with.</summary>
+        private const string BareSound = "BareSound";
+
+        /// <summary>
+        /// The book's Sound check: four chimes, each a little higher: flat and in front of you, with VRChat's part on and (two of them)
+        /// without. (Those two are switched off until they're wanted, so the SDK's panel never sees them.)
+        /// </summary>
+        private static SoundCheck BuildSoundCheck(Transform systems, MusicDirector music, AudioClip chime)
+        {
+            var go = Child(systems, "SoundCheck", Vector3.zero).gameObject;
+            var check = UdonSharpUndo.AddComponent<SoundCheck>(go);
+            check.music = music;
+            check.chimes = new AudioSource[4];
+            for (int i = 0; i < 4; i++)
+            {
+                var s = Child(go.transform, (i % 2 == 1 ? BareSound : "Chime") + i, Vector3.zero).gameObject.AddComponent<AudioSource>();
+                s.clip = chime;
+                s.playOnAwake = false;
+                s.volume = 0.6f;
+                s.pitch = new[] { 1f, 1.26f, 1.5f, 2f }[i];
+                s.spatialBlend = i < 2 ? 0f : 1f;
+                s.rolloffMode = AudioRolloffMode.Linear;
+                s.minDistance = 3f;
+                s.maxDistance = 20f;
+                s.dopplerLevel = 0f;
+                s.priority = 0;
+                if (i % 2 == 1) s.gameObject.SetActive(false);
+                check.chimes[i] = s;
+            }
+            return check;
         }
 
         /// <summary>Is this the world the builder made? (By its file or, for a copy of it, by its music.)</summary>
@@ -129,29 +168,26 @@ namespace WizardsVRC.EditorTools
             return found.ToArray();
         }
 
-        [MenuItem("WizardsVRC/Fix Sound (take off VRC Spatial Audio)")]
+        [MenuItem("WizardsVRC/Fix Sound (set up VRC Spatial Audio)")]
         private static void FixSoundMenu()
         {
             Scene scene = SceneManager.GetActiveScene();
-            int n = PlainSound(scene);
+            int n = DressSounds(scene);
             if (n > 0) EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log("[WizardsVRC] Sound: " + (n > 0 ? "took VRChat's Spatial Audio Source off " + n + " sounds. Save the scene to keep it." : "every sound is plain already; nothing to fix."));
+            Debug.Log("[WizardsVRC] Sound: " + (n > 0 ? "set VRChat's Spatial Audio Source up on " + n + " sounds. Save the scene to keep it." : "every sound is set up already; nothing to fix."));
         }
     }
 
-    /// <summary>
-    /// The last word on the sound: whenever the world is packed (an upload, a Build &amp; Test), whatever the SDK's Auto Fix put on
-    /// its sounds since the rebuild is taken off the packed copy. (Not on Play: there the simulator already works with it.)
-    /// </summary>
-    public class PlainSoundBuildStep : UnityEditor.Build.IProcessSceneWithReport
+    /// <summary>The last word on the sound: whenever the world is packed (an upload, a Build &amp; Test) or played, every sound in the copy is set up right.</summary>
+    public class SoundBuildStep : UnityEditor.Build.IProcessSceneWithReport
     {
         public int callbackOrder { get { return -100; } }
 
         public void OnProcessScene(Scene scene, UnityEditor.Build.Reporting.BuildReport report)
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode || !WizardsVRCSceneBuilder.IsMainWorld(scene)) return;
-            int n = WizardsVRCSceneBuilder.PlainSound(scene);
-            Debug.Log("[WizardsVRC] Sound: packed plain" + (n > 0 ? "; VRChat's Spatial Audio Source came off " + n + " sounds that Auto Fix had put it on." : "."));
+            if (!WizardsVRCSceneBuilder.IsMainWorld(scene)) return;
+            int n = WizardsVRCSceneBuilder.DressSounds(scene);
+            if (n > 0) Debug.Log("[WizardsVRC] Sound: " + n + " sounds weren't set up for VRChat (added by hand, or by the SDK's Auto Fix); they are now.");
         }
     }
 }

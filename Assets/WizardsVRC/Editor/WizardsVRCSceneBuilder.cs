@@ -404,6 +404,10 @@ namespace WizardsVRC.EditorTools
             // Background music: hub, combat and character creation themes, plus each zone's own track (local to each player).
             var musicDirector = BuildMusic(systems.transform, playerState, hubPlan.cullBounds, interior.root, book, wb, (CutscenePlayer)cutscenes[0]);
             streets.Add(musicDirector);
+            // The book's Sound check: four chimes, and what the music's doing.
+            book.soundCheck = BuildSoundCheck(systems.transform, musicDirector, HubSound("Chime"));
+            book.soundCheck.label = book.settingsStatus;
+            streets.Add(book.soundCheck);
             // Where characters can be remembered and marked, and what the scene fade quietens (WizardsVRCSceneBuilder.Arrival.cs).
             WireArrival(locationKeeper, sceneFade, musicDirector, areaCuller, book, wb, hubPlan, interior.root, systems.transform, scene);
 
@@ -442,10 +446,9 @@ namespace WizardsVRC.EditorTools
             MergeStaticScenery(scene);
             Lap("merging static scenery");
             RestoreMyChanges(scene);
-            // Every sound a plain one, without VRChat's Spatial Audio Source, which silences what's far from its object
-            // (WizardsVRCSceneBuilder.Audio.cs). What's restored from My Changes may have it.
-            int spatial = PlainSound(scene);
-            if (spatial > 0) Debug.Log("[WizardsVRC] Sound: took VRChat's Spatial Audio Source off " + spatial + " sounds.");
+            // Every sound with VRChat's Spatial Audio Source on it, set to leave it as it is (WizardsVRCSceneBuilder.Audio.cs),
+            // so the SDK's panel has nothing to Auto Fix.
+            Debug.Log("[WizardsVRC] Sound: " + DressSounds(scene) + " sounds set up for VRChat.");
             // The flat sounds follow whoever listens, with the music.
             musicDirector.flatSounds = FlatSounds(scene, musicDirector.transform);
             UdonSharpEditorUtility.CopyProxyToUdon(musicDirector);
@@ -569,7 +572,7 @@ namespace WizardsVRC.EditorTools
         private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
             // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubThings.cs, HubDorms.cs, HubStarfall.cs, HubArchrock.cs)
             "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
-            "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle" };
+            "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle", "SoundCheck" };
 
         /// <summary>
         /// Deletes the program assets of scripts that aren't in the project any more. UdonSharp stops at the first one it finds without
@@ -978,18 +981,20 @@ namespace WizardsVRC.EditorTools
             book.warpSettingLabel = warpBtn.GetComponentInChildren<Text>();
             Button(left, "SaveNow", new Vector2(0, -110), new Vector2(560, 85), "Save Now", new Color(0.25f, 0.45f, 0.3f), target, nameof(InventoryBook.SettingSaveNow));
             Button(left, "GoHome", new Vector2(0, -215), new Vector2(560, 85), "Return to Starfall Castle", new Color(0.3f, 0.35f, 0.55f), target, nameof(InventoryBook.SettingGoHome));
-            book.settingsStatus = InkLabel(left, "Status", new Vector2(0, -315), new Vector2(760, 60), "", 26, TextAnchor.MiddleCenter);
+            book.settingsStatus = InkLabel(left, "Status", new Vector2(0, -332), new Vector2(780, 140), "", 24, TextAnchor.MiddleCenter);
             Button(left, "Close", new Vector2(0, -440), new Vector2(260, 65), "Close", new Color(0.45f, 0.25f, 0.15f), target, nameof(InventoryBook.CloseBook));
 
             InkLabel(right, "Title", new Vector2(0, 430), new Vector2(800, 60), "Character", 44, TextAnchor.MiddleCenter);
             book.settingsCharacterLabel = InkLabel(right, "Character", new Vector2(0, 280), new Vector2(760, 120), "", 34, TextAnchor.MiddleCenter);
-            InkLabel(right, "Hint", new Vector2(0, 60), new Vector2(720, 200),
+            InkLabel(right, "Hint", new Vector2(0, 110), new Vector2(720, 180),
                 "Your wizard is saved automatically.\nChanging character saves first, then takes you back to the room where you pick or create a wizard.",
                 24, TextAnchor.MiddleCenter);
-            GameObject change = Button(right, "ChangeCharacter", new Vector2(0, -150), new Vector2(560, 95), "Change Character", new Color(0.55f, 0.25f, 0.2f), target, nameof(InventoryBook.SettingChangeCharacter));
+            GameObject change = Button(right, "ChangeCharacter", new Vector2(0, -60), new Vector2(560, 95), "Change Character", new Color(0.55f, 0.25f, 0.2f), target, nameof(InventoryBook.SettingChangeCharacter));
             book.changeCharacterLabel = change.GetComponentInChildren<Text>();
-            GameObject musicBtn = Button(right, "MusicVolume", new Vector2(0, -290), new Vector2(560, 85), "Music: Full", brown, target, nameof(InventoryBook.SettingCycleMusic));
+            GameObject musicBtn = Button(right, "MusicVolume", new Vector2(0, -185), new Vector2(560, 85), "Music: Full", brown, target, nameof(InventoryBook.SettingCycleMusic));
             book.musicSettingLabel = musicBtn.GetComponentInChildren<Text>();
+            // Four chimes, then what the music's doing in words (SoundCheck; it answers on the other page).
+            Button(right, "SoundCheck", new Vector2(0, -290), new Vector2(560, 85), "Sound check", brown, target, nameof(InventoryBook.SettingSoundCheck));
             // VR: which hip the casting wand waits at when a spell's rune is drawn (CastPattern).
             GameObject wandBtn = Button(right, "WandHand", new Vector2(0, -395), new Vector2(560, 85), "Wand hand: Right", brown, target, nameof(InventoryBook.SettingToggleWandHand));
             book.wandSettingLabel = wandBtn.GetComponentInChildren<Text>();

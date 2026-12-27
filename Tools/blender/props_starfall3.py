@@ -922,15 +922,6 @@ def CandleBank(s):
 
 # ------------------------------------------------------------------ games, books, food, music, beds: the rest of the rooms
 @prop(F, 64)
-def Booth(s):
-    """A curved, buttoned seat round a table for five, 3.4 wide, 1.9 deep, open to +z; the table laid in the middle. Sit at .5. Slots Paint, Glow."""
-    stuff(s); A = np.linspace(math.radians(-12), math.radians(192), 13); f = lambda r, a: (r * 1.12 * math.cos(a), -r * math.sin(a)); s.rings([[(*(lambda q: (q[0], y, q[1]))(f(r, a)),) for r, y in ((1.02, 0), (1.02, .40), (1.50, .40), (1.50, 0))] for a in A], 'dark', crease=20); s.rings([[(*(lambda q: (q[0], y, q[1]))(f(r, a)),) for r, y in ((.98, .38), (.97, .48), (1.04, .54), (1.34, .54), (1.34, .38))] for a in A], 'pad', crease=40); s.rings([[(*(lambda q: (q[0], y, q[1]))(f(r, a)),) for r, y in ((1.32, .45), (1.38, .95), (1.42, 1.12), (1.52, 1.14), (1.56, 1.0), (1.54, .10))] for a in A], 'pad', crease=40); s.tube([(lambda q: (q[0], 1.14, q[1]))(f(1.47, a)) for a in A], .055, 'gold', n=6)
-    [ball(s, (lambda q: (q[0], .84, q[1]))(f(1.355, a)), .028, 'gold', 5, 3) for a in A[1:-1]]; s.lathe([(.10, .68), (.66, .70), (.68, .74), (.66, .77)], 'wood', n=14, cap1='wood'); s.tube([(0, .02, 0), (0, .70, 0)], [(0, .18), (.15, .07), (.9, .07), (1, .16)], 'darkt', n=8); candle(s, (0, .77, -.05), .18, .035, 'brass'); mug(s, (.30, .77, .16), 'coral', .05, .10); mug(s, (-.34, .77, -.10), 'teal', .05, .10)
-    with s.at((-.12, .77, .30)):
-        s.lathe([(.06, 0), (.13, .018)], 'white', n=10, cap1='white'); ball(s, (0, .05, 0), (.07, .045, .07), 'amber', 7, 4)
-
-
-@prop(F, 64)
 def Pinball(s):
     """A pinball table with a dragon curled across its back glass, .8 wide, 1.9 high, its player at +z. Slots Paint, Glow."""
     stuff(s); [s.tube([(q * .32, .72, z), (q * .34, 0, z)], .04, 'gold', n=6) for q in (-1, 1) for z in (-.55, .55)]
