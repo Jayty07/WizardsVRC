@@ -465,6 +465,15 @@ def BarberPole(s):
     s.tube([(0, -.55, 0), (0, .55, 0)], .10, 'white', n=9); [s.lathe([(.13, y - .05), (.17, y), (.13, y + .05)], 'brass', n=9) for y in (-.58, .58)]; s.blob((0, .74, 0), .13, 'spirit', n=8, k=5); s.blob((0, -.70, 0), .08, 'brass', n=7, k=4)
 
 
+@prop(F, 64, ground=None)
+def PoleArm(s):
+    """What holds the barber's pole: a plate on the wall behind (+z, .78 back) and an arm above and below for it to turn between. Goes where the pole goes."""
+    mats(s, 99); s.box((0, .04, .765), (.24, 2.16, .06), 'dark', bevel=.02); [s.blob((0, y, .725), (.05, .05, .03), 'brass', n=6, k=4) for y in (-.92, -.5, .55, 1.0)]
+    for q, y0, y1 in ((1, .55, .84), (-1, -.5, -.76)):
+        s.tube([(0, y0 - q * .1, .74), (0, y1 - q * .05, .60), (0, y1 + q * .16, .34), (0, y1 + q * .16, .08), (0, y1 + q * .02, 0)], [.045, .042, .038, .036, .05], 'dark', n=6); s.lathe([(.085, y1 - .03), (.11, y1), (.07, y1 + .04)] if q > 0 else [(.07, y1 - .04), (.11, y1), (.085, y1 + .03)], 'brass', n=8)
+        s.tube([(0, y1 - q * .30, .74), (0, y1 - q * .02, .40), (0, y1 + q * .14, .30)], .022, 'brass', n=5)
+
+
 @prop(F, 64)
 def OldCamera(s):
     """A plate camera on its tripod, cloth over the back, looking +z. Fabric."""

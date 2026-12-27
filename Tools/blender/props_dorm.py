@@ -103,7 +103,7 @@ def DormTrim(s):
 @prop(F, 64, ground=None, fix='dorm')
 def DormDoor(s):
     """The door leaf, hung on its left edge (x 0 to 1.86), 2.84 high, both sides alike: planks, straps, a small round light. Slot Timber."""
-    dmats(s); w, h = 1.86, 2.84
+    dmats(s); w, h = 1.86, 2.84; s.box((w / 2, h / 2, 0), (w - .02, h - .02, .05), 'timby'); s.box((w / 2, .035, 0), (w - .014, .13, .074), 'timby')          # (no daylight between the planks, nor under them)
     for k in range(5):
         s.box((w * (k + .5) / 5, h / 2, 0), (w / 5 - .012, h, .09), 'timby', bevel=.01)
     for q in (-1, 1):

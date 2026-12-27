@@ -69,15 +69,15 @@ everyone together.
 | Beat | In WizardsVRC |
 | --- | --- |
 | **Cast** | The caster vanishes from their seat, appears in the middle of the ring and charges: power streams in to them, a battle aura bursts alight round them and burns higher and wilder until the release, the school's rune draws itself under them, and the more the spell costs the bigger the aura and the more the charge is made of. |
-| **Arrival** | The flare swallows the caster (they're back in their seat). Where they stood there's a place, the spell's own: a boiler house, a boxing ring, a railway halt. And somebody turns up in it. |
+| **Arrival** | The flare swallows the caster (they're back in their seat). Where they stood there's a place, the spell's own: a boiler house, a boxing ring, a railway halt. And somebody turns up in it. A spell of machines summons nobody: the caster stays where they are and gets something out ([below](#machines-they-do-it-themselves)). |
 | **Display** | 5 seconds, whatever the spell: a small story about them, with a joke or a surprise in it. |
 | *(Expend)* | Every blade, trap and shield the cast uses goes, one at a time. Only when there are some. Whoever it is gets on with what they were doing. |
 | **Attack** | What it was all leading up to, seen from somewhere you'd never stand. It lands exactly when the numbers do. |
-| **Result** | What it does to them, that no other spell does: fried eggs, a stack of windows they can't shut, a sunflower. |
+| **Result** | What it does to them, that no other spell does: a stack of windows they can't shut, a sunflower, a line of light clean through them. |
 | **Exit** | They leave, or pack up, or it turns out not to have been over. |
 
-A few have a wink at something you may have met before (there's a hen that can keep her head perfectly still, a progress bar that sticks at 99%, a
-room where everything's fine). Only ever as something to do or something to hold; and never in the way of the spell.
+A few have a wink at something you may have met before (there's a stick that won't go in whichever way up it is, a progress bar that sticks at 99%,
+somebody who doesn't look round at the explosion). Only ever as something to do or something to hold; and never in the way of the spell.
 
 ## How long each takes
 
@@ -147,13 +147,13 @@ back        = 0.25 s
 | 233 | Celestial Bloom | 5 | five more minutes | 4.2 | 5.0 | 3.0 | 2.4 | 3.8 | 18.4 |
 | 234 | Eclipse Wraith | 6 | night-time, daytime | 3.6 | 5.0 | 2.8 | 2.5 | 3.6 | 17.4 |
 | 236 | Astral Scales | 6 | stars by the pound | 3.3 | 5.0 | 3.3 | 2.1 | 4.8 | 18.5 |
-| 300 | Sidearm Burst | 1 | the fastest there is | 3.4 | 5.0 | 2.3 | 1.5 | 4.0 | 16.2 |
-| 301 | Taser Dart | 2 | a demonstration | 3.3 | 5.0 | 2.6 | 2.1 | 4.1 | 17.1 |
-| 304 | Firewall Breach | 2 | he's in | 3.4 | 5.0 | 2.8 | 2.4 | 4.2 | 17.8 |
-| 306 | Railgun | 4 | it's a gun, and it's on rails | 3.5 | 5.0 | 2.3 | 2.5 | 4.2 | 17.5 |
-| 307 | Gatling Storm | 5 | eight, fresh | 3.7 | 5.0 | 2.9 | 2.4 | 4.3 | 18.3 |
-| 312 | Zero-Day Exploit | 3 | nought | 3.8 | 5.0 | 2.9 | 2.2 | 4.3 | 18.2 |
-| 313 | Orbital Strike | 7 | YES, and ALSO YES | 3.9 | 5.0 | 3.7 | 2.8 | 4.5 | 19.9 |
+| 300 | Sidearm Burst | 1 | it runs on a firefly, and the firefly's asleep | 2.6 | 5.0 | 1.6 | 1.5 | 3.4 | 14.1 |
+| 301 | Taser Dart | 2 | a little red light, and nobody can leave a light like that alone | 2.4 | 5.0 | 1.7 | 1.7 | 3.6 | 14.4 |
+| 304 | Firewall Breach | 2 | a computer, and it keeps on folding out | 2.8 | 5.0 | 2.4 | 2.0 | 3.6 | 15.8 |
+| 306 | Railgun | 4 | a gun in three pieces, and there isn't room behind anybody's back for one of them | 3.0 | 5.0 | 1.4 | 1.9 | 4.0 | 15.3 |
+| 307 | Gatling Storm | 5 | what was in the coin purse | 3.2 | 5.0 | 2.6 | 1.8 | 4.4 | 17.0 |
+| 312 | Zero-Day Exploit | 3 | it doesn't go in the other way up either | 2.4 | 5.0 | 2.2 | 1.9 | 3.6 | 15.1 |
+| 313 | Orbital Strike | 7 | somebody up there was asleep | 2.6 | 5.0 | 3.0 | 1.9 | 3.6 | 16.1 |
 | 111 | Sunfire Wyrm | 7 | its own, older, way (below) | 2.2 | 5.0 | 2.7 | 1.1 | 1.7 | 12.7 |
 
 `python3 Tools/spell_staging_table.py` prints it from the films themselves (`stories` after it, and what happens in each). To make every
@@ -192,6 +192,30 @@ pip cost, about 2.6 m tall round a wizard at 1 pip and nearly 6 m at 7, and each
 | 2 | 3-4 | Streaks of wind rush up round the aura. More grit and motes lift off the floor. Sparks race round the rune's rim. The beat of rings spreads from the caster from one a second to three, each swelling the aura. |
 | 3 | 5-6 | A second, paler ring of flames burns outside the first. Everything but the magic goes dark. Sparks spiral up round the caster. Power crackles out of them, more and more often, and the light flickers with it. They stand in a column of light for the back half. In the last half second it is all drawn in. |
 | 4 | 7 | The school's rune opens in the sky over the ring, 23 m across, and light pours down from it into the aura. Both sets of rings turn round them. It fades with the release. |
+
+## Machines: they do it themselves
+
+A spell of machines (300 to 313) summons nothing. Whoever casts it stays in the middle of the ring, gets something out from somewhere there can't have been
+room for it, and uses it, with their own two hands. Each is still three files of its own, like every other spell; they have another tool in common, the actor.
+
+| Spell | What they get out, and what they do with it |
+| --- | --- |
+| Sidearm Burst | A pistol with a firefly in a bulb. It's asleep. They tap the glass; it's awake; three shots; and they blow on the end of it. |
+| Taser Dart | Something you wind up. It has a red light, which runs about on the floor, and they go after it on all but all fours. Ahem. Then a plug on a wire. |
+| Firewall Breach | A computer that folds out, and out, and out. It sticks at 99% till it's thumped. One key; a pointer a yard long; and their wall comes down. |
+| Railgun | A gun in three pieces, all from behind their back. Six coils light, the gravel gets up to look, and the needle leans on the end of the dial till the glass cracks. |
+| Gatling Storm | A coin purse; and out of it, tug, tug, something bigger than they are, that starts with a cord like a boat's. Afterwards it's just about hot enough for a marshmallow. |
+| Zero-Day Exploit | A stick that doesn't go in. The other way up it doesn't go in either. When it does, it was full of bugs, and they bring back a blade or a shield each. |
+| Orbital Strike | An aerial that goes on and on, and at the other end of it somebody who was asleep. Dark glasses; one button; and they turn their back on it and walk. |
+
+**How a wizard does it.** What they do is worked out on a double: a body nobody ever sees, with a person's joints (`Tools/blender/double.py`; each spell writes its own moves
+for it). The rebuild in Unity (`Editor/WizardsVRCSceneBuilder.SpellActor.cs`) turns the double's clips into clips for anybody's avatar and puts them on two stations nobody sees
+either, one up to the release and one from there on; the caster is sat in them for as long as the spell lasts (`Scripts/SpellActor.cs`), which is the one way VRChat
+lets a world move somebody's avatar. What they've got out is put in the avatar's own hands, wherever those are, at the size the avatar is. In VR your hands stay your own,
+so the machine goes where you're holding it. Leave the station, or be somebody whose avatar has moves of its own that win, and the film goes on round you all the same.
+
+**How a monster does it.** With its arms: they reach for wherever the double's hands are (`PalmL`, `PalmR` on its skeleton are where it holds things), and whatever it usually carries
+(`ItemL`, `ItemR`) is put away till it's done.
 
 ## The one with staging of its own
 

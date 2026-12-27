@@ -41,7 +41,7 @@ def stands(model, known={}):
     return known.get(model, False)
 
 
-def touch(L, still=(), rounds=7, reach=.36, say=True):
+def touch(L, still=(), rounds=7, reach=.45, say=True):
     """still: groups that stay where they are (the ground, whatever's built on it by the metre)."""
     import apart
     which = apart.drawn(L); I = [L.items[i] for i in which]; n = len(I); P = [apart.placed(q).astype(np.float32) for q in I]; first = np.concatenate([[0], np.cumsum([len(p) for p in P])]).astype(np.int32); own = np.repeat(np.arange(n), [len(p) for p in P])
@@ -90,6 +90,13 @@ def touch(L, still=(), rounds=7, reach=.36, say=True):
         for m, l in sorted(by.items(), key=lambda e: -len(e[1])):
             print('     %s: %d, %s m off, e.g. in %s at %s' % (m, len(l), ' '.join('%.2f' % g for g, _ in sorted(l, key=lambda x: x[0])[:4]), l[0][1]['group'], ' '.join('%.1f' % x for x in l[0][1]['pos'])), flush=True)
     return [(g, I[i], I[j] if j is not None else None) for g, i, j in left]
+
+
+def leave_out(L, left, small=('Street/', 'Green/', 'Land/', 'Room/', 'Town/', 'Archrock/', 'Bigdig/', 'Keep/Deadwood', 'Sight/')):
+    """What still hangs after touch(), if it's only something that was strewn about: the place does without it."""
+    out = {id(q) for _, q, _ in left if q['model'].startswith(small)}; n = len(L.items); L.items[:] = [q for q in L.items if id(q) not in out]
+    if n > len(L.items):
+        print('  %d of those left out: %s' % (n - len(L.items), ' '.join(sorted(q['model'] for _, q, _ in left if id(q) in out))), flush=True)
 
 
 if __name__ == '__main__':

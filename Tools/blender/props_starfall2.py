@@ -771,3 +771,14 @@ def Lectern2(s):
     mats(s, 99); s.lathe([(.32, 0), (.30, .06), (.08, .14), (.06, .55)], 'brass', n=9); s.blob((0, .74, 0), (.17, .22, .15), 'brass', n=9, k=5); s.blob((0, 1.0, .06), (.14, .13, .13), 'brass', n=8, k=5); [s.blob((q * .06, 1.02, .17), (.045, .05, .02), 'gold', n=6, k=3) for q in (-1, 1)]; s.spike((0, .98, .18), (0, .92, .24), .025, 'gold', n=4, steps=1); [s.slab([(0, 0), (q * .5, .18), (q * .56, .02), (q * .44, -.12), (q * .2, -.14)], .05, 'brass', c=(q * .10, .98, -.02), rot=(-24, 0, 0)) for q in (-1, 1)]
     with s.at((0, 1.22, -.02), (32, 0, 0)):
         [s.box((q * .24, .03 + .01 * abs(q), 0), (.47, .06, .60), 'page', rot=(0, 0, q * 6), bevel=.01) for q in (-1, 1)]; s.box((0, 0, 0), (1.02, .03, .66), 'paint', bevel=.01); [s.box((q * .24, .075, -.18 + .09 * k), (.34, .004, .02), 'ink', rot=(0, 0, q * 6)) for q in (-1, 1) for k in range(5)]
+
+
+# ------------------------------------------------------------------ what garlands and lamps are tied up with (lay_hang.py)
+@prop(F, 16, n=2, ground=None)
+def Tie(s, i):
+    """0 a metre of cord along z, from 0; 1 what it's tied to at the far end: a gold star on a stud, a tassel under it, its back at z 0."""
+    mats(s, 99)
+    if i == 0:
+        s.tube([(0, 0, 0), (0, 0, 1)], .012, 'rope', n=4, cap0=False, cap1=False)
+    else:
+        s.tube([(0, 0, .02), (0, 0, -.030)], .014, 'gold', n=5); s.slab([(math.sin(a) * r, math.cos(a) * r) for a, r in [(k * TAU / 10, .050 if k % 2 == 0 else .022) for k in range(10)]], .014, 'gold', c=(0, 0, -.034)); s.tube([(0, -.03, -.030), (0, -.075, -.030), (0, -.12, -.030)], [.006, .014, .018], 'rope', n=5)

@@ -69,7 +69,7 @@ def passes(P, base, near):
 
 # What a few props want beyond the usual. reach: how far its loose parts may be moved. tie: what holds them where they are instead: (its paint, how
 # thick, how many, straight up/down only). set: it's one part of something bigger, and what it touches is there. fix: what it hangs on.
-# stands: it's a scatter of things on the ground, each on its own feet.
+# stands: it's a scatter of things on the ground, each on its own feet. on: another prop of the family that it always stands with, and may be held by.
 WANTS = {
     'Dorm': dict(reach=.28, lie=(.0022, .0018)), 'Dorm/DormFloor': dict(set=True),
     'Room/HeadChair': dict(reach=.14),
@@ -99,12 +99,37 @@ WANTS = {
     'Bigdig/FanHouse': dict(tie=('iron', .035)), 'Bigdig/HomeArch': dict(tie=('iron', .05, 2)), 'Bigdig/RimHouse': dict(tie=('iron', .05, 2, True)), 'Bigdig/NestStair': dict(tie=('iron', .03, 1, True)), 'Bigdig/ShopOutfitters': dict(tie=('steel', .16, 4, True)),
     'Bigdig/ShopGlitter': dict(tie=('gold', .16, 4, True)), 'Bigdig/Library': dict(tie=('iron', .03, 1, True)), 'Bigdig/DeepBell': dict(tie=('iron', .05, 1, True)), 'Bigdig/Vendor': dict(reach=.2), 'Bigdig/Walker': dict(tie=('iron', .09, 2)), 'Bigdig/WalkerLeg': dict(tie=('iron', .09, 2)),
     'Bigdig/Dockside': dict(reach=.25), 'Bigdig/SkyTub': dict(tie=('copper', .02, 4, True)), 'Bigdig/Bunk': dict(tie=('steel', .016, 2, True)),
+    # ---- the dungeons, and what there is to find on a quest
+    'Quest': dict(stands=True, reach=.3, tie=('iron', .010)), 'Way': dict(reach=.25), 'Place/PortalRoom': dict(reach=.3), 'Place/SunkenRing': dict(reach=1.2), 'Place/SeaWall': dict(set=True), 'Place/Moon': dict(set=True),
+    'Fort': dict(reach=.36), 'Fort/Stores': dict(reach=.36, tie=('steel', .04, 2, True)),
+    'Keep': dict(reach=.36, tie=('iron', .02, 1, True)), 'Keep/Colossus': dict(stands=True, reach=.5), 'Keep/Span': dict(set=True), 'Keep/Rib': dict(tie=('iron', .05, 1, True)),
+    'Pit': dict(reach=.36, tie=('iron', .03, 2)), 'Pit/Pool': dict(stands=True, reach=.45), 'Pit/Column': dict(reach=.6),
+    'Casino': dict(reach=.3, tie=('gilt', .02, 2)), 'Casino/Fountain': dict(reach=.2, tie=('gilt', .008)),
+    'Siphon': dict(reach=.35, tie=('brass', .05, 2)), 'Siphon/Flat': dict(stands=True, reach=.3),
+    'Dream': dict(reach=.3, tie=('glow', .012)),
+    'Spire': dict(reach=.3, tie=('iron', .03, 2, True)), 'Spire/Set': dict(stands=True, reach=.3, tie=('iron', .03, 2)),
+    **{'Spire/Set' + n: dict(on='Room%d' % k) for k, l in enumerate((('Briarwick', 'Snuffer', 'Grell', 'Vesper', 'Roan'), ('BadPenny', 'OldMesquite', 'Juggernaut', 'WardenPrime'), ('Copperjaw', 'DrillmasterVane', 'LieutenantSorrel', 'AgentNightglass'))) for n in l},
 }
 
 
 def wants(fam, name):
     """How to mend a family's prop: its own line in WANTS, or its kind's (the name without its number)."""
-    return {**WANTS.get(fam, {}), **WANTS.get(fam + '/' + name.rstrip('0123456789'), {}), **WANTS.get(fam + '/' + name, {})}
+    kind = name.rstrip('0123456789'); return {**WANTS.get(fam, {}), **(WANTS['Spire/Set'] if fam == 'Spire' and name.startswith('Set') else {}), **WANTS.get(fam + '/' + kind, {}), **WANTS.get(fam + '/' + name, {})}
+
+
+_others = {}
+
+
+def beside(fam, name):
+    """What holds a prop up besides itself: whatever WANTS says it's always in ('on'). And what there is to find on a quest is made in parts: what stays where it was (LanternBase), and on it what's there before (Lantern) and after (LanternUsed)."""
+    from props import REGISTRY
+    from psxkit.sculpt import Sculpt
+    base = wants(fam, name).get('on') or (name[:-4] if name.endswith('Used') else name) + 'Base' * (fam == 'Quest' and not name.endswith('Base')); made = next((e for e in REGISTRY[fam] if e[0] == base != name), None)
+    if not made:
+        return None
+    if (fam, base) not in _others:
+        s = Sculpt(base); s.thrift = 1.0; made[1](s); mended(s, fam, made[3]); T, _, _ = rig.pieces_of(s); _others[fam, base] = np.array(s.v, float)[T]
+    return _others[fam, base]
 
 
 def tied(sc, part, solid, way, mat, r, n=1, plumb=False, bone=None, far=None):
@@ -139,12 +164,14 @@ def mended(sc, fam, o=None):
     o = o or {}; want = wants(fam, sc.name); said = []
     if want.get('set'):
         return []
-    fix = want.get('fix', 'dorm' if fam == 'Dorm' else o.get('fix')); left = mend(sc, 'foot' if want.get('stands') else o.get('ground', 'foot'), fix, 0.0 if want.get('stands') or fam in ('Hall', 'Dorm') and fix is None else None, reach=want.get('reach', .07), most=max(.22, want.get('reach', 0)), tie=want.get('tie'), lie=want.get('lie', (.012, .006)), said=said)
+    fix = want.get('fix', 'dorm' if fam == 'Dorm' else o.get('fix')); left = mend(sc, 'foot' if want.get('stands') else o.get('ground', 'foot'), fix, 0.0 if want.get('stands') or fam in ('Hall', 'Dorm') and fix is None else None, reach=want.get('reach', .07), most=max(.22, want.get('reach', 0)), tie=want.get('tie'), lie=want.get('lie', (.012, .006)), said=said, on_=beside(fam, sc.name))
+    if fix is None and o.get('ground', 'foot') == 'foot' and fam not in ('Green', 'Hall', 'Dorm'):
+        nubs(sc)
     return ['%s of %s, %.2f m off, at (%.2f, %.2f, %.2f), %.0f x %.0f x %.0f cm' % ('a piece', '/'.join(m), d, *c, *(z * 100)) for d, c, z, m, w in left]
 
 
-def mend(sc, ground='foot', fix=None, floor=None, near=.0022, reach=.07, share=.35, most=.22, tie=None, lie=(.012, .006), said=None):
-    """Closes sc's gaps. reach: the most a part is moved, or this share of its own size if that's more (but never past 'most'); tie: what holds what's further off (see WANTS). Returns what's left hanging: (how far off, where, how big, what of, which way)."""
+def mend(sc, ground='foot', fix=None, floor=None, near=.0022, reach=.07, share=.35, most=.22, tie=None, lie=(.012, .006), said=None, on_=None):
+    """Closes sc's gaps. reach: the most a part is moved, or this share of its own size if that's more (but never past 'most'); tie: what holds what's further off (see WANTS). on_: the triangles of what it stands with. Returns what's left hanging: (how far off, where, how big, what of, which way)."""
     if not sc.f:
         return []
     T, piece, F = rig.pieces_of(sc); V = np.array(sc.v, float); left = []; moved = 0
@@ -156,8 +183,10 @@ def mend(sc, ground='foot', fix=None, floor=None, near=.0022, reach=.07, share=.
     base = stands_on(ground, fix, floor, lo, hi); root = native.touching(V[T], piece, near); mine = root[piece].copy(); on = passes(V[T], base, near + .0008)
     if base is not None and fix is None:
         on |= V[T][:, :, 1].min(1) <= (floor if floor is not None else max(0.0, lo[1])) + .003
+    if on_ is not None:
+        on |= np.isin(mine, [g for g in np.unique(mine) if nearest(V[T][mine == g], on_)[0] <= near])
     held = set(mine[on].tolist()) or ({int(np.bincount(mine).argmax())} if base is None else set()); HELD = -2; mine[np.isin(mine, list(held))] = HELD; loose = [g for g in np.unique(mine).tolist() if g != HELD]; known = {}
-    solid = lambda: V[T][mine == HELD] if base is None else np.concatenate([V[T][mine == HELD], base])
+    base = on_ if base is None else base if on_ is None else np.concatenate([base, on_]); solid = lambda: V[T][mine == HELD] if base is None else np.concatenate([V[T][mine == HELD], base])
     while loose:
         P = V[T]; best = None; there = None
         for g in loose:
@@ -206,6 +235,34 @@ def mend(sc, ground='foot', fix=None, floor=None, near=.0022, reach=.07, share=.
     return left
 
 
+def nubs(sc, near=.0035, most=.125, times=16):
+    """What touches the floor and nothing else, a finger's or a hand's width beside the rest of its prop (a cart's wheels, a counter's feet, an easel's hind leg), is brought in against it. Returns how many were."""
+    done = []
+    for _ in range(times):
+        T, piece, F = rig.pieces_of(sc); V = np.array(sc.v, float); P = V[T]
+        if not len(T):
+            break
+        mine = native.touching(P, piece, near)[piece]; lots = np.unique(mine)
+        if not 1 < len(lots) < 15:
+            break
+        area = np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), axis=1); big = max(lots, key=lambda g: area[mine == g].sum()); floor = max(0.0, P[:, :, 1].min()); best = None
+        for g in lots:
+            a = mine == g; c = P[a].reshape(-1, 3); mid = c.mean(0)
+            if g == big or c[:, 1].min() > floor + .03 or any(np.linalg.norm(mid - q) < .2 and n == len(c) for q, n in done):
+                continue
+            d, p, q = nearest(P[a], P[~a])
+            if near < d < (most if np.hypot(*(q - p)[[0, 2]]) > .7 * d else .06 if q[1] > p[1] else 0) and (best is None or d < best[0]):          # (not what lies under something: boots under a bunk stay on the floor)
+                best = (d, g, p, q)
+        if best is None:
+            break
+        d, g, p, q = best; a = mine == g; way = (q - p) * (1 + min(.006, .3 * float(np.ptp(P[a].reshape(-1, 3) @ ((q - p) / d)))) / d)
+        up = np.hypot(*(q - p)[[0, 2]]) <= .7 * d; way[1] *= up or abs(way[1]) <= .03; ids = sorted({int(i) for f in F[a] for i in sc.f[f]} | set(T[a].ravel().tolist())); foot, tall = float(P[a][:, :, 1].min()), float(np.ptp(P[a][:, :, 1])) + 1e-9
+        for i in ids:                       # (a foot that's too short grows)
+            w = np.asarray(sc.v[i], float); sc.v[i] = tuple(float(x) for x in w + way * ((w[1] - foot) / tall if up else 1.0))
+        done.append((P[a].reshape(-1, 3).mean(0) + way, 3 * int(a.sum())))
+    return len(done)
+
+
 # ------------------------------------------------------------------ backs
 _backs = None
 
@@ -225,8 +282,9 @@ def backed(sc, fam, near=.05, lift=.0016):
     if not len(want) or not sc.f:
         return 0
     T, piece, F = rig.pieces_of(sc); V = np.array(sc.v, float); P = V[T]; n = np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); l = np.linalg.norm(n, axis=1); ok = l > 1e-9; n[ok] /= l[ok][:, None]; lo, hi = P.min(1) - near, P.max(1) + near; got = set()
+    turns = np.array([bool(sc.floose[f]) for f in F])                    # (a loose face may have been turned round after this, last time: finish.face_out)
     for w in want:
-        k = np.nonzero((n @ w[3:] > .86) & (lo <= w[:3]).all(1) & (hi >= w[:3]).all(1) & (abs(((w[:3] - P[:, 0]) * n).sum(1)) < near))[0]
+        k = np.nonzero(((n @ w[3:] > .86) | turns & (abs(n @ w[3:]) > .86)) & (lo <= w[:3]).all(1) & (hi >= w[:3]).all(1) & (abs(((w[:3] - P[:, 0]) * n).sum(1)) < near))[0]
         if len(k):
             d = [nearest(np.array([[w[:3]] * 3]), P[i][None])[0] for i in k]; best = min(d); got |= {int(F[i]) for i, x in zip(k, d) if x < min(near, best + .004)}
     if not got:
@@ -243,12 +301,15 @@ def backed(sc, fam, near=.05, lift=.0016):
         for g in {g for v in C for g in at[v]} - got:
             if sc.fmat[g] == sc.fmat[f] and N[g] @ N[f] > .80 and len(C & {int(v) for i in tri[g] for v in T[i]}) > 1:
                 got.add(g); todo.append(g)
+    round_ = lambda q: list(q)[:1] + list(q)[:0:-1]                    # (from the same corner: a bent quad's back has to fold along the same diagonal as its front, or they go through each other)
     for mat in sorted({sc.fmat[f] for f in got}):
         fs = sorted(f for f in got if sc.fmat[f] == mat); ids = sorted({int(i) for f in fs for i in sc.f[f]}); new = {i: k for k, i in enumerate(ids)}; out = np.zeros((len(ids), 3))
         for f in fs:
             for i in sc.f[f]:
                 out[new[int(i)]] += N[f]
-        out /= np.linalg.norm(out, axis=1)[:, None] + 1e-12; m = sc._m[-1]; sc._m[-1] = np.eye(4); base = sc.mesh(V[ids] - out * lift, [tuple(new[int(i)] for i in sc.f[f])[::-1] for f in fs], mat, st=[list(sc.fst[f])[::-1] for f in fs], orient=False); sc._m[-1] = m
+        out /= np.linalg.norm(out, axis=1)[:, None] + 1e-12; m = sc._m[-1]; sc._m[-1] = np.eye(4); base = sc.mesh(V[ids] - out * lift, [tuple(new[int(i)] for i in round_(sc.f[f])) for f in fs], mat, st=[round_(sc.fst[f]) for f in fs], orient=False); sc._m[-1] = m
+        for f in fs + list(range(len(sc.f) - len(fs), len(sc.f))):              # (both its sides are there now: neither's to be turned, and the new one's to stay)
+            sc.floose[f] = False if f in got else None
         for i, k in new.items():
             sc.w[base + k] = list(sc.w[i])
     return len(got)

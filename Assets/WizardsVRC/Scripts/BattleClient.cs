@@ -2268,6 +2268,7 @@ namespace WizardsVRC
             if (film) _stepStrike = _stepCine ? cardDatabase.FilmArrives(card) + cardDatabase.cineDisplaySeconds + _stepExpend + cardDatabase.FilmAttacks(card) : cardDatabase.FilmQuick(card);
             else _stepStrike = _stepCine ? cardDatabase.PlanStrike(_stepUnleash, _stepExpend) : cardDatabase.CineStrike(card);
             spellCinematic.Prepare(this, me, watch, _stepCine, seats[actor], body, creature, targetScale);
+            spellCinematic.SetCaster(manager.IsPlayerSeat(actor) ? manager.slotIds[actor] : 0);
             if (_stepStar) spellCinematic.SetFilm(card);
             // An area spell: everyone still standing on the side it hits as it's cast (health as shown: the round's
             // results are already in, and this spell may be what fells them), so its bolts and bursts land on each of them.

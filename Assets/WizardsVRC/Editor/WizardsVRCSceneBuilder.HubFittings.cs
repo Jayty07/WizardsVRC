@@ -107,6 +107,7 @@ namespace WizardsVRC.EditorTools
                     RaycastHit hit;
                     if (Physics.CheckCapsule(p + Vector3.up * 0.4f, p + Vector3.up * 1.6f, 0.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
                     if (!Physics.Raycast(p + Vector3.up * 0.4f, Vector3.down, out hit, 1.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    if (!CanLeave(hit.point)) continue;
                     exit.position = hit.point + Vector3.up * 0.05f;
                     room = true;
                     break;
@@ -118,6 +119,34 @@ namespace WizardsVRC.EditorTools
             SetInteractText(seat, "Sit");
             behaviours.Add(seat);
             return seat;
+        }
+
+        /// <summary>
+        /// Whether whoever stands up here can walk off: it isn't a nook between a table, a wall and the backs of the other chairs, with no way out but over them.
+        /// (By paces of 0.4 m, no step higher than a stair: there's a way out once ninety of them have been found.)
+        /// </summary>
+        private static bool CanLeave(Vector3 from)
+        {
+            const float pace = 0.4f;
+            var seen = new HashSet<long>();
+            var next = new Queue<Vector3>();
+            next.Enqueue(from);
+            int found = 0;
+            while (next.Count > 0)
+            {
+                Vector3 p = next.Dequeue();
+                if (++found >= 90) return true;
+                foreach (Vector3 way in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+                {
+                    Vector3 q = p + way * pace;
+                    RaycastHit hit;
+                    if (!Physics.Raycast(q + Vector3.up * 0.5f, Vector3.down, out hit, 0.95f, ~0, QueryTriggerInteraction.Ignore) || hit.point.y - p.y > 0.36f) continue;
+                    long key = (Mathf.RoundToInt((q.x - from.x) / pace) + 512L) * 1048576L + (Mathf.RoundToInt((q.z - from.z) / pace) + 512L) * 1024L + Mathf.RoundToInt((hit.point.y - from.y) / 0.5f) + 512L;
+                    if (!seen.Add(key) || Physics.CheckCapsule(hit.point + Vector3.up * 0.6f, hit.point + Vector3.up * 1.5f, 0.2f, ~0, QueryTriggerInteraction.Ignore)) continue;
+                    next.Enqueue(hit.point);
+                }
+            }
+            return false;
         }
 
         /// <summary>

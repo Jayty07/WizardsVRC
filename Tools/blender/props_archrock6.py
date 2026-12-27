@@ -393,3 +393,14 @@ def NoonSun(s):
             s.blob((0, 0, .10), (1.45, 1.45, .55), 'spirit', n=16, k=7); [s.box((q * .52, .34, .62), (.52, .16, .10), 'rustm', rot=(0, 0, q * 16)) for q in (-1, 1)]; [s.blob((q * .50, .12, .62), (.18, .10, .06), 'white', n=7, k=3) for q in (-1, 1)]; [s.blob((q * .48, .11, .68), (.07, .08, .03), 'night', n=6, k=3) for q in (-1, 1)]; s.tube(bend([(-.45, -.48, .56), (0, -.40, .66), (.45, -.48, .56)], 6), .05, 'rustm', n=4)
     for k in range(16):
         a = k * TAU / 16; d = vec(math.cos(a), math.sin(a), 0); s.spike(d * 1.40, d * (3.0 if k % 2 == 0 else 2.2), .30 if k % 2 == 0 else .22, 'gold' if k % 2 else 'spirit', n=4, steps=2, flat=(1, .6), curl=(.18 * -d[1], .18 * d[0], 0))
+
+
+# ------------------------------------------------------------------ what lines and lamps are tied up with (lay_hang.py)
+@prop(F, 16, n=2, ground=None)
+def Tie(s, i):
+    """0 a metre of rope along z, from 0; 1 what it's made fast to at the far end: a horseshoe nail and a turn or two of the rope, its back at z 0."""
+    mats(s, 99)
+    if i == 0:
+        s.tube([(0, 0, 0), (0, 0, 1)], .013, 'rope', n=4, cap0=False, cap1=False)
+    else:
+        s.tube([(0, 0, .02), (0, 0, -.045), (0, .012, -.062)], [.013, .011, .016], 'rustm', n=5); s.ringtube((0, 0, -.022), .022, .011, 'rope', n=8, k=4); s.tube([(0, -.018, -.022), (.014, -.075, -.026)], [.010, .004], 'rope', n=4)

@@ -6,32 +6,39 @@ namespace WizardsVRC.EditorTools
 {
     public static partial class WizardsVRCSceneBuilder
     {
-        /// <summary>Railgun: a halt and its signal; the wagon with everything that turns on it; its crew of two; a seed, and what it hangs from; what it does to the air; and what comes up.</summary>
+        /// <summary>Railgun: whoever casts it, a gun in three pieces with six coils and a dial, what comes out of it, what that does to the air, and some gravel.</summary>
         private static UdonSharpBehaviour BuildRailgun(Transform root, SpellFilm s)
         {
-            var line = Child(root, "World", Vector3.zero);
+            var back = Child(root, "World", Vector3.zero);
             var b = UdonSharpUndo.AddComponent<Railgun>(root.gameObject);
-            b.world = line.gameObject;
-            b.halt = Thing(line, s, "Halt", "Halt"); b.signal = Puppet(line, s, "Signal"); b.arm = Joint(b.signal, "Arm");
-            b.gun = Puppet(line, s, "Gun"); b.turret = Joint(b.gun, "Turret"); b.recoil = Joint(b.gun, "Recoil"); b.wheel = Joint(b.gun, "Wheel"); b.lever = Joint(b.gun, "Lever"); b.crack = Joint(b.gun, "Crack"); b.axles = Joints(b.gun, "Axle", 4); b.drums = Joints(b.gun, "Drum", 4); b.hots = Joints(b.gun, "Hot", Railgun.COILS); b.arcs = Joints(b.gun, "Arc", Railgun.ARCS);
-            b.chief = Puppet(line, s, "Chief"); b.orders = Acts(b.chief, s); b.brow = Joint(b.chief, "Head"); b.paw = Joint(b.chief, "HandR"); foreach (var n in new[] { "Shut", "Wide" }) Joint(b.chief, n).localPosition = Joint(b.chief, n + "At").localPosition;
-            b.runner = Puppet(line, s, "Runner"); b.runs = Acts(b.runner, s); b.nose = Joint(b.runner, "Head"); foreach (var n in new[] { "Shut", "Wide" }) Joint(b.runner, n).localPosition = Joint(b.runner, n + "At").localPosition;
-            b.seed = Thing(line, s, "Seed", "Seed"); b.rod = Thing(line, s, "Rod", "Rod"); b.beam = Thing(line, s, "Beam", "Beam"); b.flower = Puppet(line, s, "Sunflower"); b.petals = Joint(b.flower, "Face");
-            b.shocks = new Transform[Railgun.SHOCKS]; for (int i = 0; i < Railgun.SHOCKS; i++) b.shocks[i] = Thing(line, s, "Shock", "Shock" + i);
-            Color white = Color.white, cyan = Hue("#7cecff"), blue = Hue("#3f9cff"), gold = Hue("#ffe27a"), pink = Hue("#ff8fb0"), dust = Hue("#dcd2cc"), green = Hue("#7ccf5a"), grey = Hue("#c8ccd8");
-            b.steam = Fx(line, "Steam", Vector3.zero, "steam size .5 1.0 grow 2.2 life .7 1.4 speed .4 1.4 up .6 spin 20 ball .4 solid .9 alpha .8 most 30", white, grey);
-            b.zaps = Fx(line, "Zaps", Vector3.zero, "bolt size .10 .30 life .10 .28 speed .5 2.6 spin 90 turned ball .10 solid .5 most 100", cyan, white);
-            b.bangs = Fx(line, "Bangs", Vector3.zero, "spark size .10 .28 life .25 .6 speed 3.0 9.0 stretch .3 cone 24 .10 solid .4 most 60", white, cyan);
-            b.dust = Fx(line, "Dust", Vector3.zero, "smoke size .3 .7 grow 2.2 life .6 1.2 speed .6 2.2 up .3 spin 40 ball .22 solid .9 alpha .7 most 50", dust, white);
-            b.stars = Fx(line, "Stars", Vector3.zero, "star size .07 .16 life .35 .7 speed .6 1.6 spin 120 ball .10 solid .7 most 20", gold, white);
-            b.dizzy = Fx(line, "Dizzy", Vector3.zero, "star size .09 .12 life .4 .55 speed 0 .02 spin 200 ball .01 solid 1 most 16", gold, gold);
-            b.glass = Fx(line, "Glass", Vector3.zero, "crumb size .03 .07 life .4 .8 speed .8 2.2 gravity .8 spin 260 turned ball .20 solid .6 most 30", white, cyan);
-            b.leaves = Fx(line, "Leaves", Vector3.zero, "leaf size .07 .14 life .7 1.2 speed 1.0 2.4 gravity .4 waver .4 spin 160 cone 40 .08 solid 1 most 24", green, gold); b.leaves.transform.rotation = Quaternion.LookRotation(Vector3.up);
-            b.hearts = Fx(line, "Hearts", Vector3.zero, "heart size .10 .16 life .6 .9 speed .1 .4 up .5 ball .06 solid 1 most 12", pink, pink);
-            b.fx = Speaker(line); b.voice = Speaker(line); b.hum = Speaker(line);
-            b.clunk = Heard(s, "Clunk"); b.rumble = Heard(s, "Rumble"); b.toot = Heard(s, "Toot"); b.squeal = Heard(s, "Squeal"); b.motor = Heard(s, "Motor"); b.trot = Heard(s, "Trot"); b.run = Heard(s, "Run"); b.sprint = Heard(s, "Sprint"); b.ooh = Heard(s, "Ooh"); b.whine = Heard(s, "Whine"); b.tally = Heard(s, "Count"); b.cracks = Heard(s, "Crack"); b.gasp = Heard(s, "Gasp"); b.load = Heard(s, "Load"); b.chunk = Heard(s, "Chunk"); b.rise = Heard(s, "Rise"); b.blast = Heard(s, "Blast"); b.boom = Heard(s, "Boom"); b.pop = Heard(s, "Pop"); b.flail = Heard(s, "Flail"); b.flop = Heard(s, "Flop"); b.give = Heard(s, "Give"); b.munch = Heard(s, "Munch");
-            line.gameObject.SetActive(false);
-            s.star = b.chief; s.pose = "Shock"; s.moment = 0.6f; s.turn = 14f;
+            b.world = back.gameObject;
+            b.me = Actor(root, back, s, "Build", "Hold", "Fire");
+            // The gun: what's held, what does the work, the rails; and the bits of it that light up or move.
+            b.gun = Puppet(back, s, "Gun");
+            b.works = Joint(b.gun, "Body"); b.rails = Joint(b.gun, "Rails"); b.heat = Joint(b.gun, "Heat"); b.lever = Joint(b.gun, "Switch"); b.needle = Joint(b.gun, "Needle"); b.crack = Joint(b.gun, "Crack"); b.ready = Joint(b.gun, "Ready");
+            b.coils = new Transform[Railgun.COILS];
+            for (int i = 0; i < Railgun.COILS; i++) b.coils[i] = Joint(b.gun, "Hot" + i);
+            // The line it draws, the rings that leaves in the air, the gravel.
+            b.beam = Thing(back, s, "Beam", "Beam");
+            b.waves = new Transform[Railgun.WAVES];
+            for (int i = 0; i < Railgun.WAVES; i++) b.waves[i] = Thing(back, s, "Shock", "Wave" + i);
+            b.gravel = new Transform[Railgun.GRAVEL];
+            for (int i = 0; i < Railgun.GRAVEL; i++) b.gravel[i] = Thing(back, s, "Pebble" + i % 3, "Gravel" + i);
+            b.sparks = Fx(back, "Sparks", Vector3.zero, "ray size .04 .12 life .18 .45 speed 1.4 4.6 gravity .9 stretch .22 ball .05 solid .7 most 90", Hue("#eaffff"), Hue("#58c8ff"));
+            b.dust = Fx(back, "Dust", Vector3.zero, "smoke size .18 .5 grow 2.2 life .5 1.1 speed .5 1.9 up .25 spin 40 ball .3 solid .9 alpha .7 most 70", Hue("#e2dce4"), Hue("#c4bcc8"));
+            b.smoke = Fx(back, "Smoke", Vector3.zero, "smoke size .14 .34 grow 2.6 life .8 1.7 speed .1 .5 up .7 spin 30 ball .1 solid .8 alpha .6 most 60", Hue("#d6d8e4"), Hue("#9aa0b4"));
+            b.embers = Fx(back, "Embers", Vector3.zero, "ember size .05 .15 life .5 1.2 speed 1.4 4.8 gravity .6 spin 140 ball .2 solid .7 most 80", Hue("#fff0b0"), Hue("#ff8a3a"));
+            b.glow = Fx(back, "Glow", Vector3.zero, "spark size .05 .13 life .25 .6 speed .2 1.0 up .5 ball .10 solid .7 most 60", Hue("#d8ffff"), Hue("#4aa8ff"));
+            b.glass = Fx(back, "Glass", Vector3.zero, "crumb size .02 .05 life .3 .6 speed .4 1.3 gravity .8 spin 220 ball .04 solid 1 most 24", Color.white, Hue("#c8f0ff"));
+            b.fx = Speaker(back); b.hum = Speaker(back);
+            b.pulled = Heard(s, "Out"); b.longer = Heard(s, "Long"); b.clack = Heard(s, "Clack"); b.on = Heard(s, "On"); b.whine = Heard(s, "Whine"); b.crackle = Heard(s, "Glass"); b.rise = Heard(s, "Rise"); b.fire = Heard(s, "Fire"); b.skid = Heard(s, "Skid");
+            b.hit = Heard(s, "Hit"); b.hiss = Heard(s, "Hiss"); b.bits = Heard(s, "Bits"); b.rest = Heard(s, "Bits2"); b.far = Heard(s, "Far"); b.clap = Heard(s, "Clap");
+            b.notes = new AudioClip[Railgun.COILS];
+            for (int i = 0; i < Railgun.COILS; i++) b.notes[i] = Heard(s, "Coil" + i);
+            back.gameObject.SetActive(false);
+            // (On its card: all in one piece, lit.)
+            b.crack.localScale = Vector3.one * 0.001f;
+            s.star = b.gun; s.turn = 235f;
             return b;
         }
     }

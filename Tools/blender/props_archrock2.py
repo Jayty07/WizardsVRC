@@ -224,7 +224,7 @@ def WheelFrame(s):
     """What holds the great wheel out behind her stern: two long timbers, bearings, stays. Its axle's at (0, 3.6, 5.6) from here (the stern's middle, at the main deck). +z astern."""
     mats(s, 8)
     for q in (-1, 1):
-        x = q * 6.9; s.box((x, 3.0, 2.7), (.5, .62, 10.6), 'twood', rot=(-4, 0, 0)); s.box((x, 1.3, .4), (.42, 3.2, .42), 'twood'); s.box((x, 3.6, 5.6), (.72, 1.1, 1.2), 'iron'); s.tube([(x, 8.0, -2.4), (x, 3.9, 7.4)], .05, 'iron', n=4); s.tube([(x, 7.8, -2.4), (x, 0, -3.4)], .18, 'twood', n=6)
+        x = q * 6.9; s.box((x, 3.0, 2.7), (.5, .62, 10.6), 'twood', rot=(-4, 0, 0)); s.box((x, 1.42, .4), (.42, 3.44, .42), 'twood'); s.box((x, 3.6, 5.6), (.72, 1.1, 1.2), 'iron'); s.tube([(x, 7.72, -2.4), (x, 3.6, 7.4)], .05, 'iron', n=4); s.tube([(x, 7.8, -2.4), (x, 0, -3.4)], .18, 'twood', n=6)
         s.tube([(x - q * .5, 3.6, 5.6), (x + q * .55, 3.6, 5.6)], .34, 'brassy', n=10); s.tube([(x, 3.4, 5.4), (x, 1.2, 1.0)], .11, 'steel', n=5)
     s.box((0, 5.9, -.5), (14.0, .3, .3), 'twood')
 

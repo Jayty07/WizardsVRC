@@ -46,7 +46,7 @@ def shaft(L):
     for i in range(8):
         L.put('Bigdig/Massif%d' % i)
     L.group = 'Lake'; L.put('Bigdig/Lake', (0, LAKE, 0), Water='Lava')
-    L.group = 'Derrick'; [L.put('Bigdig/DerrickLeg%d' % i) for i in range(4)]; L.put('Bigdig/DerrickTop'); L.put('Bigdig/DrillBit', (0, LAKE - 4.0, 0), loose=True, name='Cog', solid=0); [L.put('Bigdig/DrillRod', (0, LAKE + 15.0 + 16 * k, 0), loose=True, name='Cog') for k in range(7)]
+    L.group = 'Derrick'; [L.put('Bigdig/DerrickLeg%d' % i) for i in range(4)]; [L.box((x, 53.6, z), (8.1, 2.4, 8.1), turn=(0, 33.9, 0), name='Foot') for x, z in ((34.5, 57.4), (57.4, -34.5), (-34.5, -57.4), (-57.4, 34.5))]; L.put('Bigdig/DerrickTop'); L.put('Bigdig/DrillBit', (0, LAKE - 4.0, 0), loose=True, name='Cog', solid=0); [L.put('Bigdig/DrillRod', (0, LAKE + 15.0 + 16 * k, 0), loose=True, name='Cog') for k in range(7)]
     L.box((0, 10, 0), (5.6, 80, 5.6), name='Drill'); L.box((0, 10, 0), (5.6, 80, 5.6), yaw=45, name='Drill')
 
 

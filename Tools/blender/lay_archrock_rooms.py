@@ -78,6 +78,7 @@ def barber(L):
         R.wall('BarberShelf', 'e', z, Paint=('#c84a4a', '#3a9a92', '#5a6ad0')[k]); R.put('BarberChair', 5.2, z, 90, Paint=('#c84a4a', '#3a9a92', '#5a6ad0')[k])
     R.mark('mirror', w - .06, 4.9, 90, dy=2.05, w=6.9, h=2.1, group='Barber')
     R.air('BarberPole', -6.6, 2.4, -.7, 0, 'Spin', scale=.9)
+    R.put('PoleArm', -6.6, -.7, 0, up=2.4, scale=.9, solid=0)
     # the picture-taker's stage: three painted cloths, and a camera that's never quite ready
     R.wall('Backdrop2', 'n', 0.2, up=.36); R.wall('Backdrop0', 'n', 5.2, up=.36); R.put('Starfall/MoonSeat', .2, 12.4, 180, scale=.62, Paint='#ffd070'); R.mark('seat', .2, 12.2, 180, h=.52); R.put('GreatCactus1', 7.0, 12.9, 0, scale=.6); R.put('HideSofa1', 5.2, 12.3, 180, Fabric='#e0a040'); R.put('OldCamera', .4, 7.4, 0, Fabric='#3a3a4a'); R.put('OldCamera', 3.4, 9.4, 40, Fabric='#7a3a4a'); R.put('CutOut1', -1.2, 9.2, 200)
     # the dark room under the loft

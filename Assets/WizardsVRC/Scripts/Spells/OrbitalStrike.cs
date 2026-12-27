@@ -4,167 +4,197 @@ using UnityEngine;
 namespace WizardsVRC
 {
     /// <summary>
-    /// Orbital Strike: YES, and ALSO YES (Tools/blender/spells/orbital_strike.py, Editor/Spells/OrbitalStrikeBuilder.cs).
-    ///   arrival   up. Stars; a cabin; and in it, from overhead (there isn't one), its commander, who's a water bear. He buckles himself down
-    ///   display   two keys, that take two people, or one with eight limbs. Two buttons. He can't decide
-    ///   attack    both. Outside, something opens like a flower. One, two, three, four; and a silence
-    ///   result    five
-    ///   exit      he doesn't look round at it. There's a thing for that, with dark glass. Then a button comes back up, and it's all been a bit much
+    /// Orbital Strike: somebody up there was asleep (Tools/blender/spells/orbital_strike.py, Editor/Spells/OrbitalStrikeBuilder.cs).
+    ///   arrival   a box, with an aerial. It goes up. It goes up some more. And some more
+    ///   display   ping. There's somebody at the other end of it, a long way over their heads, asleep, with its tea beside it. It's awake; it's looking; and there goes the tea. Down here: rings round everybody. A pair of dark glasses. And the lid comes up off the button
+    ///   attack    one finger. They turn their back on it, and walk
+    ///   result    one, two, three, four, and then the one that does it. They don't look round
+    ///   exit      it's the tea. (Then they look round)
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class OrbitalStrike : UdonSharpBehaviour
     {
-        public const int CARD = 313, MOST = 4, PETALS = 5, RINGS = 4, VOLLEYS = 4;
-        public const float ARRIVES = 3.9f, ATTACKS = 3.7f, LANDS = 2.8f, GOES = 4.5f, QUICK = 0.9f, FIRST = 1.86f, EACH = 0.31f, LASTS = 0.27f;
+        public const int CARD = 313, MOST = 4, STRIKES = 4, STEPS = 6, WAVES = 3;
+        public const float ARRIVES = 2.6f, ATTACKS = 3.0f, LANDS = 1.9f, GOES = 3.6f, QUICK = 0.9f, REST = ATTACKS + LANDS + GOES, HIGH = 70f, GLASSES = 6.38f, ROUND = 1.64f, CLONK = 4.92f;
+        public const bool STAYS = true;
 
         [HideInInspector] public Vector3 home, ahead;
         [HideInInspector] public Vector3[] marks;
         [HideInInspector] public int count;
-        [HideInInspector] public float girth = 1f, t, tShow, tHold, tGo, tHit, tEnd;
+        [HideInInspector] public float girth = 1f, stature = 1f, t, tShow, tHold, tGo, tHit, tEnd;
         [HideInInspector] public bool small;
         [HideInInspector] public Vector3 eye, look;
         [HideInInspector] public float fov = 50f, roll;
 
         public GameObject world;
-        public Transform cabin, globe, stars, console, btnL, btnR, lidL, lidR, keyL, keyR, coil, him, head, shades, sandwich, dish, lens, big, blast;
-        public Transform[] petals, rays, ripples, bursts, targets;
-        public Animator serves;
-        public Renderer night;
-        public ParticleSystem sweat, glints, sparks, dust, embers, smoke;
-        public AudioSource fx, voice, hum;
-        public AudioClip space, radio, belt, turn, lids, gulp, mm, wipe, alert, slam, charge, ray, hush, five, rumble, cool, boing, eek, curl;
+        public SpellActor me;
+        public Transform box, sweep, joy, go, flap, tip, shades, armL, armR, watcher, pupil, lidU, lidD, mask, cup, heavens, globe;
+        public Transform[] lengths, blips, panels, farPanels, reticles, rays, domes, scorches, waves;
+        public ParticleSystem pings, glints, zeds, sparks, dust, embers, smoke, steam;
+        public AudioSource fx, air;
+        public AudioClip swish, ping, snore, wake, panel, oops, locks, flick, cool, lid, click, charge, great, wind, step, falls, clonk, hm, down, crackle;
+        public AudioClip[] ups, strikes;
 
-        private Vector3 _x, _to, _side, _mid, _seat, _up, _first, _last;
-        private Material _dim;
-        private float _far, _wide;
-        private int _n, _many, _volley;
+        private Vector3 _x, _to, _mid, _sky, _cupAt;
+        private float _wide;
+        private int _n, _many, _hit, _foot;
 
-        private Vector3 R(float x, float y, float z) { return home + _x * x + Vector3.up * y + ahead * z; }
         private float Ez(float a, float b, float v) { v = Mathf.Clamp01((v - a) / (b - a)); return v * v * (3f - 2f * v); }
         private float Up(float v) { v = Mathf.Clamp01(v); return 1f - Mathf.Exp(-5f * v) * Mathf.Cos(v * 10f) * (1f - v); }
         private bool Cue(int n, bool now) { if (_n != n || !now) return false; _n++; return true; }
         private void Go(AudioClip c, Vector3 p, float v) { if (c == null) return; fx.transform.position = p; fx.PlayOneShot(c, v); }
-        private void Say(AudioClip c, float v) { if (c == null) return; voice.transform.position = head.position; voice.PlayOneShot(c, v); }
+        private void Puff(ParticleSystem p, Vector3 at, int n) { p.transform.position = at; p.Emit(n); }
+        private Vector3 S(float x, float y, float z) { return _sky + _x * x + Vector3.up * y + ahead * z; }
+
+        public void Ready() { }
 
         public void Open()
         {
-            if (_dim == null) _dim = night.material;
-            _x = Vector3.Cross(Vector3.up, ahead); _many = Mathf.Max(1, Mathf.Min(count, MOST)); _mid = Vector3.zero; for (int i = 0; i < _many; i++) _mid += marks[i]; _mid /= _many; _wide = 0f; for (int i = 0; i < _many; i++) _wide = Mathf.Max(_wide, Vector3.Distance(marks[i], _mid)); _to = _mid - home; _to.y = 0f; _far = _to.magnitude; _to /= Mathf.Max(0.01f, _far); _side = Vector3.Cross(Vector3.up, _to); _first = _last = marks[0]; for (int i = 1; i < _many; i++) { if (Vector3.Dot(marks[i] - _first, _side) < 0f) _first = marks[i]; if (Vector3.Dot(marks[i] - _last, _side) > 0f) _last = marks[i]; } _seat = R(0f, 0.42f, 0.02f); _up = home + _to * 2.2f + Vector3.up * 10.5f;
-            _n = 0; _volley = 0; roll = 0f; serves.speed = 0f; hum.Stop(); Quaternion q = Quaternion.LookRotation(ahead); cabin.SetPositionAndRotation(home, q); console.SetPositionAndRotation(home, q); night.transform.position = home; stars.position = home; keyL.localRotation = keyR.localRotation = Quaternion.identity; lidL.localRotation = lidR.localRotation = Quaternion.identity; coil.localScale = Vector3.one * 0.001f; btnL.localPosition = new Vector3(-0.20f, 0.91f, 0.40f); btnR.localPosition = new Vector3(0.20f, 0.91f, 0.40f);
-            Aboard(!small); shades.gameObject.SetActive(false); sandwich.gameObject.SetActive(false); dish.gameObject.SetActive(false); big.gameObject.SetActive(false); blast.gameObject.SetActive(false); night.gameObject.SetActive(!small); stars.gameObject.SetActive(!small); for (int i = 0; i < MOST; i++) { rays[i].gameObject.SetActive(false); bursts[i].gameObject.SetActive(false); targets[i].gameObject.SetActive(false); } for (int i = 0; i < RINGS; i++) ripples[i].gameObject.SetActive(false); world.SetActive(true);
+            _x = Vector3.Cross(Vector3.up, ahead); _many = Mathf.Clamp(count, 1, MOST); _mid = Vector3.zero; for (int i = 0; i < _many; i++) _mid += marks[i]; _mid /= _many; _wide = 0f; for (int i = 0; i < _many; i++) _wide = Mathf.Max(_wide, Vector3.Distance(marks[i], _mid)); _to = _mid - home; _to.y = 0f; _to /= Mathf.Max(0.01f, _to.magnitude); _sky = home + Vector3.up * HIGH; _cupAt = _sky;
+            _n = 0; _hit = 0; _foot = 0; roll = 0f; box.gameObject.SetActive(false); shades.gameObject.SetActive(false); cup.gameObject.SetActive(false); Space(false); Off(reticles); Off(rays); Off(domes); Off(scorches); Off(waves); world.SetActive(true);
         }
 
-        public void Shut() { hum.Stop(); world.SetActive(false); }
+        public void Shut() { air.Stop(); world.SetActive(false); }
 
-        private float Off() { return 1f - Ez(tEnd - 0.45f, tEnd - 0.03f, t); }
-        private void Aboard(bool yes) { cabin.gameObject.SetActive(yes); globe.gameObject.SetActive(yes); console.gameObject.SetActive(yes); him.gameObject.SetActive(yes); }
-        private void Dark(float a) { night.gameObject.SetActive(a > 0.01f); _dim.SetColor("_Color", new Color(0.015f, 0.02f, 0.07f, a)); float s = Mathf.Clamp01(a * 1.6f - 0.35f); stars.gameObject.SetActive(s > 0.02f); stars.localScale = new Vector3(1f, Mathf.Max(0.01f, s), 1f); stars.rotation = Quaternion.Euler(0f, t * 0.7f, 0f); }
-        private void Cabin() { float s = Mathf.Max(0.01f, Up(t / 0.8f) * Off()); cabin.localScale = Vector3.one * s; console.localScale = Vector3.one * s; globe.SetPositionAndRotation(R(-0.7f, -0.75f * s, -5.2f), Quaternion.LookRotation(ahead) * Quaternion.Euler(18f, t * 2.2f, 0f)); globe.localScale = Vector3.one * s; Dark(0.94f * Ez(0f, 0.6f, t) * Off()); }
-        private void Him(string c, float k, Vector3 at, Quaternion q) { float s = Ez(0.55f, 0.85f, t) * Off(); him.gameObject.SetActive(s > 0.02f); him.SetPositionAndRotation(at, q); him.localScale = Vector3.one * Mathf.Max(0.01f, s); serves.Play(c, 0, Mathf.Clamp01(k) * 0.999f); }
-        private void Seated(string c, float k) { Him(c, k, _seat, Quaternion.LookRotation(ahead)); }
-        private void Drifts(float a) { sandwich.gameObject.SetActive(Off() > 0.02f); sandwich.SetPositionAndRotation(R(-1.05f + 0.060f * a, 1.75f + 0.05f * Mathf.Sin(a * 0.8f), 0.10f), Quaternion.Euler(a * 31f, a * 47f, 20f)); sandwich.localScale = Vector3.one * Mathf.Max(0.01f, 1.05f * Ez(0.5f, 0.8f, t) * Off()); }
-        // What's outside. open: its petals; hot: what's between them.
-        private void Flower(Vector3 p, float s, float open, float hot) { dish.gameObject.SetActive(s > 0.01f); dish.SetPositionAndRotation(p, Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, t * 16f, 0f)); dish.localScale = Vector3.one * Mathf.Max(0.01f, s); for (int i = 0; i < PETALS; i++) { Quaternion a = Quaternion.AngleAxis(-72f * i, Vector3.up); petals[i].localRotation = a * Quaternion.Euler(0f, 0f, 78f * (1f - open) * -1f + 2f * hot * Mathf.Sin(t * 60f + i)) * Quaternion.Inverse(a); } lens.localScale = Vector3.one * (0.6f + 1.1f * hot + 0.15f * hot * Mathf.Sin(t * 50f)); }
+        private void Off(Transform[] l) { foreach (Transform a in l) a.gameObject.SetActive(false); }
+        private void Space(bool on) { watcher.gameObject.SetActive(on); heavens.gameObject.SetActive(on); globe.gameObject.SetActive(on); if (!on) return; heavens.SetPositionAndRotation(_sky, Quaternion.Euler(0f, t * 1.5f, 0f)); globe.SetPositionAndRotation(_sky, Quaternion.Euler(0f, t * 5f, 0f)); }
+
+        // The box, in their left hand. big: how much of it there is; high: how much of its aerial's out (0 to 1); sway: how far that's swinging; open: the lid; press: the button; way: the stick.
+        private void Box(float big, float high, float sway, float open, float press, Vector2 way)
+        {
+            box.gameObject.SetActive(big > 0.02f); me.Put(box, SpellActor.LEFT, big); float h = Mathf.Clamp(high, 0.03f, 1f); lengths[0].localScale = new Vector3(1f, h, 1f); lengths[0].localRotation = Quaternion.Euler(0.4f * sway * Mathf.Sin(t * 9f), 0f, 0.3f * sway * Mathf.Sin(t * 7f)); for (int i = 1; i < lengths.Length; i++) { lengths[i].localPosition = new Vector3(0f, 0.30f, 0f); lengths[i].localRotation = Quaternion.Euler(sway * h * Mathf.Sin(t * 9f - i * 0.5f), 0f, 0.7f * sway * h * Mathf.Sin(t * 7f - i * 0.5f)); }
+            float lit = Mathf.Repeat(t * 1.5f, 1f) < 0.35f ? 1.35f : 0.9f; tip.localScale = new Vector3(lit, lit / h, lit); flap.localRotation = Quaternion.Euler(150f * open, 0f, 0f); go.localPosition = new Vector3(0f, -0.012f, -0.038f + 0.007f * press); joy.localRotation = Quaternion.Euler(way.y * 24f, 0f, -way.x * 24f); sweep.localRotation = Quaternion.Euler(0f, 0f, -t * 210f);
+        }
+        private void Blips(float k) { for (int i = 0; i < blips.Length; i++) blips[i].localScale = Vector3.one * (k > 0.02f && i < Mathf.Max(1, _many) ? k * (0.75f + 0.35f * Mathf.Sin(t * 11f + i)) : 0.001f); }
+
+        // The glasses: in their fingers, or on; lift: up on their forehead; skew: knocked askew.
+        private void Shades(float big, float on, float open, float lift, float skew)
+        {
+            shades.gameObject.SetActive(big > 0.02f); armL.localRotation = Quaternion.Euler(0f, -84f * (1f - open), 0f); armR.localRotation = Quaternion.Euler(0f, 84f * (1f - open), 0f); Quaternion q = me.Nod(), hand = me.Grip(SpellActor.RIGHT); float s = me.size * Mathf.Lerp(1f, me.Apart(), on);
+            Vector3 face = me.Eyes() + q * new Vector3(0f, 0.004f + 0.075f * lift, 0.052f - 0.012f * lift) * s; shades.SetPositionAndRotation(Vector3.Lerp(me.Palm(SpellActor.RIGHT) + hand * new Vector3(0f, 0.02f, 0.05f) * me.size, face, on), Quaternion.Slerp(hand, q, on) * Quaternion.Euler(-40f * lift, 0f, 13f * skew)); shades.localScale = Vector3.one * Mathf.Max(0.001f, s * big);
+        }
+
+        // The one up there. open: its eye; masked: the mask's still on (1), or up on its forehead (0); out_: its panels; down_: it's turned to look at us; hot: what's behind its eye; gaze: where it's looking.
+        private void Watcher(float open, float masked, float out_, float down_, float hot, Vector2 gaze)
+        {
+            Space(true); Quaternion asleep = Quaternion.LookRotation(-ahead - _x * 0.30f + Vector3.up * 0.05f) * Quaternion.Euler(0f, 0f, 13f * masked), over = Quaternion.LookRotation(Vector3.down, -ahead); watcher.SetPositionAndRotation(_sky + Vector3.up * (0.10f * Mathf.Sin(t * 1.3f)), Quaternion.Slerp(asleep, over, down_)); watcher.localScale = Vector3.one * (1f + 0.012f * hot * Mathf.Sin(t * 77f));
+            lidU.localRotation = Quaternion.Euler(-74f * open, 0f, 0f); lidD.localRotation = Quaternion.Euler(74f * open, 0f, 0f); mask.localPosition = new Vector3(0f, 0.02f + 0.40f * (1f - masked), 0.56f - 0.10f * (1f - masked)); mask.localRotation = Quaternion.Euler(-32f * (1f - masked), 0f, 6f * (1f - masked)); pupil.localRotation = Quaternion.Euler(gaze.y, gaze.x, 0f); pupil.localScale = new Vector3(1f + 0.45f * hot, 1f + 0.45f * hot, 1f + 0.05f * hot);
+            for (int i = 0; i < 2; i++) { float sd = i == 0 ? -1f : 1f; panels[i].localRotation = Quaternion.Euler(0f, 0f, sd * 100f * (1f - out_)); farPanels[i].localRotation = Quaternion.Euler(0f, 0f, -sd * 176f * (1f - Mathf.Clamp01(out_ * 1.6f - 0.6f))); }
+        }
+
+        private void Rings(float k, float locked) { for (int i = 0; i < MOST; i++) { bool on = i < _many && k > 0.02f; reticles[i].gameObject.SetActive(on); if (!on) continue; float s = girth * Mathf.Lerp(1.9f, 0.95f, locked) * k * (1f + 0.04f * Mathf.Sin(t * 13f)); reticles[i].SetPositionAndRotation(marks[i] + Vector3.up * 0.05f, Quaternion.Euler(0f, 210f * t * (1f - 0.75f * locked), 0f)); reticles[i].localScale = new Vector3(s, 1f, s); } }
+
+        // Where the k-th of the four comes down.
+        private Vector3 Spot(int k) { Vector3 m = marks[k % _many]; if (_many > 1) return m; float a = 1.1f + k * 2.2f; return m + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (0.75f * girth); }
+        private float When(int k) { return 1.22f + 0.38f * k; }
+
+        // Everything that's come down so far, c seconds after the button.
+        private void Sky(float c)
+        {
+            float great = c - ATTACKS; for (int k = 0; k < MOST; k++)
+            {
+                float a = c - When(k), g = great; bool big = g >= -0.02f && k < _many; Vector3 at = big ? marks[k] : Spot(k); if (big) a = g + 0.02f; float w = big ? 2.0f * girth : 0.85f, life = big ? 0.75f : 0.30f;
+                bool there = a >= 0f && a < life; rays[k].gameObject.SetActive(there); if (there) { float n = w * (a < 0.05f ? a / 0.05f : 1f - Ez(0.35f, 1f, a / life)); rays[k].SetPositionAndRotation(at, Quaternion.Euler(0f, t * 800f, 0f)); rays[k].localScale = new Vector3(n, 40f, n); }
+                float r = big ? 1.75f * girth : 0.80f, b = a / (big ? 0.85f : 0.40f); bool burst = a >= 0f && b < 1f; domes[k].gameObject.SetActive(burst); if (burst) { float o = r * (1f - Mathf.Exp(-6f * b)); domes[k].SetPositionAndRotation(at + Vector3.up * 0.02f, Quaternion.Euler(0f, k * 70f + t * 90f, 0f)); domes[k].localScale = new Vector3(o, o * (1f - 0.92f * Ez(0.35f, 1f, b)) * 1.15f, o); }
+                bool mark = g > 0.15f && k < _many; scorches[k].gameObject.SetActive(mark); if (mark) { scorches[k].SetPositionAndRotation(marks[k] + Vector3.up * 0.045f, Quaternion.Euler(0f, k * 100f, 0f)); float o = 1.25f * girth * Ez(0.15f, 0.4f, g); scorches[k].localScale = new Vector3(o, 1f, o); }
+            }
+            for (int i = 0; i < WAVES; i++) { float a = great - 0.12f * i; bool on = a > 0f && a < 0.9f; waves[i].gameObject.SetActive(on); if (!on) continue; float o = (1.2f + 1.0f * i) * girth + 6.5f * (1f - Mathf.Exp(-3.2f * a)); waves[i].SetPositionAndRotation(_mid + Vector3.up * 0.08f, Quaternion.Euler(0f, i * 45f + 30f, 0f)); waves[i].localScale = new Vector3(o, 5f * (1f - a / 0.9f) + 0.1f, o); }
+        }
+        private float Shakes(float c) { float j = 0f; for (int k = 0; k < STRIKES; k++) { float a = c - When(k); if (a > 0f && a < 0.6f) j += 0.018f * Mathf.Exp(-9f * a) * Mathf.Sin(a * 70f); } float g = c - ATTACKS; if (g > 0f) j += 0.10f * Mathf.Exp(-3.6f * g) * Mathf.Sin(g * 63f); return j; }
 
         public void Play()
         {
             if (small) { Quick(); return; }
+            if (t < tHold) me.Act("Dial", t / tHold); else if (t < tGo) me.Act("Wait", Mathf.Repeat((t - tHold) / 1.6f, 1f)); else me.Act("Walk", (t - tGo) / REST);
             if (t < tShow) Arrives();
             else if (t < tHold) Shows(t - tShow);
-            else if (t < tGo) { Cabin(); Doubts(t - tShow); }
-            else if (t < tHit) Strikes(t - tGo);
-            else if (t < tHit + LANDS) Lands(t - tHit);
-            else Rests(t - tHit - LANDS);
+            else if (t < tGo) { Box(1f, 1f, 1.2f, 1f, 0f, Vector2.zero); Blips(1f); Shades(1f, 1f, 1f, 0f, 0f); Rings(1f, 1f); Aims(1f); }
+            else Walks(t - tGo);
         }
+
+        private float Aerial(float s) { return 0.30f * Ez(0.82f, 1.08f, s) + 0.40f * Ez(1.28f, 1.52f, s) + 0.30f * Ez(1.72f, 2.02f, s); }
 
         private void Arrives()
         {
-            Cabin(); Drifts(t); Flower(R(0.46f, 1.86f, -3.0f), 0.001f, 0f, 0f);
-            if (Cue(0, t > 0.10f)) { hum.clip = space; hum.transform.position = R(0f, 1.4f, -0.6f); hum.Play(); }
-            if (Cue(1, t > 1.05f)) Go(radio, console.position + Vector3.up, 1f);
-            if (Cue(2, t > 2.62f)) { Go(gulp, _seat, 0.5f); }
-            if (Cue(3, t > 3.20f)) { Go(belt, _seat + Vector3.up * 0.3f, 1f); }
-            float u = Ez(0.75f, 2.58f, t); if (t < 2.58f) { Vector3 a = R(1.15f, 2.75f, -0.35f), b = R(0.55f, 1.55f, 0.05f), p = (1f - u) * (1f - u) * a + 2f * u * (1f - u) * b + u * u * (_seat + Vector3.up * 0.06f); Him("Swim", Mathf.Repeat(t / 0.9f, 1f), p, Quaternion.LookRotation(ahead) * Quaternion.Euler(0f, 0f, 195f * (1f - u)) * Quaternion.Euler(30f * (1f - u), 0f, 0f)); } else Seated("Buckle", (t - 2.58f) / 1.0f);
-            if (t < 1.05f) { float e = Ez(0f, 1.05f, t); eye = R(1.6f - 0.3f * e, 2.3f, 5.1f - 0.4f * e); look = R(0f, 1.45f, -0.6f); fov = 56f; } else if (t < 2.62f) { float e = Ez(1.05f, 2.62f, t); eye = R(-0.55f + 0.2f * e, 1.62f, 3.05f - 0.2f * e); look = R(0.12f, 1.62f - 0.2f * e, -0.2f); fov = 53f; } else { float e = Ez(2.62f, ARRIVES, t); eye = R(0.35f - 0.1f * e, 1.52f, 2.25f - 0.1f * e); look = R(0f, 1.12f, 0f); fov = 50f; }
+            if (Cue(0, t > 0.28f)) Go(swish, me.At(-0.25f, 0.9f, -0.05f), 1f);
+            if (Cue(1, t > 0.82f)) Go(ups[0], box.position, 0.9f);
+            if (Cue(2, t > 1.28f)) Go(ups[1], box.position, 1f);
+            if (Cue(3, t > 1.74f)) Go(ups[2], box.position, 1f);
+            Box(Ez(0.26f, 0.36f, t), Aerial(t), t > 2.0f ? 1.2f + 6f * Mathf.Exp(-4f * (t - 2.0f)) : 1f, 0f, 0f, Vector2.zero); Blips(0f);
+            float e = Ez(1.10f, 2.1f, t); eye = me.At(-0.58f - 0.16f * e, 1.44f - 0.42f * e, 1.95f + 0.62f * e); look = me.At(0f, 1.24f + 0.38f * e, 0.22f); fov = 43f + 13f * e;
         }
+
+        // Over their shoulder: the button; and what it's for.
+        private void Aims(float e) { roll = 0f; eye = me.At(-0.52f + 0.03f * e, 1.70f, -0.20f + 0.04f * e); look = Vector3.Lerp(me.At(-0.04f, 1.19f, 0.40f), _mid, 0.05f); fov = 44f - 3f * e; }
 
         private void Shows(float s)
         {
-            if (_n < 4) _n = 4; Cabin();
-            if (Cue(4, s > 0.50f)) Go(turn, R(0f, 0.9f, 0.35f), 1f);
-            if (Cue(5, s > 1.12f)) Go(lids, R(0f, 0.95f, 0.4f), 1f);
-            if (Cue(6, s > 1.72f)) Say(mm, 1f);
-            if (Cue(7, s > 2.55f)) Say(gulp, 1f);
-            if (Cue(8, s > 3.72f)) Say(wipe, 1f);
-            if (s < 1.42f) { Drifts(t); Seated("Keys", s / 1.5f); Panel(s); Flower(R(0.46f, 1.86f, -3.0f), 0.42f * Ez(0.2f, 1.2f, s), 0f, 0f); float e = Ez(0f, 1.42f, s); eye = R(0.10f - 0.1f * e, 1.62f, 1.95f); look = R(0f, 1.08f, 0.1f); fov = 50f; } else Doubts(s);
+            if (_n < 4) _n = 4; float c = s + ARRIVES;
+            if (Cue(4, s > 0.10f)) { Go(ping, tip.position, 1f); Puff(pings, tip.position, 3); }
+            if (Cue(5, s > 0.64f)) Go(snore, S(0f, 0f, -2.6f), 1f);
+            if (Cue(6, s > 1.02f)) { Go(ping, S(0f, 0f, -2.6f), 0.5f); Puff(pings, S(-0.5f, -0.9f, -1.0f), 3); }
+            if (Cue(7, s > 1.14f)) { Go(wake, S(0f, 0f, -2.6f), 1f); Puff(glints, watcher.TransformPoint(0f, 0.4f, 0.6f), 8); }
+            if (Cue(8, s > 1.42f)) Go(panel, S(0f, 0f, -2.6f), 1f);
+            if (Cue(9, s > 1.86f)) { _cupAt = cup.position; Go(oops, S(0f, 0f, -2.6f), 1f); Puff(steam, _cupAt, 5); }
+            if (Cue(10, s > 2.62f)) Go(locks, box.position, 1f);
+            if (Cue(11, s > 3.44f)) Go(flick, me.Palm(SpellActor.RIGHT), 1f);
+            if (Cue(12, s > 3.80f)) { Go(cool, me.Eyes(), 1f); Puff(glints, me.Eyes() + me.Nod() * new Vector3(-0.05f, 0.02f, 0.09f) * me.size, 4); }
+            if (Cue(13, s > 4.42f)) Go(lid, box.position, 1f);
+            float round = Ez(2.40f, 2.55f, s) * (1f - Ez(2.80f, 2.90f, s)); Box(1f, 1f, 1.2f, Up((s - 4.40f) / 0.25f) * (s > 4.40f ? 1f : 0f), 0f, new Vector2(Mathf.Sin(s * 22f), Mathf.Cos(s * 22f)) * round); Blips(Ez(2.5f, 2.6f, s)); Rings(Ez(2.48f, 2.62f, s), Ez(2.62f, 3.0f, s)); Shades(Ez(3.20f, 3.28f, s), Ez(3.60f, 3.76f, s), Ez(3.40f, 3.48f, s), 0f, 0f);
+            if (s >= 0.62f && s < 2.36f) { Wakes(s); return; }
+            cup.gameObject.SetActive(false); Space(false);
+            if (s < 0.62f) { float e = Ez(0f, 0.62f, s); eye = me.At(-0.42f, 1.36f, 1.30f); look = Vector3.Lerp(me.At(0f, 1.70f, 0.3f), tip.position + Vector3.up * 0.2f, e); fov = 56f; }
+            else if (s < 3.06f) Aims(0.5f * Ez(2.36f, 3.06f, s));
+            else if (s < 4.22f) { float e = Ez(3.06f, 4.22f, s); eye = me.At(-0.30f, 1.55f, 1.42f - 0.12f * e); look = me.At(0f, 1.50f, 0.12f); fov = 36f - 2f * e; }
+            else Aims(Ez(4.22f, 5f, s));
         }
 
-        private void Panel(float s) { float k = 90f * Ez(0.50f, 0.64f, s), l = -112f * Up((s - 1.10f) / 0.3f); keyL.localRotation = Quaternion.Euler(0f, k, 0f); keyR.localRotation = Quaternion.Euler(0f, k, 0f); lidL.localRotation = Quaternion.Euler(l, 0f, 0f); lidR.localRotation = Quaternion.Euler(l, 0f, 0f); }
-
-        // This one? Or that one.
-        private void Doubts(float s)
+        // Up there.
+        private void Wakes(float s)
         {
-            float k = Mathf.Repeat((s - 1.42f) / 3.2f, 1f); Panel(9f); Drifts(t); Seated("Dither", k); Flower(R(0.46f, 1.86f, -3.0f), 0.42f, Ez(3.2f, 4.8f, s), 0f); bool wipes = k > 0.74f && k < 0.93f; if (Mathf.Repeat(t * 3.1f, 1f) < 0.06f && !wipes) { sweat.transform.position = head.TransformPoint(new Vector3(0.13f * (Mathf.Repeat(t, 2f) < 1f ? 1f : -1f), 0.20f, 0.09f)); sweat.Emit(1); }
-            if (k < 0.34f) { float e = Ez(0f, 0.34f, k); eye = R(0.05f, 1.55f, 1.72f - 0.12f * e); look = R(0f, 1.03f, 0.22f); fov = 48f; } else if (k < 0.72f) { float e = Ez(0.34f, 0.72f, k); eye = R(-0.04f, 1.42f, 1.42f - 0.08f * e); look = R(0f, 0.97f, 0.34f); fov = 46f; } else { float e = Ez(0.72f, 1f, k); eye = R(-0.42f + 0.1f * e, 1.42f, 1.78f); look = R(0f, 1.24f, 0f); fov = 46f; }
+            float on = Up((s - 1.14f) / 0.35f) * (s > 1.14f ? 1f : 0f), turned = Ez(1.70f, 2.05f, s); Vector2 gaze = s < 1.40f ? new Vector2(-16f * Mathf.Sin((s - 1.14f) * 16f), 0f) : new Vector2(0f, 9f * Ez(1.9f, 2.1f, s)); Watcher(on, 1f - Mathf.Clamp01(on), Up((s - 1.42f) / 0.35f) * (s > 1.42f ? 1f : 0f), turned, 0f, gaze);
+            if (s < 1.10f && Mathf.Repeat(t * 3f, 1f) < 0.10f) Puff(zeds, watcher.TransformPoint(0.35f, 0.45f, 0.5f), 1); if (s < 1.80f && Mathf.Repeat(t * 7f, 1f) < 0.15f) Puff(steam, watcher.TransformPoint(0.50f, -0.17f, 0.60f), 1);
+            cup.gameObject.SetActive(true); float a = s - 1.86f; if (a < 0f) cup.SetPositionAndRotation(watcher.TransformPoint(0.50f, -0.288f, 0.60f), watcher.rotation * Quaternion.Euler(0f, 40f, 0f)); else cup.SetPositionAndRotation(_cupAt + (_x * -0.5f - ahead * 0.5f) * a - Vector3.up * (0.2f * a + 3.2f * a * a), Quaternion.Euler(a * 340f, 40f, a * 260f)); cup.localScale = Vector3.one * 1.5f;
+            float e = Ez(0.62f, 2.36f, s); eye = S(-1.05f + 0.25f * e, 0.42f, -3.15f + 0.1f * e); look = S(0.05f, -0.10f - 0.35f * Ez(1.8f, 2.3f, s), 0f); fov = 50f;
         }
 
-        private void Strikes(float s)
+        private void Walks(float c)
         {
-            if (_n < 9) _n = 9; Panel(9f);
-            if (Cue(9, s > 0.44f)) { hum.Stop(); Go(slam, R(0f, 0.95f, 0.4f), 1f); sparks.transform.position = R(0f, 1.0f, 0.42f); sparks.Emit(12); }
-            if (Cue(10, s > 0.82f)) Go(charge, _up - Vector3.up * 5f, 1f);
-            if (Cue(11, s > FIRST + EACH * VOLLEYS + 0.02f)) Go(hush, _mid + Vector3.up * 2f, 1f);
-            if (Cue(12, s > FIRST + EACH * VOLLEYS + 0.10f)) Go(alert, _mid + Vector3.up, 1f);
-            if (s < 0.82f) { Cabin(); Drifts(t); Seated("Slam", s / 0.8f); float d = 0.048f * Ez(0.42f, 0.46f, s); btnL.localPosition = new Vector3(-0.20f, 0.91f - d, 0.40f); btnR.localPosition = new Vector3(0.20f, 0.91f - d, 0.40f); Flower(R(0.46f, 1.86f, -3.0f), 0.42f, 1f, 0f); float j = s > 0.44f ? 0.05f * Mathf.Exp(-7f * (s - 0.44f)) * Mathf.Sin(s * 73f) : 0f; eye = R(0.05f, 1.56f + j, 1.90f); look = R(0f, 1.12f + j, 0.15f); fov = 50f; return; }
-            if (cabin.gameObject.activeSelf) { Aboard(false); sandwich.gameObject.SetActive(false); }
-            if (s < FIRST - 0.06f) { float e = Ez(0.82f, FIRST, s); Dark(0.62f); Flower(_up, 1.0f, 0.35f + 0.65f * Up((s - 0.84f) / 0.45f), Ez(1.0f, FIRST - 0.1f, s)); if (Mathf.Repeat(t * 29f, 1f) < 0.6f) { sparks.transform.position = lens.position + Random.insideUnitSphere * 0.4f; sparks.Emit(1); } eye = _up - _to * (3.0f - 0.5f * e) + _side * (1.7f - 0.4f * e) + Vector3.up * (1.5f + 0.3f * e); look = Vector3.Lerp(_up, _mid, 0.22f + 0.1f * e); fov = 60f; return; }
-            dish.gameObject.SetActive(false); Dark(0.70f); float w = 0f; int v = Mathf.FloorToInt((s - FIRST) / EACH); for (int i = 0; i < _many; i++) targets[i].gameObject.SetActive(false); for (int i = 0; i < MOST; i++) { rays[i].gameObject.SetActive(false); bursts[i].gameObject.SetActive(false); } for (int i = 0; i < RINGS; i++) ripples[i].gameObject.SetActive(false);
-            if (v >= 0 && v < VOLLEYS) { float a = s - FIRST - EACH * v; if (v >= _volley) { _volley = v + 1; Go(ray, _mid + Vector3.up, 0.9f); for (int i = 0; i < _many; i++) { Vector3 g = Struck(i, v); dust.transform.position = g + Vector3.up * 0.2f; dust.Emit(5); sparks.transform.position = g + Vector3.up * 0.4f; sparks.Emit(9); } } w = 0.06f * Mathf.Exp(-9f * a) * Mathf.Sin(s * 80f); for (int i = 0; i < _many; i++) { Vector3 g = Struck(i, v); float r = 1.05f * girth * Mathf.Max(0.01f, 1f - a / LASTS); rays[i].gameObject.SetActive(a < LASTS); rays[i].SetPositionAndRotation(g + Vector3.up * (18f * (1f - Mathf.Clamp01(a / 0.05f))), Quaternion.Euler(0f, a * 900f, 0f)); rays[i].localScale = new Vector3(r, 18f, r); float b = Up(a / 0.14f) * (1f - Ez(0.16f, LASTS, a)); bursts[i].gameObject.SetActive(b > 0.02f); bursts[i].SetPositionAndRotation(g, Quaternion.Euler(0f, 70f * v + 50f * i, 0f)); bursts[i].localScale = Vector3.one * (0.95f * girth * Mathf.Max(0.01f, b)); ripples[i].gameObject.SetActive(true); ripples[i].SetPositionAndRotation(g + Vector3.up * 0.03f, Quaternion.identity); float o = (0.5f + 1.7f * Ez(0f, EACH, a)) * girth; ripples[i].localScale = new Vector3(o, 1f - 0.9f * a / EACH, o); } }
-            float q = s - FIRST - EACH * VOLLEYS; if (q > 0.02f) { float on = Mathf.Repeat(q * 6.5f, 1f) < 0.62f ? 1f : 0.001f; for (int i = 0; i < _many; i++) { targets[i].gameObject.SetActive(true); targets[i].SetPositionAndRotation(marks[i] + Vector3.up * 0.05f, Quaternion.Euler(0f, 90f * q, 0f)); targets[i].localScale = Vector3.one * (on * girth * Mathf.Lerp(1.9f, 1.15f, Up(q / 0.3f))); } }
-            float f = Mathf.Clamp01((s - (ATTACKS - 0.10f)) / 0.10f); big.gameObject.SetActive(f > 0f); if (f > 0f) Five(1f, f);
-            if (q < 0.34f) Front(Ez(FIRST, ATTACKS, s) * 0.5f, w, 0f); else Far(0f, 0f);
+            if (_n < 14) _n = 14; bool above = c > 0.36f && c < 1.02f; float z = -Mathf.Min(ROUND, c < 0.95f ? 0f : (c - 0.95f) * 0.74f);
+            if (Cue(14, c > 0.13f)) Go(click, box.position, 1f);
+            if (Cue(15, c > 0.40f)) Go(charge, above ? S(0f, 0f, -2f) : home, 0.9f);
+            for (int g = 0; g < STEPS && _foot < STEPS && c > 1.35f + 0.45f * _foot; g++) { Vector3 f = me.At(0.08f * (_foot % 2 == 0 ? -1f : 1f), 0.03f, z - 0.1f); Go(step, f, 0.8f); Puff(dust, f, 1); _foot++; }
+            for (int g = 0; g < STRIKES && _hit < STRIKES && c > When(_hit); g++) { Vector3 p = Spot(_hit); Go(strikes[_hit % 2], p, 0.95f); Puff(embers, p + Vector3.up * 0.3f, 12); Puff(dust, p + Vector3.up * 0.2f, 6); Puff(sparks, p + Vector3.up * 0.4f, 8); _hit++; }
+            if (Cue(16, c >= ATTACKS)) { Go(great, _mid, 1f); air.clip = wind; air.loop = false; air.volume = 1f; air.transform.position = home; air.Play(); for (int i = 0; i < _many; i++) { Puff(embers, marks[i] + Vector3.up * girth, 26); Puff(smoke, marks[i] + Vector3.up * (0.5f * girth), 10); Puff(sparks, marks[i] + Vector3.up * girth, 14); } }
+            if (Cue(17, c > ATTACKS + 0.30f)) Puff(dust, home + ahead * 0.6f + Vector3.up * 0.3f, 14);
+            if (Cue(18, c > 4.40f)) Go(falls, me.At(0f, 3f, -ROUND), 1f);
+            if (Cue(19, c > CLONK)) { Go(clonk, me.Brow(), 1f); Puff(glints, me.Brow() + Vector3.up * (0.14f * me.size), 6); }
+            if (Cue(20, c > 6.96f)) { Go(hm, me.Brow(), 1f); Go(crackle, _mid, 1f); }
+            if (Cue(21, c > 7.88f)) Go(down, box.position, 1f);
+            float sway = 2f + 5f * Mathf.Exp(-5f * Mathf.Abs(c - 3.1f)) + 6f * Mathf.Exp(-6f * Mathf.Abs(c - CLONK - 0.1f)), lift = Ez(6.60f, 6.82f, c) * (1f - Ez(7.22f, 7.38f, c)), skew = c > CLONK ? 1f - Ez(6.55f, 6.62f, c) : 0f; Box(1f, 1f - 0.97f * Ez(7.84f, 8.20f, c), sway, 1f - Ez(0.6f, 0.7f, c), c < 0.3f ? Mathf.Clamp01(1f - Mathf.Abs(c - 0.16f) / 0.05f) : 0f, Vector2.zero); Blips(c < 3f ? 1f : 0f); Shades(1f, 1f, 1f, lift, skew); Rings(1f - Ez(ATTACKS - 0.05f, ATTACKS + 0.05f, c), 1f); Sky(c); Tea(c);
+            if (c > 3.4f && Mathf.Repeat(t * 5f, 1f) < 0.25f) for (int i = 0; i < _many; i++) Puff(smoke, marks[i] + Vector3.up * (0.3f * girth), 1); if (c > 3.1f && c < 5f && Mathf.Repeat(t * 9f, 1f) < 0.3f) Puff(embers, home + ahead * 1.2f + Vector3.up * 2.4f, 1);
+            float j = Shakes(c); roll = 0f; if (above) { float hot = Ez(0.40f, 0.95f, c); Watcher(1f - 0.45f * hot, 0f, 1f, 1f, hot, Vector2.zero); bool out_ = c > 0.93f; float e = Ez(0.36f, 1.02f, c); eye = S(1.55f - 0.2f * e, -1.75f, -2.3f + 0.2f * e); look = S(0f, -0.15f, 0f); fov = 50f; if (out_) { rays[3].gameObject.SetActive(true); rays[3].SetPositionAndRotation(S(0f, -9f, 0f), Quaternion.Euler(0f, t * 800f, 0f)); rays[3].localScale = new Vector3(0.9f, 8.4f, 0.9f); } return; }
+            Space(false); if (c <= 0.36f) Aims(1f);
+            else if (c < 4.16f) { float e = Ez(1.0f, 4.16f, c); eye = me.At(0.52f - 0.14f * e, 0.98f + j, -3.55f - 0.35f * e); look = Vector3.Lerp(me.At(0f, 1.20f + j * 1.3f, -0.9f), _mid + Vector3.up * girth, 0.10f); fov = 54f; roll = j * 60f; }
+            else if (c < 6.22f) { float e = Ez(5.1f, 5.6f, c); eye = me.At(0.46f, 1.46f - 0.1f * e, -3.70f); look = me.At(0f, 1.46f - 0.40f * e + 0.34f * Ez(5.80f, 6.0f, c), -ROUND); fov = 42f + 6f * e; }
+            else if (c < 6.98f) { float e = Ez(6.22f, 6.98f, c); eye = me.At(-1.85f + 0.12f * e, 1.52f, -1.30f); look = me.At(0f, 1.50f, -ROUND); fov = 36f; }
+            else if (c < 7.56f) { eye = me.At(0.55f, 1.86f, -ROUND - 0.55f); look = _mid + Vector3.up * (0.35f * girth); fov = 50f; }
+            else { eye = me.At(-0.42f, 1.42f, -3.60f); look = me.At(0f, 1.36f, -ROUND); fov = 46f; }
         }
 
-        private Vector3 Struck(int i, int v) { float a = (v * 137.5f + i * 60f) * Mathf.Deg2Rad; return marks[i] + (_side * Mathf.Cos(a) + _to * (0.6f * Mathf.Sin(a) - 0.4f)) * (0.45f * girth); }
-        // The last of them. w: how wide, of what it might be; down: how far down it's got.
-        private void Five(float w, float down) { float r = (0.95f * _wide + 1.9f * girth) * w; big.SetPositionAndRotation(_mid + Vector3.up * (24f * (1f - down)), Quaternion.Euler(0f, t * 500f, 0f)); big.localScale = new Vector3(r, 24f, r); }
-
-        // Down the line of them, from by one end of it. (Or, if there's only one of them, at them.)
-        private void Front(float e, float jolt, float high) { roll = jolt * 13f; if ((_last - _first).sqrMagnitude < 1f) { eye = _mid - _to * (4.4f - 0.3f * e) + _side * (1.7f - 0.5f * e) + Vector3.up * (1.35f + jolt); look = _mid + Vector3.up * (1.1f * girth + high); } else { eye = _first - _to * (5.3f - 0.3f * e) - _side * (1.40f - 0.25f * e) + Vector3.up * (1.95f + jolt); look = Vector3.Lerp(_first, _last, 0.17f + 0.04f * e) + Vector3.up * (1.0f * girth + high); } fov = 56f; }
-        // From right back, for the one that needs it.
-        private void Far(float e, float jolt) { roll = jolt * 10f; eye = home - _to * (6.2f - 0.4f * e) + _side * (1.9f - 0.5f * e) + Vector3.up * (6.6f + 0.6f * e + jolt); look = _mid + Vector3.up * (1.6f - 0.8f * e); fov = 60f; }
-
-        private void Lands(float s)
+        // The tea. It's been a long way.
+        private void Tea(float c)
         {
-            if (_n < 13) _n = 13; for (int i = 0; i < MOST; i++) { targets[i].gameObject.SetActive(false); rays[i].gameObject.SetActive(false); bursts[i].gameObject.SetActive(false); } Dark(0.70f - 0.45f * Ez(0.8f, 2.4f, s));
-            if (Cue(13, true)) { Go(five, _mid + Vector3.up, 1f); hum.clip = rumble; hum.transform.position = _mid; hum.Play(); for (int i = 0; i < _many; i++) { embers.transform.position = marks[i] + Vector3.up * 0.5f; embers.Emit(20); dust.transform.position = marks[i] + Vector3.up * 0.3f; dust.Emit(8); } }
-            float thin = 1f - Ez(0.30f, 0.75f, s); big.gameObject.SetActive(thin > 0.02f); Five(Mathf.Max(0.01f, thin * (1f + 0.08f * Mathf.Sin(s * 90f))), 1f); float r = 0.42f * _wide + 1.2f * girth, g = Mathf.Clamp01(s / 0.28f), k = (0.25f + 0.75f * (1f - (1f - g) * (1f - g))) * (1f - Ez(0.62f, 0.98f, s)); blast.gameObject.SetActive(k > 0.02f); blast.SetPositionAndRotation(_mid, Quaternion.Euler(0f, s * 40f, 0f)); blast.localScale = new Vector3(r, r * 0.82f, r) * Mathf.Max(0.01f, k * (1f + 0.03f * Mathf.Sin(s * 70f)));
-            for (int i = 0; i < RINGS; i++) { float a = (s - 0.16f * i) / 1.0f; ripples[i].gameObject.SetActive(a > 0f && a < 1f); if (a <= 0f || a >= 1f) continue; float o = r * (0.7f + 1.5f * (1f - (1f - a) * (1f - a))); ripples[i].SetPositionAndRotation(_mid + Vector3.up * 0.04f, Quaternion.Euler(0f, 24f * i, 0f)); ripples[i].localScale = new Vector3(o, 2.4f * (1f - a) + 0.02f, o); }
-            if (s > 0.6f && s < 2.3f && Mathf.Repeat(t * 23f, 1f) < 0.6f) { int i = Mathf.FloorToInt(t * 11f) % _many; smoke.transform.position = marks[i] + Vector3.up * 0.3f + _side * (0.7f * Mathf.Sin(t * 31f)); smoke.Emit(1); embers.transform.position = smoke.transform.position; embers.Emit(1); }
-            if (s < 1.25f) Far(Ez(0f, 1.25f, s), 0.22f * Mathf.Exp(-3.2f * s) * Mathf.Sin(s * 61f)); else Front(0.4f + 0.6f * Ez(1.25f, LANDS, s), 0f, 0f);
+            float a = c - CLONK; bool on = a > -0.42f; if (!on) { cup.gameObject.SetActive(false); return; } cup.gameObject.SetActive(true); cup.localScale = Vector3.one * (1.15f * me.size); Vector3 head = me.Brow() + Vector3.up * (0.13f * me.size), floor = me.At(0.24f, 0.012f, -ROUND - 0.62f);
+            if (a < 0f) { cup.SetPositionAndRotation(head - Vector3.up * (a * 14f), Quaternion.Euler(a * 700f, 30f, a * 500f)); return; } if (_cupAt.y > home.y + 20f) _cupAt = head;
+            float k = Mathf.Clamp01(a / 0.72f), after = Mathf.Max(0f, a - 0.72f); Vector3 p = Vector3.Lerp(_cupAt, floor, k); p.y = Mathf.Lerp(_cupAt.y, floor.y, k * k) + 0.62f * me.size * 4f * k * (1f - k) * 0.55f; p.y += 0.10f * me.size * Mathf.Abs(Mathf.Sin(after * 14f)) * Mathf.Exp(-7f * after); float w = Mathf.Exp(-3.2f * after) * 26f; cup.SetPositionAndRotation(p, k < 1f ? Quaternion.Euler(-560f * (1f - k), 40f, 330f * (1f - k)) : Quaternion.Euler(w * Mathf.Sin(after * 21f), 40f, w * Mathf.Cos(after * 21f)));
         }
 
-        private void Rests(float s)
-        {
-            roll = 0f; if (_n < 14) _n = 14; if (!cabin.gameObject.activeSelf) { Aboard(true); big.gameObject.SetActive(false); for (int i = 0; i < RINGS; i++) ripples[i].gameObject.SetActive(false); hum.clip = space; hum.transform.position = R(0f, 1.4f, -0.6f); hum.Play(); } Cabin(); Panel(9f); Drifts(t); Flower(R(0.46f, 1.86f, -3.0f), 0.42f * Off(), 1f - Ez(0.6f, 1.8f, s), 0f); float o = Off();
-            if (Cue(14, s > 0.92f)) { Go(cool, head.position, 1f); glints.transform.position = shades.position + ahead * 0.05f + _x * 0.06f; glints.Emit(2); }
-            if (Cue(15, s > 2.02f)) Go(boing, btnL.position, 1f);
-            if (Cue(16, s > 2.10f)) Say(eek, 1f);
-            if (Cue(17, s > 2.72f)) Go(curl, him.position + Vector3.up * 0.5f, 1f);
-            // (there: on the world, over his shoulder)
-            float b = Up((s - 0.05f) / 0.5f) * (1f - Ez(1.1f, 1.7f, s)); blast.gameObject.SetActive(b > 0.02f); blast.SetPositionAndRotation(R(-0.62f, 1.62f, -2.55f), Quaternion.LookRotation(ahead) * Quaternion.Euler(8f, 0f, 14f)); blast.localScale = Vector3.one * (0.30f * Mathf.Max(0.01f, b) * (1f + 0.05f * Mathf.Sin(t * 60f)));
-            float p = s - 2.02f; if (p > 0f) { float h = Up(p / 0.8f) + 0.10f * Mathf.Exp(-1.6f * p) * Mathf.Sin(p * 21f); coil.localScale = new Vector3(1f, Mathf.Max(0.02f, h), 1f); btnL.localPosition = new Vector3(-0.20f, 0.91f + 0.29f * h, 0.40f); btnL.localRotation = Quaternion.Euler(9f * Mathf.Exp(-2f * p) * Mathf.Sin(p * 17f), 0f, 12f * Mathf.Exp(-2f * p) * Mathf.Cos(p * 13f)); } else { coil.localScale = Vector3.one * 0.001f; btnL.localPosition = new Vector3(-0.20f, 0.862f, 0.40f); btnL.localRotation = Quaternion.identity; } btnR.localPosition = new Vector3(0.20f, 0.862f + 0.048f * Ez(0.2f, 0.3f, s), 0.40f);
-            if (s < 2.08f) Seated("Cool", s / 1.5f); else if (s < 2.66f) Seated("Startle", (s - 2.08f) / 0.55f); else { float a = s - 2.66f; Him("Curl", a / 1.0f, _seat + Vector3.up * (0.12f * Ez(0f, 0.3f, a) + 0.40f * a * a / (1f + a)) - _x * (0.10f * a), Quaternion.LookRotation(ahead) * Quaternion.Euler(24f * a * a, 0f, 46f * a * a)); }
-            // and what he's got on
-            float down = Ez(0.30f, 0.92f, s); Vector3 on = head.TransformPoint(new Vector3(0f, 0.126f, 0.176f)); Quaternion hq = head.rotation; float slip = s > 2.08f ? Mathf.Clamp01((s - 2.08f) / 0.15f) : 0f; shades.gameObject.SetActive(s > 0.28f && o > 0.02f); shades.SetPositionAndRotation(on + Vector3.up * (1.15f * (1f - down)) + hq * new Vector3(0f, 0.035f * slip, 0f), Quaternion.Slerp(Quaternion.LookRotation(ahead), hq, down) * Quaternion.Euler(0f, 0f, 17f * slip)); shades.localScale = Vector3.one * Mathf.Max(0.01f, 1.05f * o);
-            if (s < 1.96f) { float e = Ez(0f, 1.96f, s); eye = R(0.22f - 0.12f * e, 1.46f, 2.30f - 0.35f * e); look = R(0f, 1.30f, -0.1f); fov = 49f; } else { float e = Ez(1.96f, GOES, s); eye = R(-0.10f - 0.15f * e, 1.52f, 2.15f + 0.45f * e); look = R(0f, 1.24f + 0.16f * e, 0f); fov = 51f; }
-        }
-
-        // A minion's: from not so far up.
+        // A minion's: one, from not all that high.
         private void Quick()
         {
-            float after = t - tHit; if (Cue(0, true)) Go(alert, _mid, 0.3f); for (int i = 0; i < _many; i++) { bool aims = after < 0f; targets[i].gameObject.SetActive(aims && Mathf.Repeat(t * 7f, 1f) < 0.7f); targets[i].SetPositionAndRotation(marks[i] + Vector3.up * 0.05f, Quaternion.Euler(0f, 120f * t, 0f)); targets[i].localScale = Vector3.one * (girth * Mathf.Lerp(1.4f, 0.9f, t / QUICK)); float a = after + 0.05f; bool on = a > 0f && a < 0.30f; rays[i].gameObject.SetActive(on); if (on) { float r = 0.75f * girth * (1f - a / 0.30f); rays[i].SetPositionAndRotation(marks[i] + Vector3.up * (12f * (1f - Mathf.Clamp01(a / 0.05f))), Quaternion.Euler(0f, a * 900f, 0f)); rays[i].localScale = new Vector3(r, 12f, r); } }
-            if (Cue(1, after >= 0f)) { Go(ray, _mid + Vector3.up, 0.4f); for (int i = 0; i < _many; i++) { sparks.transform.position = marks[i] + Vector3.up * 0.4f; sparks.Emit(6); dust.transform.position = marks[i] + Vector3.up * 0.2f; dust.Emit(2); } }
+            float a = t - tHit; reticles[0].gameObject.SetActive(a < 0f); reticles[0].SetPositionAndRotation(marks[0] + Vector3.up * 0.05f, Quaternion.Euler(0f, t * 300f, 0f)); float s = girth * Mathf.Lerp(1.5f, 0.7f, Mathf.Clamp01(t / QUICK)); reticles[0].localScale = new Vector3(s, 1f, s); bool on = a >= -0.03f && a < 0.25f; rays[0].gameObject.SetActive(on); if (on) { float n = 0.45f * girth * (1f - Ez(0.05f, 0.25f, a)); rays[0].SetPositionAndRotation(marks[0], Quaternion.identity); rays[0].localScale = new Vector3(n, 20f, n); }
+            if (Cue(0, true)) Go(ping, home, 0.25f); if (Cue(1, a >= 0f)) { Go(strikes[1], marks[0], 0.4f); Puff(embers, marks[0] + Vector3.up * girth, 10); Puff(dust, marks[0] + Vector3.up * 0.2f, 4); }
         }
     }
 }

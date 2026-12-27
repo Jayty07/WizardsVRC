@@ -33,6 +33,8 @@ namespace WizardsVRC.EditorTools
             public bool stays;
             public GameObject root;
             public UdonSharpBehaviour film;
+            /// <summary>Whoever casts it, if it's they who do it all (Actor, in WizardsVRCSceneBuilder.SpellActor.cs).</summary>
+            public SpellActor actor;
             // For its card's picture: who's on it, the clip and the moment of it, and which way it's turned.
             public Transform star;
             public string pose;
@@ -93,9 +95,11 @@ namespace WizardsVRC.EditorTools
         {
             var films = new List<UdonSharpBehaviour>();
             var cards = new List<int>();
-            foreach (var s in SpellFilms().Values) if (s.film != null) { films.Add(s.film); cards.Add(s.card); }
+            var actors = new List<SpellActor>();
+            foreach (var s in SpellFilms().Values) if (s.film != null) { films.Add(s.film); cards.Add(s.card); actors.Add(s.actor); }
             cine.films = films.ToArray();
             cine.filmCards = cards.ToArray();
+            cine.actors = actors.ToArray();
         }
 
         /// <summary>Puts a spell's whole show under 'parent', by its own builder: Build and its name.</summary>

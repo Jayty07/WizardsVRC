@@ -179,15 +179,15 @@ def _canteen():
 
 
 def _welcome():
-    f = Floor(rect(-5.4, 5.4, 0, 12.0), 'tfloor', 'tside'); f.area(-.24, rect(-4.4, .6, 4.0, 9.6), 'tfloor', 'tside'); f.area(-.48, rect(-3.9, .1, 4.5, 9.1), 'tfloor2', 'tside'); f.deck(3.6, rect(1.2, 5.2, 7.0, 11.8), .28, 'tdeck', 'tceil', 'tside'); f.flight((4.5, 1.6), (4.5, 7.1), 1.3, 0, 3.6, rail=(1, 0)); f.rail([(3.8, 7.1), (1.3, 7.1), (1.3, 11.8)], 3.6, kind='gold'); return f
+    f = Floor(rect(-5.55, 5.55, 0, 12.2), 'tfloor', 'tside'); f.area(-.24, rect(-4.4, .6, 4.0, 9.6), 'tfloor', 'tside'); f.area(-.48, rect(-3.9, .1, 4.5, 9.1), 'tfloor2', 'tside'); f.deck(3.6, rect(1.2, 5.2, 7.0, 11.8), .28, 'tdeck', 'tceil', 'tside'); f.flight((4.5, 1.6), (4.5, 7.1), 1.3, 0, 3.6, rail=(1, 0)); f.rail([(3.8, 7.1), (1.3, 7.1), (1.3, 11.8)], 3.6, kind='gold'); return f
 
 
 def _mirrors():
-    f = Floor(rect(-5.4, 5.4, 0, 12.0), 'ttile', 'tside'); f.area(.20, rect(-5.4, 5.4, 7.4, 12.0), 'tdance', 'tside'); f.area(-.24, disc(0, 3.9, 2.5, 16), 'tfloor2', 'tside'); return f
+    f = Floor(rect(-5.55, 5.55, 0, 12.2), 'ttile', 'tside'); f.area(.20, rect(-5.55, 5.55, 7.4, 12.2), 'tdance', 'tside'); f.area(-.24, disc(0, 3.9, 2.5, 16), 'tfloor2', 'tside'); return f
 
 
 def _bilge():
-    f = Floor(rect(-5.4, 5.4, 0, 13.0), 'tdeck', 'tside'); f.area(.30, rect(-5.4, 5.4, 9.2, 13.0), 'tcloth', 'tside'); f.area(-.24, disc(-1.8, 5.2, 2.9, 16), 'tdeck', 'tside'); f.area(-.48, disc(-1.8, 5.2, 2.3, 14), 'tfloor2', 'tside'); f.deck(3.5, rect(1.8, 5.2, 4.6, 12.8), .28, 'tdeck', 'tceil', 'tside'); f.flight((4.5, .9), (4.5, 4.7), 1.3, 0, 3.5, rail=(1, 0)); f.rail([(3.8, 4.7), (1.9, 4.7), (1.9, 12.8)], 3.5, kind='gold'); return f
+    f = Floor(rect(-5.55, 5.55, 0, 13.2), 'tdeck', 'tside'); f.area(.30, rect(-5.55, 5.55, 9.2, 13.2), 'tcloth', 'tside'); f.area(-.24, disc(-1.8, 5.2, 2.9, 16), 'tdeck', 'tside'); f.area(-.48, disc(-1.8, 5.2, 2.3, 14), 'tfloor2', 'tside'); f.deck(3.5, rect(1.8, 5.2, 4.6, 12.8), .28, 'tdeck', 'tceil', 'tside'); f.flight((4.5, .9), (4.5, 4.7), 1.3, 0, 3.5, rail=(1, 0)); f.rail([(3.8, 4.7), (1.9, 4.7), (1.9, 12.8)], 3.5, kind='gold'); return f
 
 
 def shore_edge(n=26):

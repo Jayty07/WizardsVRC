@@ -639,7 +639,7 @@ def Spool(s):
                 a = k * 1.047; s.blob((math.sin(a) * .38, y * .44, math.cos(a) * .38), (.035, .025, .035), 'iron', n=5, k=2)
         for k in range(5):
             s.ringtube((0, -.26 + .13 * k, 0), .33 + .02 * (k % 2), .075, 'cable', n=11, k=5, rot=(90, 0, 0))
-    s.tube(bend([(.10, .16, .30), (.12, .06, .56), (.40, .05, .72), (.70, .05, .60)], 6), .045, 'cable', n=5)
+    s.tube(bend([(.10, .165, .06), (.11, .07, .42), (.40, .05, .72), (.70, .05, .60)], 6), .045, 'cable', n=5)
 
 
 @prop(S, 64, n=2)
@@ -798,3 +798,14 @@ def Outfall(s):
     for x in (-.14, 0, .14):
         s.box((x, 0, .47), (.035, .60, .03), 'iron')
     s.tube(bend([(.02, -.24, .44), (.03, -.34, .60), (.02, -.70, .64), (.0, -1.2, .62)], 5), [.07, .085, .07, .06, .05, .03], 'glow', n=5)
+
+
+# ------------------------------------------------------------------ what lines are tied up with (lay_hang.py)
+@prop(S, 16, n=2, ground=None)
+def Tie(s, i):
+    """0 a metre of cord along z, from 0; 1 what it's tied to at the far end: a peg and a knot, its back at z 0."""
+    stuff(s)
+    if i == 0:
+        s.tube([(0, 0, 0), (0, 0, 1)], .013, 'rope', n=4, cap0=False, cap1=False)
+    else:
+        s.tube([(0, 0, .02), (0, .010, -.070)], [.020, .015], 'end', n=6); s.ringtube((0, .004, -.026), .021, .010, 'rope', n=8, k=4); s.blob((.018, -.016, -.026), (.014, .014, .012), 'rope', n=5, k=4)

@@ -46,6 +46,11 @@ def rich(c, f=1.12):
     return np.clip(g + (c - g) * f, 0, 1)
 
 
+# How an arm carries a thing: LONG ones stand on the ground before it, FRONT ones are held up before the chest. (spellkit.hold adds to them.)
+LONG = ['Staff', 'StarStaff', 'IceStaff', 'VineStaff', 'BalanceStaff', 'Halberd', 'Flag', 'Pitchfork']
+FRONT = ['Book', 'Ledger', 'OpenBook', 'Mug', 'Candle', 'Scroll', 'Telescope', 'Pan', 'Quill', 'Wand', 'FlameRod', 'SparkRod']
+
+
 class Person(Beasts):
     def __init__(self, name, look):
         self.L = L = dict(look)
@@ -363,7 +368,7 @@ class Person(Beasts):
         if self.sp == 'Draconian':
             s.tube([vec(0, 1.70, 0.02), vec(0, 1.86, 0.0), self.neck + [0, 0.10, 0.0]], [0.12, 0.095, 0.10], 'skin', n=8, bone=lambda p: [('Spine', 1 - float(ss(1.75, 1.95, p[1]))), ('Head', float(ss(1.75, 1.95, p[1])))])
         else:
-            s.tube([vec(0, 1.71, 0.01), vec(0, 1.86, -0.005)], [nw * 1.12, nw], 'skin', n=8, bone=lambda p: 'Spine' if p[1] < 1.78 else 'Head', cap0=False, cap1=False)
+            s.tube([vec(0, 1.71, 0.01), vec(0, 1.86, -0.005), np.array([0, max(1.90, self.skull[1] + .22 * self.hs), .006])], [nw * 1.12, nw, nw * .86], 'skin', n=8, bone=lambda p: 'Spine' if p[1] < 1.78 else 'Head', cap0=False, cap1=False)       # (right up into the head: no head sits on air)
         fz = lambda y, k=1.0: -(d * (1.05 + b * 0.7) * k)
         if out == 'Vest':
             s.paint('vest', 'cloth', L['main'], trims=[(0.0, 0.05, L['trim'])], brush=0.22)
@@ -419,8 +424,8 @@ class Person(Beasts):
     # ------------------------------------------------------------ arms, hands and what's in them
     def do_arm(self, side, x, item):
         s, L = self.s, self.L
-        long = item in ('Staff', 'StarStaff', 'IceStaff', 'VineStaff', 'BalanceStaff', 'Halberd', 'Flag', 'Pitchfork')
-        front = item in ('Book', 'Ledger', 'OpenBook', 'Mug', 'Candle', 'Scroll', 'Telescope', 'Pan', 'Quill', 'Wand', 'FlameRod', 'SparkRod')
+        long = item in LONG
+        front = item in FRONT
         sh, r, out = self.sh, self.arm, L['outfit']
         S = vec(x * (sh - r * 0.35), 1.625, 0.0)
         I = vec(x * (sh - r * 1.9), 1.655, 0.0)        # the sleeve starts inside the chest and rounds over the shoulder
@@ -459,10 +464,14 @@ class Person(Beasts):
                 s.blob(S + vec(x * 0.045, 0.02, 0), (r * 2.0, r * 1.75, r * 2.0), 'plate', n=8, k=4, rot=(0, 0, -x * 20), bone=wt)
                 s.belt(S + vec(x * 0.075, -0.075, 0), r * 1.8, r * 1.8, 0.03, 0.012, 'trim', n=8, tilt=(0, 0, x * 25), bone=bone)
         self.hand(W + dirw * 0.055, dirw, x, bone, 'grip' if item != 'None' else 'open')
-        H = W + dirw * 0.075
+        H = W + dirw * 0.075; on = self.grips(side, bone, H)
         if item != 'None':
-            with s.at((0, 0, 0), bone=bone):
+            with s.at((0, 0, 0), bone=on):
                 getattr(self, 'item_' + item)(H, x)
+
+    def grips(self, side, bone, H):
+        """The joint that what's in a hand hangs on. H: where the hand has it."""
+        return bone
 
     def hand(self, H, d, x, bone, how):
         """Big cartoon hands: a palm, three fingers and a thumb."""

@@ -178,6 +178,8 @@ namespace WizardsVRC
         [Header("The spells' own films (Scripts/Spells, one script each): whose each is")]
         [Tooltip("From the release until the caster's turn is over, a spell with a film is that film's: its place, its creature, its camera, its hit.")]
         public UdonSharpBehaviour[] films;
+        [Tooltip("For a film whose caster does it all themselves: them (one for each film, in the same order; most have none).")]
+        public SpellActor[] actors;
         public int[] filmCards;
 
         // ------------------------------------------------------------------ state
@@ -343,8 +345,10 @@ namespace WizardsVRC
         // The spell's own film (null: it has none), and whether it's running.
         private UdonSharpBehaviour _reel;
         private bool _reeling;
-        // Whether its caster stays in the middle of it (Sunfire Wyrm's winds itself round them).
+        // Whether its caster stays in the middle of it (Sunfire Wyrm's winds itself round them), and whoever does it all with their own hands.
         private bool _stays;
+        private SpellActor _actor;
+        private int _player;
 
         public bool IsPlaying() { return _on; }
 
@@ -380,6 +384,8 @@ namespace WizardsVRC
             _tScale = Mathf.Clamp(targetScale, 0.5f, 3f);
             _targetCount = 0;
             _reel = null;
+            _actor = null;
+            _player = 0;
             _casterBody = cinematic ? body : null;
             _bodyMoved = false;
             if (seat != null)
@@ -388,6 +394,9 @@ namespace WizardsVRC
                 _seatRot = seat.rotation;
             }
         }
+
+        /// <summary>Which player's casting (after Prepare, before Begin); 0, a monster.</summary>
+        public void SetCaster(int playerId) { _player = playerId; }
 
         private int FilmOf(int card)
         {
@@ -414,6 +423,7 @@ namespace WizardsVRC
         {
             _reeling = true;
             CueFilm();
+            if (_actor != null) _actor.Enter();
             _reel.SendCustomEvent("Open");
         }
 
@@ -444,6 +454,11 @@ namespace WizardsVRC
             if (!_reeling) return;
             _reeling = false;
             if (_reel != null) _reel.SendCustomEvent("Shut");
+            if (_actor == null) return;
+            _actor.Leave();
+            // (Out of the station that was moving them, they'd be free to walk: not till they're back in their seat.)
+            VRCPlayerApi local = Networking.LocalPlayer;
+            if (_on && _me && Utilities.IsValid(local)) local.Immobilize(true);
         }
 
         /// <summary>Has the caster gone back to their seat, and left the middle of the ring to what they called up?</summary>
@@ -598,6 +613,9 @@ namespace WizardsVRC
             _stays = _reel != null && _cine && cardDatabase.FilmStays(_filmCard());
             if (_reel != null && cardDatabase.FilmStays(_filmCard()))
             {
+                int own = FilmOf(_filmCard());
+                _actor = _stays && actors != null && own >= 0 && own < actors.Length ? actors[own] : null;
+                if (_actor != null) _actor.Meet(_player, _casterBody, _from + Vector3.up * 0.02f, _fwd, _body);
                 CueFilm();
                 _reel.SetProgramVariable("stature", _cine ? _body : 1f);
                 _reel.SendCustomEvent("Ready");
@@ -789,12 +807,8 @@ namespace WizardsVRC
                 AnimateStage(t);
                 AnimatePulses(t);
                 AnimateLight(t);
-                if (_reeling && t < _tAfter)
-                {
-                    _reel.SetProgramVariable("t", Mathf.Max(0f, t - _tUnl));
-                    _reel.SendCustomEvent("Play");
-                }
-                if (_me || _watch) Film(t);
+                // (One whose caster does it themselves waits until everybody's stood how they'll be drawn: PostLateUpdate.)
+                if (_actor == null) Roll(t);
                 return;
             }
             AnimateRune(t, dt);
@@ -815,17 +829,29 @@ namespace WizardsVRC
             if (_me || _watch) Film(t);
         }
 
+        /// <summary>The film, up to now: what's in it, and where its camera is.</summary>
+        private void Roll(float t)
+        {
+            if (_reeling && t < _tAfter)
+            {
+                _reel.SetProgramVariable("t", Mathf.Max(0f, t - _tUnl));
+                _reel.SendCustomEvent("Play");
+            }
+            if (_me || _watch) Film(t);
+        }
+
         public override void PostLateUpdate()
         {
+            if (_on && _actor != null) Roll(Time.time - _t0);
             if (!_on || !_me) return;
             float t = Time.time - _t0;
             float f = 0f;
             if (t < _tHalf) f = t / Mathf.Max(0.01f, _tHalf);
             else if (t < _tCast) f = 1f - (t - _tHalf) / Mathf.Max(0.01f, _tCast - _tHalf);
             // Their creature takes the middle of the ring: the light swallows them as they let go, and they're back in their seat.
-            else if (Called() && t > _tUnl - LEAVES - 0.25f && t < _tUnl + 0.2f)
+            else if (Called() && !_stays && t > _tUnl - LEAVES - 0.25f && t < _tUnl + 0.2f)
                 f = t < _tUnl - LEAVES ? (t - (_tUnl - LEAVES - 0.25f)) / 0.25f : 1f - (t - (_tUnl - LEAVES)) / (LEAVES + 0.2f);
-            else if (Called()) f = 0f;
+            else if (Called() && !_stays) f = 0f;
             else if (t >= _tAfter && t < _tBack) f = (t - _tAfter) / Mathf.Max(0.01f, _tBack - _tAfter);
             else if (t >= _tBack) f = 1f - (t - _tBack) / Mathf.Max(0.01f, _tEnd - _tBack);
             SetFade(Mathf.Clamp01(f));
@@ -922,6 +948,7 @@ namespace WizardsVRC
             }
             if (_cue == 4)
             {
+                if (_actor != null && t >= _tBar) _actor.Fly();
                 // (A spell with staging of its own has no volleys: its rig is the attack. Its hit still lands here.)
                 // (Nor has one whose creature goes for its target itself.)
                 if (_reel == null) StepVolleys(t);

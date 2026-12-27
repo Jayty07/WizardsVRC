@@ -363,3 +363,16 @@ def Cables(s, i):
 
 def off_(a, b):
     return (a - b + 180) % 360 - 180
+
+
+# ------------------------------------------------------------------ what wires and lamps are tied up with (lay_hang.py)
+@prop(F, 16, n=2, ground=None)
+def Tie(s, i):
+    """0 a metre of wire along z, from 0: two strands, twisted; 1 what it's bolted to at the far end: a cup and a wing nut, its back at z 0."""
+    mats(s, 99)
+    if i == 0:
+        [s.tube([(q * .008, 0, 0), (0, q * .008, .25), (-q * .008, 0, .5), (0, -q * .008, .75), (q * .008, 0, 1)], .007, 'iron', n=3, cap0=False, cap1=False) for q in (-1, 1)]
+    else:
+        with s.at((0, 0, 0), (-90, 0, 0)):
+            s.lathe([(.050, -.02), (.050, .006), (.034, .016), (.018, .020), (.016, .050), (.001, .052)], 'brass', n=8)
+        [s.blob((q * .030, 0, -.040), (.024, .015, .006), 'copper', n=6, k=4) for q in (-1, 1)]

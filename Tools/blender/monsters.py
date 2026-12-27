@@ -397,11 +397,21 @@ TABLE = {12: dummy, 37: lambda n, s: stony(n, s, 'ore'), 45: lambda n, s: stony(
          26: kraken, 27: tentacle, 28: tumbleweed, 32: cactus, 34: lambda n, s: cactus(n, s, True), 43: locomotive, 52: lambda n, s: locomotive(n, s, True)}
 
 
+def palms(s):
+    """Where a construct holds things: the far end of each of its arms, whatever that is (PalmL, PalmR; see Fighter.grips)."""
+    V = np.array(s.v, float)
+    for q, _ in SIDES:
+        b = 'Arm' + q
+        if b in s.bones and 'Palm' + q not in s.bones:
+            P = V[[i for i, w in enumerate(s.w) if any(n == b and k > .5 for n, k in w)]]; far = np.linalg.norm(P - s.bones[b][1], axis=1); s.bones['Palm' + q] = (b, P[far > .84 * far.max()].mean(0))
+    return s
+
+
 def sculpt(name, spec):
     i = spec['id']
     for table in (TABLE, critters.TABLE):
         if i in table:
-            return table[i](name, spec)
+            return palms(table[i](name, spec)) if spec['school'] == 'Tech' else table[i](name, spec)
     if i in fighters.LOOKS:
         return fighters.sculpt(name, spec)
     raise KeyError('no design for monster %d (%s): add one to monsters.py, critters.py or fighters.py' % (i, spec['name']))

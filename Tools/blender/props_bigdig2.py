@@ -302,7 +302,7 @@ def LiftGate(s, i):
         x, z = (q * 1.0, -1.22) if i == 0 else (q * 1.12, -1.30); s.tube([(x, 0, z), (x, 2.9, z)], .10, 'enam', n=6); s.blob((x, 3.08, z), (.19, .22, .19), 'bulb', n=8, k=5); s.tube([(x, 2.86, z), (x, 2.95, z)], .17, 'brass', n=8)
     z = -1.22 if i == 0 else -1.30; w = 1.0 if i == 0 else 1.12; s.tube(bend([(-w, 2.55, z), (0, 3.05, z), (w, 2.55, z)], 6), .07, 'brass', n=5); s.box((0, 2.78, z - .02), (1.3, .36, .10), 'enam')
     if i == 1:
-        s.box((0, -.10, -.98), (2.0, .16, .62), 'tgrate')
+        s.box((0, -.075, -1.485), (2.6, .16, 1.63), 'tgrate')       # its step, from the lift's edge onto the walk
 
 
 # ------------------------------------------------------------------ what keeps the crown's nest up, and the way there

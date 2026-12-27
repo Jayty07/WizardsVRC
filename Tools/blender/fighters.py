@@ -84,9 +84,15 @@ LOOKS = {
 
 
 class Fighter(Person):
-    def __init__(self, name, look, kind):
-        self.kind = kind
+    def __init__(self, name, look, kind, casts=False):
+        self.kind, self.casts, self.palms = kind, casts, {}
         super().__init__(name, look)
+
+    def grips(self, side, bone, H):
+        """Whoever casts machines does it with their own two hands (Scripts/SpellActor.cs), and puts away what they're carrying to do it: so that's on a joint of its own (ItemL, ItemR), and where they hold things is marked (PalmL, PalmR)."""
+        if self.casts:
+            self.palms[side] = H
+        return 'Item' + side if self.casts else bone
 
     def coat(self):
         s, L = self.s, self.L
@@ -224,9 +230,9 @@ class Fighter(Person):
         s.tube([S, (S + E) / 2, E], [.036, .024, .036], 'skin', n=5, bone=b)
         s.tube([E, (W + E) / 2, W], [.034, .022, .030], 'skin', n=5, bone=b)
         d = (W - E) / np.linalg.norm(W - E)
-        self.hand(W + d * .055, d, x, b, 'grip' if item != 'None' else 'open')
+        self.hand(W + d * .055, d, x, b, 'grip' if item != 'None' else 'open'); on = self.grips(side, b, W + d * .075)
         if item != 'None':
-            with s.at((0, 0, 0), bone=b):
+            with s.at((0, 0, 0), bone=on):
                 getattr(self, 'item_' + item)(W + d * .075, x)
 
     def beast_tail(self):
@@ -245,12 +251,13 @@ class Fighter(Person):
         else:
             new['LegL'], new['LegR'] = ('Bob', vec(hx, leg_y, 0)), ('Bob', vec(-hx, leg_y, 0))
             new['ArmL'], new['ArmR'] = ('Hips', old['ArmL'][1]), ('Hips', old['ArmR'][1])
+            new.update({j + q: ('Arm' + q, H) for q, H in self.palms.items() for j in ('Palm', 'Item')})
         for i, ws in enumerate(s.w):
             p, out = s.v[i], {}
             for b, w in ws:
                 if b == 'Head':
                     t = {'Head': 1.0}
-                elif b.startswith('Arm'):
+                elif b.startswith(('Arm', 'Item')):
                     t = {'Hips' if floater else b: 1.0}
                 elif b == 'Hips' and p[1] < leg_y:
                     k = float(np.clip((leg_y - p[1]) / (leg_y * .28), 0, 1))
@@ -468,6 +475,6 @@ def sculpt(name, spec):
     if isinstance(look, str):       # a villain who is also somebody you've met
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'specs', 'people.json')) as f:
             look = json.load(f)[look]
-    f = Fighter(name, look, spec['look']['kind'])
+    f = Fighter(name, look, spec['look']['kind'], spec['school'] == 'Tech')
     f.build()
     return f.rejoint()

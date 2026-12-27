@@ -115,7 +115,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Streets.cs`, `...StreetMaps.cs` | Builds a street from its paper and hangs the game on it (the tunnel home, people, quest things, fights, the boss's tower, caches, orbs), and draws its page in the book's atlas from its real roads, houses and trees |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubSolid.cs` | What you bump into in the hubs and streets. Floors, walls and stairs are solid by their own shape; every prop has a body worked out from its shape (boxes round whatever of it stands between ankle and head height, so you walk under a tree's leaves but not through its trunk); low broad things you step up on; flowers, curtains and anything overhead you go through (the two lists of names at the top say which). Whatever's to be clicked is made to stick out of the body of the thing it's part of |
-| `Tools/blender/mend.py`, `lay_touch.py` | **Nothing floats.** `mend.py` goes over every prop as it's made and brings each loose part up to what should hold it, or ties it on (its table says which with what); a family with a part left hanging isn't written. `lay_touch.py` does the same for a whole hub or street: everything is let down onto what's really under it, or pushed back to the wall that's really there |
+| `Tools/blender/mend.py`, `lay_touch.py`, `lay_hang.py` | **Nothing floats.** `mend.py` goes over every prop as it's made and brings each loose part up to what should hold it, or ties it on (its table says which with what); a family with a part left hanging isn't written. `lay_touch.py` does the same for a whole hub or street: everything is let down onto what's really under it, or pushed back to the wall that's really there. `lay_hang.py` sees to what hangs: a lamp goes up to its ceiling or gets a rope that does, and a line of flags or bulbs is made fast at both ends |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
 | `Assets/WizardsVRC/Shaders/PSXCommon.cginc` | The PS1 tricks the PSX shaders share: vertex snap, 15-bit ordered dither in chunky virtual pixels (`PSX_DITHER_RES`, 480 across), steady per-vertex random |
@@ -780,6 +780,11 @@ Three things keep the built world free of pointless drops, floating backdrop and
 - **The geometry audit** (`WizardsVRCSceneBuilder.Audit.cs`), the last step of **Rebuild Scene** before the scenery is
   merged. It measures what was built and lists scenery that touches neither ground, water nor floor, in one Console entry
   starting `[WizardsVRC Audit]`: see *The geometry audit* in [WORLD_BUILDING.md](WORLD_BUILDING.md) for how to read it.
+- **The models and the layouts** (`Tools/blender`). `mend.py` brings every part of a prop up against the rest of it, so a
+  cart's wheels touch its axles and a counter's feet its counter. `lay_touch.py` and `lay_hang.py` stand or hang each prop
+  on what is there, and leave out what nothing could hold. `backs.json` lists the places where a face can be seen from
+  behind: those get a back of their own, so no fireplace, notice board or wagon canvas is see-through from the wrong
+  side. `caulk.json` holds pieces cut to fit the gaps where a hub's big pieces don't quite meet.
 
 ## How the streets are laid out
 
@@ -1101,7 +1106,8 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   shield / blade / trap icons (`Tools/make_fx_icons.py`), a cog icon in card text (U+E007 in the pixel font) and a night
   skyline over a glowing grid on its card art. Looks are indexed by `CardDatabase.LookIndex` (0-6 the schools, 7 General,
   8 Tech); Tech casts with its own sound, machinery rather than magic (`Audio/Cast/FX_CastingSound_Tech.mp3`, made by
-  `Tools/make_tech_cast_sound.py`). Spells (id, level, pips):
+  `Tools/make_tech_cast_sound.py`). Nothing is summoned for one: whoever casts it stays in the middle of the ring, gets the machine out of
+  a pocket and uses it, with their own avatar's two hands (`Scripts/SpellActor.cs`; `SPELL_ANIMATIONS.md`, "Machines"). Spells (id, level, pips):
   - Professor: 300 **Sidearm Burst** (L1, 1: 3 x 22-34), 301 **Taser Dart** (L5, 2: 80-120 and stun), 302 **Kevlar Plating**
     (L10, 0: 45% shield against any school), 303 **Proximity Mine** (L16, 0: +35% Tech trap), 304 **Firewall Breach**
     (L22, 2: 60-90, steals blades and shields), 305 **Overclock** (L26, 0: +40% Tech blade), 306 **Railgun** (L33, 4:

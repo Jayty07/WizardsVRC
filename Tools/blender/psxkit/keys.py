@@ -158,11 +158,13 @@ class Clip:
             self.w(joint.replace('*', side) if '*' in joint else joint + side, env, **d)
         return self
 
-    def foot(self, leg, path, pitch=None):
-        """Where a foot goes from where it stands: keys (time, (x, y, z)). pitch: keys, its toes down by so many degrees."""
+    def foot(self, leg, path, pitch=None, turn=None):
+        """Where a foot goes from where it stands: keys (time, (x, y, z)). pitch: keys, its toes down by so many degrees. turn: keys, which way they point."""
         t = self._t(); P = np.stack([keys([(a, p[i]) for a, p in path], t) for i in range(3)], 1); self.feet[leg] = self.feet.get(leg, 0) + P
         if pitch is not None:
             self.feet[leg, 'pitch'] = self.feet.get((leg, 'pitch'), 0) + keys(pitch, t)
+        if turn is not None:
+            self.feet[leg, 'turn'] = self.feet.get((leg, 'turn'), 0) + keys(turn, t)
         return self
 
     def air(self, kv):
@@ -218,7 +220,7 @@ class Clip:
             if m.flies and self.carried is None:
                 continue                     # (nothing of it stands: its legs hang as they're keyed)
             hung = O[foot].copy(); target = stand * (1 - w) + (hung + self.feet.get(leg, 0) * np.ones((n, 1))) * w
-            pitch = self.feet.get((leg, 'pitch'), 0.0) + np.zeros(n); flat = blend(np.tile(np.eye(3), (n, 1, 1)), W[body], w[:, 0]) @ turns(pitch, 0 * pitch, 0 * pitch); two(chain, target, keep=flat)
+            pitch = self.feet.get((leg, 'pitch'), 0.0) + np.zeros(n); flat = blend(np.tile(np.eye(3), (n, 1, 1)), W[body], w[:, 0]) @ turns(pitch, self.feet.get((leg, 'turn'), 0.0) + 0 * pitch, 0 * pitch); two(chain, target, keep=flat)
         for side, (path, on, w) in self.hands.items():
             chain = m.arms[side]
             if on:

@@ -69,8 +69,12 @@ namespace WizardsVRC.EditorTools
                 }
                 else if (q.Box > 0f)
                 {
+                    // Its paper says it's solid; its shape says best where. A box of so much of the whole of it is only for what that finds nothing of.
                     Bounds b = q.form.bounds;
-                    box(group, q.pos + r * Vector3.Scale(b.center, q.scale), r, Vector3.Scale(new Vector3(b.size.x * q.Box, b.size.y, b.size.z * q.Box), q.scale));
+                    float wide = Mathf.Max(Mathf.Abs(b.size.x * q.scale.x), Mathf.Abs(b.size.z * q.scale.z));
+                    List<Bounds> body = q.Loose || wide >= 15f || Mathf.Abs(q.turn.x) >= 30f || Mathf.Abs(Mathf.DeltaAngle(q.turn.z, 0f)) >= 30f ? null : BodyOf(form, q, p => ground.Under(p, 0.4f));
+                    if (body != null && body.Count > 0) foreach (var c in body) box(group, q.pos + r * Vector3.Scale(c.center, q.scale), r, Vector3.Scale(c.size, q.scale));
+                    else box(group, q.pos + r * Vector3.Scale(b.center, q.scale), r, Vector3.Scale(new Vector3(b.size.x * q.Box, b.size.y, b.size.z * q.Box), q.scale));
                 }
                 // And what nobody said anything about: whatever of it there is between your ankles and the top of your head.
                 else if (!q.Loose && Bumps(q) && !Groundwork(paper, q)) foreach (var b in BodyOf(form, q, p => ground.Under(p, 0.4f))) box(group, q.pos + r * Vector3.Scale(b.center, q.scale), r, Vector3.Scale(b.size, q.scale));

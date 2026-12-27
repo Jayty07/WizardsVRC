@@ -114,7 +114,7 @@ def family_props(names, sheet, part):
             continue
         if sheet:
             for k in range(0, len(done), 63):
-                view.sheet(done[k:k + 63], sheet.replace('.jpg', '_%s%s.jpg' % (fam, k // 63 or '')), cols=9, size=(210, 200), yaws=(205,), tints={m.name: LOOKS_LIKE for m in done})
+                w, h, c = (int(v) for v in os.environ.get('SHEET', '210x200x9').split('x')); view.sheet(done[k:k + 63], sheet.replace('.jpg', '_%s%s.jpg' % (fam, k // 63 or '')), cols=c, size=(w, h), yaws=(205,), tints={m.name: LOOKS_LIKE for m in done})
         print('%-10s %3d models %6d tris' % (fam, len(done), sum(m.tris for m in done)), flush=True)
         if only:
             continue
@@ -428,10 +428,11 @@ def family_hubs(names, sheet, part):
     import apart
     import clear
     import hublay
+    import lay_hang
     import lay_touch
     import props_caulk
     for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); clear.ways(L); lay_touch.touch(L); apart.apart(L); clear.rings(L); props_caulk.put(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); clear.ways(L); lay_touch.touch(L); lay_hang.hang(L); apart.apart(L); clear.rings(L); props_caulk.put(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
         say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())
@@ -449,6 +450,7 @@ def family_streets(names, sheet, part):
     import importlib
     import apart
     import hublay
+    import lay_hang
     import lay_touch
     import props_caulk
     from props import REGISTRY
@@ -461,7 +463,8 @@ def family_streets(names, sheet, part):
             print('  %s: %s' % (name, b), flush=True)
         if bad and part != 'draft':
             raise SystemExit('%s breaks %d rules; not written.' % (name, len(bad)))
-        lay_touch.touch(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
+        lay_touch.leave_out(w.L, lay_touch.touch(w.L, ('Ground', 'Roof', 'Water', 'Bridges')))
+        lay_hang.hang(w.L)
         apart.apart(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
         props_caulk.put(w.L)
         finish.fresh(); out = os.path.join(MODELS, name); os.makedirs(out, exist_ok=True); keep, tris = set(), 0
@@ -515,7 +518,7 @@ def shut(fam, name):
 
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
-MENDED = ('Dorm', 'Room', 'Starfall', 'Archrock', 'Bigdig', 'Green', 'Street', 'Castle', 'Sight', 'Town', 'Land', 'Far', 'Chasm')          # nothing of these may hang in the air either: mend.py brings loose parts up to what holds them
+MENDED = ('Dorm', 'Room', 'Starfall', 'Archrock', 'Bigdig', 'Green', 'Street', 'Castle', 'Sight', 'Town', 'Land', 'Far', 'Chasm', 'Quest', 'Way', 'Place', 'Fort', 'Keep', 'Pit', 'Casino', 'Siphon', 'Dream', 'Spire')          # nothing of these may hang in the air either: mend.py brings loose parts up to what holds them
 FINE = {'Hall': (48, .30), 'Dorm': (48, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
 
 
