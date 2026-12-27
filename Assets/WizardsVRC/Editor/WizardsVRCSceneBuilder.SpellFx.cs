@@ -33,7 +33,6 @@ namespace WizardsVRC.EditorTools
         {
             public int mode;
             public RigLook creature;    // FxCreature
-            public StarEntry star;      // its own (WizardsVRCSceneBuilder.SpellStars.cs), if it has one
             public SpellFilm film;      // a film of its own (Editor/Spells): its star is on the card
             public float creatureScale = 1f;
             public string area = "Burst";   // Burst, Rain, Pillar, Bloom, Spiral, Portal
@@ -59,17 +58,15 @@ namespace WizardsVRC.EditorTools
             bool aoe = db.aoe[i] != 0;
             Color col = SpellSchoolColor(school);
             var L = new SpellLook();
-            // A creature of its own (Models/Summons/Stars.txt): that's its picture, whatever the spell does. (Its times here are
+            // A film of its own (Editor/Spells): whoever's in it is its picture, whatever the spell does. (Its times here are
             // for a cast with no staging, a minion's: a staged one's are BattleManager's.)
             SpellFilms().TryGetValue(db.ids[i], out L.film);
-            StarEntry star = db.ids[i] != SunfireWyrmCard && L.film == null ? StarOf(db.ids[i]) : null;
-            if (star != null || L.film != null || db.ids[i] == SunfireWyrmCard)
+            if (L.film != null || db.ids[i] == SunfireWyrmCard)
             {
                 bool mends = e == CardDatabase.EFFECT_HEAL || e == CardDatabase.EFFECT_SELFHEAL;
                 L.mode = FxCreature;
-                L.creature = new RigLook { kind = star == null || star.flies ? RigKind.Floater : RigKind.Biped, voice = star != null ? star.voice : "Beast" };
+                L.creature = new RigLook { kind = RigKind.Floater, voice = "Beast" };
                 L.creatureScale = 0.6f + db.pipCosts[i] * 0.22f;
-                L.star = star;
                 L.strike = mends ? 0.9f : 1.9f;
                 L.seconds = mends ? 1.8f : 3f;
                 L.area = mends ? "Bloom" : aoe ? "Rain" : L.area;
@@ -176,7 +173,6 @@ namespace WizardsVRC.EditorTools
             {
                 var summon = Child(root, "Summon", Vector3.zero);
                 var rigRoot = Child(summon, "Rig", Vector3.zero);
-                StarEntry star = id != SunfireWyrmCard && look.film == null ? StarOf(id) : null;
                 if (look.film != null)
                 {
                     if (look.film.star != null)
@@ -188,15 +184,6 @@ namespace WizardsVRC.EditorTools
                     }
                     summon.gameObject.SetActive(false);
                 }
-                else if (star != null && BuildStar(rigRoot, star))
-                {
-                    // The spell's own creature, and what it throws (WizardsVRCSceneBuilder.SpellStars.cs): SpellStars plays it.
-                    star.holder = root.gameObject;
-                    star.root = summon;
-                    BuildStarShots(root, star, StarShotCount(id));
-                    foreach (var r in rigRoot.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    summon.gameObject.SetActive(false);
-                }
                 else if (id == SunfireWyrmCard)
                 {
                     // Sunfire Wyrm's own dragon, posed as on its card (WizardsVRCSceneBuilder.Wyrm.cs). Its cast is
@@ -204,7 +191,7 @@ namespace WizardsVRC.EditorTools
                     // cast of it sends along the spell's path.
                     BuildWyrmPose(rigRoot);
                 }
-                if (look.film == null && (star == null || star.root == null))
+                if (look.film == null)
                 {
                     foreach (var r in rigRoot.GetComponentsInChildren<Renderer>(true)) r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                     // A sparkle trail behind it as it moves.
@@ -236,15 +223,6 @@ namespace WizardsVRC.EditorTools
             bm.gravityModifier = -0.15f;
             bm.maxParticles = 200;
             return root.gameObject;
-        }
-
-        /// <summary>How many of its own things a spell's creature may have in the air: its recipe's bolts, or its delivery's own number.</summary>
-        private static int StarShotCount(int id)
-        {
-            int[] s;
-            if (!SpellStyleTable.TryGetValue(id, out s)) return 3;
-            if (s[4] > 0) return Mathf.Min(s[4], SpellCinematic.MAX_HEADS);
-            return s[0] == CardDatabase.CINE_VOLLEY || s[0] == CardDatabase.CINE_ORBIT ? 8 : s[0] == CardDatabase.CINE_RAIN ? 10 : s[0] == CardDatabase.CINE_WAVE ? 5 : 3;
         }
 
         /// <summary>Which school's shapes a spell throws (Bolt0-6, Rune0-6).</summary>

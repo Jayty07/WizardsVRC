@@ -566,10 +566,29 @@ namespace WizardsVRC.EditorTools
         private const bool SunShadows = false;
 
         /// <summary>Every runtime script; each needs an UdonSharp program asset in ProgramsDir.</summary>
-        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SpellStars", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
+        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
             // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubThings.cs, HubDorms.cs, HubStarfall.cs, HubArchrock.cs)
             "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
             "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle" };
+
+        /// <summary>
+        /// Deletes the program assets of scripts that aren't in the project any more. UdonSharp stops at the first one it finds without
+        /// its script ("Source C# script on ... is null") and compiles nothing at all, so a script can't be taken out without this.
+        /// True if any went.
+        /// </summary>
+        private static bool DropOldPrograms()
+        {
+            bool gone = false;
+            foreach (string guid in AssetDatabase.FindAssets("t:UdonSharpProgramAsset", new[] { ProgramsDir }))
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var program = AssetDatabase.LoadAssetAtPath<UdonSharpProgramAsset>(path);
+                if (program == null || program.sourceCsScript != null) continue;
+                Debug.Log("[WizardsVRC] " + program.name + "'s script is gone; its UdonSharp program goes too.");
+                gone |= AssetDatabase.DeleteAsset(path);
+            }
+            return gone;
+        }
 
         /// <summary>Creates the program assets that are missing (and marks the rest current). True if any was made.</summary>
         private static bool CreateMissingPrograms()
@@ -615,10 +634,11 @@ namespace WizardsVRC.EditorTools
             {
                 if (EditorApplication.isPlayingOrWillChangePlaymode) return;
                 Directory.CreateDirectory(ProgramsDir);
-                if (!CreateMissingPrograms()) return;
+                bool gone = DropOldPrograms();
+                if (!CreateMissingPrograms() && !gone) return;
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
-                Debug.Log("[WizardsVRC] Added UdonSharp program assets for new scripts; compiling.");
+                Debug.Log("[WizardsVRC] Brought the UdonSharp program assets up to date with the scripts; compiling.");
                 UdonSharpCompilerV1.CompileSync(new UdonSharpCompileOptions { IsEditorBuild = true });
             };
         }
@@ -627,10 +647,8 @@ namespace WizardsVRC.EditorTools
         private static bool EnsureProgramAssets()
         {
             Directory.CreateDirectory(ProgramsDir);
-            // MonsterDatabase was merged into CardDatabase, and the hub's testing chest (LootChest) is gone; drop their old
-            // program assets so UdonSharp doesn't look for the scripts.
-            AssetDatabase.DeleteAsset(ProgramsDir + "/MonsterDatabase.asset");
-            AssetDatabase.DeleteAsset(ProgramsDir + "/LootChest.asset");
+            DropOldPrograms();
+            if (AssetDatabase.IsValidFolder("Assets/WizardsVRC/Generated/Stars")) AssetDatabase.DeleteAsset("Assets/WizardsVRC/Generated/Stars");      // (the spells' first creatures, before each had a film)
             bool created = CreateMissingPrograms();
             AssetDatabase.SaveAssets();
             if (created) AssetDatabase.Refresh();

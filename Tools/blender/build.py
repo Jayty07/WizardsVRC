@@ -72,17 +72,6 @@ def family_monsters(names, sheet, part):
         finish.save_blend(os.path.join(ART, 'Monsters%s.blend' % part))
 
 
-def family_summons(names, sheet, part):
-    """The spells' creatures, what they throw, their schools' stages, and how they all perform (stars.py): by the spell's number (100), or a
-    stage's (1000 and its look). All of them: also Art/Blender/Summons.blend."""
-    import stars
-    ids = [int(str(n).replace('Spell_', '')) for n in names]
-    if sheet:
-        print(stars.sheet(ids or sorted(stars.load()), sheet, ('Show',), 6, (200, 200)))
-        return
-    stars.write(ids, os.path.join(MODELS, 'Summons'), None if ids else os.path.join(ART, 'Summons%s.blend' % part))
-
-
 def family_spells(names, sheet, part):
     """The spells (Tools/blender/spells, one file each; nothing of one is another's): Models/Spells/<Spell>, and Art/Blender/Spells/<Spell>.blend.
     names: SmolderingBrand ..., or none for all of them. --sheet: just look at them."""
@@ -421,7 +410,7 @@ def family_sprites(names, sheet, part):
     print(sprites.write(ROOT))
 
 
-FAMILIES = {'sprites': family_sprites, 'props': family_props, 'summons': family_summons, 'spells': family_spells, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
+FAMILIES = {'sprites': family_sprites, 'props': family_props, 'spells': family_spells, 'people': family_people, 'monsters': family_monsters, 'hubs': family_hubs, 'streets': family_streets}
 
 
 def main(argv):

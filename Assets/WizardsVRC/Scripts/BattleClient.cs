@@ -2230,7 +2230,7 @@ namespace WizardsVRC
             float lift = _stepCine ? Mathf.Max(0f, arenaCenter.position.y + 0.02f - from.y) : 0f;
             if (_stepCine) from = new Vector3(arenaCenter.position.x, from.y + lift, arenaCenter.position.z);
             // Whoever's spell calls up a creature is back in their seat when it strikes; it's there that it mends them.
-            bool star = spellCinematic.HasStar(card) || spellCinematic.HasFilm(card);
+            bool star = spellCinematic.HasFilm(card);
             Vector3 aim = friendly && target == actor ? (_stepCine && !star ? from : TargetPoint(actor)) : StepAim(actor, target, card);
             if (_stepCine) aim.y = Mathf.Max(aim.y, from.y);
             if (_stepCine)
@@ -2252,8 +2252,8 @@ namespace WizardsVRC
             // A monster steps into the middle of the ring to cast too.
             Transform body = !manager.IsPlayerSeat(actor) && manager.MonsterAt(actor) > 0 ? BodyOf(actor) : null;
             if (body != null && !body.gameObject.activeInHierarchy) body = null;
-            // Every staged spell has a film of its own (Scripts/Spells); a card added without one falls back on the older creature of
-            // its animation, or on plain light.
+            // Every staged spell has a film of its own (Scripts/Spells); a card added without one falls back on its animation's own
+            // creature, if it has a prefab with one, or on plain light.
             _stepStar = star;
             bool creature = !_stepStar && cardDatabase.AnimMode(card) == 1 && _stepAnim != null;
             float targetScale = target >= 0 && target < BattleManager.SLOTS && (target != actor || friendly) ? SeatScale(target) : 1f;
@@ -2262,13 +2262,13 @@ namespace WizardsVRC
             float inSec = _stepCine ? manager.cineInSeconds : 0f;
             float outSec = _stepCine ? manager.cineOutSeconds : 0f;
             float gather = _stepCine ? manager.CineGather(_stepStart) : 0f;
-            bool film = spellCinematic.HasFilm(card);
+            bool film = star;
             _stepUnleash = _stepCine ? manager.CineUnleash(_stepStart) : (film ? cardDatabase.FilmQuick(card) + 0.6f : cardDatabase.CineRelease(card)) + manager.plainAfterSeconds;
             _stepExpend = _stepCine ? manager.CineExpend(_stepStart) : 0f;
             if (film) _stepStrike = _stepCine ? cardDatabase.FilmArrives(card) + cardDatabase.cineDisplaySeconds + _stepExpend + cardDatabase.FilmAttacks(card) : cardDatabase.FilmQuick(card);
             else _stepStrike = _stepCine ? cardDatabase.PlanStrike(_stepUnleash, _stepExpend) : cardDatabase.CineStrike(card);
             spellCinematic.Prepare(this, me, watch, _stepCine, seats[actor], body, creature, targetScale);
-            if (_stepStar && !spellCinematic.SetFilm(card)) spellCinematic.SetStar(card);
+            if (_stepStar) spellCinematic.SetFilm(card);
             // An area spell: everyone still standing on the side it hits as it's cast (health as shown: the round's
             // results are already in, and this spell may be what fells them), so its bolts and bursts land on each of them.
             if (cardDatabase.IsAoe(card) && target >= 0 && target < BattleManager.SLOTS && (target != actor || friendly))

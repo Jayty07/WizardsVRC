@@ -58,12 +58,6 @@ namespace WizardsVRC.EditorTools
             if (book != null) book.castPattern = pattern;
             ExtraBehaviours.Add(pattern);
             ExtraBehaviours.Add(cine);
-            // The creatures the spells call up (WizardsVRCSceneBuilder.SpellStars.cs).
-            if (cine.cardDatabase != null)
-            {
-                cine.stars = BuildSpellStars(root, cine.cardDatabase);
-                ExtraBehaviours.Add(cine.stars);
-            }
             HandOutFilms(cine);
         }
 
@@ -635,10 +629,6 @@ namespace WizardsVRC.EditorTools
             cine.flashBurst = CinePS(rig, "FlashBurst", cine.flashMats[0], flashes, 0.16f, 0.22f, 0f, 0f, 2.6f, 3.4f, 0f, ParticleSystemShapeType.Sphere, 0.01f, 8);
             cine.flashBurst.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.9f;
             cine.spikes = new Transform[8];
-            // (Where a school has its own, they're that: basalt, ice, thorns: Tools/blender/stars_sets.py. Any other's are plain crystals of light.)
-            var spikeModels = new List<Renderer>();
-            var spikeModelLook = new List<int>();
-            var spikePlain = new List<Renderer>();
             for (int i = 0; i < 8; i++)
             {
                 var s = Child(rig, "Spike" + i, Vector3.zero);
@@ -646,27 +636,9 @@ namespace WizardsVRC.EditorTools
                 g.isStatic = false;
                 g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 coreR.Add(g.GetComponent<Renderer>());
-                spikePlain.Add(g.GetComponent<Renderer>());
-                for (int k = 0; k < looks; k++)
-                {
-                    ModelShape own;
-                    string model = "Summons/Shot_" + (StarSet + k);
-                    if (!HasModel(model) || !ShapeOfModel(model, out own)) continue;
-                    Material mat = ModelMat("Summons_Shot_" + (StarSet + k), ModelsDir + "/" + model + ".png", Color.white);
-                    var o = Shape(s, "Own" + k, own.mesh, Vector3.zero, Vector3.one, mat, false, Quaternion.Euler(0f, i * 77f, 0f));
-                    o.isStatic = false;
-                    var or = o.GetComponent<Renderer>();
-                    or.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    or.enabled = false;
-                    spikeModels.Add(or);
-                    spikeModelLook.Add(k);
-                }
                 s.gameObject.SetActive(false);
                 cine.spikes[i] = s;
             }
-            cine.spikeModels = spikeModels.ToArray();
-            cine.spikeModelLook = spikeModelLook.ToArray();
-            cine.spikePlain = spikePlain.ToArray();
             var stamp = Child(rig, "SigilStamp", Vector3.zero);
             cine.sigilRenderer = FlatQuad(stamp, "Rune", 1f, GlyphQuadMat("SpellCineSigil"), null);
             cine.sigilStamp = stamp;

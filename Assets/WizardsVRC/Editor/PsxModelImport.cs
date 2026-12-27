@@ -78,8 +78,8 @@ namespace WizardsVRC.EditorTools
         {
             m.importNormals = ModelImporterNormals.Import;
             m.importAnimation = false;
-            // People, monsters and summoned creatures are rigged; everything else only stands there.
-            bool rigged = assetPath.Contains("/People/") || assetPath.Contains("/Monsters/") || assetPath.Contains("/Summons/") || assetPath.Contains("/Spells/") || assetPath.Contains("/StormProfessor/");
+            // People, monsters and whoever is in a spell are rigged; everything else only stands there.
+            bool rigged = assetPath.Contains("/People/") || assetPath.Contains("/Monsters/") || assetPath.Contains("/Spells/") || assetPath.Contains("/StormProfessor/");
             m.animationType = rigged ? ModelImporterAnimationType.Generic : ModelImporterAnimationType.None;
             if (rigged) m.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             m.importTangents = ModelImporterTangents.None;

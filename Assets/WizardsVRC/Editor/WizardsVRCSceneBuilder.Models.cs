@@ -45,7 +45,6 @@ namespace WizardsVRC.EditorTools
             _modelMats.Clear();
             _lampPlaces.Clear();
             _lampsHere = null;
-            _stars = null;
         }
 
         /// <summary>An imported model file, or null (with one error in the Console) if it isn't there.</summary>

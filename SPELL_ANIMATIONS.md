@@ -32,9 +32,6 @@ belongs to that spell and no other; and they leave the way that person would. Ev
 **Making one.** `cd Tools/blender`, write the three files, then `python3 spell_bench.py out.jpg SpellName` to look at its models and moves, and
 `python3 build.py spells SpellName` to put them into the game. The rebuild in Unity finds the film and the builder by themselves.
 
-*Being moved over:* spells without a film of their own yet still use the older creatures (`Scripts/SpellStars.cs`, `Tools/blender/stars_*.py`), described
-from *The creatures* on. That part goes when the last of them has its film.
-
 ## What Wizard101 does
 
 An attack spell there runs through the same six beats, whatever it is:
@@ -66,63 +63,108 @@ None of those threads gives measured timings, so the lengths below are ours.
 
 ## What we make of it
 
-The same six beats, the creature and all. Two things are ours: the caster has a beat of their own first (the battle aura), and an
-area spell's hit lands on everyone together.
+The same six beats. Two things are ours: the caster has a beat of their own first (the battle aura), and an area spell's hit lands on
+everyone together.
 
 | Beat | In WizardsVRC |
 | --- | --- |
 | **Cast** | The caster vanishes from their seat, appears in the middle of the ring and charges: power streams in to them, a battle aura bursts alight round them and burns higher and wilder until the release, the school's rune draws itself under them, and the more the spell costs the bigger the aura and the more the charge is made of. |
-| **Arrival** | The flare swallows the caster (they're back in their seat), the school's stage opens where they stood, and the spell's creature arrives on it its own way: it drops in, rises through the floor, gallops up, whirls out of a gust, unfolds. |
-| **Display** | It shows off, for 5 seconds: a performance of its own, with a cry at its height. The long beat. |
-| *(Expend)* | Every blade, trap and shield the cast uses goes, one at a time. Only when there are some. The creature waits. |
-| **Attack** | It winds up and lets go: what it throws flies to the target, or it goes itself (charges, leaps, dives, flies right through). A spell of 5 pips or more whose creature stays put strikes twice: a lighter wave first, then the spell itself. |
-| **Result** | The hit: the spell's own kind of impact in its school's own shapes (flames, snow, bolts, leaves, wisps, stars, runes), the numbers, the target reeling. It lands on every target at once for an area spell. |
-| **Exit** | The creature turns its back on them for a taunt and leaves its own way; the stage shuts behind it. |
+| **Arrival** | The flare swallows the caster (they're back in their seat). Where they stood there's a place, the spell's own: a boiler house, a boxing ring, a railway halt. And somebody turns up in it. |
+| **Display** | 5 seconds, whatever the spell: a small story about them, with a joke or a surprise in it. |
+| *(Expend)* | Every blade, trap and shield the cast uses goes, one at a time. Only when there are some. Whoever it is gets on with what they were doing. |
+| **Attack** | What it was all leading up to, seen from somewhere you'd never stand. It lands exactly when the numbers do. |
+| **Result** | What it does to them, that no other spell does: fried eggs, a stack of windows they can't shut, a sunflower. |
+| **Exit** | They leave, or pack up, or it turns out not to have been over. |
 
-What happens in a beat is the spell's own (*The creatures*, below); how long it lasts is only its pip cost's.
+A few have a wink at something you may have met before (there's a hen that can keep her head perfectly still, a progress bar that sticks at 99%, a
+room where everything's fine). Only ever as something to do or something to hold; and never in the way of the spell.
 
-## The formula
-
-`P` is the spell's pip cost, from 1 to 7.
+## How long each takes
 
 ```
-cast        = 0.9 s to reach the middle  +  0.1 s x (P - 1) gathering  +  the school's cast sound (2.9 to 3.8 s)
-display     = 5 s, whatever the spell
-the rest    R = 4.9 + 0.42 x (P - 1) seconds          4.9 s at 1 pip, 7.4 s at 7, shared out:
-              arrival 29%    attack 36%    result 15%    exit 20%
-expending   E = 0.4 s for each blade, trap and shield used, 2 s at most (between the display and the attack)
+cast        = 0.9 s to reach the middle  +  0.1 s x (pips - 1) gathering  +  the school's cast sound (2.9 to 3.8 s)
+the film    = arrival + display (5 s) + attack + result + exit            the spell's own: the table
+expending   = 0.4 s for each blade, trap and shield used, 2 s at most     between the display and the attack
 back        = 0.25 s
-
-whole turn  = cast + arrival + display + E + attack + result + exit + back
 ```
 
-| Pips | Tier | Cast | Arrival | Display | Attack | Strikes | Result | Exit | Whole turn | With 5 effects used |
-| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 1 | 1 | 3.9 | 1.42 | 5.00 | 1.76 | 1 | 0.73 | 1.23 | 14.1 | 16.1 |
-| 2 | 1 | 4.0 | 1.54 | 5.00 | 1.91 | 1 | 0.80 | 1.31 | 14.6 | 16.6 |
-| 3 | 2 | 4.1 | 1.66 | 5.00 | 2.06 | 1 | 0.86 | 1.40 | 15.1 | 17.1 |
-| 4 | 2 | 4.2 | 1.78 | 5.00 | 2.21 | 1 | 0.92 | 1.48 | 15.6 | 17.6 |
-| 5 | 3 | 4.3 | 1.90 | 5.00 | 2.36 | 2 | 0.98 | 1.56 | 16.1 | 18.1 |
-| 6 | 3 | 4.4 | 2.03 | 5.00 | 2.51 | 2 | 1.05 | 1.65 | 16.6 | 18.6 |
-| 7 | 4 | 4.5 | 2.15 | 5.00 | 2.66 | 2 | 1.11 | 1.73 | 17.1 | 19.1 |
+| Card | Spell | Pips | | Arrival | Display | Attack | Result | Exit | From the release |
+| ---: | --- | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 100 | Ember Lance | 1 | a salamander squire at his tilting yard | 1.7 | 5.0 | 2.0 | 0.9 | 1.6 | 11.2 |
+| 101 | Smoldering Brand | 2 | a badger smith and his smithy | 2.0 | 5.0 | 2.1 | 1.1 | 1.5 | 11.7 |
+| 104 | Cinder Rain | 3 | a volcano asleep on a tortoise | 2.0 | 5.0 | 2.6 | 1.2 | 1.6 | 12.4 |
+| 106 | Pyre Hawk | 4 | the beacon and what lights it | 1.9 | 5.0 | 2.3 | 1.0 | 2.0 | 12.2 |
+| 108 | Stoke the Embers | 1 | the toad who minds the boiler | 1.7 | 5.0 | 1.9 | 0.9 | 1.7 | 11.2 |
+| 109 | Wildfire Oath | 3 | a fox, a shrine, three lanterns | 2.1 | 5.0 | 2.2 | 1.1 | 1.8 | 12.2 |
+| 110 | Molten Behemoth | 5 | a rhinoceros of half-cooled lava | 2.1 | 5.0 | 2.7 | 1.2 | 1.7 | 12.7 |
+| 112 | Frost Shard | 1 | the thinnest ice in the circus | 3.0 | 5.0 | 2.4 | 1.3 | 2.4 | 14.1 |
+| 116 | Hoarfrost Gale | 3 | one breath in, one breath out | 2.8 | 5.0 | 3.0 | 1.5 | 2.6 | 14.9 |
+| 118 | Frost Wyvern | 4 | something asleep in an icicle | 2.7 | 5.0 | 2.7 | 1.2 | 2.4 | 14.0 |
+| 121 | Winter's Bastion | 3 | somebody's home | 2.8 | 5.0 | 2.8 | 1.3 | 2.9 | 14.8 |
+| 122 | Frozen Colossus | 5 | what they dug up | 3.1 | 5.0 | 3.0 | 1.3 | 4.0 | 16.4 |
+| 123 | Winter's Wrath | 7 | what the stones were put up for | 3.4 | 5.0 | 3.3 | 1.5 | 3.0 | 16.2 |
+| 124 | Spark Lash | 1 | the greatest storm on earth | 2.6 | 5.0 | 2.2 | 1.2 | 2.6 | 13.6 |
+| 125 | Thunder Hare | 2 | the return match | 2.6 | 5.0 | 2.3 | 1.3 | 3.0 | 14.2 |
+| 128 | Thunderclap | 3 | eight drums and a belly | 3.0 | 5.0 | 2.6 | 1.7 | 3.0 | 15.3 |
+| 130 | Skyfall Serpent | 4 | a street corner, in the rain | 3.0 | 5.0 | 3.2 | 1.8 | 3.4 | 16.4 |
+| 132 | Gale Mark | 2 | flamenco, by a flamingo | 3.0 | 5.0 | 2.4 | 1.5 | 3.2 | 15.1 |
+| 134 | Skyfall Leviathan | 5 | the lighthouse | 3.0 | 5.0 | 3.0 | 1.9 | 3.3 | 16.2 |
+| 135 | Maelstrom Eye | 7 | a drowned temple, and what lives at the bottom of the plughole | 3.4 | 5.0 | 3.2 | 2.0 | 4.6 | 18.2 |
+| 136 | Thorn Volley | 1 | the champion of the green | 2.7 | 5.0 | 2.6 | 1.7 | 3.7 | 15.7 |
+| 137 | Verdant Bloom | 2 | a harvest mouse, and it's early | 3.2 | 5.0 | 2.6 | 2.0 | 3.5 | 16.3 |
+| 140 | Rejuvenate | 3 | a spring that takes years off you | 3.0 | 5.0 | 2.6 | 2.0 | 4.1 | 16.7 |
+| 142 | Grove Stag | 4 | a tree with tenants | 3.4 | 5.0 | 2.7 | 1.9 | 3.6 | 16.6 |
+| 144 | Wellspring | 3 | somebody having a bath | 3.3 | 5.0 | 2.8 | 2.1 | 3.0 | 16.2 |
+| 145 | Bloom of Renewal | 3 | a peacock with a rose window, and a peahen with the paper | 3.6 | 5.0 | 3.0 | 2.2 | 3.6 | 17.4 |
+| 146 | Wildwood Stampede | 5 | a wood, coming through | 3.5 | 5.0 | 2.7 | 2.8 | 3.5 | 17.5 |
+| 147 | Verdant Titan | 7 | a hill, and a banana for scale | 3.8 | 5.0 | 3.0 | 2.4 | 3.8 | 18.0 |
+| 148 | Shade Siphon | 1 | a drink | 3.0 | 5.0 | 2.7 | 1.6 | 3.4 | 15.7 |
+| 149 | Grave Ghast | 2 | a funeral, and a party | 3.5 | 5.0 | 2.6 | 1.8 | 4.0 | 16.9 |
+| 152 | Soul Swarm | 3 | counting sheep | 3.3 | 5.0 | 2.9 | 2.1 | 4.1 | 17.4 |
+| 154 | Night Leech | 4 | the doctor will see you now | 3.6 | 5.0 | 2.9 | 2.4 | 4.1 | 18.0 |
+| 157 | Dark Tithe | 4 | a loan shark | 3.5 | 5.0 | 2.9 | 2.2 | 3.6 | 17.2 |
+| 158 | Bone Dragon | 5 | please do not touch the exhibits | 3.5 | 5.0 | 3.0 | 2.4 | 4.0 | 17.9 |
+| 159 | Requiem of Ash | 7 | the concert will now be concluded | 3.8 | 5.0 | 3.0 | 2.6 | 3.8 | 18.2 |
+| 160 | Mirage Dart | 1 | it's a very good likeness | 3.4 | 5.0 | 2.5 | 1.6 | 3.2 | 15.7 |
+| 161 | Mirage Lancer | 2 | a charge of heavy cavalry | 3.6 | 5.0 | 3.0 | 1.7 | 3.2 | 16.5 |
+| 165 | Chimera's Roar | 3 | one of the three has a gift | 3.4 | 5.0 | 2.8 | 1.9 | 3.4 | 16.5 |
+| 166 | Stone Basilisk | 4 | he works from life | 3.6 | 5.0 | 2.6 | 2.2 | 3.8 | 17.2 |
+| 168 | Sundering Gaze | 2 | now, is it better with one, or with two | 3.7 | 5.0 | 2.6 | 1.7 | 3.4 | 16.4 |
+| 169 | Riddle of Iron | 3 | three square corners, and it's a triangle | 3.4 | 5.0 | 2.8 | 2.0 | 4.1 | 17.3 |
+| 170 | Fabled Hydra | 5 | once upon a time | 3.6 | 5.0 | 3.0 | 2.0 | 3.4 | 17.0 |
+| 171 | Titan of Legends | 7 | your move | 3.6 | 5.0 | 3.0 | 2.2 | 4.2 | 18.0 |
+| 172 | Prism Ray | 1 | somebody who's only ever been black and white | 3.4 | 5.0 | 2.3 | 1.6 | 3.4 | 15.7 |
+| 173 | Sand Djinn | 2 | a cat | 3.3 | 5.0 | 3.1 | 1.7 | 4.5 | 17.6 |
+| 176 | Sandstorm | 3 | a camel plays it | 3.3 | 5.0 | 2.3 | 1.8 | 3.8 | 16.2 |
+| 178 | Sphinx of Scales | 4 | which is the heavier | 3.4 | 5.0 | 2.8 | 2.2 | 3.9 | 17.3 |
+| 182 | Sandstorm Sphinx | 5 | what happened to the nose | 3.5 | 5.0 | 2.2 | 1.9 | 5.1 | 17.7 |
+| 183 | Grand Convergence | 7 | seven plates on seven poles | 3.6 | 5.0 | 3.3 | 2.2 | 4.6 | 18.7 |
+| 201 | Mend | 1 | a nurse, and what comes off the roll | 3.1 | 5.0 | 2.1 | 2.2 | 3.3 | 15.7 |
+| 204 | Second Wind | 2 | between rounds | 3.2 | 5.0 | 2.1 | 2.3 | 3.4 | 16.0 |
+| 230 | Phoenix Ascendant | 6 | an egg, and what it has in it | 2.4 | 5.0 | 2.8 | 1.2 | 2.3 | 13.7 |
+| 231 | Aurora Glacier | 6 | a day out for three penguins | 3.2 | 5.0 | 3.3 | 1.5 | 4.0 | 17.0 |
+| 232 | Skybreaker Roc | 6 | the sky's only a shell | 3.6 | 5.0 | 3.8 | 2.4 | 3.0 | 17.8 |
+| 233 | Celestial Bloom | 5 | five more minutes | 4.2 | 5.0 | 3.0 | 2.4 | 3.8 | 18.4 |
+| 234 | Eclipse Wraith | 6 | night-time, daytime | 3.6 | 5.0 | 2.8 | 2.5 | 3.6 | 17.4 |
+| 236 | Astral Scales | 6 | stars by the pound | 3.3 | 5.0 | 3.3 | 2.1 | 4.8 | 18.5 |
+| 300 | Sidearm Burst | 1 | the fastest there is | 3.4 | 5.0 | 2.3 | 1.5 | 4.0 | 16.2 |
+| 301 | Taser Dart | 2 | a demonstration | 3.3 | 5.0 | 2.6 | 2.1 | 4.1 | 17.1 |
+| 304 | Firewall Breach | 2 | he's in | 3.4 | 5.0 | 2.8 | 2.4 | 4.2 | 17.8 |
+| 306 | Railgun | 4 | it's a gun, and it's on rails | 3.5 | 5.0 | 2.3 | 2.5 | 4.2 | 17.5 |
+| 307 | Gatling Storm | 5 | eight, fresh | 3.7 | 5.0 | 2.9 | 2.4 | 4.3 | 18.3 |
+| 312 | Zero-Day Exploit | 3 | nought | 3.8 | 5.0 | 2.9 | 2.2 | 4.3 | 18.2 |
+| 313 | Orbital Strike | 7 | YES, and ALSO YES | 3.9 | 5.0 | 3.7 | 2.8 | 4.5 | 19.9 |
+| 111 | Sunfire Wyrm | 7 | its own, older, way (below) | 2.2 | 5.0 | 2.7 | 1.1 | 1.7 | 12.7 |
 
-Seconds throughout, with a 3-second cast sound (they run from 2.9 to 3.8: a longer one makes the cast, and so the whole
-turn, that much longer). Cast includes reaching the middle; exit includes going back. The shortest a spell can be is
-13.9 s (1 pip, Fire, nothing used up); the longest is 19.9 s (7 pips, Ice, five blades, traps and shields used).
-Everything after the cast is worked out from one number, so every client lays a spell out the same.
+`python3 Tools/spell_staging_table.py` prints it from the films themselves (`stories` after it, and what happens in each). To make every
+spell shorter, shorten the display (`CardDatabase.cineDisplaySeconds`); to make one shorter, its own `ARRIVES`, `ATTACKS`, `LANDS` or `GOES`.
 
-An arrival and an exit need time to be seen when somebody comes and goes in them, so they have more of it than when a ball of
-light did (it was 19 and 13%); the way back to the seat, which had 0.8 s of its own, is hidden behind the creature's arrival.
+**Who gets it.** Every wizard, every monster and every boss: the same film, the same length. A summoned minion casts from its seat with no
+staging: a second or so of the same thing (`QUICK`), small.
 
-To make every spell shorter, shorten the display (`CardDatabase.cineDisplaySeconds`) or the rest
-(`BattleManager.spellRestSecondsMin` / `Max`); `Tools/spell_staging_table.py` prints what any numbers give.
-
-**Who gets it.** Every wizard, every monster and every boss: the same formula, the same lengths. A summoned minion casts from its
-seat with no staging: a small copy of the creature springs up before it and strikes.
-
-**Which spells.** Every attack spell, the heals and the dispel. A heal goes to whoever it heals (an ally, or the caster, back in
-their seat) and lands gently: no flinch, no shake, a rush of air where an attack has a boom. Spells that only place a charm, a
-shield or a trap have no animation at all (below). Minions and the duel-wide bubbles keep their own short ones.
+**Which spells.** Every attack spell, the heals and the dispel. A heal goes to whoever it heals (an ally, or the caster, back in their
+seat) and lands gently: no flinch, no shake. Spells that only place a charm, a shield or a trap have no animation at all (below). Minions
+and the duel-wide bubbles keep their own short ones.
 
 ## Cast
 
@@ -151,154 +193,16 @@ pip cost, about 2.6 m tall round a wizard at 1 pip and nearly 6 m at 7, and each
 | 3 | 5-6 | A second, paler ring of flames burns outside the first. Everything but the magic goes dark. Sparks spiral up round the caster. Power crackles out of them, more and more often, and the light flickers with it. They stand in a column of light for the back half. In the last half second it is all drawn in. |
 | 4 | 7 | The school's rune opens in the sky over the ring, 23 m across, and light pours down from it into the aura. Both sets of rings turn round them. It fades with the release. |
 
-## The creatures
+## The one with staging of its own
 
-Every staged spell has one of its own: 64 of them, and Sunfire Wyrm. They're all original. Each has six performances, one a beat (Arrive, Show,
-Idle, Attack, Strike, Leave), a voice, things that come off it (flames, snow, notes, souls...), and, if it throws something, that. It
-stands on its school's stage.
-
-**Fire** (its stage: a slab of basalt split by lava, broken columns round it, flames in them)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Ember Lance | A salamander squire with a burning lance and a shield | Charges, lance down |
-| Smoldering Brand | A badger smith who beats a brand red-hot | Flings it off his hammer; it comes back round |
-| Cinder Rain | A tortoise with a volcano for a shell | It erupts, and cinders come down on them |
-| Pyre Hawk | A hawk of fire | Climbs, and dives |
-| Stoke the Embers | A toad with a bellows on its back | Blows a wall of fire along the floor |
-| Wildfire Oath | A fox with three burning tails | Whips three rings of fire off them |
-| Molten Behemoth | A rhino of cooled lava | Stamps, and basalt bursts up under them |
-| Phoenix Ascendant | A phoenix that rises out of its own ashes | Flies through every one of them |
-
-**Ice** (its stage: an ice floe, crystals standing round it, snow falling on it)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Frost Shard | A ferret juggler with three icicles | Throws them |
-| Hoarfrost Gale | A walrus of a wind spirit | Blows a blizzard at them all |
-| Frost Wyvern | A wyvern | Flies through its target, freezing the floor |
-| Winter's Bastion | A ram with a castle on its back | A beam from the castle's crystal |
-| Frozen Colossus | An ice bear as big as a hut | Leaps on them, fists first |
-| Winter's Wrath | A mammoth with the northern lights for a mane | Trumpets the ice down out of the sky |
-| Aurora Glacier | A whale with a glacier on its back | Leaps, and lands on them all |
-
-**Storm** (its stage: a thundercloud with lightning rods standing in it)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Spark Lash | A ringmaster cat with a whip of lightning | Cracks it at them |
-| Thunder Hare | A hare with lightning for antlers | Zigzags in and kicks |
-| Thunderclap | A raccoon in a ring of drums | Drums thunder down on them all |
-| Skyfall Serpent | A horned serpent out of the clouds | Swims through its target |
-| Gale Mark | A crane that dances | Fans two whirlwinds at them |
-| Skyfall Leviathan | A sea dragon | Dives on them out of the storm |
-| Maelstrom Eye | An octopus with a whirlpool for an eye | Throws whirlpools at them all |
-| Skybreaker Roc | A roc | Flies through its target, lightning under it |
-
-**Life** (its stage: a mound of grass, flowers and toadstools)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Thorn Volley | A hedgehog archer | Looses four thorns; more burst up round them |
-| Verdant Bloom | A dormouse asleep in a flower | Wakes, and flowers rain on whoever it heals |
-| Rejuvenate | A white doe with blossom on her horns | Sends wreaths over the floor |
-| Grove Stag | A stag with a grove for antlers | Charges |
-| Wellspring | An otter in robes with an urn | Pours it out; drops circle them and fall |
-| Bloom of Renewal | A peacock with a fan of flowers | Two of its flowers wind across |
-| Wildwood Stampede | A wooden aurochs | Stamps, and its herd runs them down |
-| Verdant Titan | A tree as tall as a house | Throws a boulder at them all |
-| Celestial Bloom | The queen of the star moths | Stars rain on the whole side |
-
-**Death** (its stage: a grave mound, railings, headstones, bones)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Shade Siphon | A bat | A beam that drinks |
-| Grave Ghast | A ghast trailing its chains | Goes down to its hood and glides at them, claws up |
-| Soul Swarm | An owl who herds souls with a crook | Sends the flock |
-| Night Leech | A leech with wings and far too many teeth | Dives and bites |
-| Dark Tithe | A vulture in a top hat, with a ledger | Collects, by beam |
-| Bone Dragon | A dragon of bones with a heart of ghost fire | Flies through its target |
-| Requiem of Ash | A raven maestro at a pipe organ | The last chord falls on them all |
-| Eclipse Wraith | A wraith carrying an eclipse, with a scythe | Vanishes, and is behind it when it falls |
-
-**Myth** (its stage: a marble ruin with braziers)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Mirage Dart | A jester | A dart that wanders off and comes back |
-| Mirage Lancer | A lancer who is never quite where he is | Blinks across and strikes |
-| Chimera's Roar | A chimera: lion, goat and snake | All three breathe |
-| Stone Basilisk | A basilisk | Looks at them |
-| Sundering Gaze | A stone owl idol with one eye | Opens it: a beam swept across them all |
-| Riddle of Iron | A sphinx that is a puzzle box | Solves itself, leaps, and lands a cube |
-| Fabled Hydra | A hydra | Its heads breathe fire, frost and storm |
-| Titan of Legends | A stag in armour with a hammer | Leaps, and brings it down |
-
-**Balance** (its stage: sand with obelisks standing in it)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Prism Ray | A chameleon with a crest of crystal | A beam in every colour |
-| Sand Djinn | A djinn with a cup in each hand | Throws two orbs |
-| Sandstorm | A caracal who dances with veils | Spins off sand twisters at them all |
-| Sphinx of Scales | A sphinx balancing a pair of scales | A golden weight goes in at one gate and falls out of another |
-| Sandstorm Sphinx | A black winged sphinx | Dives |
-| Grand Convergence | A tortoise with a planetarium over its shell | Its planets fall on them all |
-| Astral Scales | A pangolin whose scales are stars | Throws them |
-
-**General** (its stage: a round rug, books in stacks and open on lecterns, candles)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Mend | A hummingbird with a needle for a beak | Sews |
-| Second Wind | A mouse made of cloud | Blows |
-
-**Tech** (its stage: a deck of light with pylons, and signs turning on their masts)
-
-| Spell | Its creature | How it strikes |
-| --- | --- | --- |
-| Sidearm Burst | A gunslinger drone | Three shots from the hip |
-| Taser Dart | A wasp | Its sting |
-| Firewall Breach | A virus that is a spider | Scuttles in |
-| Railgun | A tank | One shot, straight through |
-| Gatling Storm | A walking mech | Both guns |
-| Zero-Day Exploit | A server rack with a hydra in it | Bugs run at them all |
-| Orbital Strike | A satellite | Calls it down on them all |
-
-**How they strike.** One that *stays* throws something, and it's what it throws that travels: one of twelve deliveries (lance, helix,
-volley, meteor, rain, runner, beam, orbit, zigzag, portals, wave, boomerang), the recipe's. One that *goes* does the travelling:
-it charges, leaps, dives, or passes through its target and comes round over the ring.
-
-**How big.** The taller of them stand over 4 m on the stage, the smallest about 2.5. The stage is as wide as the creature needs, 4.7 m
-at 1 pip and 7.4 m at 7.
-
-### Making one
-
-`Tools/blender/spellkit.py` is the workshop (bodies, wings, tails, heads, what they shed), `performance.py` the moves (they come in,
-roar, stomp, charge...), `stars_*.py` the creatures themselves, `stars_sets.py` the stages and what bursts out of the floor.
-
-```
-cd Tools/blender
-python3 stars.py out.jpg 106 Show Attack      # look at one
-python3 build.py summons 106                  # its model, its picture and its performances into Models/Summons
-python3 build.py summons                      # all of them, and Art/Blender/Summons.blend
-```
-
-`Models/Summons/Stars.txt` holds the performances; `WizardsVRCSceneBuilder.SpellStars.cs` makes animations of them the first time the
-world is rebuilt (kept in `Generated/Stars`), and puts the creatures in the scene. A spell with none falls back on plain light.
-
-## Spells with staging of their own
-
-A spell can keep the formula's six beats and their times, its charge, how its hit lands and how it leaves, and play
-its arrival, display and attack on a rig of its own, filmed with its own shots (`CardDatabase.cineSpecials`, set in
-`SpellSpecialTable` in `WizardsVRCSceneBuilder.SpellStyles.cs`; `SpellCinematic.SetSpecial`). Only a cinematic cast
-plays it; a minion's unstaged cast falls back on the spell's recipe.
+Sunfire Wyrm came first, and flies as it was designed to: a dragon out of the caster, that winds itself round them. It is a film like the
+others, but its caster stays in the middle of the ring for it (`FilmStays`), and the dragon is put together from pieces along a curve
+instead of being one model.
 
 ### Sunfire Wyrm
 
-The caster summons an eastern dragon out of themselves (`Scripts/SunfireWyrm.cs`; the stage's part is
-`SpellCinematic.AnimateWyrm` and `WyrmShot`), and stays: it winds itself round them. It is about ten metres long, in fire colours,
+The caster summons an eastern dragon out of themselves (`Scripts/SunfireWyrm.cs`, which flies it and films it;
+built by `Editor/Spells/SunfireWyrmBuilder.cs`), and stays: it winds itself round them. It is about ten metres long, in fire colours,
 and from the moment it is out until it is gone it sheds fire. Its stage is a sun of gold and lava in black glass, with nothing on it
 higher than a hand, since it lies down there.
 
@@ -339,66 +243,38 @@ its target with a chime (pitched the same way), its words float up, and the next
 ## How big the magic is
 
 Everything else a spell shows is sized from its pip cost, and the size climbs faster than the cost: the effects treat 1 to 7
-pips as 1, 2, 4, 6, 8, 10 and 13 (`SpellCinematic._vis`). On top of the sizes, cost unlocks more:
+pips as 1, 2, 4, 6, 8, 10 and 13 (`SpellCinematic._vis`). On top of the sizes, cost unlocks more of the charge:
 
 | From | Adds |
 | --- | --- |
-| 3 pips | Aftershocks: the hit goes on going off round the target, one burst and ring of sparks after another (one at 3 pips, five at 7), each jolting the film. |
-| 4 pips | Every beat of the charge's heartbeat throws a ring of sparks along the floor. The big impact sound. |
-| 5 pips | A second strike (the wave before the spell itself), and everything in tier 3. |
+| 4 pips | Every beat of the charge's heartbeat throws a ring of sparks along the floor. |
+| 5 pips | Everything in tier 3. |
 | 6 pips | A second, wider ring of sparks on the release. |
 | 7 pips | Tier 4: the rune in the sky, 23 m across, and the light pouring from it. |
 
-## Each spell's recipe
+## Who sees what
 
-A spell's recipe (`Editor/WizardsVRCSceneBuilder.SpellStyles.cs`) picks the rest:
-
-| Beat | The choices |
-| --- | --- |
-| Cast | The flourish: stream, rings, fountain, spiral, column. |
-| Attack | The delivery (above), and how many things fly, how they lean and arc. |
-| Result | The impact: burst, implosion, column, rings, spikes (basalt, ice or thorns up out of the floor), vortex, nova, shatter, rune stamp. |
-| Exit | **Fade**: embers drift up as the rune closes. **Scatter**: what is left is blown apart. **Ascend**: a column of sparks winds up into the sky from the hit. **Sink**: sparks all round the rune's rim as it shuts. **Echo**: a ring of sparks from the hit, then one from the middle. |
-
-No two spells travel and land the same way (the build checks).
-
-## The film
-
-Everyone else in the fight watches on the film screen from the start of the cast. The caster sees the cast with their
-own eyes and the film from the release. The shots are laid out for how big the creature is and where its face is, so that the whole
-of it fills about two thirds of the picture, and its head is always in it; the camera keeps clear of the seats and whoever is in them.
-
-| Beat | Shot |
-| --- | --- |
-| Cast | Circling the caster, drawing in. Tier 3 and up open wide and high first; tier 4 then looks up from the floor at the rune in the sky. The shot shakes as a big one nears its release. |
-| Arrival | Low before the stage as it opens, rising with what arrives. |
-| Display | Three: the whole of it, the camera going round; close on its face, for its cry; from low down, looming, pushing in. |
-| Expend | From the side, wide enough for the caster's seat and the target. |
-| Attack | Over its shoulder at who it's for as it winds up. Then what flies: beside its path, from high over it, alongside it, from beyond who it's for, or down on the floor with it, as the delivery and the recipe have it; one that goes itself is run along beside. For an area spell, from behind and over the creature at the whole side. |
-| Result | The target's face, shaken, held until the exit. For an area spell, all of them. |
-| Exit | Before the creature as it turns, whoever it struck behind it; then back and up as it goes. |
+Everyone else in the fight watches on the film screen from the start of the cast. The caster sees the cast with their own eyes and the
+film from the release. The charge is filmed circling the caster and drawing in (tier 3 and up open wide and high first; tier 4 then looks up
+from the floor at the rune in the sky); while blades and shields go, from the side, wide enough for the caster's seat and the target. From the
+release on, every shot is the film's own. One that goes up high stays under the roof, where there is one (`SpellCinematic.UnderRoof`).
 
 ## Changing it
 
 | To change | Where |
 | --- | --- |
+| Anything about one spell's animation | Its own three files |
 | How long the display lasts | `CardDatabase.cineDisplaySeconds` (5 s) |
-| How long the arrival, attack, result and exit get | `BattleManager.spellRestSecondsMin`, `spellRestSecondsMax` |
-| A creature: its body, what it does, what comes off it | Its entry in `Tools/blender/stars_*.py`, then `build.py summons <id>` and a rebuild |
-| The shots of the creatures | `SpellStars.Film`; of what flies and lands, `SpellCinematic.FlightShot`, `VolleyShot` |
 | The aura's size, flames and brightness | `SpellCinematic.AnimateAura`; how it burns in `Shaders/AuraFlame.shader` |
 | How long each used effect takes, and the most they take together | `BattleManager.expendSeconds`, `expendMaxSeconds` |
 | The gather | `BattleManager.gatherPerPip` |
 | How long a charm, shield or trap spell holds before the next caster | `BattleManager.charmSeconds` |
-| Each beat's share, and when a spell strikes twice | `CardDatabase.PlanArrival`, `PlanDisplay`, `PlanAttack`, `PlanResult`, `PlanWaves` |
 | Which pips are which tier | `SpellCinematic.Begin` (`_tier`) |
-| What each delivery's wave is | `SpellCinematic._preludes` |
 | What each school's sparks look like | `LookCells` in `WizardsVRCSceneBuilder.SpellCast.cs` (pictures in `Textures/Hub/Sprites.png`) |
-| A spell's delivery, impact, flourish and way of filming | `Editor/WizardsVRCSceneBuilder.SpellStyles.cs` |
-| The table above | `Tools/spell_staging_table.py` prints it from the same formula |
+| The table above | `Tools/spell_staging_table.py` |
 
-An attack spell added without a creature still plays: give it a pip cost and (if you want to choose them) a recipe, and the formula
-stages it in plain light until it has one.
+An attack spell added without a film still plays: the plain rig stages it in light (its recipe, if you want to choose one, is in
+`Editor/WizardsVRCSceneBuilder.SpellStyles.cs`; its times, `BattleManager.spellRestSecondsMin` and `Max`) until it has one.
 
 ## Sources
 
