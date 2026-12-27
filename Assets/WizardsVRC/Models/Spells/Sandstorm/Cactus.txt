@@ -1,0 +1,17 @@
+# Sandstorm: what its Cactus does (Tools/blender/spells). Written by build.py spells: don't edit here.
+j|Pot/C0|Pot/C0/C1|Pot/C0/C1/C2|Pot/C0/C1/C2/C3|Pot/C0/C1/ArmL|Pot/C0/C1/C2/ArmR
+c|Dance|0.952|1
+k|0|1|AACASBrGajDURVjRIzh5yBFG5jrURVhRADyASBpG
+k|0|2|AAAAABFVhDG+Sb9QhDVhSa/Ryzlqyo7KADwAgBFV
+k|0|4|AADYIXUjajQlonwWIzgdIkgjEjoEoqWnADzYIdks
+k|1|1|AACASBrGajDURVjRIzh5yBFG5jrURVhRADyASBpG
+k|1|2|AADJRIJUajSUSTTR9zjlyUbQWDovyR1SADzJROpU
+k|1|4|AADYIXUjajQlonwWIzgdIkgjEjoEoqWnADzYIdks
+k|2|1|AACASBrGajDURVjRIzh5yBFG5jrURVhRADyASBpG
+k|2|2|AABzSKFSuTP5SIbSsThByoHNEjp+yFNTADxzSBJU
+k|2|4|AADYIXUjajQlonwWIzgdIkgjEjoEoqWnADzYIdks
+k|3|1|AACASBrGajDURVjRIzh5yBFG5jrURVhRADyASBpG
+k|3|2|AADiSaJOnzI9SK7Tajh1yqXIADziSU9R
+k|3|4|AADYIXUjajQlonwWIzgdIkgjEjoEoqWnADzYIdks
+k|4|2|AAAAAJFcny7ITeNUhDH3TCDZhDWTzcPWLDdDy0VbajhDS0Vb9zj+TelLyzmqR1Tcnzr3zCDZLDvIzeNUADwAgJFc
+k|5|2|AAAAAJHcny7IzePUhDH3zCBZhDWTTcNWLDdDS0XbajhDy0Xb9zj+zenLyzmqx1Rcnzr3TCBZLDvITePUADwAAJHc

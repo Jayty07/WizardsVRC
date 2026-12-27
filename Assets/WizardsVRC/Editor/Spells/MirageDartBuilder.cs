@@ -22,6 +22,7 @@ namespace WizardsVRC.EditorTools
             b.haze = Fx(sands, "Haze", Vector3.zero, "wisp size .14 .30 life .3 .5 speed .05 .2 up .3 waver .3 spin 40 ball .05 solid .4 alpha .7 most 70", pale, sun);
             b.poofs = Fx(sands, "Poofs", Vector3.zero, "smoke size .14 .30 grow 2 life .3 .6 speed .3 .9 spin 60 ball .06 solid .9 alpha .7 most 40", Color.white, pale);
             b.drops = Fx(sands, "Drops", Vector3.zero, "drop size .06 .14 life .4 .8 speed 1.8 3.6 gravity 1 cone .22 24 solid .9 most 40", wet, Color.white);
+            b.drops.transform.rotation = Quaternion.LookRotation(Vector3.up);
             b.stars = Fx(sands, "Stars", Vector3.zero, "star size .10 .20 life .4 .8 speed 1.2 2.8 spin 160 ball .08 solid .9 most 24", sun, pink);
             b.puff = Fx(sands, "Puff", Vector3.zero, "smoke size .06 .16 grow 2.4 life .25 .5 speed 1 3 cone .02 12 solid .9 alpha .8 most 24", Color.white, pale);
             b.fx = Speaker(sands); b.air = Speaker(sands);

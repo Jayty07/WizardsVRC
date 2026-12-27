@@ -22,6 +22,7 @@ namespace WizardsVRC.EditorTools
             Color dusk = Hue("#4a3f78"), black = Hue("#2a2440"), sun = Hue("#ffe08a"), white = Hue("#f4f6ff"), water = Hue("#a8dcea");
             b.feathers = Fx(noon, "Feathers", Vector3.zero, "feather size .12 .26 life 1.0 1.9 speed .5 1.6 gravity .10 waver .5 spin 160 ball .35 solid .95 most 60", black, dusk);
             b.drops = Fx(noon, "Drops", Vector3.zero, "drop size .04 .10 life .35 .6 speed 1 2.2 gravity .8 cone .12 28 solid .9 most 40", water, Color.white);
+            b.drops.transform.rotation = Quaternion.LookRotation(Vector3.up);
             b.motes = Fx(noon, "Motes", Vector3.zero, "spark size .06 .16 life .5 1.1 speed .4 1.8 up .5 waver .3 spin 100 ball .25 solid .5 most 80", sun, white);
             b.stream = Fx(noon, "Stream", Vector3.zero, "wisp size .24 .46 life .28 .5 speed 0 .15 spin 80 ball .05 solid .6 most 150", white, sun);
             b.burst = Fx(noon, "Burst", Vector3.zero, "ray size 1.4 2.4 life .25 .45 speed 0 .05 spin 60 ball .05 solid .4 alpha .8 most 8", white, sun);

@@ -1,0 +1,9 @@
+# Sandstorm: what its Pear does (Tools/blender/spells). Written by build.py spells: don't edit here.
+j|Pot/P0|Pot/P0/P1|Pot/P0/P2|Pot/P0/P2/P3|Pot/P0/P2/P4
+c|Dance|0.952|1
+k|0|2|AAAAAHRVhDEvShxRhDXLSR/Syznoyg/LADwAgHRV
+k|0|7|AAAAPNg5hDEzPI+2EjaFOxApPjk5PFS0nzqaO4+2ADwAPNg5
+k|1|2|AAAAAJxbny7RTBJUhDEjTEXYhDWlzKLVLDcNyg9aajgNSg9a9zj+TJhKyzljRjbbnzojzEXYLDvRzBJUADwAgJxb
+k|2|2|AAAAABfany61y4TShDGfytVWhDVvS4JULDfXSNnY9zj9y0bJyzkcxcVZnzqfStVWLDu1S4TSADwAABfa
+k|3|2|AAA7za3Oaih2zfZPny4TyvtanzI2S1JaajSATc7BIzh5zYXO9zjsx89bEjpiTdhSnzpYTCPZczsvyL7buTsJzLHZADw7zVfY
+k|4|2|AAA7Ta1Oaih2TfbPny4TSvvanzI2y1LaajSAzc5BIzh5TYVO9zjsR8/bEjpizdjSnzpYzCNZczsvSL5buTsJTLFZADw7TVdY

@@ -24,6 +24,7 @@ namespace WizardsVRC.EditorTools
             b.ash = Fx(hall, "Ash", Vector3.zero, "smoke size .5 1.1 grow 1.8 life .8 1.5 speed .3 1.1 up .25 waver .3 spin 40 ball .2 solid .9 alpha .62 most 170", grey, pale);
             b.flakes = Fx(hall, "Flakes", Vector3.zero, "petal size .03 .07 life 3 4.5 speed .1 .3 gravity .035 waver .4 spin 120 ball .5 solid .95 most 40", pale, grey);
             b.puffs = Fx(hall, "Puffs", Vector3.zero, "smoke size .16 .34 grow 2.4 life .5 1.0 speed .5 1.3 up .7 spin 40 cone .04 10 solid .85 alpha .6 most 150", pale, grey);
+            b.puffs.transform.rotation = Quaternion.LookRotation(Vector3.up);
             b.notes = Fx(hall, "Notes", Vector3.zero, "note size .16 .26 life .4 .75 speed .1 .4 up .3 spin 30 ball .05 solid .9 most 70", gold, plum);
             b.rays = Fx(hall, "Rays", Vector3.zero, "ray size 1.8 2.8 life .5 .9 speed 0 .05 spin 20 ball .05 solid .3 alpha .4 most 8", plum, gold);
             b.glints = Fx(hall, "Glints", Vector3.zero, "spark size .06 .14 life .2 .35 speed .5 1.4 spin 120 ball .02 solid .6 most 40", Color.white, gold);

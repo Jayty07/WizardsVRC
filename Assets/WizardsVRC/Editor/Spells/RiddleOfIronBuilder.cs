@@ -26,7 +26,9 @@ namespace WizardsVRC.EditorTools
             b.sparks = Fx(smithy, "Sparks", Vector3.zero, "spark size .04 .11 life .25 .6 speed 1.6 4.2 gravity .7 spin 90 ball .04 solid .5 most 90", white, hot);
             b.embers = Fx(smithy, "Embers", Vector3.zero, "ember size .03 .07 life .7 1.5 speed .2 .7 up .6 waver .4 spin 60 ball .12 solid .5 most 30", hot, red);
             b.steam = Fx(smithy, "Steam", Vector3.zero, "steam size .22 .55 grow 2.4 life .6 1.2 speed .5 1.4 up .8 waver .2 spin 30 cone .08 20 solid .85 alpha .7 most 70", Color.white, fog);
+            b.steam.transform.rotation = Quaternion.LookRotation(Vector3.up);
             b.smoke = Fx(smithy, "Smoke", Vector3.zero, "smoke size .25 .5 grow 2.4 life 1.0 1.8 speed .3 .7 up .6 waver .2 spin 25 cone .06 12 solid .85 alpha .5 most 30", soot, fog);
+            b.smoke.transform.rotation = Quaternion.LookRotation(Vector3.up);
             b.glints = Fx(smithy, "Glints", Vector3.zero, "star size .06 .15 life .25 .5 speed .2 .6 spin 80 ball .06 solid .7 most 20", Color.white, white);
             b.whats = Fx(smithy, "Whats", Vector3.zero, "what size .24 .32 life .7 .9 speed .1 .2 up .3 ball .02 solid .95 most 8", Hue("#ffe08a"), Color.white);
             b.fx = Speaker(smithy); b.air = Speaker(smithy);
