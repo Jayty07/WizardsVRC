@@ -263,6 +263,8 @@ namespace WizardsVRC
 
         // Volleys: the waves, then the finisher (the last). Each has a slot: it opens (the core gathers), flies, hits, ends.
         private const int MAX_VOLLEYS = 5;
+        // What a film's camera counts as a roof: everything solid (not players, menus, water or triggers).
+        private const int RoofMask = ~((1 << 2) | (1 << 4) | (1 << 5) | (1 << 9) | (1 << 10) | (1 << 12) | (1 << 13) | (1 << 17) | (1 << 18));
         private int _vCount = 1;
         private int _v = -1;
         private float[] _vStart = new float[MAX_VOLLEYS];
@@ -2848,7 +2850,7 @@ namespace WizardsVRC
                 Vector3 e = (Vector3)_reel.GetProgramVariable("eye"), l = (Vector3)_reel.GetProgramVariable("look") - e;
                 float roll = (float)_reel.GetProgramVariable("roll");
                 cutscenePlayer.SetFilmLens((float)_reel.GetProgramVariable("fov"));
-                cutscenePlayer.SetFilmShot(e, Quaternion.LookRotation(l.sqrMagnitude > 0.0001f ? l : _fwd, Vector3.up) * Quaternion.Euler(0f, 0f, roll));
+                cutscenePlayer.SetFilmShot(UnderRoof(e), Quaternion.LookRotation(l.sqrMagnitude > 0.0001f ? l : _fwd, Vector3.up) * Quaternion.Euler(0f, 0f, roll));
                 return;
             }
             cutscenePlayer.SetFilmLens(0f);
@@ -2875,6 +2877,16 @@ namespace WizardsVRC
             Vector3 d = _camLook - pos;
             if (d.sqrMagnitude < 0.0001f) d = _fwd;
             cutscenePlayer.SetFilmShot(pos, Quaternion.LookRotation(d, Vector3.up));
+        }
+
+        /// <summary>A film's camera that goes up high stays under the roof, where there is one.</summary>
+        private Vector3 UnderRoof(Vector3 e)
+        {
+            float low = _from.y + 1.9f;
+            if (e.y < low + 0.6f) return e;
+            RaycastHit hit;
+            if (Physics.Raycast(new Vector3(e.x, low, e.z), Vector3.up, out hit, e.y - low + 0.35f, RoofMask, QueryTriggerInteraction.Ignore)) e.y = Mathf.Max(low, hit.point.y - 0.35f);
+            return e;
         }
 
         /// <summary>How far back the film stands: further for a big caster, and for a big spell.</summary>

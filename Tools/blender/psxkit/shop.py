@@ -189,7 +189,8 @@ class Shelf:
         r = reel(s) if reel else None
         if r:
             r.solve()
-        M = finish.make(s, texels, colours, keep_blend=self.blend is not None, ground=ground); M.name = s.name; M.reel = r; self.things.append(M)
+        cs = list(r.clips.values()) if r else []; held = [(c, int(round(u * (c.n - 1)))) for c in cs for u in ((.5,) if len(cs) > 3 else (.25, .75))]; held = held[::-(-len(held) // 8)] if held else []           # (some moments of what it does, for how it's shaded)
+        M = finish.make(s, texels, colours, keep_blend=self.blend is not None, ground=ground, poses=[(r.at, c.pose(f)) for c, f in held] if r else None); M.name = s.name; M.reel = r; self.things.append(M)
         if self.folder:
             os.makedirs(self.folder, exist_ok=True); png = os.path.join(self.folder, s.name + '.png'); finish.save_png(png, M.image); finish.write_fbx(os.path.join(self.folder, s.name + '.fbx'), M, s.name + '.png')
             if r:

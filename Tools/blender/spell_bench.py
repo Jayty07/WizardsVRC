@@ -29,13 +29,13 @@ def load(name):
 
 
 def posed(M, pose, r):
-    """The model's points with its joints as a clip holds them."""
+    """The model's points with its joints as a clip holds them; what's kept to one side (joint X, marker XAt) put where it goes, as the game does."""
     out = np.zeros_like(M.v); by = {}
     for i, ws in enumerate(M.w):
         for b, x in ws:
             by.setdefault(b, ([], []))[0].append(i); by[b][1].append(x)
     for b, (i, x) in by.items():
-        R, O, S = pose[b]; i = np.array(i); out[i] += np.array(x)[:, None] * (((M.v[i] - r.at[b]) * S) @ R.T + O)
+        R, O, S = pose[b]; O = pose[b + 'At'][1] if b + 'At' in pose else O; i = np.array(i); out[i] += np.array(x)[:, None] * (((M.v[i] - r.at[b]) * S) @ R.T + O)
     return out
 
 
@@ -63,7 +63,7 @@ def picture(things, path, asked=None):
     from psxkit import view
     W = int(os.environ.get('W', 220)); H = int(os.environ.get('H', W)); yaw = float(os.environ.get('YAW', 205)); pitch = float(os.environ.get('PITCH', 10)); zoom = float(os.environ.get('ZOOM', 1)); rows = []
     for M in things:
-        lo, hi = M.v.min(0), M.v.max(0); mid = (lo + hi) / 2; mid[1] += float(os.environ.get('UP', 0)); r = max((hi - lo).max() * .56, .05) / zoom; box = (mid - r * .8, mid + r * .8)
+        aside = {b for b in (M.reel.at if M.reel else ()) if b + 'At' in M.reel.at}; near = np.array([not any(b in aside for b, _ in w) for w in M.w]) if aside else np.ones(len(M.v), bool); lo, hi = M.v[near].min(0), M.v[near].max(0); mid = (lo + hi) / 2; mid[1] += float(os.environ.get('UP', 0)); r = max((hi - lo).max() * .56, .05) / zoom; box = (mid - r * .8, mid + r * .8)
         if not asked:
             ims = [view.shot(M, (W, H), y, p, box=box) for y, p in ((yaw, pitch), (yaw + 60, pitch), (yaw + 180, pitch), (yaw - 90, pitch), (yaw, 60), (yaw, -12))]; rows.append((M.name + '  %d tris  %.2f x %.2f x %.2f m' % (M.tris, *(hi - lo)), ims))
         r_ = M.reel

@@ -377,8 +377,26 @@ def quantise(rgb, mask, colours):
     return out
 
 
-def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blend=True):
-    """sc -> Model. size: texture size in texels (w and h). ground: 'foot' = it stands on its lowest point, None = it hangs."""
+def aired(M, sc, v, T, t, b, n, ao, rays, reach, foot, poses):
+    """The open sky each texel has over how it's held as well as how it was modelled: the mean of the lighter half of them, so that what an arm covers
+    only while it hangs isn't painted in its shade for good (a dozen looks a pose: there are several, and it's their mean). poses: [(where its joints are, {joint: (turn, place, size)})], in the game's space."""
+    k = getattr(sc, 'size', 1.0); f = np.array([-1.0, 1.0, -1.0]) if getattr(sc, 'about', False) else np.ones(3); g = v * f * k; n0 = n * f; by = {}; sky = [ao]
+    for i, ws in enumerate(M.w):
+        for j, x in ws:
+            by.setdefault(j, ([], []))[0].append(i); by[j][1].append(x)
+    by = {j: (np.array(i), np.array(x, float)[:, None]) for j, (i, x) in by.items()}
+    for at, pose in poses:
+        q = np.zeros_like(g); turn = np.zeros((len(g), 3, 3))
+        for j, (i, x) in by.items():
+            R, O, S = pose[j] if j + 'At' not in pose else (np.eye(3), at[j], 1.0)                   # (what's kept to one side stays there: it's nobody's shade)
+            q[i] += x * (((g[i] - at[j]) * S) @ np.asarray(R).T + O); turn[i] += x[:, :, None] * R
+        p = (q[T][t] * b[:, :, None]).sum(1); m = np.einsum('nij,nj->ni', (turn[T][t] * b[:, :, None, None]).sum(1), n0); m /= np.linalg.norm(m, axis=1)[:, None] + 1e-12
+        sky.append(native.open_sky(q[T], p, m, 12, reach * k, foot * k if foot is not None and q[:, 1].min() > foot * k - .03 else None))
+    sky = np.sort(np.array(sky), 0); return sky[len(sky) // 2:].mean(0)
+
+
+def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blend=True, poses=None):
+    """sc -> Model. size: texture size in texels (w and h). ground: 'foot' = it stands on its lowest point, None = it hangs. poses: how else it's held (aired)."""
     part_flats(sc); v, polys, st, src = _polys(sc)
     names = list(sc.paints)
     tiled = np.array([sc.paints[sc.fmat[i]]['kind'] == 'tile' for i in src])
@@ -469,6 +487,8 @@ def make(sc, size=128, colours=48, rays=28, reach=None, ground='foot', keep_blen
     sts = np.concatenate([np.array(s, float) for s in st])
     st_ = (sts[tc][t] * b[:, :, None]).sum(1)
     ao = native.open_sky(P, P_ + 0.0, un[tf[t]] * 0.6 + N_ * 0.4, rays, reach, foot)
+    if poses and M.w:
+        ao = aired(M, sc, v, corner_v[tc], t, b, un[tf[t]] * 0.6 + N_ * 0.4, ao, rays, reach, foot, poses)
     tri = P[t]
     a2 = np.linalg.norm(np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0]), axis=1)
     e = np.zeros(len(t))
