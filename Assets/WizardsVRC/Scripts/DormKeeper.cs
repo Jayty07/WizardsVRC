@@ -20,7 +20,7 @@ namespace WizardsVRC
         public const int CLOTH = 13, WOOD = 14, LIGHT = 15, BRIGHT = 16, CREST = 17, MAGIC = 18, CHOICES = 19;
         public const int THINGS = 10;           // bed to curtains
         /// <summary>A look has one letter for each choice: the first, the second...</summary>
-        public const string LETTERS = "abcdefghijklmnopqrstuvwxyz";
+        public const string LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
         public DormRoom[] rooms;
         [Tooltip("Which house stands in each fifteen degrees of the rim, clockwise from north (-1 = a gate).")]

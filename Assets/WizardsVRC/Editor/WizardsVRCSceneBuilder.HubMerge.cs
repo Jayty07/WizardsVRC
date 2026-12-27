@@ -19,18 +19,18 @@ namespace WizardsVRC.EditorTools
     {
         private const string HubMeshDir = "Assets/WizardsVRC/Generated/Hubs";
         /// <summary>Change this when the code here (or in HubLight.cs) makes something different from the same paper.</summary>
-        private const string HubMeshVersion = "5";
+        private const string HubMeshVersion = "7";
 
         /// <summary>The ways loose things move, by the name they have on the paper, in the order Shaders/PSXHub.shader knows them.</summary>
         private static readonly string[] HubCharms =
         {
             "", "Drift", "Cloud", "FloatingBook", "Spin", "Flutter", "Flock", "School", "Post", "Round", "Sway", "Dance", "Write", "Pour", "Sweep", "Knit", "Paint", "Glide",
             "Flicker", "Carpet", "Float", "Twinkle", "Comet", "Whale", "StarfallCrystal", "Wheel", "Tumble", "Lope", "Juggle", "Swirl", "Line", "Shimmer", "Loop", "Lap",
-            "Cog", "CogBack", "Mill", "MillBack", "Piston", "Tram", "Leap", "Bucket",
+            "Cog", "CogBack", "Mill", "MillBack", "Piston", "Tram", "Leap", "Bucket", "Wing",
         };
-        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23, CharmLap = 33, CharmTram = 39;
+        private const int CharmRound = 9, CharmComet = 22, CharmWhale = 23, CharmLap = 33, CharmTram = 39, CharmWing = 42;
         /// <summary>Those that go all round the hub: never judged out of sight by where they were built.</summary>
-        private static bool CharmRoams(int charm) { return charm == CharmRound || charm == CharmComet || charm == CharmWhale || charm == CharmLap || charm == CharmTram; }
+        private static bool CharmRoams(int charm) { return charm == CharmRound || charm == CharmComet || charm == CharmWhale || charm == CharmLap || charm == CharmTram || charm == CharmWing; }
         /// <summary>How much further than a couple of metres the others get from where they were built.</summary>
         private static float CharmRange(int charm) { return charm == 26 || charm == 32 ? 14f : charm == 27 ? 6f : charm == 29 || charm == 40 ? 4f : charm == 41 ? 30f : 0f; }
 
@@ -41,6 +41,12 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>A rigged prop's corner: TexCoord1 is the joint it hangs on, another that pulls at it and how hard. Or a corner of an effect's card: which effect, the card's own random number, which corner it is.</summary>
         [StructLayout(LayoutKind.Sequential)] private struct RigCorner { public Vector3 at; public Color32 light; public ushort u, v, a, b, c, d; }
+
+        /// <summary>
+        /// A corner of one of a private room's things: a corner of the picture; its own tint and whose colour it wears; and the joint it hangs on, another that pulls
+        /// at it and how hard. Or of an effect's card (the mesh's second part), which keeps in r, g, b and whose what a RigCorner keeps in a, b, c and d.
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential)] private struct RoomCorner { public Vector3 at; public Color32 light; public ushort u, v, r, g, b, whose, jointA, jointB, pull, none; }
 
         private static readonly VertexAttributeDescriptor[] RigLayout =
         {
@@ -57,11 +63,12 @@ namespace WizardsVRC.EditorTools
             new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
             new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float16, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm8, 4),
         };
-        /// <summary>A private room's painted things: a corner of the picture, and TexCoord1 is their own tint and whose colour they wear.</summary>
+        /// <summary>A private room's painted things (RoomCorner).</summary>
         private static readonly VertexAttributeDescriptor[] RoomLayout =
         {
             new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
-            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm16, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm8, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.UNorm16, 2), new VertexAttributeDescriptor(VertexAttribute.TexCoord1, VertexAttributeFormat.UNorm16, 4),
+            new VertexAttributeDescriptor(VertexAttribute.TexCoord2, VertexAttributeFormat.UNorm16, 4),
         };
         private static readonly VertexAttributeDescriptor[] CharmLayout =
         {
@@ -78,6 +85,9 @@ namespace WizardsVRC.EditorTools
             public readonly List<TileCorner> tile = new List<TileCorner>();
             public readonly List<CharmCorner> charm = new List<CharmCorner>();
             public readonly List<RigCorner> rig = new List<RigCorner>(), fx = new List<RigCorner>();
+            public readonly List<RoomCorner> room = new List<RoomCorner>();
+            /// <summary>Where the triangles of its second part start (a private room's things: their effects), or -1.</summary>
+            public int second = -1;
             public readonly List<Vector3> plain = new List<Vector3>();
             public readonly List<int> triangles = new List<int>();
             public int Corners { get { return paint.Count + tile.Count + charm.Count + rig.Count + fx.Count + plain.Count; } }
@@ -91,7 +101,7 @@ namespace WizardsVRC.EditorTools
         private sealed class HubJob
         {
             public string bucket;
-            public int sort;                    // 0 = big, 1 = middling, 2 = small, 3 = loose
+            public int sort;                    // 0 = the building, 1 to 3 = things, the biggest first, 4 = what moves by itself (HubSort)
             public readonly List<HubPiece> pieces = new List<HubPiece>();
             /// <summary>Whose effects, and whose shades, go with it.</summary>
             public readonly List<HubPiece> effects = new List<HubPiece>(), shades = new List<HubPiece>();
@@ -100,6 +110,20 @@ namespace WizardsVRC.EditorTools
         }
 
         private const float HubBig = 3.5f, HubMiddling = 1.2f, HubCell = 36f;
+
+        /// <summary>
+        /// How far off a thing is still drawn, by its size (HubSort: from the second on, the first is always there): in the open, as a
+        /// share of the hub's own distance, and seen from outside a room. (Each sort is a mesh of its own in every part of the hub, so not too many of them.)
+        /// </summary>
+        private const int HubSorts = 5, HubByItself = 4;
+        private static readonly float[] HubFarOut = { 1.0f, 0.64f, 0.39f, 0.66f }, HubFarIn = { 44f, 32f, 20f, 36f };
+
+        private static int HubSort(HubPiece q)
+        {
+            if (q.Loose || q.moves) return HubByItself;
+            if (q.size >= HubBig) return q.model != null && q.model.StartsWith("Hall/") ? 1 : 0;     // (the castle's furniture: some of it's as big as a wall)
+            return q.size >= 2.2f ? 1 : q.size >= HubMiddling ? 2 : 3;
+        }
 
         /// <summary>One thread's own scratch paper.</summary>
         private sealed class HubScratch
@@ -267,7 +291,7 @@ namespace WizardsVRC.EditorTools
             foreach (var q in pieces)
             {
                 if (q.form == null || q.Unseen) continue;
-                int sort = q.Loose || q.moves ? 3 : q.size >= HubBig ? 0 : q.size >= HubMiddling ? 1 : 2;
+                int sort = HubSort(q);
                 string bucket = q.group;
                 int charm = q.Loose ? CharmOf(q) : 0;
                 if (CharmRoams(charm)) bucket = "Roaming";
@@ -290,8 +314,8 @@ namespace WizardsVRC.EditorTools
                     j.work += q.form.corners.Length;
                 }
                 if (q.rig == null) continue;
-                if (q.rig.effects.Count > 0) of(3).effects.Add(q);
-                if (q.rig.shaded) of(2).shades.Add(q);
+                if (q.rig.effects.Count > 0) of(HubByItself).effects.Add(q);
+                if (q.rig.shaded && !q.Loose) of(3).shades.Add(q);
             }
             var list = new List<HubJob>(jobs.Values);
             list.Sort((a, b) => a.work != b.work ? b.work.CompareTo(a.work) : string.CompareOrdinal(a.bucket + a.sort, b.bucket + b.sort));
@@ -438,7 +462,8 @@ namespace WizardsVRC.EditorTools
                         if (w.skin != HubSkin.Paint) { lock (_modelsMissing) if (_modelsMissing.Add(q.model + "|moves")) Debug.LogError("[WizardsVRC] " + q.model + " has a part that moves and wears a tile (" + q.form.wears[part] + "): paint it instead."); continue; }
                         w.skin = HubSkin.Rig;
                     }
-                    if (w.skin == HubSkin.Tile) Tiled(q, t, w, flip, Part(job, open, HubSkin.Tile, t.Length, ref made), s);
+                    if (w.skin == HubSkin.Tile && w.grain) Grained(q, t, part, w, flip, Part(job, open, HubSkin.Tile, t.Length, ref made), s);
+                    else if (w.skin == HubSkin.Tile) Tiled(q, t, w, flip, Part(job, open, HubSkin.Tile, t.Length, ref made), s);
                     else if (w.skin == HubSkin.Water)
                     {
                         // Still water lies in the water's own shader; falling water is a tile that streams.
@@ -467,8 +492,7 @@ namespace WizardsVRC.EditorTools
                         {
                             spin = new Vector4(q.pos.x, q.pos.y, q.pos.z, charm);
                             spin2 = new Color32(Byte(Mathf.Repeat(q.turn.y / 360f, 1f)), Byte(Mathf.Repeat(q.pos.x * 0.713f + q.pos.y * 1.31f + q.pos.z * 0.377f, 1f)), Byte(q.size / 12.75f), 0);
-                            to.roams |= CharmRoams(charm);
-                            to.range = Mathf.Max(to.range, CharmRange(charm));
+                            Strays(q, to);
                         }
                         for (int i = 0; i + 2 < t.Length; i += 3)
                             for (int k = 0; k < 3; k++)
@@ -493,24 +517,76 @@ namespace WizardsVRC.EditorTools
             {
                 int cards = 0;
                 foreach (var e in q.rig.effects) cards += e.cards;
-                AddEffects(q, Part(job, open, HubSkin.Fx, cards * 4, ref made), paper);
+                var to = Part(job, open, HubSkin.Fx, cards * 4, ref made);
+                if (q.Loose) Strays(q, to);
+                AddEffects(q, to, paper);
             }
             foreach (var q in job.shades) AddShade(q, Part(job, open, HubSkin.Shade, 25, ref made), sheet, ground, s.stack);
             job.done.RemoveAll(p => p.triangles.Count == 0);
         }
 
-        /// <summary>A joint's number on the hub's sheet (0: the prop's root, which never moves).</summary>
-        private static ushort JointOf(HubPiece q, int joint) { return (ushort)(joint == 0 ? 0 : q.joint + joint - 1); }
+        /// <summary>A mesh with something in it that goes about is looked for further off.</summary>
+        private static void Strays(HubPiece q, HubPart to)
+        {
+            int charm = CharmOf(q);
+            to.roams |= CharmRoams(charm);
+            to.range = Mathf.Max(to.range, 4f + CharmRange(charm));
+        }
+
+        /// <summary>A joint's number on the hub's sheet (0: the prop's root, which never moves, unless it flies).</summary>
+        private static ushort JointOf(HubPiece q, int joint) { return (ushort)(joint == 0 ? q.flight : q.joint + joint - 1); }
 
         /// <summary>The mesh of this skin still being filled, or a new one if the next piece might not fit (65,535 corners is what a small index can count).</summary>
         private static HubPart Part(HubJob job, HubPart[] open, HubSkin skin, int coming, ref int made)
         {
             var p = open[(int)skin];
             if (p != null && p.Corners + coming <= 65535) return p;
-            p = new HubPart { name = job.bucket + "|" + job.sort + "|" + (job.sort == 3 && skin == HubSkin.Paint ? "Charm" : skin.ToString()) + "|" + made++ };
+            p = new HubPart { name = job.bucket + "|" + job.sort + "|" + (job.sort == HubByItself && skin == HubSkin.Paint ? "Charm" : skin.ToString()) + "|" + made++ };
             open[(int)skin] = p;
             job.done.Add(p);
             return p;
+        }
+
+        /// <summary>A wooden part: its picture lies along each of its timbers (HubGrain), across them round the sides, and over their ends.</summary>
+        private static void Grained(HubPiece q, int[] t, int part, HubWear w, bool flip, HubPart to, HubScratch s)
+        {
+            HubGrain g = HubGrain.Of(q.form, part);
+            byte layer = (byte)w.layer, metres = (byte)Mathf.Clamp(Mathf.RoundToInt(w.metres * 10f), 0, 255), flow = Byte(w.flow);
+            Quaternion turned = Quaternion.Euler(q.turn);
+            var had = new Dictionary<long, int>();
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                int timber = g.of[i / 3];
+                Vector3 a = s.at[t[i]], f = Vector3.Cross(s.at[t[i + 1]] - a, s.at[t[i + 2]] - a).normalized;
+                Vector3 along = g.way[timber] == Vector3.zero ? Vector3.up : (turned * Vector3.Scale(g.way[timber], q.scale)).normalized;
+                if (Mathf.Abs(Vector3.Dot(f, along)) > 0.85f) along = Mathf.Abs(along.y) > 0.5f ? Vector3.forward : Vector3.up;      // (its end)
+                Vector3 across = Vector3.Cross(f, along).normalized;
+                along = Vector3.Cross(across, f);
+                // (From the timber's own middle, so the numbers stay small; no two begin at the same knot.)
+                Vector3 from = turned * Vector3.Scale(g.middle[timber], q.scale) + q.pos;
+                float start = Mathf.Repeat(Mathf.Sin(from.x * 12.9898f + from.y * 37.719f + from.z * 78.233f) * 4375.85f, 1f) * 4f;
+                int turn = (Mathf.RoundToInt(across.x * 3f) + 4) + (Mathf.RoundToInt(across.y * 3f) + 4) * 9 + (Mathf.RoundToInt(across.z * 3f) + 4) * 81 + (Mathf.RoundToInt(along.y * 3f) + 4) * 729;
+                for (int k = 0; k < 3; k++)
+                {
+                    int v = t[i + (flip && k > 0 ? 3 - k : k)], at;
+                    long key = (long)v << 16 | (long)turn;
+                    if (!had.TryGetValue(key, out at))
+                    {
+                        had[key] = at = to.tile.Count;
+                        Vector3 p = s.at[v] - from;
+                        to.tile.Add(new TileCorner { at = s.at[v], light = LightOn(s, v, w), u = Mathf.FloatToHalf(Vector3.Dot(p, across) / w.metres + start), v = Mathf.FloatToHalf(Vector3.Dot(p, along) / w.metres + start * 1.7f), tile = new Color32(layer, metres, 3, flow) });
+                    }
+                    to.triangles.Add(at);
+                }
+            }
+        }
+
+        /// <summary>One wall of a piece, or its floor, that stands askew of the world's own axes: which way its picture runs, and from where.</summary>
+        private sealed class HubSlant
+        {
+            public Vector3 across, up;
+            public float low = float.MaxValue, high = float.MinValue;
+            public int du, dv;                  // whole repeats, so that the numbers stay small (and no two begin with the same versions)
         }
 
         private static void Tiled(HubPiece q, int[] t, HubWear w, bool flip, HubPart to, HubScratch s)
@@ -520,19 +596,37 @@ namespace WizardsVRC.EditorTools
             for (int i = 0; i < n * 4; i++) s.map[i] = -1;
             byte layer = (byte)w.layer, metres = (byte)Mathf.Clamp(Mathf.RoundToInt(w.metres * 10f), 0, 255), flow = Byte(w.flow);
             // (A piece that lays the picture out itself starts a few whole repeats further on or not, so that two of the same don't pick the same versions.)
-            int start = w.metres > 0f ? 0 : (int)(Mathf.Repeat(Mathf.Sin(q.pos.x * 12.9898f + q.pos.y * 37.719f + q.pos.z * 78.233f) * 4375.85f, 1f) * 15.99f);
+            int start = (int)(Mathf.Repeat(Mathf.Sin(q.pos.x * 12.9898f + q.pos.y * 37.719f + q.pos.z * 78.233f) * 4375.85f, 1f) * 15.99f);
+            Dictionary<long, HubSlant> slants = w.metres > 0f && w.flow <= 0f && q.size < 45f ? Slants(q, t, w, s, start) : null;
+            var had = slants != null && slants.Count > 0 ? new Dictionary<long, int>() : null;
+            if (w.metres > 0f) start = 0;
             for (int i = 0; i + 2 < t.Length; i += 3)
             {
                 // Which way the pattern lies: flat on what lies, along the wall on what stands (each face for itself, so its corners agree).
                 int lies = 3;
+                HubSlant slant = null;
+                long plane = 0;
                 if (w.metres > 0f)
                 {
                     Vector3 a = s.at[t[i]], f = Vector3.Cross(s.at[t[i + 1]] - a, s.at[t[i + 2]] - a).normalized;
                     lies = Mathf.Abs(f.y) > 0.6f ? 0 : Mathf.Abs(f.x) > Mathf.Abs(f.z) ? 1 : 2;
+                    if (had != null && slants.TryGetValue(plane = PlaneOf(a, f), out slant) && lies != 0 && slant.high - slant.low < 2.2f) slant = null;    // (a turret's narrow side: it goes with the next)
                 }
                 for (int k = 0; k < 3; k++)
                 {
-                    int v = t[i + (flip && k > 0 ? 3 - k : k)], at = s.map[v * 4 + lies];
+                    int v = t[i + (flip && k > 0 ? 3 - k : k)], at;
+                    if (slant != null)
+                    {
+                        long key = plane << 20 | (long)v;
+                        if (!had.TryGetValue(key, out at))
+                        {
+                            had[key] = at = to.tile.Count;
+                            to.tile.Add(new TileCorner { at = s.at[v], light = LightOn(s, v, w), u = Mathf.FloatToHalf(Vector3.Dot(s.at[v], slant.across) / w.metres + slant.du), v = Mathf.FloatToHalf(Vector3.Dot(s.at[v], slant.up) / w.metres + slant.dv), tile = new Color32(layer, metres, 3, flow) });
+                        }
+                        to.triangles.Add(at);
+                        continue;
+                    }
+                    at = s.map[v * 4 + lies];
                     if (at < 0)
                     {
                         s.map[v * 4 + lies] = at = to.tile.Count;
@@ -544,9 +638,60 @@ namespace WizardsVRC.EditorTools
             }
         }
 
+        /// <summary>Which wall (or floor: 0) a triangle's on: which way it looks, in whole degrees, and how far out it is.</summary>
+        private static long PlaneOf(Vector3 at, Vector3 f)
+        {
+            if (Mathf.Abs(f.y) > 0.6f) return 0;
+            int way = (Mathf.RoundToInt(Mathf.Atan2(f.x, f.z) * Mathf.Rad2Deg) + 360) % 360;
+            float r = way * Mathf.Deg2Rad;
+            return 1 + way + 400L * (Mathf.RoundToInt((at.x * Mathf.Sin(r) + at.z * Mathf.Cos(r)) * 4f) + 4000);
+        }
+
+        /// <summary>
+        /// The walls of a piece that don't face one of the world's four sides, and a room's floor and ceiling if the room doesn't. (Laid by where
+        /// it stands, a picture would be drawn out sideways over the first, up to half as wide again, and run askew over the second.)
+        /// </summary>
+        private static Dictionary<long, HubSlant> Slants(HubPiece q, int[] t, HubWear w, HubScratch s, int start)
+        {
+            var all = new Dictionary<long, HubSlant>();
+            float yaw = Mathf.Repeat(q.turn.y, 90f);
+            bool askew = yaw > 2f && yaw < 88f && Mathf.Abs(Mathf.DeltaAngle(q.turn.x, 0f)) < 1f && Mathf.Abs(Mathf.DeltaAngle(q.turn.z, 0f)) < 1f && HubIndoors(q.group);
+            for (int i = 0; i + 2 < t.Length; i += 3)
+            {
+                Vector3 a = s.at[t[i]], b = s.at[t[i + 1]], c = s.at[t[i + 2]], f = Vector3.Cross(b - a, c - a).normalized;
+                long plane = PlaneOf(a, f);
+                HubSlant l;
+                if (!all.TryGetValue(plane, out l))
+                {
+                    if (plane == 0)
+                    {
+                        if (!askew) continue;
+                        l = new HubSlant { across = Quaternion.Euler(0f, q.turn.y, 0f) * Vector3.right, up = Quaternion.Euler(0f, q.turn.y, 0f) * Vector3.forward };
+                    }
+                    else
+                    {
+                        int way = (int)((plane - 1) % 400), off = way % 90;
+                        if (off <= 1 || off >= 89) continue;
+                        l = new HubSlant { across = Quaternion.Euler(0f, way, 0f) * Vector3.right, up = Vector3.up };
+                    }
+                    l.du = start % 4 - Mathf.FloorToInt(Vector3.Dot(q.centre, l.across) / w.metres);
+                    l.dv = start / 4 - Mathf.FloorToInt(Vector3.Dot(q.centre, l.up) / w.metres);
+                    all[plane] = l;
+                }
+                for (int k = 0; k < 3; k++)
+                {
+                    float u = Vector3.Dot(k == 0 ? a : k == 1 ? b : c, l.across);
+                    l.low = Mathf.Min(l.low, u);
+                    l.high = Mathf.Max(l.high, u);
+                }
+            }
+            return all;
+        }
+
         // ------------------------------------------------------------------ Unity's side of it
 
-        private static Mesh PackCorners<T>(string name, T[] corners, List<int> triangles, VertexAttributeDescriptor[] layout) where T : struct
+        /// <summary>second: where the triangles of another part begin, drawn in the renderer's second material (-1: there's only the one).</summary>
+        private static Mesh PackCorners<T>(string name, T[] corners, List<int> triangles, VertexAttributeDescriptor[] layout, int second = -1) where T : struct
         {
             var m = new Mesh { name = name };
             m.SetVertexBufferParams(corners.Length, layout);
@@ -563,8 +708,9 @@ namespace WizardsVRC.EditorTools
                 m.SetIndexBufferParams(triangles.Count, IndexFormat.UInt32);
                 m.SetIndexBufferData(triangles.ToArray(), 0, 0, triangles.Count);
             }
-            m.subMeshCount = 1;
-            m.SetSubMesh(0, new SubMeshDescriptor(0, triangles.Count));
+            m.subMeshCount = second < 0 ? 1 : 2;
+            m.SetSubMesh(0, new SubMeshDescriptor(0, second < 0 ? triangles.Count : second));
+            if (second >= 0) m.SetSubMesh(1, new SubMeshDescriptor(second, triangles.Count - second));
             m.RecalculateBounds();
             // Drawn, never read: without this every player would keep a second copy of it in memory.
             var so = new SerializedObject(m);
@@ -572,6 +718,9 @@ namespace WizardsVRC.EditorTools
             if (readable != null) { readable.boolValue = false; so.ApplyModifiedPropertiesWithoutUndo(); }
             return m;
         }
+
+        /// <summary>Anywhere round the hub.</summary>
+        private static readonly Bounds HubRoams = new Bounds(Vector3.zero, new Vector3(600f, 400f, 600f));
 
         private static Mesh PackHubPart(HubPart p)
         {
@@ -581,13 +730,13 @@ namespace WizardsVRC.EditorTools
             else if (p.rig.Count > 0 || p.fx.Count > 0)
             {
                 m = PackCorners(p.name, (p.rig.Count > 0 ? p.rig : p.fx).ToArray(), p.triangles, RigLayout);
-                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * (p.rig.Count > 0 ? 2.5f : 5f));
+                m.bounds = p.roams ? HubRoams : new Bounds(m.bounds.center, m.bounds.size + Vector3.one * ((p.rig.Count > 0 ? 2.5f : 5f) + p.range));
             }
             else if (p.charm.Count > 0)
             {
                 m = PackCorners(p.name, p.charm.ToArray(), p.triangles, CharmLayout);
                 // They wander from where they were built: drawn a little before they come into view (roamers always).
-                m.bounds = p.roams ? new Bounds(Vector3.zero, new Vector3(600f, 400f, 600f)) : new Bounds(m.bounds.center, m.bounds.size + Vector3.one * (4f + p.range));
+                m.bounds = p.roams ? HubRoams : new Bounds(m.bounds.center, m.bounds.size + Vector3.one * p.range);
             }
             else
             {
@@ -601,8 +750,8 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>
-        /// Puts a hub's merged meshes in the scene: big ones always there (and hiding what's behind them), middling and small
-        /// ones gone from a distance, loose ones moving by themselves, and what you bump into.
+        /// Puts a hub's merged meshes in the scene: the building always there (and hiding what's behind it), things gone from a
+        /// distance, the smaller the sooner, loose ones moving by themselves, and what you bump into.
         /// </summary>
         private static void PlaceHubMeshes(Transform root, HubMeshes made, HubMats mats, float outdoors)
         {
@@ -638,13 +787,13 @@ namespace WizardsVRC.EditorTools
                 drawn++;
                 if (sort == 0 || f[0] == "Roaming" || f[0].StartsWith("Sky")) continue;
                 List<Renderer>[] l;
-                if (!fades.TryGetValue(f[0], out l)) fades[f[0]] = l = new[] { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+                if (!fades.TryGetValue(f[0], out l)) { fades[f[0]] = l = new List<Renderer>[HubSorts - 1]; for (int k = 0; k < l.Length; k++) l[k] = new List<Renderer>(); }
                 l[sort - 1].Add(r);
             }
             foreach (var kv in fades)
             {
-                bool inside = HubIndoors(kv.Key);
-                FadeWithDistance(parents[kv.Key], "LOD_" + kv.Key, kv.Value, inside ? new[] { 48f, 26f, 42f } : new[] { outdoors, outdoors * 0.42f, outdoors * 0.75f });
+                float[] far = HubIndoors(kv.Key) ? HubFarIn : System.Array.ConvertAll(HubFarOut, x => x * outdoors);
+                FadeWithDistance(parents[kv.Key], "LOD_" + kv.Key, kv.Value, far);
             }
             Debug.Log("[WizardsVRC] " + root.name + ": " + drawn + " merged meshes to draw, " + solids + " to bump into, in " + parents.Count + " parts.");
         }

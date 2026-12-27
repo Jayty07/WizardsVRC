@@ -4,11 +4,13 @@
 //   where it is (in the hub's space), and the joint it hangs on itself (0 = none, otherwise its number, from 1)
 //   how it lies (a turn; its length squared is the prop's size)
 //   what it does by itself: which clip, every how many seconds, how long a go takes, and how far along this one is
+//     (or, for something that flies, on the joint all of it hangs on: -10 less the way it goes (HubCharm.cginc), its heading, its phase, its size)
 //   what it does when somebody's near: a clip the same way (or -1 looks at them, -2 leans to them, -3 gives under them), and how near
 // A clip is RIG_KEYS keys of two texels: a turn (axis times angle) and how much bigger; a step and how much taller.
 // No script, no animator and no draw call of their own, however many there are.
 #ifndef HUB_RIG_INCLUDED
 #define HUB_RIG_INCLUDED
+// (HubCharm.cginc first)
 
 #define RIG_KEYS 24
 #define RIG_FOLK 16
@@ -73,6 +75,12 @@ float3 RigMoved(float3 p, float joint)
         float4 a = RigTexel(at), q = RigTexel(at + 1), idle = RigTexel(at + 2), met = RigTexel(at + 3);
         float size = max(dot(q, q), 0.0001);
         q /= sqrt(size);
+        if (idle.x < -5)
+        {
+            float3 w = Charmed(mul(unity_ObjectToWorld, float4(p, 1)).xyz, mul(unity_ObjectToWorld, float4(a.xyz, 1)).xyz, -idle.x - 10.0, float4(idle.y, idle.z, idle.w, 0), 1);
+            p = mul(unity_WorldToObject, float4(w, 1)).xyz;
+            break;
+        }
         RigPose m;
         m.turn = m.go = 0;
         if (idle.x >= 0) m = RigClip(idle.x, _Time.y + idle.w, idle.y, idle.z);

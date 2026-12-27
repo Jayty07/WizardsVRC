@@ -139,6 +139,8 @@ class Floor:
                 P = [(x0 + o[0][0], y, z0 + o[0][1]), (x0 + o[0][0], h0 + .004, z0 + o[0][1]), (x1 + o[1][0], h0 + .004, z1 + o[1][1]), (x1 + o[1][0], y, z1 + o[1][1])]
                 s.mesh(np.array(P + [(x0, h0 + .004, z0), (x1, h0 + .004, z1), (x0, y, z0), (x1, y, z1)]), [(3, 2, 1, 0), (2, 5, 4, 1), (7, 3, 0, 6)], 'ttrim', orient=False)
         for y, poly, th, top, under, side, holes in self.D:             # lofts
+            if under == 'twood' and th > .2:                            # (one you walk under: boards on joists)
+                under = 'tdeck'; self.joists(s, y - th, poly, holes)
             V, E = [], []; loop(poly); [loop(q) for q in holes]; v, _, T, *_ = delaunay_2d_cdt(V, E, [], 0, 1e-4); v = [(q[0], q[1]) for q in v]
             for f in T:
                 c = (sum(v[i][0] for i in f) / 3, sum(v[i][1] for i in f) / 3); a = (v[f[1]][0] - v[f[0]][0]) * (v[f[2]][1] - v[f[0]][1]) - (v[f[2]][0] - v[f[0]][0]) * (v[f[1]][1] - v[f[0]][1])
@@ -165,6 +167,28 @@ class Floor:
             a, b = np.array(a), np.array(b); d = b - a; l = float(np.linalg.norm(d)); yaw = math.degrees(math.atan2(d[0], d[1])); c = (a + b) / 2; s.box((c[0], y + h / 2, c[1]), (t, h, l), m, rot=(0, yaw, 0))
             if cap:
                 s.box((c[0], y + h + .04, c[1]), (t + .12, .09, l + .12), cap, rot=(0, yaw, 0)); s.box((c[0], y + .10, c[1]), (t + .08, .20, l + .04), cap, rot=(0, yaw, 0))
+
+    def joists(self, s, y, ring, holes=(), deep=.17, wide=.12, gap=.94):
+        """What holds a loft up, seen from the room under it (its boards' underside is at y): a beam along its every edge, joists from one to the other the short way."""
+        loops = [np.array(r, float) for r in [ring] + list(holes)]; lo, hi = loops[0].min(0), loops[0].max(0); k = 0 if hi[0] - lo[0] > hi[1] - lo[1] else 1
+        on = lambda p: inside(ring, *p) and not any(inside(h, *p) for h in holes)
+
+        def bar(p, q, w, h):
+            d = (q - p) / np.linalg.norm(q - p); n = np.array([d[1], -d[0]]) * w / 2; P = np.array([(c[0] + e * n[0], y - (h if f else -.003), c[1] + e * n[1]) for c in (p, q) for e, f in ((-1, 0), (-1, 1), (1, 1), (1, 0))])
+            for f, want in (((0, 1, 5, 4), (-n[0], 0, -n[1])), ((1, 2, 6, 5), (0, -1, 0)), ((2, 3, 7, 6), (n[0], 0, n[1])), ((0, 1, 2, 3), (-d[0], 0, -d[1])), ((4, 5, 6, 7), (d[0], 0, d[1]))):
+                v = P[list(f)]; o = np.cross(v[1] - v[0], v[2] - v[0]) @ np.array(want) >= 0; s.mesh(v, [(0, 1, 2, 3) if o else (3, 2, 1, 0)], 'twood', orient=False)
+        for c in np.arange(lo[k] + gap * .62, hi[k] - .3, gap):
+            t = sorted(a[1 - k] + (b[1 - k] - a[1 - k]) * (c - a[k]) / (b[k] - a[k]) for r in loops for a, b in zip(r, np.roll(r, -1, 0)) if (a[k] > c) != (b[k] > c))
+            for t0, t1 in zip(t[::2], t[1::2]):
+                if t1 - t0 > .7:
+                    p, q = np.zeros(2), np.zeros(2); p[k] = q[k] = c; p[1 - k], q[1 - k] = t0 + .06, t1 - .06; bar(p, q, wide, deep)
+        n = 0
+        for r in loops:
+            for a, b in zip(r, np.roll(r, -1, 0)):
+                l = np.linalg.norm(b - a)
+                if l < .9:
+                    continue
+                d = (b - a) / l; m = np.array([d[1], -d[0]]); m = m if on((a + b) / 2 + m * .1) else -m; bar(a + d * .05 + m * .20, b - d * .05 + m * .20, .17, .20 + .011 * (n % 3)); n += 1
 
     def balustrade(self, s, pts, y, h, kind, gap, y1=None):
         top, bar, ball = {'wood': ('twood', 'twood', 'gold'), 'gold': ('gold', 'gold', 'gold'), 'iron': ('iron', 'iron', 'gold'), 'stone': ('ttrim', 'ttrim', 'ttrim')}[kind]; P = np.array(pts, float); acc = 0; tot = sum(np.linalg.norm(b - a) for a, b in zip(P, P[1:])); y1 = y if y1 is None else y1

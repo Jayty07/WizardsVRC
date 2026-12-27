@@ -157,7 +157,7 @@ namespace WizardsVRC.EditorTools
                 return new Vector4(q.x * k, q.y * k, q.z * k, q.w * k);
             }
 
-            /// <summary>Puts one prop's joints and effects on the sheet: q.joint and q.effect are where they start (counting from 1 and 0).</summary>
+            /// <summary>Puts one prop's joints and effects on the sheet: q.joint and q.effect are where they start (counting from 1 and 0). A loose one has one joint more, that all of it hangs on: q.flight.</summary>
             public void Add(HubPiece q)
             {
                 PropRig r = q.rig;
@@ -166,6 +166,14 @@ namespace WizardsVRC.EditorTools
                 float size = Mathf.Pow(Mathf.Abs(q.scale.x * q.scale.y * q.scale.z), 1f / 3f);
                 // Two of a kind are never at the same point of what they do.
                 float shift = Mathf.Repeat(Mathf.Sin(q.pos.x * 12.9898f + q.pos.y * 37.719f + q.pos.z * 78.233f) * 4375.85f, 1f) * 60f;
+                if (q.Loose)
+                {
+                    q.flight = Joints + 1;
+                    joints.Add(new Vector4(q.pos.x, q.pos.y, q.pos.z, 0f));
+                    joints.Add(Lying(turn, size));
+                    joints.Add(new Vector4(-10f - CharmOf(q), Mathf.Repeat(q.turn.y, 360f) * Mathf.Deg2Rad, Mathf.Repeat(q.pos.x * 0.713f + q.pos.y * 1.31f + q.pos.z * 0.377f, 1f), q.size));
+                    joints.Add(Vector4.zero);
+                }
                 q.joint = Joints + 1;
                 foreach (var j in r.joints)
                 {
@@ -176,7 +184,7 @@ namespace WizardsVRC.EditorTools
                     if (near.x >= 0f) near.x += clip;
                     idle.w += shift;
                     near.w *= Mathf.Clamp(size, 0.8f, 1.6f);
-                    joints.Add(new Vector4(at.x, at.y, at.z, j.parent < 0 ? 0f : q.joint + j.parent));
+                    joints.Add(new Vector4(at.x, at.y, at.z, j.parent < 0 ? q.flight : q.joint + j.parent));
                     joints.Add(Lying(turn * j.lies, size));
                     joints.Add(idle);
                     joints.Add(near);
@@ -184,7 +192,7 @@ namespace WizardsVRC.EditorTools
                 q.effect = Effects;
                 foreach (var e in r.effects)
                 {
-                    effects.Add(new Vector4(e.kind, e.how.x, e.how.y, e.joint < 0 ? 0f : q.joint + e.joint));
+                    effects.Add(new Vector4(e.kind, e.how.x, e.how.y, e.joint < 0 ? q.flight : q.joint + e.joint));
                     effects.Add(new Vector4(e.how.z, e.how.w, e.a, e.b));
                     effects.Add(Lying(turn * e.lies, size));
                     effects.Add(new Vector4(e.mixed ? 1f : e.sprite.w, e.speed, e.solid, e.near));
@@ -239,6 +247,7 @@ namespace WizardsVRC.EditorTools
         }
 
         private static string RigSheetPath(string hub) { return HubMeshDir + "/" + hub + "_Rigs.asset"; }
+        private static string DormRigsPath(string hub) { return HubMeshDir + "/" + hub + "_DormRigs.asset"; }
         private static string ShadeSheetPath(string hub) { return HubMeshDir + "/" + hub + "_Shades.asset"; }
 
         /// <summary>Keeps a hub's sheets beside its meshes, to be used again as long as they are.</summary>
@@ -256,6 +265,24 @@ namespace WizardsVRC.EditorTools
         /// <summary>The materials that play a hub's rigs, its effects and its shades (left alone if it has none).</summary>
         private static void RigMaterials(HubPaper paper, ref HubMats mats)
         {
+            if (paper.Marks("dorm").Count > 0)
+            {
+                // (Its private rooms' things have a sheet to themselves: HubDorms.cs.)
+                var own = AssetDatabase.LoadAssetAtPath<Texture2D>(DormRigsPath(paper.name));
+                mats.roomFx = RigMat("PSX_Hub_" + paper.name + "_RoomFx", "WizardsVRC/PSX Hub Fx");
+                mats.roomFx.mainTexture = Sprites();
+                mats.roomFx.SetFloat("_SnapRes", PsxShake);
+                if (own == null) Debug.LogError("[WizardsVRC] " + paper.name + "'s private rooms have no sheet of what their things do (" + DormRigsPath(paper.name) + ").");
+                else
+                {
+                    Color start = own.GetPixel(0, 0);
+                    foreach (var m in new[] { mats.room, mats.roomFx })
+                    {
+                        m.SetTexture("_Rigs", own);
+                        m.SetVector("_RigsAt", new Vector4(start.r, start.g, 0f, 0f));
+                    }
+                }
+            }
             var numbers = AssetDatabase.LoadAssetAtPath<Texture2D>(RigSheetPath(paper.name));
             var shades = AssetDatabase.LoadAssetAtPath<Texture2D>(ShadeSheetPath(paper.name));
             if (numbers == null) return;
@@ -329,6 +356,9 @@ namespace WizardsVRC.EditorTools
                 float all = w.weight0 + w.weight1;
                 if (w.weight1 > 0.004f && all > 0f) { b[i] = number[w.boneIndex1]; pull[i] = w.weight1 / all; }
             }
+            f.jointA = a;           // (all of it in one, for a private room's things: HubDorms.cs)
+            f.jointB = b;
+            f.pull = pull;
             f.still = Taken(f, a, b, pull, false);
             f.moving = Taken(f, a, b, pull, true);
         }
@@ -357,7 +387,9 @@ namespace WizardsVRC.EditorTools
                 parts.Add(keep.ToArray());
             }
             var g = new HubForm { corners = new Vector3[from.Count], normals = new Vector3[from.Count], uvs = new Vector2[from.Count], shade = f.shade != null ? new Color[from.Count] : null, triangles = parts.ToArray(), wears = f.wears, bounds = f.bounds };
-            if (moving) { g.jointA = new int[from.Count]; g.jointB = new int[from.Count]; g.pull = new float[from.Count]; }
+            g.jointA = new int[from.Count];
+            g.jointB = new int[from.Count];
+            g.pull = new float[from.Count];
             for (int i = 0; i < from.Count; i++)
             {
                 int v = from[i];
@@ -372,7 +404,7 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>
         /// Before a hub is merged: every rigged prop's joints and effects go on the sheet, and the prop becomes two pieces, what
-        /// keeps still and what moves.
+        /// keeps still and what moves. (Both of them move, if it's something that flies.)
         /// </summary>
         private static List<HubPiece> PartPieces(List<HubPiece> pieces, RigSheet sheet)
         {
@@ -380,13 +412,15 @@ namespace WizardsVRC.EditorTools
             foreach (var q in pieces)
             {
                 all.Add(q);
-                if (q.form == null || q.Unseen || q.Loose) continue;
+                if (q.form == null || q.Unseen) continue;
                 q.rig = RigOf(q.model);
+                if (q.rig != null && q.Loose && q.form.moving == null) q.rig = null;           // (nothing of it has a joint: it's bent as it goes, like the plain ones)
                 if (q.rig == null) continue;
                 sheet.Add(q);
                 if (q.form.moving == null) continue;
                 if (q.form.moving.corners.Length > 0)
-                    all.Add(new HubPiece { model = q.model, name = q.name, flags = "", group = q.group, pos = q.pos, turn = q.turn, scale = q.scale, slots = q.slots, form = q.form.moving, centre = q.centre, size = q.size, joint = q.joint, moves = true });
+                    all.Add(new HubPiece { model = q.model, name = q.name, flags = q.Loose ? "l" : "", group = q.group, pos = q.pos, turn = q.turn, scale = q.scale, slots = q.slots, form = q.form.moving, centre = q.centre, size = q.size, joint = q.joint, flight = q.flight, moves = true });
+                q.moves = q.Loose;
                 q.whole = q.form;
                 q.form = q.form.still;
             }

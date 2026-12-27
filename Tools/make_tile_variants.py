@@ -2,7 +2,7 @@
 """Two more versions of every repeating picture (Cobble_B.png and Cobble_C.png beside Cobble.png), so no floor, wall or roof shows
 the same patch over and over: each repeat picks one of the three by itself (PsxVersion in Shaders/PSXCommon.cginc).
 
-    python3 Tools/make_tile_variants.py [--look out.png] [Terrain/Cobble Hub/Marble ...]        (all of them, or just these)
+    python3 Tools/make_tile_variants.py [--look out.png] [Terrain/Cobble Hub/Ripple ...]        (all of them, or just these)
 
 Any version fits beside, above or below any other: along all four edges they're the same, to the pixel. Each is drawn again by the
 picture's own script (make_street_textures.py, make_hub_textures.py, make_psx_textures.py) with other numbers, laid over the first,
@@ -358,10 +358,7 @@ EXTRAS = {
     'Street/RoofTiles': (many(on(slab, 21, 16, 7, 8, (.92, .84, .74), .55, lip=1.1, foot=.7), on(slab, 41, 40, 7, 8, (.94, .86, .76), .5, lip=1.1, foot=.7), on(moss, 16, 46, 7, 21)), many(on(gone, 36, 24, 7, 6), on(slab, 38, 32, 7, 7, (.60, .54, .48), .7), on(moss, 20, 20, 7, 23), on(moss, 46, 50, 6, 24))),
     'Street/Sand': (many(on(prints, [(16, 20, 1.8), (25, 23, 1.8), (34, 25, 1.9), (44, 28, 1.9)], .74), on(stone, 24, 46, 2.2)), lambda im: [(tint(im, CREAM, (np.hypot(X - x, (Y - y) * 1.3) < 3.4) & (Y < y + 1)), dim(im, .82, (np.hypot(X - x, (Y - y) * 1.3) < 3.4) & (Y < y + 1) & ((X - x).astype(int) % 2 == 0))) for x, y in ((22, 24), (44, 46))] + [stone(im, 42, 18, 2.0)] and None),
     'Street/Shingles': (many(on(gone, 21, 25, 8, 6), on(moss, 44, 42, 8, 25)), many(on(slab, 36, 16, 9, 8, (.86, .72, .52), .6, lip=1.1, foot=.7), on(crack, (18, 40), (18, 47), dark=.4), on(moss, 14, 22, 6, 27))),
-    'Street/Stucco': (stucco(((14, 12, 9), (19, 16, 8), (42, 42, 9), (37, 46, 9), (44, 50, 8))), stucco(((30, 30, 8),), ((16, 8), (20, 18), (17, 28), (26, 40), (24, 52)))),
-    'Street/Timber': (lambda im: [fill(im, 35, 15, 11, 11, 2), knot(im, 18, 42, 3.2, .8), crack(im, (44, 12), (45, 30), (44, 44), dark=.5, lit=1.1)] and None, lambda im: [fill(im, 35, 15, 11, 11, 4), knot(im, 28, 18, 2.4, .8), knot(im, 46, 48, 2.8, .8), stain(im, 16, 30, 9, .8, 3)] and None),
     'Street/Velvet': (lambda im: dim(im, 1 + .16 * np.sin(Y * math.tau / 64 * 1 + 1) * np.clip(deep((N, N)) / 14, 0, 1)), lambda im: dim(im, 1 + .16 * np.sin((X + Y) * math.tau / 64 + 2) * np.clip(deep((N, N)) / 14, 0, 1))),
-    'Hub/CastleStone': (many(on(crack, (18, 18), (24, 23), (22, 29)), on(moss, 40, 40, 9, 31, (.52, .66, .44), .6)), lambda im: [(tint(im, (.34, .52, .32), (np.hypot(X - x, Y - y) < 1.9)), tint(im, (.54, .72, .44), (np.hypot(X - x + .8, Y - y + .8) < 1.0))) for x, y in ((14, 12), (17, 16), (15, 20), (19, 23), (18, 28), (22, 31), (20, 36), (24, 39), (25, 44), (44, 34), (46, 38), (43, 42))] and None),
     'Hub/Chequer': (many(on(star, 48, 16, 8, (.90, .72, .36), 8, .40), on(star, 16, 48, 8, (.46, .34, .54), 8, .40)), many(on(crack, (8, 40), (16, 46), (20, 56), dark=.72, lit=1.0), on(star, 16, 16, 7, (.90, .72, .36), 4, .34), on(star, 48, 48, 7, (.90, .72, .36), 4, .34))),
     'Hub/CogTile': (cogs(1), cogs(2)),
     'Hub/CopperShingle': (many(on(stain, 24, 24, 10, .75, 3, 1.2, (.36, .68, .58)),), many(on(gone, 25, 33, 14, 12, (.24, .13, .12)), on(stain, 46, 18, 8, .7, 5, 1.2, (.36, .68, .58)))),
@@ -374,7 +371,7 @@ EXTRAS = {
     'Hub/HexGrate': (lambda im: [cog(im, 32, 28, 6.4, 8), tint(im, (.96, .60, .20), (np.hypot(X + .5 - 16, Y + .5 - 40) < 5.0) * .55)] and None, lambda im: [tint(im, (.56, .52, .52), np.hypot(X + .5 - 32, Y + .5 - 32) < 6.2), star(im, 32, 32, 2.2, (.90, .84, .76), 4, .9), dim(im, .6, np.abs(np.hypot(X + .5 - 32, Y + .5 - 32) - 6.2) < .7), stain(im, 46, 48, 9, .6, 8, 1, (.62, .30, .16))] and None),
     'Hub/Hull': (many(on(slab, 18, 17, 26, 7, (.88, .82, .72), .9, (.46, .38, .34)), on(knot, 44, 44, 1.5, 2)), many(*[on(stone, x, y, r, (.86, .84, .78)) for x, y, r in ((22, 44, 2.2), (26, 47, 1.7), (20, 49, 1.5), (45, 20, 1.8), (48, 23, 1.4))], on(crack, (26, 28), (44, 29), dark=.6, lit=1.0))),
     'Hub/Ivy': (many(*[on(bloom, x, y, (.98, .94, 1), (1, .84, .40), True) for x, y in ((18, 20), (42, 34), (24, 48))]), many(*[on(bloom, x, y, (.66, .52, .92), (1, .92, .60)) for x, y in ((14, 32), (30, 16), (48, 22), (38, 50), (22, 42))])),
-    'Hub/Lode': (None, None), 'Hub/Marble': (None, on(crack, (16, 14), (26, 24), (30, 38), (44, 46), dark=.86, lit=1.0)),
+    'Hub/Lode': (None, None), 'Hub/Ripple': (None, on(crack, (16, 14), (26, 24), (30, 38), (44, 46), dark=.86, lit=1.0)),
     'Hub/Mud': (on(crack, (16, 18), (24, 26), (22, 36), (32, 46), dark=.68, lit=1.0), lambda im: [dim(im, .82, (np.hypot((X - 34) / 1.0, Y - 34) < 4)), [dim(im, .82, (np.abs((X - 34) * math.cos(t) - (Y - 34) * math.sin(t)) < 1.0) & (((X - 34) * math.sin(t) + (Y - 34) * math.cos(t)) < -3) & (np.hypot(X - 34, Y - 34) < 9.5)) for t in (-.5, -.17, .17, .5)]] and None),
     'Hub/NeonCarpet': (None, None),
     'Hub/PaintBoard': (many(on(knot, 24, 28, 1.5, 2.2), on(stain, 44, 46, 8, .45, 4, 1.6, (.60, .48, .38))), many(on(slab, 16, 34, 30, 6, (.84, .78, .68), .8, (.42, .34, .30)), on(stain, 44, 16, 7, .4, 7, 1.6, (.60, .48, .38)))),
@@ -390,7 +387,6 @@ EXTRAS = {
     'Hub/PressedTin': (lambda im: [(fill(im, x - 9, y - 9, 18, 18, 2, np.median(im[y - 11:y + 11, x - 11:x + 11].reshape(-1, 3), 0)), [(star(im, x + .6, y + .8, r, (.58, .58, .60), 8, .5), star(im, x, y, r, (.94, .93, .92), 8, .5)) for r in (8,)], tint(im, (.70, .70, .72), np.hypot(X + .5 - x, Y + .5 - y) < 2.2)) for x, y in ((16, 48), (48, 16))] and None, many(on(stain, 46, 48, 8, .5, 3, 1, (.62, .44, .34)), on(stain, 20, 18, 9, .82, 4))),
     'Hub/Quilted': (lambda im: dim(im, .93, (np.abs(((X + Y) % 32) - 16) < 9) & (np.abs(((X - Y) % 32) - 16) < 9) & (X // 32 == 0)), lambda im: dim(im, .90, np.hypot((X - 34) * .7, Y - 46) < 9)),
     'Hub/Reed': (lambda im: dim(im, np.where(Y % 2 < 1, .62, .9), (Y >= 28) & (Y < 34) & (X >= 3) & (X < 61)), many(*[on(crack, (x, y), (x + 5, y + 9), dark=1.24, lit=.70) for x, y in ((14, 14), (30, 20), (42, 38), (22, 44))], on(stain, 44, 18, 8, .74, 3))),
-    'Hub/RingPave': (many(on(crack, (18, 24), (28, 30), (27, 40)), on(tuft, 44, 32, n=4, high=4)), many(on(moss, 20, 43, 7, 41), on(stain, 44, 24, 10, .84, 2), on(crack, (42, 46), (50, 52)))),
     'Hub/Rivet': (many(on(slab, 38, 8, 18, 16, (.66, .52, .44), .85, (.92, .86, .80)), on(stain, 18, 46, 8, .55, 3, 1, RUST)), many(*[on(gone, 8, y, 17, 2) for y in (40, 44, 48, 52)], on(crack, (38, 24), (54, 10), dark=.72, lit=1.2))),
     'Hub/RoadDust': (many(on(prints, [(18, 54, .1), (23, 45, .1), (18, 36, .1), (23, 27, .1), (18, 18, .1), (23, 10, .1)], .76), on(tuft, 46, 42, (.86, .74, .46))), many(on(stone, 42, 24, 3.4, (.84, .66, .52)), on(stone, 47, 27, 2.0, (.80, .60, .48)), on(tuft, 18, 40, (.86, .74, .46), seed=2))),
     'Hub/SootBrick': (many(on(gone, 17, 25, 14, 6), on(moss, 42, 42, 8, 45, (.40, .54, .34))), many(on(crack, (36, 10), (40, 20), (37, 30), (45, 42)), on(slab, 17, 41, 14, 6, (.76, .46, .36), .7))),
@@ -496,10 +492,11 @@ MOVING = {'Hub/Lode': flowing, 'Hub/Veil': flowing, 'Hub/StarPaper': star_paper,
 
 # ------------------------------------------------------------------ putting it together
 def names():
+    from make_masonry import ALL as masonry
     out = []
     for d in ('Terrain', 'Street', 'Hub', 'Water'):
         out += [d + '/' + f[:-4] for f in sorted(os.listdir(os.path.join(OUT, d))) if f.endswith('.png') and not f[:-4].endswith(('_B', '_C', '_Anim')) and not f.startswith(('PlanStarfall', 'PlanArchrock', 'PlanBigdig'))]
-    return out
+    return [n for n in out if n not in masonry]          # (those come in three versions already)
 
 
 def load(n):

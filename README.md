@@ -116,6 +116,10 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubSolid.cs` | What you bump into in the hubs and streets. Floors, walls and stairs are solid by their own shape; every prop has a body worked out from its shape (boxes round whatever of it stands between ankle and head height, so you walk under a tree's leaves but not through its trunk); low broad things you step up on; flowers, curtains and anything overhead you go through (the two lists of names at the top say which). Whatever's to be clicked is made to stick out of the body of the thing it's part of |
 | `Tools/blender/mend.py`, `lay_touch.py`, `lay_hang.py` | **Nothing floats.** `mend.py` goes over every prop as it's made and brings each loose part up to what should hold it, or ties it on (its table says which with what); a family with a part left hanging isn't written. `lay_touch.py` does the same for a whole hub or street: everything is let down onto what's really under it, or pushed back to the wall that's really there. `lay_hang.py` sees to what hangs: a lamp goes up to its ceiling or gets a rope that does, and a line of flags or bulbs is made fast at both ends |
+| `Tools/blender/hall_*.py`, `fine.py`, `lay_starfall_props.py`, `lay_settle.py`, `tops.py`, `Models/Hall` | **The castle's furniture**: about eleven hundred things, every room's its own. See *What's in the castle* |
+| `Tools/blender/psxkit/rig.py`, `Editor/WizardsVRCSceneBuilder.HubRigs.cs`, `Shaders/HubRig.cginc`, `PSXHubFx.shader`, `PSXHubShade.shader`, `Scripts/HubFolk.cs` | **What it all does by itself**: every prop's joints, moves and effects, played on the graphics card. See *What's in the castle* |
+| `Tools/make_rooms.py`, `make_masonry.py`, `Textures/Rooms`, `Textures/Hub` | The castle's surfaces: a floor and a wallpaper for each room, its stone, timber, plaster and paving, three versions of each so that no two repeats need match. `python3 Tools/make_rooms.py --look sheet.png` draws them again and shows them side by side |
+| `Tools/blender/props_broad.py` | **What's broad in the hubs** (house fronts, roofs, towers, cogs, stairs up trees): it wears the hub's repeating pictures of beams, boards, limewash, brass, iron plate, enamel and leaded panes, in its own colours, as a model's own small picture would be stretched till every texel was as big as a brick |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
 | `Assets/WizardsVRC/Shaders/PSXCommon.cginc` | The PS1 tricks the PSX shaders share: vertex snap, 15-bit ordered dither in chunky virtual pixels (`PSX_DITHER_RES`, 480 across), steady per-vertex random |
@@ -389,6 +393,24 @@ and in. You have one mark per character; it stays where it is until you mark som
 character. A mark whose spot no longer exists (the street was rebuilt) is dropped when you try to go to it, and you stay
 where you are.
 
+## What's in the castle
+
+Every room of Starfall Castle has its own floor, wallpaper, ceiling, timber and furniture, and hardly anything in it is found in another room.
+
+- **The things** are the family `Hall` (`Tools/blender/hall_*.py`, a file or two for each part of the castle). Each is a character: it has joints of its
+  own, something it does by itself (a kettle whose lid won't lie down, a paper castle that folds flat and stands up again, a cat that turns to look at you) and something that comes off it
+  (steam, notes, moths, snoring). A joint and its moves are written beside the model, `s.joint('Lid', (0, .5, 0))`, `s.move('Lid', every, lasts, rx=[0, -20, 0])`,
+  `s.look('Head', 4)`, `s.fx('steam', (0, .6, 0))`; `psxkit/rig.py` lists the effects. They go out with the family as `Models/Hall/Rigs.txt`.
+- **None of it costs a script.** The builder puts every joint in the hub on one sheet of numbers and the shader moves each corner by its joint
+  (`Shaders/HubRig.cginc`); effects are little cards the same sheet sends off (`PSXHubFx.shader`). `HubFolk` tells the shader where people stand, so that things
+  can look up when you come by, or give when you sit on them.
+- **What stands where.** The rooms' scripts (`lay_starfall_rooms.py`, `lay_starfall_out.py`) say where there's a chair or a lamp;
+  `lay_starfall_props.py` says which chair it is in that room. `lay_settle.py` stands everything on what's really under it and hangs everything
+  from what's really over it (`tops.py` works out where a table has room for a cup), and what's left with nothing to hold it isn't put down at all.
+- **Nothing hangs by itself.** A model with a part that touches nothing else is reported as `AFLOAT` when it's built, and a family with one isn't written.
+- **To build it again:** `python3 build.py props Hall` (about ten minutes), `python3 tops.py`, `python3 build.py hubs Starfall`. `python3 build.py props Kettle --sheet /tmp/k.jpg` shows
+  one thing by itself.
+
 ## Private rooms
 
 Every hub has rooms that players can have to themselves: 36 round Starfall Castle's rim, in eighteen dorm houses on the sea
@@ -405,6 +427,7 @@ wall, 13 in Archrock's cliffs, and 32 in Bigdig, in a street of scrapyard houses
 - **Making it yours.** The stylist's board inside has nineteen choices (walls, floor, ceiling, bed, desk, shelves, hearth, seats,
   lamps, pictures, a companion, rug, curtains, cloth, wood, the lamps' colour and brightness, the crest on the door, magic in the
   air), eight whole looks, and Surprise me. Everybody sees what you choose, and your look is saved with your character.
+- **What it does.** Everything in it has a life of its own, whichever look you give it: beds fold their wings, ladders roll along their shelves, the teapot pours when it's ready (`Tools/blender/props_dorm_lives.py`).
 - **In it.** You can sit on every seat; the fire burns (each look has a hearth of its own, from a boiler to a sleeping moon); and in the
   tray under the board are three pens that draw on the air for everybody in the room. They come home by themselves, and the tray's end
   wipes what's been drawn.
@@ -624,7 +647,7 @@ wizards stay in their seat to watch; the duel ends when a team has nobody standi
 ## The models
 
 Nothing you can see is a cube, a cylinder or a sphere from Unity, and no builder makes one: everything is a model made in Blender
-(about 2600 of them, `Assets/WizardsVRC/Models`), the ground of a map (`WizardsVRCSceneBuilder.Terrain.cs`, `Backdrop.cs`), water, light, or a
+(about 5400 of them, `Assets/WizardsVRC/Models`), the ground of a map (`WizardsVRCSceneBuilder.Terrain.cs`, `Backdrop.cs`), water, light, or a
 picture on a card. The look is a PlayStation platformer's: few faces, strong silhouettes, small painted pictures shared by a family of
 models (256 pixels square), light and shade painted into the corners. The storm professor's model set the style.
 
@@ -783,8 +806,9 @@ Three things keep the built world free of pointless drops, floating backdrop and
 - **The models and the layouts** (`Tools/blender`). `mend.py` brings every part of a prop up against the rest of it, so a
   cart's wheels touch its axles and a counter's feet its counter. `lay_touch.py` and `lay_hang.py` stand or hang each prop
   on what is there, and leave out what nothing could hold. `backs.json` lists the places where a face can be seen from
-  behind: those get a back of their own, so no fireplace, notice board or wagon canvas is see-through from the wrong
-  side. `caulk.json` holds pieces cut to fit the gaps where a hub's big pieces don't quite meet.
+  behind, in the hubs and in every street: those get a back of their own, so no fireplace, roof, notice board or wagon canvas
+  is see-through from the wrong side. `caulk.json` holds pieces cut to fit the gaps where a hub's big pieces don't quite meet,
+  and for each street a sheet of earth just under its ground, so that a gap too small to have been noticed shows earth and not sky.
 
 ## How the streets are laid out
 

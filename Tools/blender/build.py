@@ -114,7 +114,7 @@ def family_props(names, sheet, part):
             continue
         if sheet:
             for k in range(0, len(done), 63):
-                w, h, c = (int(v) for v in os.environ.get('SHEET', '210x200x9').split('x')); view.sheet(done[k:k + 63], sheet.replace('.jpg', '_%s%s.jpg' % (fam, k // 63 or '')), cols=c, size=(w, h), yaws=(205,), tints={m.name: LOOKS_LIKE for m in done})
+                w, h, c = (int(v) for v in os.environ.get('SHEET', '210x200x9').split('x')); view.sheet(done[k:k + 63], sheet.replace('.jpg', '_%s%s.jpg' % (fam, k // 63 or '')), cols=c, size=(w, h), yaws=(int(os.environ.get('YAW', 205)),), pitch=int(os.environ.get('PITCH', 8)), tints={m.name: LOOKS_LIKE for m in done})
         print('%-10s %3d models %6d tris' % (fam, len(done), sum(m.tris for m in done)), flush=True)
         if only:
             continue
@@ -125,30 +125,48 @@ def family_props(names, sheet, part):
         if fam == 'Dorm':
             dorm_sheet()
         if not sheet:
-            finish.save_blend(os.path.join(ART, fam + '.blend'))
+            os.environ.get('UNDRESSED') or finish.save_blend(os.path.join(ART, fam + '.blend'))
 
 
 AFLOAT = []             # what models_of found hanging in the air
 
 
+def sculpted(fam, entry):
+    """A model's shape, before anything's painted: (the sculpt, what hangs in the air). In a family made with very few triangles (s.sparing) a part may come out too thin to reach what holds it: then it's brought in, or the model gets a few more sides after all."""
+    import mend
+    from psxkit import finish, rig
+    from psxkit.sculpt import Sculpt
+    name, make, texels, o = entry; fine = FINE.get(fam); ways = [o['thrift']] if 'thrift' in o else [fine[1]] + [q for q in (1.0, .6, .30) if q < fine[1]] if fine else [1.0 if fam in LEAN else 0.0]
+    for q in ways:
+        s = Sculpt(name); bad = []
+        s.hewn = o.get('hewn', 0.0 if fine else .026)          # (soft: upholstery and the like, in a family that's otherwise hewn and thrifty)
+        s.thrift = q; s.sparing = bool(fine) and q >= 1.0
+        make(s)
+        rigged(s)
+        if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
+            finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
+        if fine and not o.get('loose'):         # (nothing may hang in the air beside the rest of it)
+            how = o.get('ground', 'foot'), o.get('fix'); bad = rig.afloat(s, *how, floor=0.0)
+            if bad and s.sparing:
+                mend.mend(s, *how, 0.0 if how[1] is None and how[0] == 'foot' else None, reach=.03, share=0.0, most=.03); bad = rig.afloat(s, *how, floor=0.0)
+        if not bad:
+            break
+    if q != ways[0]:
+        print('  %s/%s: more sides (%.1f)%s' % (fam, name, q, '' if not bad else ', and still not all of a piece'), flush=True)
+    return s, bad
+
+
 def one_model(fam, entry):
     """Makes one of a family's models: (the finished model, what the family's book says of how it moves, what hangs in the air)."""
     from psxkit import finish, rig
-    from psxkit.sculpt import Sculpt
-    name, make, texels, o = entry; fine = FINE.get(fam); bad = []
-    s = Sculpt(name)
-    s.hewn = o.get('hewn', 0.0 if fine else .026)          # (soft: upholstery and the like, in a family that's otherwise hewn and thrifty)
-    s.thrift = o.get('thrift', fine[1] if fine else 1.0 if fam in LEAN else 0.0)
-    make(s)
-    rigged(s)
-    if any(s.floose) and name not in ('Card',) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag'):
-        finish.face_out(s, o.get('behind') or shut(fam, name), fam == 'Town')
-    if fine and not o.get('loose'):         # (nothing may hang in the air beside the rest of it)
-        bad = rig.afloat(s, o.get('ground', 'foot'), o.get('fix'), floor=0.0)
+    name, make, texels, o = entry; fine = FINE.get(fam)
+    s, bad = sculpted(fam, entry)
     if fam in LEAN or fine:
         drop_still(s, o.get('ground', 'foot'))
     if fine:                    # (as many texels as its size deserves: everything equally sharp)
-        texels = texels_for(s, o.get('dens', fine[0]), texels)
+        texels = texels_for(s, min(o.get('dens', fine[0]), fine[0]), texels, fam == 'Hall')
+    elif fam in SHARP:          # (what's big needn't be a blur, either)
+        texels = texels_for(s, SHARP[fam], texels)
     while True:                 # (a picture as big as asked for, or bigger if its pieces won't fit)
         try:
             m = finish.make(s, texels, o.get('colours', 56 if fine else 40), ground=0.0 if fine and o.get('ground', 'foot') == 'foot' else o.get('ground', 'foot'), reach=o.get('reach')); break
@@ -184,7 +202,7 @@ def key_of(fam, entry):
         _TOOLS[mod] = out; return out
     if not _TOOLS:
         kit = os.path.join(HERE, 'psxkit'); _TOOLS['psxkit'] = ''.join(open(os.path.join(kit, f)).read() for f in sorted(os.listdir(kit)) if f.endswith(('.py', '.c')))
-    said = repr((fam, name, texels, sorted((k, v) for k, v in o.items()), FINE.get(fam), fam in LEAN)) + inspect.getsource(fn) + tools(fn.__module__, {fn.__module__}) + _TOOLS['psxkit'] + inspect.getsource(one_model) + (''.join(open(os.path.join(HERE, f)).read() for f in ('mend.py', 'mend.c')) if fam in MENDED else '') + (lambda b: repr(b) + inspect.getsource(mend.backed) if b else '')(mend.backs_of(fam, name)); return hashlib.sha1(said.encode()).hexdigest()[:20]
+    said = repr((fam, name, texels, sorted((k, v) for k, v in o.items()), FINE.get(fam), fam in LEAN) + ((SHARP[fam],) if fam in SHARP else ())) + inspect.getsource(fn) + str(getattr(make, 'salt', '')) + tools(fn.__module__, {fn.__module__}) + _TOOLS['psxkit'] + inspect.getsource(one_model) + inspect.getsource(sculpted) + inspect.getsource(texels_for) + (''.join(open(os.path.join(HERE, f)).read() for f in ('mend.py', 'mend.c')) if fam in MENDED else '') + (lambda b: repr(b) + inspect.getsource(mend.backed) if b else '')(mend.backs_of(fam, name)); return hashlib.sha1(said.encode()).hexdigest()[:20]
 
 
 def _kept(fam, entry):
@@ -262,7 +280,7 @@ def keep_family(fam, done, book, out, dress=True):
             m.materials = [x if x[0] == '@' else page + ('' if x == 'Painted' else '__' + x) for x in m.materials]
             finish.write_fbx(os.path.join(out, m.name + '.fbx'), m, page + '.png' if painted else None)
             keep.add(m.name + '.fbx')
-            if dress:
+            if dress and not os.environ.get('UNDRESSED'):          # (UNDRESSED=1: while something's being tried, the .blend can wait)
                 finish.dress_blend(m, png, at=((k % 12) * 2.5, (k // 12) * 2.5 + i * 24, 0))
     if book.lines:
         book.save(os.path.join(out, 'Rigs.txt'), fam); keep.add('Rigs.txt')
@@ -308,14 +326,16 @@ def weights(m):
         m.w = [[(b if b in m.bones else 'Root', x) for b, x in (m.w[i] if i < len(m.w) else [])] or [('Root', 1.0)] for i in range(len(m.v))]
 
 
-def texels_for(s, dens, least=16):
-    """How big a picture gives every painted face 'dens' texels a metre."""
+def texels_for(s, dens, least=16, thin=False):
+    """How big a picture gives every painted face 'dens' texels a metre. In the family with hundreds of them (s.sparing's), what's big gets fewer: they share one picture with the building, whose stone has 27."""
     import math
     import numpy as np
     v = np.array(s.v, float); area = 0.0
     for q, mat, det in zip(s.f, s.fmat, s.fdetail):
         if s.paints[mat]['kind'] != 'tile':
             p = v[list(q)]; area += sum(np.linalg.norm(np.cross(p[k] - p[0], p[k + 1] - p[0])) for k in range(1, len(q) - 1)) / 2 * det * det
+    if thin and area > 3:
+        dens = max(dens * (3 / area) ** .28, min(dens, 20))
     return int(min(512, max(least, 16 * math.ceil(math.sqrt(area * dens * dens / .74) / 16)))) if area else least
 
 
@@ -361,7 +381,7 @@ def atlas(world, name, papers):
                 fams[l[2:]] = None
             elif l.startswith('t|'):                # (pictures that don't repeat, a school's banner or its carpet, go on it too)
                 q = l.split('|')[2]
-                if Image.open(picture(q)).size != (64, 64):
+                if not q.startswith('Rooms/') and Image.open(picture(q)).size != (64, 64):
                     once[q] = True
     pages = {}
     for fam in sorted(fams):
@@ -430,9 +450,10 @@ def family_hubs(names, sheet, part):
     import hublay
     import lay_hang
     import lay_touch
+    import props_broad
     import props_caulk
     for name in names or ['Starfall']:
-        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); clear.ways(L); lay_touch.touch(L); lay_hang.hang(L); apart.apart(L); clear.rings(L); props_caulk.put(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
+        mod = importlib.import_module('lay_' + name.lower()); L = mod.layout(); clear.tidy_town(L); clear.ways(L); lay_touch.touch(L); lay_hang.hang(L); apart.apart(L); clear.rings(L); props_caulk.put(L); props_broad.dress(L); also = sorted({m.split('/')[0] for m in getattr(mod, 'ALSO', lambda: [])()}); paper(L, os.path.join(hublay.OUT, name + '.txt'), also); world_atlas(next(w for w, n in HUBS.items() if n == name))
         say = '%s: %d pieces of %d kinds, %d marks' % (name, sum(q['k'] == 'm' for q in L.items), len({q['model'] for q in L.items if q['k'] == 'm'}), sum(q['k'] == 'k' for q in L.items))
         try:
             m = importlib.import_module('lay_%s_map' % name.lower())
@@ -452,6 +473,7 @@ def family_streets(names, sheet, part):
     import hublay
     import lay_hang
     import lay_touch
+    import props_broad
     import props_caulk
     from props import REGISTRY
     from psxkit import finish
@@ -466,7 +488,7 @@ def family_streets(names, sheet, part):
         lay_touch.leave_out(w.L, lay_touch.touch(w.L, ('Ground', 'Roof', 'Water', 'Bridges')))
         lay_hang.hang(w.L)
         apart.apart(w.L, ('Ground', 'Roof', 'Water', 'Bridges'))
-        props_caulk.put(w.L)
+        props_caulk.put(w.L); props_broad.dress(w.L)
         finish.fresh(); out = os.path.join(MODELS, name); os.makedirs(out, exist_ok=True); keep, tris = set(), 0
         for n, make, tx, o in REGISTRY[name]:
             s = Sculpt(n); s.hewn = .026; s.thrift = 1.0; make(s); s.bones = {}
@@ -519,7 +541,8 @@ def shut(fam, name):
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
 MENDED = ('Dorm', 'Room', 'Starfall', 'Archrock', 'Bigdig', 'Green', 'Street', 'Castle', 'Sight', 'Town', 'Land', 'Far', 'Chasm', 'Quest', 'Way', 'Place', 'Fort', 'Keep', 'Pit', 'Casino', 'Siphon', 'Dream', 'Spire')          # nothing of these may hang in the air either: mend.py brings loose parts up to what holds them
-FINE = {'Hall': (48, .30), 'Dorm': (48, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
+FINE = {'Hall': (36, float(os.environ.get('THRIFT', 1.3))), 'Dorm': (48, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
+SHARP = {'Ways': 9, 'Keep': 12, 'Pit': 11, 'Fort': 11, 'Siphon': 10, 'Casino': 9, 'Spire': 10}          # the least texels a metre anything there has (up to a picture 512 wide)
 
 
 def family_sprites(names, sheet, part):

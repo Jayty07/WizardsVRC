@@ -30,6 +30,7 @@ Shader "WizardsVRC/PSX Hub Fx"
             #pragma multi_compile_instancing
             #include "UnityCG.cginc"
             #include "PSXCommon.cginc"
+            #include "HubCharm.cginc"
             #include "HubRig.cginc"
             sampler2D _MainTex;
             float _SnapRes, _ColorDepth, _Bright;

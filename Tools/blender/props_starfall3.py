@@ -620,7 +620,7 @@ def RuneRing(s, i):
     else:
         for k in range(8):
             a = TAU * k / 8; q = k / 4 if k <= 4 else (8 - k) / 4; c = (.845 * math.cos(a), 0, .845 * math.sin(a)); s.slab([(.08 * math.cos(t), .08 * math.sin(t)) for t in np.linspace(0, TAU, 11)[:-1]] if q == 1 else crescent(.085, .15 + .3 * q), .008, 'glow', c=c, rot=(90, math.degrees(a), 0))
-        s.slab([(.40 * (1 if k % 2 == 0 else .6) * math.sin(k * TAU / 24), .40 * (1 if k % 2 == 0 else .6) * math.cos(k * TAU / 24)) for k in range(24)], .008, 'glow', rot=(90, 0, 0))
+        R(.225, .016, 20); [s.tube([(g * math.sin(a), 0, g * math.cos(a)) for g in (.265, .44 if k % 2 == 0 else .34)], [.013, .003], 'glow', n=3) for k, a in enumerate(np.linspace(0, TAU, 17)[:-1])]
 
 
 @prop(F, 64, ground=None)

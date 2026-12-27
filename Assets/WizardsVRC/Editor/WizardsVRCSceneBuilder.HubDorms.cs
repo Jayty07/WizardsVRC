@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UdonSharp;
 using UdonSharpEditor;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 using VRC.Udon;
@@ -37,6 +38,12 @@ namespace WizardsVRC.EditorTools
             new DormSurface("Castle stone", "Hub/CastleStone", 4.2f, "#f0e0e8"), new DormSurface("Mermaid scales", "Hub/FishScale", 3f, "#5ab0c8"), new DormSurface("Rose damask", "Hub/Damask", 3f, "#ffb0c0"),
             new DormSurface("Painted tiles", "Hub/PaintedTile", 2.4f, "#ffffff"), new DormSurface("Woven hangings", "Hub/Woven", 3f, "#ffffff"), new DormSurface("Warm brick", "Hub/Herringbone", 2.6f, "#ffc8a8"),
             new DormSurface("Woven reeds", "Hub/Reed", 3f, "#ffffff"), new DormSurface("Beaten brass", "Hub/Rivet", 2.2f, "#ffd078"), new DormSurface("Patched tin", "Hub/PatchTin", 3.4f, "#ffffff"),
+            // (the castle's own rooms' papers: Tools/make_rooms.py)
+            new DormSurface("Strawberry stripes", "Rooms/BerryPaper", 3.2f, "#ffffff"), new DormSurface("Sleeping moons", "Rooms/HushPaper", 3.6f, "#ffffff"), new DormSurface("Counting sheep", "Rooms/SheepPaper", 4.2f, "#ffffff"),
+            new DormSurface("Roses on a trellis", "Rooms/RosePaper", 3.6f, "#ffffff"), new DormSurface("Sea shells", "Rooms/ShellPaper", 3.8f, "#ffffff"), new DormSurface("Swans", "Rooms/SwanPaper", 4f, "#ffffff"),
+            new DormSurface("Crowns", "Rooms/CrestPaper", 3.6f, "#ffffff"), new DormSurface("Old charts", "Rooms/MapPaper", 5f, "#ffffff"), new DormSurface("Moths and keys", "Rooms/QuillPaper", 3.6f, "#ffffff"),
+            new DormSurface("Ferns and acorns", "Rooms/FernPaper", 4f, "#ffffff"), new DormSurface("Little storms", "Rooms/BoltPaper", 4f, "#ffffff"), new DormSurface("Friendly ghosts", "Rooms/GhostPaper", 3.6f, "#ffffff"),
+            new DormSurface("Sunny stripes", "Rooms/PeachStripe", 3.6f, "#ffffff"), new DormSurface("Harlequin", "Rooms/FeatherPaper", 3.6f, "#ffffff"),
         };
 
         private static readonly DormSurface[] DormFloors =
@@ -47,6 +54,11 @@ namespace WizardsVRC.EditorTools
             new DormSurface("Grass", "Terrain/Grass", 3.4f, "#b0cc88"), new DormSurface("Pale marble", "Hub/Marble", 3.4f, "#fbe6cc"), new DormSurface("Wall-to-wall carpet", "Hub/Woven", 2.4f, "#ffd8f0"),
             new DormSurface("Beach sand", "Terrain/DesertSand", 3f, "#f0d8a0"), new DormSurface("Star mosaic", "Hub/StarMosaic", 4f, "#ffffff"),
             new DormSurface("Copper hexagons", "Hub/HexGrate", 2.2f, "#f0b878"), new DormSurface("Party carpet", "Hub/NeonCarpet", 2.8f, "#ffffff"),
+            new DormSurface("Teacup tiles", "Rooms/TeaTiles", 2.7f, "#ffffff"), new DormSurface("Sweetshop tiles", "Rooms/BerryTiles", 2.8f, "#ffffff"), new DormSurface("Old oak, pegged", "Rooms/InnBoards", 2.2f, "#ffffff"),
+            new DormSurface("Autumn leaves", "Rooms/LeafFloor", 3.6f, "#ffffff"), new DormSurface("Suits of cards", "Rooms/SuitFloor", 3.6f, "#ffffff"), new DormSurface("Sheet music", "Rooms/StaveFloor", 4.4f, "#ffffff"),
+            new DormSurface("A carpet of books", "Rooms/BookCarpet", 4f, "#ffffff"), new DormSurface("Sun and moon tiles", "Rooms/SunMoonTiles", 3f, "#ffffff"), new DormSurface("Dragon scales", "Rooms/ScaleMosaic", 3.2f, "#ffffff"),
+            new DormSurface("Star chart", "Rooms/StarChart", 5f, "#ffffff"), new DormSurface("Night under glass", "Rooms/HexGlass", 3.4f, "#ffffff"), new DormSurface("Clouds to lie on", "Rooms/DreamCarpet", 4.4f, "#ffffff"),
+            new DormSurface("Painter's boards", "Rooms/SplashBoards", 3.6f, "#ffffff"),
         };
 
         private static readonly DormSurface[] DormCeilings =
@@ -55,6 +67,7 @@ namespace WizardsVRC.EditorTools
             new DormSurface("Night sky", "Hub/StarPaper", 4f, "#ffffff"), new DormSurface("Sooty brick", "Hub/SootBrick", 3f, "#e8b0a0"), new DormSurface("Ice", "Hub/Marble", 3.4f, "#a8e4ff"),
             new DormSurface("Cave rock", "Terrain/MountainRock", 5f, "#8a78b0"), new DormSurface("Dark beams", "Street/Timber", 1.6f, "#cf9a6c"), new DormSurface("White plaster", "Street/Stucco", 4f, "#fff4e0"),
             new DormSurface("Blossom", "Hub/Foliage", 4f, "#ffa6cc"),
+            new DormSurface("Painted dawn", "Rooms/DawnSky", 7f, "#ffffff"), new DormSurface("Drawn-up velvet", "Rooms/PleatSky", 4f, "#ffffff"), new DormSurface("Northern lights", "Rooms/Aurora", 8f, "#ffffff"),
         };
 
         // Each thing in the eight styles, as the stylist's board calls it.
@@ -135,6 +148,16 @@ namespace WizardsVRC.EditorTools
                 lights[k] = new HubLight { lamps = lamps, tree = new LightTree(all, n / 9) };
                 lights[k].Ready();
             }
+            // What they do by themselves: a sheet of numbers for the lot (HubRigs.cs), every hub's its own.
+            var sheet = new RigSheet();
+            foreach (var q in pieces.Values)
+            {
+                q.rig = RigOf(q.model);
+                if (q.rig != null) sheet.Add(q);
+            }
+            Vector4 start;
+            AssetDatabase.DeleteAsset(DormRigsPath(paper.name));
+            AssetDatabase.CreateAsset(sheet.Numbers(paper.name + "_DormRigs", out start), DormRigsPath(paper.name));
             HubPaper dorm = DormPaper();
             var names = new List<string>(pieces.Keys);
             var done = new HubPart[names.Count];
@@ -160,7 +183,13 @@ namespace WizardsVRC.EditorTools
                 done[i] = DormPart(paper, dorm, pieces[names[i]], names[i], lights[char.IsDigit(last) ? last - '0' : 0], shine[i], outside, s);
                 return s;
             }, s => { });
-            foreach (var p in done) if (p != null) made.Add(PackCorners(p.name, p.tile.ToArray(), p.triangles, p.roams ? RoomLayout : TileLayout));
+            foreach (var p in done)
+            {
+                if (p.tile.Count > 0) { made.Add(PackCorners(p.name, p.tile.ToArray(), p.triangles, TileLayout)); continue; }
+                Mesh m = PackCorners(p.name, p.room.ToArray(), p.triangles, RoomLayout, p.second);
+                m.bounds = new Bounds(m.bounds.center, m.bounds.size + Vector3.one * (p.triangles.Count > p.second ? 1.6f : 0.8f));     // (what moves may reach a little further than where it stood)
+                made.Add(m);
+            }
             // What each can be bumped into by (the room's up a step from z 5.5 on).
             foreach (string n in names)
             {
@@ -197,13 +226,13 @@ namespace WizardsVRC.EditorTools
         {
             var f = q.form;
             LightPiece(q, light, s);
-            var to = new HubPart { name = "Dorm|" + name, roams = true };       // (roams: painted, not tiled; see above)
+            var to = new HubPart { name = "Dorm|" + name };
             int n = f.corners.Length;
+            bool joints = q.rig != null && f.jointA != null;
             for (int part = 0; part < f.triangles.Length; part++)
             {
                 string w = f.wears[part];
                 bool tiled = w[0] == '@';
-                if (tiled) to.roams = false;
                 int cut = w.IndexOf("__");
                 string slot = tiled ? "" : cut > 0 ? w.Substring(cut + 2) : "";
                 Vector4 page = Vector4.zero;
@@ -230,7 +259,7 @@ namespace WizardsVRC.EditorTools
                     int at = s.map[v];
                     if (at < 0)
                     {
-                        s.map[v] = at = to.tile.Count;
+                        s.map[v] = at = tiled ? to.tile.Count : to.room.Count;
                         Seen e = s.seen[s.spotOf[v]];
                         Vector3 p = s.at[v], face = s.face[v];
                         float day, lamp = 0f, fire = 0f;
@@ -249,19 +278,27 @@ namespace WizardsVRC.EditorTools
                         }
                         if (f.shade != null) { float dark = Mathf.Lerp(1f, f.shade[v].grayscale, f.shade[v].a); day *= dark; lamp *= dark; fire *= dark; }
                         Vector2 uv = f.uvs[v];
-                        var c = new TileCorner { at = p, light = new Color32(Kept(day), Kept(lamp), Kept(fire), glow) };
-                        if (tiled) { c.u = Mathf.FloatToHalf(uv.x); c.v = Mathf.FloatToHalf(uv.y); }
+                        var kept = new Color32(Kept(day), Kept(lamp), Kept(fire), glow);
+                        if (tiled) to.tile.Add(new TileCorner { at = p, light = kept, u = Mathf.FloatToHalf(uv.x), v = Mathf.FloatToHalf(uv.y) });
                         else
-                        {
-                            c.u = (ushort)(Mathf.Clamp01(page.x + uv.x * page.z) * 65535f + 0.5f);
-                            c.v = (ushort)(Mathf.Clamp01(page.y + uv.y * page.w) * 65535f + 0.5f);
-                            c.tile = new Color32(Byte(Mathf.Sqrt(ol.r)), Byte(Mathf.Sqrt(ol.g)), Byte(Mathf.Sqrt(ol.b)), whose);
-                        }
-                        to.tile.Add(c);
+                            to.room.Add(new RoomCorner
+                            {
+                                at = p, light = kept, u = Sixteen(page.x + uv.x * page.z), v = Sixteen(page.y + uv.y * page.w),
+                                r = Sixteen(Mathf.Sqrt(ol.r)), g = Sixteen(Mathf.Sqrt(ol.g)), b = Sixteen(Mathf.Sqrt(ol.b)), whose = (ushort)(whose * 257),
+                                jointA = joints ? JointOf(q, f.jointA[v]) : (ushort)0, jointB = joints ? JointOf(q, f.jointB[v]) : (ushort)0, pull = joints ? Sixteen(f.pull[v]) : (ushort)0,
+                            });
                     }
                     to.triangles.Add(at);
                 }
             }
+            to.second = to.triangles.Count;
+            if (q.rig == null || to.tile.Count > 0) return to;
+            // What comes off it (steam, sparks, snoring): cards, drawn in the renderer's second material.
+            var cards = new HubPart();
+            AddEffects(q, cards, paper);
+            int first = to.room.Count;
+            foreach (var c in cards.fx) to.room.Add(new RoomCorner { at = c.at, light = c.light, u = c.u, v = c.v, r = c.a, g = c.b, b = c.c, whose = c.d });
+            foreach (int t in cards.triangles) to.triangles.Add(first + t);
             return to;
         }
 
@@ -278,12 +315,13 @@ namespace WizardsVRC.EditorTools
             return s;
         }
 
-        private static GameObject DormPiece(Transform parent, string name, Mesh m, Material mat)
+        /// <summary>fx: what the things' effects are drawn in (none on walls and floors).</summary>
+        private static GameObject DormPiece(Transform parent, string name, Mesh m, Material mat, Material fx = null)
         {
             var go = Child(parent, name, Vector3.zero).gameObject;
             go.AddComponent<MeshFilter>().sharedMesh = m;
             var r = go.AddComponent<MeshRenderer>();
-            r.sharedMaterial = mat;
+            r.sharedMaterials = fx != null ? new[] { mat, fx } : new[] { mat };
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             r.receiveShadows = false;
             r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
@@ -308,8 +346,10 @@ namespace WizardsVRC.EditorTools
             mats.room.SetColor("_Day", new Color(0.76f, 0.7f, 0.82f));
             mats.roomTiles.SetColor("_Day", new Color(0.76f, 0.7f, 0.82f));
             foreach (var m in new[] { mats.room, mats.roomTiles }) m.SetColor("_Fire", new Color(1f, 0.68f, 0.36f));
-            Material front = HubMat(paper.name + "_DormFront", "HUB_ROOM");
+            Material front = HubMat(paper.name + "_DormFront", "HUB_ROOM HUB_RIG");
             front.mainTexture = mats.room.mainTexture;
+            front.SetTexture("_Rigs", mats.room.GetTexture("_Rigs"));
+            front.SetVector("_RigsAt", mats.room.GetVector("_RigsAt"));
             front.SetFloat("_GlowAlpha", 1f);
             front.SetColor("_Day", new Color(1f, 0.95f, 0.98f));
 
@@ -529,9 +569,9 @@ namespace WizardsVRC.EditorTools
 
             // ---- the door, its crest, the plate beside it
             Transform hinge = Child(t, "Door", new Vector3(-3.85f, 0f, -0.05f));
-            var leaf = DormPiece(hinge, "Leaf", get("DormDoor"), front);
+            var leaf = DormPiece(hinge, "Leaf", get("DormDoor"), front, mats.roomFx);
             HubClick(ClickBox(hinge, "Handle", new Vector3(0.93f, 1.42f, 0f), Quaternion.identity, new Vector3(1.86f, 2.8f, 0.34f)), room, nameof(DormRoom.DoorClicked), "Door", b);
-            var crest = DormPiece(hinge, "Crest", get("DormCrest0"), front);
+            var crest = DormPiece(hinge, "Crest", get("DormCrest0"), front, mats.roomFx);
             crest.transform.localPosition = new Vector3(0.93f, 2.02f, -0.075f);
             crest.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             room.door = hinge;
@@ -539,7 +579,7 @@ namespace WizardsVRC.EditorTools
             var stop = Child(t, "DoorShut", new Vector3(-2.9f, 1.45f, -0.1f)).gameObject;
             stop.AddComponent<BoxCollider>().size = new Vector3(1.9f, 2.9f, 0.16f);
             room.doorway = stop;
-            var plate = DormPiece(t, "Plate", get("DormPlate"), front);
+            var plate = DormPiece(t, "Plate", get("DormPlate"), front, mats.roomFx);
             plate.transform.localPosition = new Vector3(-0.12f, 2.36f, -0.33f);
             plate.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
             plate.transform.localScale = Vector3.one * 1.12f;
@@ -561,14 +601,14 @@ namespace WizardsVRC.EditorTools
             room.floors = DormPiece(inside, "Floor", get("DormFloor"), mats.roomTiles).GetComponent<Renderer>();
             room.ceiling = DormPiece(inside, "Ceiling", get("DormCeil"), mats.roomTiles).GetComponent<Renderer>();
             var painted = new List<Renderer>();
-            painted.Add(DormPiece(inside, "Woodwork", get("DormTrim"), mats.room).GetComponent<Renderer>());
-            var board = DormPiece(inside, "Board", get("DormBoard"), mats.room);
+            painted.Add(DormPiece(inside, "Woodwork", get("DormTrim"), mats.room, mats.roomFx).GetComponent<Renderer>());
+            var board = DormPiece(inside, "Board", get("DormBoard"), mats.room, mats.roomFx);
             board.transform.localPosition = new Vector3(-0.45f, 1.6f, 0.02f);
             painted.Add(board.GetComponent<Renderer>());
-            var mirror = DormPiece(inside, "MirrorFrame", get("DormMirror"), mats.room);
+            var mirror = DormPiece(inside, "MirrorFrame", get("DormMirror"), mats.room, mats.roomFx);
             mirror.transform.localPosition = new Vector3(2.3f, 0.12f, 0.02f);
             painted.Add(mirror.GetComponent<Renderer>());
-            painted.Add(DormPiece(inside, "Fire", get("DormFire"), mats.room).GetComponent<Renderer>());
+            painted.Add(DormPiece(inside, "Fire", get("DormFire"), mats.room, mats.roomFx).GetComponent<Renderer>());
             DormFlames(inside, new Vector3(4.74f, 0.34f, 2.9f));
             foreach (string n2 in new[] { "Trim", "Board", "Mirror" })
             {
@@ -589,7 +629,7 @@ namespace WizardsVRC.EditorTools
             room.things = new MeshFilter[DormThings.Length];
             for (int i = 0; i < DormThings.Length; i++)
             {
-                var go = DormPiece(inside, DormThings[i], get("Dorm" + DormThings[i] + 0), mats.room);
+                var go = DormPiece(inside, DormThings[i], get("Dorm" + DormThings[i] + 0), mats.room, mats.roomFx);
                 room.things[i] = go.GetComponent<MeshFilter>();
                 painted.Add(go.GetComponent<Renderer>());
             }

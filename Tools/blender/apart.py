@@ -24,6 +24,18 @@ def _key(path):
     return _hash[path]
 
 
+def _finished(fam, name):
+    """A fine family's model as build.py keeps it, if it's been made since its lines last changed: its triangles."""
+    import build
+    import pickle
+    e = next(e for e in _reg[fam] if e[0] == name); p = build._kept(fam, e)
+    if not os.path.exists(p):
+        return None
+    with open(p, 'rb') as f:
+        m = pickle.load(f)[0]
+    return np.array([m.v[[q[0], q[k], q[k + 1]]] for q in m.polys for k in range(1, len(q) - 1)], np.float32).reshape(-1, 3, 3)
+
+
 def shape(model, fresh=False):
     """A model's triangles as the game gets them, (n, 3, 3), in its own metres. Kept from one time to the next beside the system's other temporary files."""
     global _reg
@@ -39,20 +51,27 @@ def shape(model, fresh=False):
     fam, name = model.split('/'); _, make, _tx, o = next((e for e in _reg.get(fam, ()) if e[0] == name), (None,) * 4)
     if make is None:
         raise KeyError('no model ' + model)
-    own = os.path.exists(os.path.join(HERE, 'way_%s.py' % fam.lower())); f = make
+    own = os.path.exists(os.path.join(HERE, 'way_%s.py' % fam.lower())); f = getattr(make, 'draws', make)
     while getattr(f, '__closure__', None) and any(callable(c.cell_contents) and getattr(c.cell_contents, '__module__', '').startswith('props') for c in f.__closure__):
         f = next(c.cell_contents for c in f.__closure__ if callable(c.cell_contents) and getattr(c.cell_contents, '__module__', '').startswith('props'))
-    src = inspect.getsourcefile(f); kit = [os.path.join(HERE, 'psxkit', q) for q in ('sculpt.py', 'finish.py', 'native.c')] + ([os.path.join(HERE, q) for q in ('mend.py', 'mend.c')] if fam in build.MENDED else []); fine = build.FINE.get(fam); out = os.path.join(tempfile.gettempdir(), 'wizardsvrc_shapes'); os.makedirs(out, exist_ok=True)
-    path = os.path.join(out, '%s_%s_%s.npy' % (fam, name, hashlib.md5((''.join(_key(q) for q in [src] + kit) + repr(mend.backs_of(fam, name) or '')).encode()).hexdigest()[:12]))
+    src = inspect.getsourcefile(f); kit = [os.path.join(HERE, 'psxkit', q) for q in ('sculpt.py', 'finish.py', 'native.c')] + ([os.path.join(HERE, q) for q in ('mend.py', 'mend.c')] if fam in build.MENDED else []) + ([os.path.join(HERE, q) for q in ('fine.py', 'hall_kit.py')] if build.FINE.get(fam) else []); fine = build.FINE.get(fam); out = os.path.join(tempfile.gettempdir(), 'wizardsvrc_shapes'); os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, '%s_%s_%s.npy' % (fam, name, hashlib.md5((''.join(_key(q) for q in [src] + kit) + repr(mend.backs_of(fam, name) or '') + repr(build.FINE.get(fam) or '')).encode()).hexdigest()[:12]))
     if not own and os.path.exists(path):
         T = np.load(path)
     else:
-        s = Sculpt(name); s.hewn = o.get('hewn', 0.0 if fine else .026); s.thrift = o.get('thrift', fine[1] if fine else 1.0 if own or fam in build.LEAN else 0.0); make(s)
-        if fam in build.MENDED:
-            mend.mended(s, fam, o)
-        mend.backed(s, fam); s.bones = {}
-        if any(s.floose) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') and name != 'Card':
-            finish.face_out(s, o.get('behind') or build.shut(fam, name), fam == 'Town')
+        if fine and not own:            # (as it came out: which of build.sculpted's ways it took)
+            T = _finished(fam, name)
+            if T is not None:
+                _shape[model] = T; return T
+            build.MAKING = fam; s, _ = build.sculpted(fam, (name, make, _tx, o))
+        else:
+            s = Sculpt(name); s.hewn = o.get('hewn', 0.0 if fine else .026); s.thrift = o.get('thrift', fine[1] if fine else 1.0 if own or fam in build.LEAN else 0.0); make(s)
+            if fam in build.MENDED:
+                mend.mended(s, fam, o)
+            mend.backed(s, fam)
+            if any(s.floose) and fam in ('Town', 'Arch', 'Land', 'Far', 'Castle', 'Fx', 'Room', 'Sight', 'Works', 'Crag') and name != 'Card':
+                finish.face_out(s, o.get('behind') or build.shut(fam, name), fam == 'Town')
+        s.bones = {}
         if not own and fam in build.LEAN:
             finish.drop_hidden(s, o.get('ground', 'foot'))
         finish.part_flats(s); v, polys, _st, _src = finish._polys(s); T = np.array([v[[q[0], q[k], q[k + 1]]] for q in polys for k in range(1, len(q) - 1)], np.float32).reshape(-1, 3, 3)

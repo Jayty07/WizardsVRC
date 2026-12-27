@@ -198,7 +198,7 @@ def room(w, move=True, say=True):
 
 HUNG = re.compile(r'WallBit|BeastSkull|NetFloats|Picture|Ladder|Range$|Hearth$|Niche|VaultDoor|FossilSlab|NameBoard|Banner|Board(Big|Small)|WallThing|Clock|Sconce|Lantern(?!String)|WallLamp|Mirror|Painting|Portrait|Shelf|WallNiche|WandRack|Ristra|Telegraph|Rack')          # (on a wall)
 STRUNG = re.compile(r'LanternString|Cord|PaperLine|PaperLights|FlagLine|Laundry|WashLine|WashingLine|Bunting|Chandelier|Pendant|HangLamp|Canopy|Curtain|Swag|Cloud|Mobile|Awning|Sail|Rope|Bridge')          # (off lines and beams)
-PLANTED = re.compile(r'^(Green|Land|Crag)/|GlowCaps|Crystal|Meadow|GhostReed|Shroom|Coral|Kelp|Heap|Pebble|Drift|Driftwood')          # (its foot's in the ground, and may be)
+PLANTED = re.compile(r'^(Green|Land|Crag)/|GlowCaps|Crystal|Meadow|GhostReed|Shroom|Coral|Kelp|Heap|Pebble|Drift|Driftwood|Hall/(Bloom|Grasses|Glowcaps|FairyRing|BigCap|Bush|Hedge|Topiary|Rock|Cairn|CastleTree|ToadStool|HollowLog|OldStump|DriftLog|VegBed|FlowerBed|Cactus|StarCrystals)')          # (its foot's in the ground, and may be)
 
 
 def tidy_town(L, say=True, rounds=3):
@@ -225,7 +225,7 @@ def tidy_town(L, say=True, rounds=3):
         gone.update(j for j in with_it(i) if L.items[j]['k'] != 'k')
     small -= gone
     for _ in range(rounds):                                 # ---- nothing in the air
-        up = [i for i, _p in floating(L, sorted(small - gone)) if not STRUNG.search(L.items[i]['model'])]
+        up = [i for i, _p in floating(L, sorted(small - gone)) if not STRUNG.search(L.items[i]['model']) and L.items[i].get('fix') not in ('ceiling', 'chain')]          # (those know what they hang from: lay_starfall_props.hang)
         if not up:
             break
         every = [i for i, q in enumerate(L.items) if q['k'] == 'm' and 'x' not in q['flags'] and i not in gone]; P = {i: apart.placed(L.items[i]) for i in every}; own = np.repeat(every, [len(P[i]) for i in every]); T = np.concatenate([P[i] for i in every]); mid = T.reshape(-1, 3).mean(0); O, D, W, plan = [], [], [], {}

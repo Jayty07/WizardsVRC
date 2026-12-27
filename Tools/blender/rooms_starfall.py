@@ -216,10 +216,11 @@ f.deck(3.3, [(-W(2.2), 2.2), (-5.9, 2.2), (-5.9, 5.4), (-7.5, 5.4), (-7.5, 16.6)
 
 # ---- two suites to a bay: a sitting room up a step, a kitchen, a bath under the loft, the bed up in it
 f = FLOORS['Suites'] = plan()
-f.wall((0, 4.7), (0, 25.95), 0, 7.05, .24, 'tpaper', None)
-for q in (-1, 1):
+f.area(0, rect(0, 16, 4.7, 26), 'tfloor2'); f.area(0, rect(-16, 16, .9, 4.7), 'tcloth')
+for q in (-1, 1):                         # (each has its own paper, on its own side of the wall between)
+    f.wall((q * .061, 4.7), (q * .061, 25.95), 0, 7.05, .118, 'tpaper2' if q > 0 else 'tpaper', None)
     for a, b, y, h in ((0, 5.2, 0, 7.05), (7.0, W(4.7), 0, 7.05), (5.2, 7.0, 2.8, 4.25)):
-        f.wall((q * a, 4.7), (q * b, 4.7), y, h, .24, 'tpaper', None)
+        f.wall((q * a, 4.7), (q * b, 4.7), y, h, .24, 'tpaper2' if q > 0 else 'tpaper', None)
     [f.post(q * x, 4.7, 0, 2.8, .20) for x in (5.2, 7.0)]; f.area(.36, [(q * 7.6, 5.9), (q * W(5.9), 5.9), (q * W(16.4), 16.4), (q * 8.0, 16.4)], 'tdeck'); f.stair((q * 6.7, 11.2), (q * 7.8, 11.2), 2.4, 0, .36)
     f.deck(3.1, [(q * .13, 17.6), (q * W(17.6), 17.6), (q * W(25.9), 25.9), (q * .13, 25.9)], .26, 'tdeck', 'twood', 'twood'); f.flight((q * .95, 10.0), (q * .95, 17.6), 1.35, 0, 3.1, rail=(0, 1) if q < 0 else (1, 0)); f.rail([(q * 1.75, 17.66), (q * (W(17.6) - .4), 17.66)], 3.1); [f.post(q * x, 17.8, 0, 2.84) for x in (4.6, 9.4)]
 

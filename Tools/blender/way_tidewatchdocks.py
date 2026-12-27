@@ -47,7 +47,7 @@ def look(L):
         L.tile(n, 'Hub/PaintBoard', c, 3.0)
     for n, c in zip(ROOFS, ('#5a7088', '#7a6a6a', '#4e6a6a')):
         L.tile(n, 'Street/Shingles', c, 2.4)
-    L.tile('Water', 'Hub/Marble', '#5a9aa4', 3.0, .1); L.say('waterdeep', '#17434e'); L.say('watershallow', '#4c8c90'); L.say('waterwave', '.10,8'); L.say('wateralpha', '.9')
+    L.tile('Water', 'Hub/Ripple', '#5a9aa4', 3.0, .1); L.say('waterdeep', '#17434e'); L.say('watershallow', '#4c8c90'); L.say('waterwave', '.10,8'); L.say('wateralpha', '.9')
     T.daylight(L, '128,24', '#ffd8b0*0.72', '#7c8c9c', '#a8a49c', '#4c5450', bounce='#5a7088*0.30', fill='300,40', filllight='#7a94b0*0.34')
 
 

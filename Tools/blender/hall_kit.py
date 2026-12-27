@@ -199,7 +199,7 @@ def bookrow(s, x0, x1, y, z, d, h, seed=0, lean=True, bone=None):
         w = min(r.uniform(.028, .062), x1 - x); q = h * r.uniform(.58, .90); a = 0
         if lean and r.random() < .10 and x + w + .05 < x1:
             a = r.uniform(6, 13); w += .02
-        block(s, (x + w / 2, y + q / 2, z - d * .5), (w - .003, q, d * r.uniform(.80, .96)), 'b%d' % r.integers(8), 0, (0, 0, a), bone=bone); x += w
+        spine(s, (x + w / 2, y + q / 2, z - d * .5), (w - .003, q, d * r.uniform(.80, .96)), 'b%d' % r.integers(8), (0, 0, a), bone=bone); x += w
 
 
 # ------------------------------------------------------------------ pots and plants

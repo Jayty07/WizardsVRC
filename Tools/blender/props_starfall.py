@@ -22,7 +22,7 @@ GROTTO, COMMONS, GARDEN, HALL, GALLERY, UPPER, CANOPY, NEST = -4.5, 1.5, 4.5, 6.
 R_TREE, R_COMMONS, R_WALK, R_CANAL0, R_CANAL1, R_GARDEN, R_PROM, R_ARC, R_ROOM, R_BACK, R_SEA = 15, 33, 34.5, 42, 48, 72, 73.5, 82, 90, 116, 134
 BAY = 15.0
 WALL = [((-40, -40, -9), (40, 60, -.02))]
-TILES = ('Wall', 'Roof', 'Trim', 'Stone', 'Gold', 'Cloth', 'Bark', 'Leaf', 'Grass', 'Rock', 'Water', 'Pave', 'Mosaic', 'Floor', 'Paper', 'Wood', 'Bed', 'Hedge', 'Ceil', 'Ring', 'Step', 'Side', 'Deck', 'Floor2')
+TILES = ('Wall', 'Roof', 'Trim', 'Stone', 'Gold', 'Cloth', 'Bark', 'Leaf', 'Grass', 'Rock', 'Water', 'Pave', 'Mosaic', 'Floor', 'Paper', 'Wood', 'Bed', 'Hedge', 'Ceil', 'Ring', 'Step', 'Side', 'Deck', 'Floor2', 'Paper2')
 
 
 def mats(s, step=5.0):
@@ -590,7 +590,7 @@ def Arcade(s, i):
         for k, x in enumerate(X[:-1]):
             s.box((x, .22, z), (.8, .44, .8), 'ttrim', bevel=.03); s.tube([(x, .4, z), (x, 2.8, z), (x, 5.4, z)], [.26, .20, .24], 'twood', n=8); [s.belt((x, y, z), .25, .25, .14, .04, 'gold', n=8) for y in (.8, 4.9)]; [s.tube(bend([(x, 4.5, z), (x + q * .9, 5.4, z), (x + q * 1.9, 6.2, z)], 3), [.18, .16, .15, .15], 'darkt', n=5) for q in (-1, 1)]
         s.box((0, 6.55, z), (2 * hw, .55, .5), 'twood', bevel=.02); [s.tube(bend([(X[k] + .6, 6.4, z), ((X[k] + X[k + 1]) / 2, 5.5, z), (X[k + 1] - .6, 6.4, z)], 6), .05, 'rope', n=3) for k in range(3)]; [s.blob(((X[k] + X[k + 1]) / 2 + q * w * .22, 5.62 - .0, z), (.15, .18, .15), 'lampg', n=6, k=4) for k in range(3) for q in (-1, 0, 1)]
-    a, b = -8.25, .05; quadz(s, [(-half(a), H, a), (half(a), H, a), (half(b), H, b), (-half(b), H, b)], 'tpave' if i == 0 else 'twood', (0, 1, 0)); quadz(s, [(-half(a), 7.0, a), (half(a), 7.0, a), (half(b), 7.0, b), (-half(b), 7.0, b)], 'tceil', (0, -1, 0))
+    a, b = -8.25, .05; quadz(s, [(-half(a), H, a), (half(a), H, a), (half(b), H, b), (-half(b), H, b)], 'tpave' if i == 0 else 'tdeck', (0, 1, 0)); quadz(s, [(-half(a), 7.0, a), (half(a), 7.0, a), (half(b), 7.0, b), (-half(b), 7.0, b)], 'tceil', (0, -1, 0))
     s.rings([[(q * half(a - o), y, a - o) for o, y in ((-.2, 6.9), (.14, 7.02), (.14, H + .0), (-.2, H + .02))] for q in (-1, 1)], 'ttrim', crease=20, cap0=False, cap1=False)
     for x in np.linspace(-.86, .86, 7):
         s.box((x * half(-4), 6.86, -4), (.30, .34, 7.4), 'dark' if i else 'twood', bevel=.02)
@@ -751,19 +751,67 @@ def Roof(s, i):
         dormer(-7.4, 1.4); dormer(7.4, 1.4); s.rings([s.ring((0, y, 12.6), q, q, 8, phase=.5) for y, q in ((8.4, 2.4), (11.0, 2.2), (11.2, 2.6))], 'twall', crease=20); [s.tube([(1.9 * math.cos(a), 11, 12.6 + 1.9 * math.sin(a)), (1.9 * math.cos(a), 14, 12.6 + 1.9 * math.sin(a))], .16, 'ttrim', n=5) for a in np.linspace(0, TAU, 9)[:-1]]; s.blob((0, 12.4, 12.6), (.9, 1.1, .9), 'lampg', n=8, k=5); s.rings([s.ring((0, y, 12.6), q, q, 8, phase=.5) for y, q in ((13.9, 2.7), (14.3, 2.3), (15.8, 1.5), (17.4, .5), (18.6, .06))], 'troof', crease=40); s.tube([(0, 18.4, 12.6), (0, 20.6, 12.6)], .07, 'gold', n=4); s.slab([(-1.1, 0), (.9, .10), (1.3, .5), (.7, .42), (.5, .9), (-.2, .5), (-.9, .75), (-.7, .3)], .08, 'gold', c=(0, 19.9, 12.6))
 
 
-@prop(F, 64, ground=None)
-def Garden(s):
-    """The roof garden over the southern halls: paving, a parapet at its back with the sea beyond, raised beds, a pergola of roses. The bay's whole depth at y 0."""
+@prop(F, 64, n=4, ground=None)
+def Garden(s, i):
+    """A roof garden over the southern halls: paving, a parapet at its back with the sea beyond, and in it 0 lawns and a pergola of roses, 1 round lawns and a tunnel of wisteria,
+    2 the kitchens' beds and bean poles, 3 a lily pool, a lawn and an arbour. The bay's whole depth at y 0."""
     mats(s, 6.0); quadz(s, [(-half(0), 0, 0), (half(0), 0, 0), (half(28), 0, 28), (-half(28), 0, 28)], 'tpave', (0, 1, 0)); s.rings([[(q * half(z), y, z) for z, y in ((27.2, -.4), (28.4, -.4), (28.4, 1.15), (27.2, 1.15))] for q in (-1, 1)], 'tstone', crease=20, cap0=False, cap1=False); s.rings([[(q * half(z), y, z) for z, y in ((27.0, 1.15), (28.6, 1.15), (28.6, 1.4), (27.0, 1.4))] for q in (-1, 1)], 'ttrim', crease=20, cap0=False, cap1=False)
-    for q in (-1, 1):
-        s.rings([[(q * 9.4 + a * 3.2, y, 13.4 + b * 6.0) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y in (0, .62)], 'ttrim', cap1='thedge', crease=20, cap0=False)
-        for k in range(7):
-            p = (q * (8.0 + (k * 1.7) % 3.4), .6, 8.6 + 1.6 * k); flower(s, p, .7 + .2 * (k % 3), .26, k % 3); clump(s, (p[0] - q * .8, .6, p[2] + .6), .6, n=7, b=3)
-    for z in (9.5, 13.5, 17.5):
-        [s.tube([(q * 2.6, 0, z), (q * 2.5, 3.3, z)], [.16, .13], 'twood', n=6) for q in (-1, 1)]; s.tube([(-3.4, 3.45, z), (0, 3.62, z), (3.4, 3.45, z)], .15, 'twood', n=4)
-    [s.tube([(x, 3.62, 8.6), (x, 3.62, 18.4)], .10, 'twood', n=4) for x in (-2.6, -1.3, 0, 1.3, 2.6)]
-    for k in range(22):
-        x, z = (-2.8 + (k * 1.93) % 5.6), 8.8 + (k * 2.7) % 9.4; s.blob((x, 3.74 + .1 * (k % 2), z), (.55, .24, .5), 'leaf', n=6, k=3); s.blob((x + .2, 3.92, z - .2), (.16, .13, .16), 'petal', n=6, k=3); s.blob((x - .2, 3.48, z + .3), (.13, .13, .13), 'petal', n=6, k=3) if k % 2 else None
+    r = np.random.default_rng(40 + i)
+
+    def bed(x, z, w, d, top, h=.62, n=0, rim='ttrim'):          # raised, its edge a hand higher than what's in it
+        P = lambda k: [(x + a * (w / 2 - k), z + b * (d / 2 - k)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] if not n else [(x + (w / 2 - k) * math.cos(TAU * (q + .5) / n), z + (d / 2 - k) * math.sin(TAU * (q + .5) / n)) for q in range(n)]
+        s.rings([[(a, y, b) for a, b in P(k)] for k, y in ((0, 0), (0, h), (.26, h), (.26, h - .10))], rim, crease=20, cap0=False, cap1=False); quadz(s, [(a, h - .09, b) for a, b in P(.25)], top, (0, 1, 0))
+    flowers = lambda q, n, x0, z0, dx, dz: [(flower(s, (q * (x0 + (k * 1.7) % dx), .5, z0 + dz * k / n), .7 + .2 * (k % 3), .26, k % 3), clump(s, (q * (x0 - .8 + (k * 1.7) % dx), .5, z0 + .6 + dz * k / n), .5 + .12 * (k % 3), n=9, b=5)) for k in range(n)]
+    leaf = lambda c, z, a, b: s.blob(c, z, 'leaf', n=6, k=3) or None
+    if i == 0:
+        for q in (-1, 1):
+            bed(q * 9.4, 13.4, 6.4, 12.0, 'tgrass'); flowers(q, 7, 8.0, 8.6, 3.4, 11.2)
+        for z in (9.5, 13.5, 17.5):
+            [s.tube([(q * 2.6, 0, z), (q * 2.5, 3.5, z)], [.16, .13], 'twood', n=6) for q in (-1, 1)]; s.tube([(-3.4, 3.45, z), (0, 3.62, z), (3.4, 3.45, z)], .15, 'twood', n=4)
+        [s.tube([(x, 3.62, 8.6), (x, 3.62, 18.4)], .10, 'twood', n=4) for x in (-2.6, -1.3, 0, 1.3, 2.6)]
+        for k in range(22):
+            x, z = (-2.8 + (k * 1.93) % 5.6), 8.8 + (k * 2.7) % 9.4; s.blob((x, 3.74 + .1 * (k % 2), z), (.55, .24, .5), 'leaf', n=6, k=3); s.blob((x + .2, 3.92, z - .2), (.16, .13, .16), 'petal', n=6, k=3); s.blob((x - .2, 3.48, z + .3), (.13, .13, .13), 'petal', n=6, k=3) if k % 2 else None
+    elif i == 1:
+        for q in (-1, 1):
+            for z, w in ((9.4, 5.6), (17.0, 6.6)):
+                bed(q * 9.3, z, w, w, 'tgrass', n=8); [flower(s, (q * 9.3 + w * .36 * math.cos(a), .52, z + w * .36 * math.sin(a)), .55 + .15 * (k % 3), .22, k % 3) for k, a in enumerate(np.arange(5) * TAU / 5 + z)]
+        Z = np.linspace(7.6, 19.2, 7)
+        for n, z in enumerate(Z):                               # hoops, and what's grown over them
+            s.tube(bend([(-2.5, -.02, z), (-2.45, 2.1, z), (-1.5, 3.35, z), (0, 3.75, z), (1.5, 3.35, z), (2.45, 2.1, z), (2.5, -.02, z)], 10), .085, 'iron', n=5)
+        for x, y in ((-2.44, 1.9), (-1.62, 3.22), (0, 3.74), (1.62, 3.22), (2.44, 1.9)):
+            s.tube([(x, y, Z[0] - .1), (x, y, Z[-1] + .1)], .05, 'iron', n=4)
+        for k in range(26):
+            x, y = ((-1.62, 3.22), (0, 3.74), (1.62, 3.22), (-2.44, 1.9), (0, 3.74), (2.44, 1.9))[k % 6]; z = 7.8 + (k * 3.17) % 11.2; s.blob((x, y + .06, z), (.62, .30, .66), 'leaf', n=6, k=3)
+            if k % 3 != 1:
+                s.rings([s.ring((x * .92, y - .02 - d, z + .1), g, g, 5) for d, g in ((0, .15), (.22, .17), (.5, .11), (.78, .03))], 'petal', crease=40, cap0=False)
+    elif i == 2:
+        for q in (-1, 1):
+            for n, z in enumerate((8.6, 12.9, 17.2)):
+                bed(q * 9.4, z, 6.0, 2.9, 'tbed', .5, rim='twood')
+                for a in range(2):
+                    for b in range(5):
+                        x, zz = q * 9.4 - 2.1 + 1.05 * b, z - .55 + 1.1 * a; m = (n + (q > 0)) % 3
+                        if m == 0:                              # cabbages
+                            s.blob((x, .55, zz), (.30, .26, .30), 'leaf', n=7, k=4); [s.blob((x + .27 * math.cos(t), .48, zz + .27 * math.sin(t)), (.20, .06, .16), 'leaf', n=5, k=3) for t in np.arange(4) * TAU / 4 + b]
+                        elif m == 1:                            # carrots, one out already
+                            clump(s, (x, .42, zz), .46, n=5, b=2); s.rings([s.ring((x, y, zz), g, g, 6) for y, g in ((.38, .13), (.50, .12), (.53, .03))], 'petal', crease=40, cap0=False)
+                        else:                                   # a row of something tall
+                            clump(s, (x, .40, zz), .85, n=6, b=3); flower(s, (x + .2, .40, zz), .8 + .15 * (b % 3), .22, b % 3) if (a + b) % 2 else None
+        for z in (9.0, 13.4, 17.8):                             # beans, up their poles
+            [s.tube([(x + 1.05 * math.cos(t), -.02, z + 1.05 * math.sin(t)), (x - .16 * math.cos(t), 3.3, z - .16 * math.sin(t))], .05, 'twood', n=4) for x in (-1.7, 1.7) for t in np.arange(5) * TAU / 5]; [s.belt((x, 2.88, z), .13, .13, .14, .05, 'rope', n=8) for x in (-1.7, 1.7)]
+            for x in (-1.7, 1.7):
+                for k in range(9):
+                    u, t = .10 + .078 * k, TAU * ((k * 2) % 5) / 5; g = 1.05 - 1.21 * u; s.blob((x + g * math.cos(t), 3.3 * u, z + g * math.sin(t)), (.27, .20, .27), 'leaf', n=6, k=3); s.blob((x + g * math.cos(t) * 1.16, 3.3 * u - .16, z + g * math.sin(t) * 1.16), (.07, .12, .07), 'petal', n=5, k=3) if k % 2 else None
+    else:
+        bed(-9.4, 13.4, 6.4, 12.0, 'tgrass'); flowers(-1, 7, 8.0, 8.6, 3.4, 11.2); P = lambda k, y: [(9.4 + (3.2 - k) * math.copysign(abs(math.cos(t)) ** .62, math.cos(t)), y, 13.4 + (6.0 - k) * math.copysign(abs(math.sin(t)) ** .62, math.sin(t))) for t in TAU * (np.arange(16) + .5) / 16]
+        s.rings([P(k, y) for k, y in ((0, 0), (0, .55), (-.08, .66), (.34, .66), (.40, .50))], 'tstone', crease=20, cap0=False, cap1=False); quadz(s, P(.38, .52), 'twater', (0, 1, 0))
+        for k, (x, z, g) in enumerate(((8.4, 9.6, .52), (10.6, 11.2, .42), (8.2, 13.0, .46), (10.4, 15.0, .56), (8.8, 17.2, .44), (11.0, 17.6, .36))):
+            R_ = [(x + g * math.cos(t), .55 + .03 * (q % 2), z + g * math.sin(t)) for q, t in enumerate(np.linspace(.3, TAU - .3, 9) + k)]; [quadz(s, [(x, .565, z), a, b], 'leaf', (0, 1, 0)) for a, b in zip(R_, R_[1:])]; s.rings([s.ring((x, y, z), a, a, 6, phase=.5 * (n % 2)) for n, (y, a) in enumerate(((.56, .05), (.66, .16), (.76, .17), (.72, .05)))], 'petal', crease=60, cap0=False) if k % 2 == 0 else None
+        N = 8; c = 13.4; [(s.tube([(2.7 * math.cos(t), -.02, c + 2.7 * math.sin(t)), (2.7 * math.cos(t), 2.9, c + 2.7 * math.sin(t))], [.15, .12], 'ttrim', n=6), s.box((2.7 * math.cos(t), .12, c + 2.7 * math.sin(t)), (.42, .26, .42), 'ttrim', rot=(0, -math.degrees(t), 0)), s.tube(bend([(2.7 * math.cos(t), 2.95, c + 2.7 * math.sin(t)), (2.2 * math.cos(t), 3.9, c + 2.2 * math.sin(t)), (.9 * math.cos(t), 4.5, c + .9 * math.sin(t)), (.1 * math.cos(t), 4.62, c + .1 * math.sin(t))], 5), .07, 'gold', n=4)) for t in TAU * (np.arange(N) + .5) / N]
+        s.tube([(2.7 * math.cos(t), 2.95, c + 2.7 * math.sin(t)) for t in np.linspace(0, TAU, N + 1) + TAU / N / 2], .16, 'ttrim', n=5); s.tube([(1.62 * math.cos(t), 4.22, c + 1.62 * math.sin(t)) for t in np.linspace(0, TAU, 17)], .05, 'gold', n=4); s.blob((0, 4.72, c), (.24, .30, .24), 'gold', n=7, k=5)
+        for k in range(24):
+            t, u = TAU * ((k * 3) % 8 + .5) / 8, (k * .37) % 1; g, y = 2.72 - 1.9 * u ** 1.6, 2.95 + 1.62 * u ** .62; s.blob((g * math.cos(t) + .1, y + .05, c + g * math.sin(t)), (.44, .24, .44), 'leaf', n=6, k=3); s.blob((g * 1.06 * math.cos(t), y + .22, c + g * 1.06 * math.sin(t)), (.14, .12, .14), 'petal', n=6, k=3) if k % 2 else None
+
 
 
 @prop(F, 32, n=4, ground=None)
@@ -855,26 +903,33 @@ def Shell(s, i):
     room(s, i, True)
 
 
-@prop(F, 16, n=6, ground=None)
+@prop(F, 16, n=13, ground=None)
 def Walls(s, i):
     """A Shell without its floor, for a room whose floor goes up and down (rooms_starfall.py)."""
     room(s, i, False)
 
 
+def boss(s, x, y, z, r, mat, turn=0.0, n=8):
+    """A gilt star on a ceiling at y: a flat back against the boards, a raised one on it, a bud in the middle."""
+    P = lambda q, w, h: [(x + q * (1 if k % 2 == 0 else w) * math.cos(turn + math.pi * k / n), h, z + q * (1 if k % 2 == 0 else w) * math.sin(turn + math.pi * k / n)) for k in range(2 * n)]
+    s.rings([P(r, .72, y + .01), P(r, .72, y - .03), P(r * .84, .50, y - .035), P(r * .62, .50, y - .085), P(r * .20, .9, y - .10), P(r * .11, 1.0, y - .165)], mat, cap0=False, crease=22)
+
+
 def room(s, i, floor):
-    """A room behind a front, z .9 to 26: floor, side walls, wainscot, ceiling (the front and back walls are their own pieces). 0 timber beams, 1 ribbed vault, 2 coffers with gold, 3 a shallow dome, 4 two storeys high with a gallery all round it, 5 two storeys high and nothing else. Slots tiles Floor, Paper, Ceil, Trim, Wood."""
-    mats(s, 4.5); z0, z1 = .9, 26.0; top = (7.1, 7.1, 7.1, 5.85, 14.7, 14.7)[i]; Z = np.linspace(z0, z1, 7)
+    """A room behind a front, z .9 to 26: floor, side walls, wainscot, ceiling (the front and back walls are their own pieces). 0 timber beams, 1 ribbed vault, 2 coffers with gold, 3 a shallow dome, 4 two storeys high with a gallery all round it, 5 two storeys high and nothing else,
+    6 beams, and a paper of its own (Paper2) on the right-hand wall, 7 cloths slung between the beams, 8 an inn's great roof trusses, 9 panes of daylight, 10 a tent, 11 boughs in leaf, 12 iced like a cake. Slots tiles Floor, Paper, Ceil, Trim, Wood."""
+    mats(s, 4.5); z0, z1 = .9, 26.0; top = (7.1, 7.1, 7.1, 5.85, 14.7, 14.7)[i] if i < 6 else 7.1; Z = np.linspace(z0, z1, 7)
     if floor:
         quadz(s, [(-half(z0), 0, 0), (half(z0), 0, 0), (half(z1), 0, z1), (-half(z1), 0, z1)], 'tfloor', (0, 1, 0))
     for q in (-1, 1):
         w = lambda z, o=.25: q * (half(z) - o)
         for a, b in zip(Z, Z[1:]):
-            quadz(s, [(w(a), 0, a), (w(b), 0, b), (w(b), top, b), (w(a), top, a)], 'tpaper', (-q, 0, 0))
+            quadz(s, [(w(a), 0, a), (w(b), 0, b), (w(b), top, b), (w(a), top, a)], 'tpaper2' if i == 6 and q > 0 else 'tpaper', (-q, 0, 0))
         s.rings([[(w(z, o), y, z) for o, y in ((.24, 0), (.42, 0), (.38, 1.15), (.50, 1.2), (.50, 1.32), (.24, 1.36))][::q] for z in (z0, z1)], 'twood', crease=20, cap0=False, cap1=False); s.rings([[(w(z, o), y, z) for o, y in ((.24, top - .55), (.55, top - .3), (.55, top - .1), (.24, top))][::q] for z in (z0, z1)], 'ttrim', crease=20, cap0=False, cap1=False)
         for z in Z[1:-1]:
             s.box((w(z, .42), top / 2, z), (.42, top, .62), 'ttrim', bevel=.02); s.box((w(z, .50), .35, z), (.60, .70, .84), 'ttrim', bevel=.02); s.box((w(z, .52), top - .8, z), (.64, .5, .86), 'ttrim', bevel=.02)
     ceil = lambda y: quadz(s, [(-half(z0), y, z0), (half(z0), y, z0), (half(z1), y, z1), (-half(z1), y, z1)], 'tceil', (0, -1, 0))
-    if i in (0, 4, 5):
+    if i in (0, 4, 5, 6):
         ceil(top); [s.box((0, top - .32, z), (2 * half(z) - .5, .5, .46), 'twood', bevel=.03) for z in Z[1:-1]]; [s.box((x, top - .14, (z0 + z1) / 2), (.24, .26, z1 - z0), 'twood', bevel=.02) for x in (-9, -4.5, 0, 4.5, 9)]
         [s.tube(bend([(q * (half(z) - .6), top - 2.2, z), (q * (half(z) - 1.4), top - 1.1, z), (q * (half(z) - 2.8), top - .55, z)], 3), .16, 'twood', n=4) for q in (-1, 1) for z in Z[1:-1]]
         if i == 4:
@@ -892,8 +947,78 @@ def room(s, i, floor):
             for u, v in zip(X, X[1:]):
                 quadz(s, [(u * (half(a) - .3), y(u) + .02, a), (v * (half(a) - .3), y(v) + .02, a), (v * (half(b) - .3), y(v) + .02, b), (u * (half(b) - .3), y(u) + .02, b)], 'tceil', (0, -1, 0))
         [s.tube([(u * (half(z) - .4), y(u) - .06, z) for u in X], .20, 'ttrim', n=4) for z in Z[1:-1]]; [s.tube([(u * (half(lerp(a, b, (u + 1) / 2 if g > 0 else (1 - u) / 2)) - .4), y(u) - .04, lerp(a, b, (u + 1) / 2 if g > 0 else (1 - u) / 2)) for u in X], .12, 'ttrim', n=4) for a, b in zip(Z[1:-1], Z[2:-1]) for g in (-1, 1)]
+    elif i == 7:                        # the market: awnings slung from beam to beam, every other one left out for the lamps
+        ceil(top); [s.box((0, top - .30, z), (2 * half(z) - .5, .46, .34), 'twood', bevel=.03) for z in Z[1:-1]]
+        for n, (a, b) in enumerate(zip(Z, Z[1:])):
+            if n % 2 == 0:
+                a, b = a + .06, b - .06; m = 4 if n else 3; U = np.linspace(-1, 1, 6 * m + 1); V = (0, .5, 1); y = lambda u, v: top - .50 - .85 * abs(math.sin(math.pi * m * (u + 1) / 2)) ** .8 - .16 * math.sin(math.pi * v); P = lambda u, v: (u * (half(lerp(a, b, v)) - .75), y(u, v), lerp(a, b, v))
+                [quadz(s, [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], 'tcloth', (0, -1, 0)) for u0, u1 in zip(U, U[1:]) for v0, v1 in zip(V, V[1:])]
+                for v, d in ((0, -1), (1, 1)):          # a valance along each side of it, cut in points
+                    for u0, u1 in zip(U, U[1:]):
+                        p, q = np.array(P(u0, v)), np.array(P(u1, v)); quadz(s, [p, q, (p + q) / 2 - [0, .26, 0]], 'tcloth', (0, 0, d)); quadz(s, [p, q, (p + q) / 2 - [0, .26, 0]], 'tcloth', (0, 0, -d))
+                [s.blob(np.array(P(u, v)) + [0, .02, 0], .10, 'gold', n=6, k=3) for u in np.linspace(-1, 1, m + 1) for v in (0, 1)]
+    elif i == 8:                        # the inn: hammer beams, an arch between them, a turned drop from the middle of each
+        ceil(top); [s.box((x, top - .13, (z0 + z1) / 2), (.22, .24, z1 - z0), 'twood', bevel=.02) for x in (-10.4, -7.2, -3.7, 0, 3.7, 7.2, 10.4)]
+        for n, z in enumerate(Z[1:-1]):
+            w = half(z) - .4; s.box((0, top - .36, z), (2 * w, .40, .42), 'twood', bevel=.03)
+            for q in (-1, 1) if n < 4 else ():
+                x = w - 3.3; s.box((q * (w - 1.7), 4.62, z), (3.4, .36, .38), 'twood', bevel=.03); s.box((q * x, (4.8 + top) / 2 - .25, z), (.30, top - 4.8 - .5, .34), 'twood', bevel=.02); s.blob((q * (w - 3.42), 4.62, z), (.24, .30, .27), 'gold', n=7, k=5); s.tube(bend([(q * w, 2.9, z), (q * (w - .5), 3.9, z), (q * (w - 2.4), 4.5, z)], 4), .17, 'twood', n=4)
+                s.tube(bend([(q * (x - .1), 4.9, z), (q * (x - .9), 5.9, z), (q * (x - 2.6), 6.55, z), (q * .2, 6.72, z)], 5), .15, 'twood', n=4); s.tube(bend([(q * (w - .1), 4.8, z), (q * (w - 1.4), 5.6, z), (q * (w - 2.0), top - .5, z)], 3), .12, 'twood', n=4)
+            with s.at((0, 0, z)):
+                s.lathe([(0, top - 1.35), (.10, top - 1.27), (.17, top - 1.10), (.08, top - .92), (.20, top - .74), (.24, top - .55)], 'gold' if n % 2 else 'twood', n=8)
+    elif i == 9:                        # the studio: a ceiling of glass, lit from behind the way the north sky would
+        s.paint('daylight', 'glow', C(1, .97, .88), hot=C(1, 1, .96), slot='Glass'); X = np.linspace(-9.2, 9.2, 6); W_ = np.linspace(3.2, 23.6, 6); y = top - .02
+        quadz(s, [(-half(z0), y, z0), (half(z0), y, z0), (half(W_[0]), y, W_[0]), (-half(W_[0]), y, W_[0])], 'tceil', (0, -1, 0)); quadz(s, [(-half(W_[-1]), y, W_[-1]), (half(W_[-1]), y, W_[-1]), (half(z1), y, z1), (-half(z1), y, z1)], 'tceil', (0, -1, 0))
+        for a, b in zip(W_, W_[1:]):
+            [quadz(s, [(q * X[-1], y, a), (q * half(a), y, a), (q * half(b), y, b), (q * X[-1], y, b)], 'tceil', (0, -1, 0)) for q in (-1, 1)]
+            for c, d in zip(X, X[1:]):
+                quadz(s, [(c + .12, y + .30, a + .12), (d - .12, y + .30, a + .12), (d - .12, y + .30, b - .12), (c + .12, y + .30, b - .12)], 'daylight', (0, -1, 0)); [s.box(((c + d) / 2, y + .26, a + (b - a) * t), (d - c - .2, .06, .07), 'twood') for t in (1 / 3, 2 / 3)]; s.box(((c + d) / 2, y + .27, (a + b) / 2), (.07, .06, b - a - .2), 'twood')
+        [s.box((x, y + .06, (W_[0] + W_[-1]) / 2), (.26, .50, W_[-1] - W_[0] + .26), 'twood', bevel=.02) for x in X]; [s.box((0, y + .04, z), (X[-1] - X[0] + .1, .42, .24), 'twood', bevel=.02) for z in W_]
+    elif i == 10:                       # the sleepover: a tent, from a ring in the middle to the walls, sagging between its ropes
+        c = 13.4; n = 18; hub, low = top - .06, top - 1.35; A = np.linspace(0, TAU, n + 1) + .1; T = (0, .30, .62, 1)
+        E = lambda t: edge_of(np.array([math.cos(t), math.sin(t)]), c, z0, z1)
+        def at(t, u, sag):
+            e = E(t); r0 = np.array([.9 * math.cos(t), c + .9 * math.sin(t)]); p = r0 + (e - r0) * u; return (p[0], hub + (low - hub) * (u ** .72) - sag * .42 * (.25 + .75 * u) * (u > 0), p[1])
+        for a, b in zip(A, A[1:]):
+            m = (a + b) / 2
+            for u0, u1 in zip(T, T[1:]):
+                [quadz(s, [at(t0, u0, g0), at(t1, u0, g1), at(t1, u1, g1), at(t0, u1, g0)], 'tceil', (0, -1, 0)) for t0, t1, g0, g1 in ((a, m, 0, 1), (m, b, 1, 0))]
+            s.tube([np.array(at(a, u, 0)) - [0, .02, 0] for u in T], .045, 'gold', n=4)
+            p, q, e = np.array(at(a, 1, 0)), np.array(at(b, 1, 0)), np.array(at(m, 1, 1)); inn = np.array([-math.cos(m), 0, -math.sin(m)]); [quadz(s, [x + inn * .10, z + inn * .10, (x + z) / 2 + inn * .10 - [0, .46, 0]], 'tceil', inn) for x, z in ((p, e), (e, q))]
+        for (a, b) in zip(A, A[1:]):                # (what shows over its edge)
+            e, g = E(a), E(b); quadz(s, [(e[0], low - .5, e[1]), (g[0], low - .5, g[1]), (g[0], top, g[1]), (e[0], top, e[1])], 'tceil', (-math.cos((a + b) / 2), 0, -math.sin((a + b) / 2)))
+        s.tube([(1.0 * math.cos(t), hub - .02, c + 1.0 * math.sin(t)) for t in np.linspace(0, TAU, 17)], .10, 'gold', n=5)
+        with s.at((0, 0, c)):
+            s.lathe([(0, hub - .55), (.14, hub - .45), (.22, hub - .25), (.95, hub - .02), (1.0, hub + .05)], 'gold', n=12)
+    elif i == 11:                       # the green class: the pillars have come into leaf and met in the middle
+        ceil(top); clumpy = lambda x, z, a, b, d=.5: s.rings([[(x + a * g * (1 + .12 * math.cos(3 * t + x)) * math.cos(t), top - d * e, z + b * g * (1 + .12 * math.cos(3 * t + x)) * math.sin(t)) for t in np.arange(9) * TAU / 9 + z] for g, e in ((1, 0), (.84, .55), (.40, 1))], 'tleaf', cap0=False)          # (up against the boards: only its underside's to be seen)
+        for n, z in enumerate(Z[1:-1]):
+            w = half(z) - .55; k = .5 * (-1) ** n
+            for q in (-1, 1):
+                P = bend([(q * (w + .1), 4.5, z), (q * (w - .5), 5.6, z), (q * (w - 2.6), 6.45, z + k * .5), (q * (w - 6.4), 6.72, z + k), (q * .3, 6.80, z + k * .6)], 7); s.tube(P, [(0, .30), (.4, .23), (1, .13)], 'tbark', n=6); s.tube(bend([(q * (w - .15), 5.2, z), (q * (w - .9), 5.9, z + 1.0), (q * (w - 1.6), 6.6, z + 1.9)], 4), [(0, .15), (1, .06)], 'tbark', n=5); s.tube(bend([(q * (w - .15), 5.2, z), (q * (w - .9), 5.9, z - 1.0), (q * (w - 1.6), 6.6, z - 1.9)], 4), [(0, .15), (1, .06)], 'tbark', n=5)
+                for u, g in ((.34, 1), (.62, -1), (.86, 1)):
+                    x, z1 = q * w * (1 - u), z + k * .75; p = np.array([x, 6.60 + .16 * u, z1]); s.tube(bend([p, p + [-q * .8, .08, g * .9], p + [-q * 1.3, .30, g * 1.8]], 3), [(0, .12), (1, .05)], 'tbark', n=5); clumpy(x - q * 1.1, z1 + g * 1.5, 1.7, 1.25, .62); clumpy(x + q * .5, z1 - g * .7, 1.25, 1.0, .48)
+                clumpy(q * (w - 1.7), z + 1.7, 1.35, 1.1, .70); clumpy(q * (w - 1.7), z - 1.7, 1.2, 1.2, .60)
+        for n, (a, b) in enumerate(zip(Z[1:-1], Z[2:-1])):          # (and a vine from each to the next, along the walls)
+            for q in (-1, 1):
+                V = [np.array([q * (half(lerp(a, b, u)) - .86), 5.35 - (.62 + .1 * (n % 2)) * math.sin(math.pi * u), lerp(a, b, u)]) for u in np.linspace(0, 1, 9)]; s.tube(V, .055, 'tbark', n=4); [s.blob(V[j] + [0, -.10, 0], (.24, .26, .30), 'tleaf', n=6, k=4) for j in (1, 3, 4, 6, 7)]
+    elif i == 12:                       # the cake room: icing, run down the walls and set, a cherry wherever there's a corner for one
+        s.paint('icing', 'plain', C(1, .97, .94), slot='Fabric', brush=.10); s.paint('cherry', 'plain', C(.86, .16, .22), brush=.12); ceil(top)
+        for q in (-1, 1):
+            for n, (a, b) in enumerate(zip(Z, Z[1:])):
+                m = 7; U = np.linspace(a + (.34 if n else 0), b - (.34 if n < 5 else 0), 2 * m + 1); r = np.random.default_rng(n * 2 + (q > 0)); D = [.30 if k % 2 == 0 else r.uniform(.62, 1.5) for k in range(2 * m + 1)]; x = lambda z, o: q * (half(z) - o)
+                for k in range(0, 2 * m, 2):        # one drip: a tongue of it, thicker at the end
+                    zs = (U[k], (U[k] + U[k + 1]) / 2, U[k + 1], (U[k + 1] + U[k + 2]) / 2, U[k + 2]); d = D[k + 1]; Y_ = ((.30, .30), (.36, d * .82), (.40, d), (.36, d * .82), (.30, .30)); o = (.30, .44, .52, .44, .30)
+                    F = [[(x(z, .24), top - .56, z), (x(z, g), top - .60, z), (x(z, g + .02), top - .56 - yb * .75, z), (x(z, .26), top - .56 - yb, z)] for z, (ya, yb), g in zip(zs, Y_, o)]
+                    for f0, f1 in zip(F, F[1:]):
+                        [quadz(s, [f0[j], f1[j], f1[j + 1], f0[j + 1]], 'icing', (-q, -.2 if j == 2 else 0, 0)) for j in (1, 2)]
+            [s.blob((q * (half(z) - .85), top - .36, z), (.24, .24, .24), 'cherry', n=7, k=5) for z in Z[1:-1]]
+        for n, z in enumerate(np.linspace(z0 + 2.4, z1 - 2.4, 6)):                # piped across the ceiling, rope by rope
+            X = np.linspace(-half(z) + .6, half(z) - .6, 57); s.tube([(x, top - .06, z + .34 * math.sin(x * 1.5 + n * math.pi)) for x in X], .13, 'icing', n=4); [s.blob((x, top - .10, z - .34 * math.cos(math.pi * (k + n))), (.17, .13, .17), 'icing', n=6, k=3) for k, x in enumerate(np.arange(-5, 6) * math.pi / 1.5 + math.pi / 3)]
+        for k, z in enumerate((5.2, 13.4, 21.6)):                   # a rosette for every lamp
+            [s.rings([[(math.cos(t) * g * (1 + .10 * math.cos(6 * t)), top - h, z + math.sin(t) * g * (1 + .10 * math.cos(6 * t))) for t in np.linspace(0, TAU, 25)[:-1]] for g, h in ((1.35, .0), (1.25, .16), (.8, .20))], 'icing', crease=30, cap0=False)]; s.rings([[(math.cos(t) * g, top - h, z + math.sin(t) * g) for t in np.linspace(0, TAU, 13)[:-1]] for g, h in ((.62, .19), (.5, .32), (.1, .36))], 'icing', crease=30, cap0=False)
     elif i == 2:
-        ceil(top); [s.box((0, top - .2, z), (2 * half(z) - .5, .36, .4), 'ttrim', bevel=.02) for z in np.linspace(z0 + 1.8, z1 - 1.8, 8)]; [s.box((x, top - .2, (z0 + z1) / 2), (.4, .36, z1 - z0 - 1), 'ttrim', bevel=.02) for x in np.linspace(-10.5, 10.5, 8)]; [s.gem((x, top - .3, z), .22, .4, 'gold', n=6) for x in np.linspace(-9, 9, 7) for z in np.linspace(z0 + 3.4, z1 - 3.4, 7)]
+        ceil(top); [s.box((0, top - .2, z), (2 * half(z) - .5, .36, .4), 'ttrim', bevel=.02) for z in np.linspace(z0 + 1.8, z1 - 1.8, 8)]; [s.box((x, top - .2, (z0 + z1) / 2), (.4, .36, z1 - z0 - 1), 'ttrim', bevel=.02) for x in np.linspace(-10.5, 10.5, 8)]; [boss(s, x, top, z, .40, 'gold', turn=.39 * ((k + j) % 2)) for k, x in enumerate(np.linspace(-9, 9, 7)) for j, z in enumerate(np.linspace(z0 + 3.4, z1 - 3.4, 7))]
     else:
         c = 13.4; A = np.linspace(0, TAU, 25); f = lambda q, y, a: (q * math.cos(a), y, c + q * math.sin(a)); D = [(10.4, top - .02), (8.8, top + .75), (5.6, top + 1.3), (.02, top + 1.52)]          # (it has to fit under the floor above)
         for (q0, y0), (q1, y1) in zip(D, D[1:]):

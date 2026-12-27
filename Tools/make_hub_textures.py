@@ -3,7 +3,8 @@
 
     python3 Tools/make_hub_textures.py [--look out.png]
 
-Starfall: star mosaic, ring paving, herringbone, parquet, chequer, starry and damask paper, castle stone, fish-scale roof, marble, ivy.
+Starfall: star mosaic, herringbone, parquet, chequer, starry and damask paper, fish-scale roof, water's ripple, ivy.
+(Castle stone, marble, ring paving, timber and stucco: make_masonry.py.)
 Archrock: sun paving, painted tile, canyon strata, hull planks, woven stripes, decking, reed thatch, painted siding and planks, adobe mud, road dust, pressed tin, striped paper, pale floorboards.
 Bigdig: hex grating, riveted plate, hazard stripe, sooty brick, patched tin, neon and peacock carpet, pipework, copper shingle.
 """
@@ -67,10 +68,6 @@ def StarMosaic():
     shade(im, .82 + .3 * noise(8, 2)); shade(im, np.where((X % 8 < 1) | (Y % 8 < 1), .86, 1)); grain(im, .04); return im
 
 
-def RingPave():
-    im = blank((.80, .72, .64)); ids, e = bricks(16, 10.6667); blocks(im, ids, e, .13, .58, 1.12); mix(im, (.62, .58, .70), noise(6, 4) * .55); shade(im, .84 + .3 * noise(16, 5)); grain(im); return im
-
-
 def Herringbone():
     im = blank((.80, .52, .38)); ids = np.zeros((N, N)); jo = np.zeros((N, N), bool); lip = jo.copy()
     for y in range(N):
@@ -121,7 +118,7 @@ def PaleDamask():
     return damask((.80, .78, .77), (1.0, .97, .90), (.93, .90, .85))
 
 
-def CastleStone():
+def under_ivy():
     im = blank((.95, .89, .88)); row = (Y // 16).astype(int); r = np.random.default_rng(3); ids = np.zeros((N, N)); j = np.zeros((N, N), bool); l = j.copy()
     for k in range(4):
         cuts = np.cumsum([0] + [int(q) for q in (r.permutation([14, 18, 16, 16]))]); o = r.integers(0, 64); x = (X + o) % N
@@ -139,12 +136,13 @@ def FishScale():
     shade(im, k); shade(im, (1 + (np.random.default_rng(9).random(64) - .5) * .22)[ids.astype(int) % 64]); shade(im, .90 + .18 * noise(8, 15)); grain(im, .04); return im
 
 
-def Marble():
+def Ripple():
+    """The light on water (and what runs through ice)."""
     im = blank((.94, .90, .90)); t = noise(4, 16) * 6 + noise(8, 17) * 3; v = np.abs(np.sin(X * math.tau / 64 + Y * math.tau / 64 * 2 + t)); mix(im, (.70, .62, .74), (v < .16) * .75); mix(im, (.96, .80, .52), (np.abs(np.sin(X * math.tau / 32 - Y * math.tau / 64 + t * .8)) < .05) * .6); shade(im, .92 + .14 * noise(8, 18)); grain(im, .02); return im
 
 
 def Ivy():
-    im = CastleStone() * .82; r = np.random.default_rng(21)
+    im = under_ivy() * .82; r = np.random.default_rng(21)
     for k in range(95):
         x, y = r.integers(0, 64, 2); s_ = r.uniform(2.4, 4.4); g = r.uniform(.7, 1.25); dx, dy = (X + .5 - x + 32) % 64 - 32, (Y + .5 - y + 32) % 64 - 32; m = np.abs(dx) * .9 + np.abs(dy) + (dy < 0) * np.abs(dx) * .5 < s_; mix(im, (.24 * g, .52 * g, .24 * g), m); mix(im, (.40 * g, .72 * g, .32 * g), m & (dy < -.5) & (dx < .5)); mix(im, (.13, .28, .16), (np.abs(dx) * .9 + np.abs(dy) < s_ + .8) & ~m & (dy > 0))
     grain(im, .04); return im
@@ -345,7 +343,7 @@ def Panelling():
     im = blank((.40, .24, .20)); u, v = X % 32, Y % 32; q = np.maximum(np.abs(u - 15.5), np.abs(v - 15.5)); shade(im, 1 + .14 * np.sin(Y * .7 + noise(8, 91) * 9 + (X // 32) * 3)); shade(im, np.where(q > 14.6, .62, np.where(q > 13.4, 1.22, 1))); mix(im, (.86, .62, .28), (q > 10.4) & (q < 11.6)); shade(im, np.where((q > 9.4) & (q <= 10.4), .70, 1)); shade(im, np.where(q < 9.4, 1.08, 1)); grain(im, .05); return im
 
 
-ALL = [StarMosaic, RingPave, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, CastleStone, FishScale, Marble, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, PeacockCarpet, Pipework, CopperShingle, Veil, Lode, VeinRock, CogTile, Quilted, Tartan, DanceTile, Panelling]
+ALL = [StarMosaic, Herringbone, Parquet, Chequer, StarPaper, Damask, PaleDamask, FishScale, Ripple, Ivy, Foliage, SunPave, PaintedTile, Strata, Hull, Woven, Decking, Reed, PaintBoard, PaintPlank, Mud, RoadDust, PressedTin, Pinstripe, PaleBoards, HexGrate, Rivet, Hazard, SootBrick, PatchTin, NeonCarpet, PeacockCarpet, Pipework, CopperShingle, Veil, Lode, VeinRock, CogTile, Quilted, Tartan, DanceTile, Panelling]
 
 
 def quant(im, levels=26):

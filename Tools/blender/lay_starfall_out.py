@@ -143,6 +143,11 @@ def gatehouses(L):
         R.put('Rug1', 0, 13.0, 90, .012, scale=(4.4, 1, .8), Cloth='Rug'); [R.float('Hang%d' % ((1, 0, 5, 2, 4, 3)[i // 3 % 6] if k % 2 else 1), 0, 6.1, z, k * 40, 'Sway', 1.0, **g) for k, z in enumerate((4.6, 10.0, 15.4, 20.8))]; R.moths(5, (-2.6, 2.6), (3, 24), (2.8, 4.4), seed=i); R.lamp(0, 4.2, 7, '#ffd090', 11, 1.3); R.lamp(0, 4.2, 19, '#ffd090', 11, 1.3); R.mark('sparks', 0, 24, 0, 2, r=2, colour=c)
 
 
+# who's on which room's door: a cat for the mirrors, an owl for the stars, a badger at the forge, a fox with the theatre's list, a ram in the cold, a heron in the rain, a mouse for the games, a frog for the garden, a mole with a map of
+# the market, a bear with the inn's keys, a tortoise who's good at waiting, a hare who can play
+KEEPERS = {0: 7, 1: 1, 2: 3, 3: 4, 4: 6, 5: 10, 7: 9, 8: 8, 10: 11, 11: 2, 13: 0, 14: 4, 16: 5, 17: 2, 19: 3, 20: 7, 22: 5, 23: 1}
+
+
 def around(L):
     """Every walk that goes round: the promenade and the arcade behind it, the two galleries over it, the roof gardens, the path along the sea."""
     say = {}
@@ -150,6 +155,9 @@ def around(L):
         kind = ls.BAYS[i]; c = (ls.SCHOOLS.get(kind) or ('#5a6ad0', '#c84a72', '#3a9a92', '#ffb050', '#8a5cf0')[i % 5]); w = lambda z: half(z) - .5
         # under the gallery: doors stay clear, the way along too
         R = Plot(L, 'Ring%02d' % i, pt(90, i * 15, HALL), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 else None, c); doors = [([(0, -8), (0, 0)], 3.0 if kind != 'Market' and kind != 'Cafe' else 3.4), ([(-13, -5.0), (13, -5.0)], 1.35)] + ([([(q * 7.5, -4), (q * 7.5, 0)], 1.6) for q in (-1, 1)] if kind in ('Market', 'Cafe') else [])
+        if i in KEEPERS:                                                # somebody on the door
+            with R.here():
+                L.own('Hall/DoorKeeper%d' % KEEPERS[i], (-4.0 if kind in ('Market', 'Cafe') else -3.55, 0, -1.05), 180 + 12, 1.0, None, 'isle')
         n = R.fill(_walkway(R, c, i), (-12, -7.6), (12, -.5), 1.5, doors, 14, i, wall=lambda x, z: -.35 - z)
         # the promenade before it
         R = Plot(L, 'Prom%02d' % i, pt(90, i * 15, HALL), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 and -16.0 < z < -8.6 else None, c); ways = [([(-12, -12.2), (12, -12.2)], 1.7), ([(0, -16.4), (0, -8)], 3.8 if i % 3 == 0 else 1.8)]
@@ -212,24 +220,18 @@ def _swim(L, model, r, b, y, n, scale=1.0, **k):
 
 
 def aloft(L):
-    """What goes on in the air."""
-    L.group = 'Sky'
-    for j in range(16):
-        _r = 24 + 3.0 * (j % 3); a = j * 22.5; L.put('Starfall/SkyFish%d' % (j % 3), pt(_r, a, 23.5 + 2.6 * math.sin(j * 1.9)), a + 90, 1.5 + .5 * (j % 3), loose=True, name='Round', Glow='#ffe8b0*1')
-    for j in range(9):
-        a = j * 40 + 10; L.put('Starfall/SkyFish%d' % ((j + 1) % 3), pt(45, a, GARDEN + 1.8 + .8 * (j % 2)), a + 90, 1.0, loose=True, name='Round', Glow='#ffe8b0*1')
-    [L.put('Starfall/StarSpiral', (0, y, 0), a, (s, 5.2, s), loose=True, name='Spin', Glow=c) for y, a, s, c in ((3.0, 0, 7.4, '#8fd0ff*0.9'), (3.4, 180, 7.0, '#ffb0e8*0.9'), (22, 90, 6.0, '#ffe090*0.9'))]; [L.put('Starfall/RuneRing%d' % k, (0, y, 0), 0, s, loose=True, name='Spin', Glow=c) for k, y, s, c in ((0, COMMONS + .05, 8.6, '#8fd0ff*0.8'), (2, 45.5, 15.0, '#ffe890*0.9'), (1, 41.0, 21.0, '#8fd0ff*0.8'), (0, 15.2, 13.0, '#ffb0e8*0.6'))]
-    for k, (r, b, y, m, s) in enumerate(((96, 20, 58, 0, 8.0), (104, 66, 50, 1, 7.0), (88, 118, 46, 2, 6.4), (110, 152, 60, 0, 7.4), (98, 204, 44, 1, 6.6), (106, 250, 56, 2, 8.0), (90, 292, 48, 1, 7.2), (112, 334, 62, 0, 8.4), (150, 45, 40, 2, 11.0), (158, 210, 46, 0, 12.0), (152, 300, 34, 1, 11.0))):
-        L.put('Starfall/Islet2%d' % m, pt(r, b, y), b * 3, s, loose=True, name='Drift', Leaf='#6fc04a', Petal=PETALS[k % 6], Glow='#ffd070*1'); [L.put('Starfall/Islet2%d' % ((m + j) % 3), pt(r + 6 * j - 9, b + 7 * j - 10, y - 5 + 3 * j), b, s * .38, loose=True, name='Drift', Leaf='#6fc04a', Petal=PETALS[(k + j) % 6], Glow='#ffd070*1') for j in (0, 2)]
-    L.put('Starfall/SkyWhale', pt(76, 250, 52), 340, 1.0, loose=True, name='Whale', Glow='#ffe890*1')
-    [L.put('Starfall/Constel%d' % (k % 5), pt(r, b, y), b, s, loose=True, name='Twinkle', Glow='#ffe890*1') for k, (r, b, y, s) in enumerate(((150, 10, 92, 14), (160, 70, 80, 13), (150, 130, 96, 14), (165, 190, 84, 15), (155, 262, 98, 14), (160, 318, 82, 13)))]; [L.put('Starfall/Comet', pt(r, b, y), b + 100, 2.4, loose=True, name='Comet', Glow='#c8e8ff*1') for r, b, y in ((130, 40, 84), (140, 170, 92), (120, 285, 88))]
-    [L.put('Starfall/BookFlock', pt(r, b, y), b + 90, 1.5, loose=True, name='Round', ) for r, b, y in ((66, 334, 34), (58, 325, 29), (70, 345, 38), (50, 160, 27), (92, 80, 40))]
-    [L.put('Starfall/Crane', pt((56, 64, 52)[k % 3], k * 24, (13, 18, 23)[k % 3]), k * 24 + 90, 1.8, loose=True, name='Round', Paint=PETALS[k % 6]) for k in range(15)]
-    [L.put('Starfall/CandleRing', pt(r, b, y), b, 1.7, loose=True, name='Drift', Glow='#ffd890*1') for k, (r, b, y) in enumerate((r, b * 45 + d, y) for r, y, d in ((13, 9.6, 10), (21, 11.4, 32), (28, 9.0, 0)) for b in range(8))]
-    [L.put('Starfall/Moth%d' % (k % 3), pt(18 + (k * 7) % 14, k * 47, COMMONS + 3.2 + (k * 5) % 7 * .55), k * 80, 1.4, loose=True, name='Flutter', Glow=('#ffd070*1', '#8fe0ff*1', '#ffb0e8*1')[k % 3]) for k in range(26)]; [L.put('Starfall/Moth%d' % (k % 3), pt(24 + (k * 11) % 20, k * 61, CANOPY + 3.4 + (k * 5) % 7 * .5), k * 80, 1.4, loose=True, name='Flutter', Glow='#ffd070*1') for k in range(20)]
-    [L.put('Starfall/Kite%d' % (k % 3), pt(116, k * 45 + 22, HALL + 34 + 3 * (k % 3)), k * 45 + 200, 2.6, loose=True, name='Sway') for k in range(8)]; [L.put('Starfall/CarpetFly', pt(r, b, y), b + 90, 1.3, loose=True, name='Round', Cloth=c) for r, b, y, c in ((60, 100, 25, '#c84a72'), (54, 220, 30, '#3a9a92'), (68, 20, 27, '#8a5cf0'))]; [L.put('Starfall/BubbleW%d' % (k % 3), pt(60 + 5 * math.sin(k * 2), 22.5 + 6 * math.cos(k * 3), GARDEN + 2.2 + k * .8), k * 50, 1.6 + .3 * (k % 3), loose=True, name='Drift', Glow='#fff0a0*1') for k in range(10)]
-    L.group = 'Canal'; [L.put('Starfall/PaperBoat', pt(43.4 + (k * 1.37) % 3.2, k * 13.8 + 3, ls.WATER + .02), k * 57, 1.15, loose=True, name='Float', Paint=PETALS[k % 6], Glow='#ffd070*1') for k in range(26)]
-    L.group = 'Commons'; L.put('Starfall/StarFount', (0, COMMONS + 2.6, 0), 0, 1.5, loose=True, name='Spin', Glow='#c8e8ff*1'); [L.put('Starfall/BroomSweep', pt(r, b, COMMONS), a, 1.0, loose=True, name='Sweep') for r, b, a in ((20.4, 205, 30), (29.4, 40, 120), (22, 285, 200))]; [L.put('Starfall/PourPot', pt(23.7, a, COMMONS + 1.2), a, 1.2, loose=True, name='Pour', Paint=c) for a, c in ((118, '#c84a72'), (131, '#5a9ad0'), (147, '#ffd070'))]; [L.mark('sparks', pt(r, b, COMMONS + .5), 0, r=6, colour=c) for r, b, c in ((8, 0, '#8fd0ff'), (24, 90, '#ffd890'), (24, 270, '#ffb0e8'))]; L.mark('petals', (0, 24, 0), 0, r=36); L.mark('aurora', (0, 30, 0), 0, r=60)
+    """What's in the air, and only what has a way of staying there: birds, balloons with their burners lit, the airship, a carpet or three, moths with their lanterns; and high up in the
+    tree the two rings of light the ward hangs from."""
+    L.group = 'Sky'; wing = lambda m, r, b, y, s=1.0: L.own('Hall/' + m, pt(r, b, y), b + 90, s, loose=True, name='Wing')
+    [L.put('Starfall/RuneRing%d' % k, (0, y, 0), 0, s, loose=True, name='Spin', Glow=c) for k, y, s, c in ((2, 45.5, 15.0, '#ffe890*0.9'), (1, 41.0, 21.0, '#8fd0ff*0.8'))]
+    [wing('Gull0', r + 1.7 * (j % 2), b + 2.2 * j - .5 * (j % 2), y + .7 * (j % 3), 1.0 + .1 * (j % 2)) for r, b, y, n in ((138, 40, 43, 5), (150, 130, 47, 7), (141, 215, 42, 4), (156, 300, 50, 6)) for j in range(n)]
+    [wing('Gull1', r + 1.1 * (j % 3), b + 3.1 * j, y + .8 * (j % 2)) for r, b, y, n in ((57, 20, 31, 4), (61, 140, 34, 5), (55, 260, 29, 4)) for j in range(n)]; [wing('Gull2', r, b, y, 1.1) for r, b, y in ((145, 80, 45), (148, 83, 46.5), (136, 262, 41))]
+    [L.own('Hall/Balloon%d' % (k % 4), pt(r, b, y), b * 3, s, loose=True, name='Cloud') for k, (r, b, y, s) in enumerate(((150, 28, 52, 1.3), (160, 62, 70, 1.5), (146, 112, 48, 1.2), (170, 150, 78, 1.6), (152, 198, 58, 1.3), (162, 238, 66, 1.4), (148, 285, 50, 1.2), (166, 322, 74, 1.6)))]
+    L.own('Hall/WhaleShip', pt(66, 250, 50), 340, 1.0, loose=True, name='Whale')
+    [L.own('Hall/FlyingCarpet%d' % k, pt(r, b, y), b + 90, 1.0, loose=True, name='Round') for k, (r, b, y) in enumerate(((60, 100, 27), (63, 220, 32), (57, 345, 29)))]
+    [L.put('Starfall/Moth0', pt(18 + (k * 7) % 14, k * 47, COMMONS + 3.2 + (k * 5) % 7 * .55), k * 80, 1.4, loose=True, name='Flutter') for k in range(26)]; [L.put('Starfall/Moth0', pt(24 + (k * 11) % 20, k * 61, CANOPY + 3.4 + (k * 5) % 7 * .5), k * 80, 1.4, loose=True, name='Flutter') for k in range(20)]
+    L.group = 'Canal'; [L.own('Hall/CanalBoat%d' % (k * 3 % 5), pt(43.6 + (k * 1.37) % 2.8, k * 18 + 3, ls.WATER + .02), k * 57, 1.0, loose=True, name='Float') for k in range(20)]
+    L.group = 'Commons'; [L.mark('sparks', pt(r, b, COMMONS + .5), 0, r=6, colour=c) for r, b, c in ((8, 0, '#8fd0ff'), (24, 90, '#ffd890'), (24, 270, '#ffb0e8'))]; L.mark('petals', (0, 24, 0), 0, r=36); L.mark('aurora', (0, 30, 0), 0, r=60)
 
 
 ROOMS = {0: 'Hall of Mirrors', 1: 'The Observatory', 2: 'School of Fire', 3: 'The Lantern Theatre', 4: 'School of Ice', 5: 'School of Storm', 6: 'Dorms, Tidewatch Docks', 7: 'The Games Room', 8: 'School of Life', 9: 'Dorms, Kiln Street', 10: 'Market Hall', 11: 'The Bakery',
@@ -245,7 +247,7 @@ def names(L):
             if text:
                 k = 0 if len(text) < 15 else 1 if len(text) < 19 else 2; L.group = 'Ring%02d' % i
                 with L.at(pt(90, i * 15, HALL + lv * H), i * 15):
-                    L.put('Starfall/NameBoard%d' % k, (0, y, z), 0, 1.0 if len(text) < 24 else (1.06, 1, 1), Paint=(ls.SCHOOLS.get(ls.BAYS[i]) if lv == 0 else None) or '#4a44b8'); L.mark('sign', (0, y, z - .085), 0, text=text, size=.33 if len(text) < 22 else .30, bare=1)
+                    L.put('Hall/SignBoard%d' % k, (0, y, z), 0, 1.0 if len(text) < 24 else (1.06, 1, 1), Paint=(ls.SCHOOLS.get(ls.BAYS[i]) if lv == 0 else None) or '#4a44b8'); L.put('Hall/Crest%d' % (i if lv == 0 else {7: 24, 10: 25, 11: 26, 12: 27, 13: 28, 14: 29, 17: 30}[i]), (0, y, z), 0); L.mark('sign', (0, y, z - .085), 0, text=text, size=.33 if len(text) < 22 else .30, bare=1)
 
 
 def arrival(L):
@@ -281,12 +283,18 @@ def spoke(b, r0, r1, w):
     return ([tuple(pt(r0, b)[[0, 2]]), tuple(pt(r1, b)[[0, 2]])], w)
 
 
+def _isle(R, model, x, z, k):
+    with R.here():
+        R.L.own('Hall/' + model, R.p(x, z), k * 53, 1.0, None, 'isle')
+
+
 def middle(L):
     """The commons round the tree, the grotto under it, the deck up in it."""
     say = {}
     R = Plot(L, 'Commons', (0, COMMONS, 0), 0, lambda x, z: (lambda r, b: 0.0 if 13.8 < r < 32.2 and ground(b, r) else None)(math.hypot(x, z), math.degrees(math.atan2(x, z)) % 360), '#c84a72'); T, U = _walkway(R, '#c84a72', 2), _green(R, '#5a6ad0', 'plaza')
+    isle = lambda m, r: (lambda x, z, up, k: (_isle(R, m, x, z, k), r)[1])
     toad = lambda x, z, up, k: (R.put('TableSet2', x, z, k * 40, scale=.95, Paint=PETALS[k % 6], Cloth='#ffe8c8'), R.put('Litter%d' % (k % 12), x, z, k * 30, .66, scale=.7, Paint=PETALS[k % 6], Glow=GOLD), 1.25)[2]
-    T = {2.6: [T[2.6][0], U[2.6][3]], 1.9: [toad, T[1.9][0], U[1.9][1], toad], 1.3: [T[1.3][1], U[1.3][2], toad, U[1.3][0], T[1.3][0], U[1.3][9]], .8: [T[.8][0], U[.8][0], U[.8][4], T[.8][2]], .5: U[.5] + T[.5][:2]}; ways = [ring_way(23.9, .95)] + [spoke(b, 33, 21, 2.4) for b in (0, 90, 180, 270)] + [spoke(b, 21, 26, 1.7) for b in (43, 223)] + [([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(30, 60, 5)], 1.6), ([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(210, 240, 5)], 1.6), spoke(135, 21, 23, 2.0), spoke(315, 16, 24, 2.2)]
+    T = {2.6: [T[2.6][0], U[2.6][3]], 1.9: [toad, isle('LeafPile0', 1.5), T[1.9][0], isle('PuddleParade', 1.6), U[1.9][1], isle('LeafPile1', 1.5), toad], 1.3: [T[1.3][1], U[1.3][2], toad, U[1.3][0], T[1.3][0], U[1.3][9]], .8: [T[.8][0], U[.8][0], U[.8][4], T[.8][2]], .5: U[.5] + T[.5][:2]}; ways = [ring_way(23.9, .95)] + [spoke(b, 33, 21, 2.4) for b in (0, 90, 180, 270)] + [spoke(b, 21, 26, 1.7) for b in (43, 223)] + [([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(30, 60, 5)], 1.6), ([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(210, 240, 5)], 1.6), spoke(135, 21, 23, 2.0), spoke(315, 16, 24, 2.2)]
     say['commons'] = R.fill(T, (-32.4, -32.4), (32.4, 32.4), 1.55, ways, 90, 3); R.moths(14, (-24, 24), (-24, 24), (2.4, 5.0), seed=300)
 
     R = Plot(L, 'Grotto', (0, GROTTO, 0), 0, lambda x, z: 0.0 if 14.6 < math.hypot(x, z) < 28.6 else None, '#6a5ad0'); CR = ('#8fd0ff*0.7', '#e0a0ff*0.7', '#a0ffd8*0.7'); GL = ('#8fe0ff*1', '#ff9ae0*1', '#a8ffb0*1', '#ffe080*1')

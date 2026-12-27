@@ -45,7 +45,7 @@ def look(L):
         L.tile(n, 'Street/Adobe', c, 3.4)
     for n, c in zip(ROOFS, ('#d8b078', '#c89868')):
         L.tile(n, 'Hub/Reed', c, 2.0)
-    L.look.update(Glow='#ffd070*1', Fabric='#3a8a92'); L.wear(Rock2='WTrim', Rock3='WWall', Cloth='Rugs'); L.tile('Water', 'Hub/Marble', '#5ab8b0', 3.0, .15); L.say('waterdeep', '#14606a'); L.say('watershallow', '#4ab0a8')
+    L.look.update(Glow='#ffd070*1', Fabric='#3a8a92'); L.wear(Rock2='WTrim', Rock3='WWall', Cloth='Rugs'); L.tile('Water', 'Hub/Ripple', '#5ab8b0', 3.0, .15); L.say('waterdeep', '#14606a'); L.say('watershallow', '#4ab0a8')
     T.daylight(L, '248,40', '#ffe0b0*1.05', '#88b8dc', '#f4c498', '#b07c5c', bounce='#e8905c*0.30', fill='60,30', filllight='#a0b8e8*0.24')
 
 

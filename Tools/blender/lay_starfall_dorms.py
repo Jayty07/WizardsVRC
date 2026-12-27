@@ -26,7 +26,7 @@ def rim(L):
         if style == 2:
             paint = CAPS[k // 2 % 5]
         with L.at(pt(R_SEA + .4, b, HALL), b):
-            L.put('Starfall/DormBase', solid=True); L.put('Starfall/DormHouse%d' % style, solid=True, Paint=paint, Roof=roof); L.put('Starfall/DormRoof%d' % style, (0, 10.7, 0), Paint=paint, Roof=roof)
+            L.put('Starfall/DormBase', solid=True); own = dict(Paint=paint, Roof=roof); L.put('Starfall/DormHouse%d' % style, solid=True, **own); L.put('Starfall/DormRoof%d' % style, (0, 10.7, 0), **own)
             a, c, z0, z1 = STAIR; w = z1 - z0; run = a - c; import math
             L.box(((a + c) / 2 + .10, FLOOR2 / 2 + .02, (z0 + z1) / 2), (math.hypot(run, FLOOR2) + .2, .24, w), turn=(0, 0, -math.degrees(math.atan2(FLOOR2, run))), name='StairWalk')
             # rails that hold you, and the doorstep garden

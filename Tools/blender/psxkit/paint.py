@@ -384,6 +384,34 @@ def p_foliage(t, s):
     return ramp(c, x)
 
 
+def p_leaves(t, s):
+    """Leafage, a leaf at a time: they lie over one another like tiles, each with a rib, a lit tip and a dark rim, and where
+    there's none it's dark behind. size: how long a leaf is (metres); wide: its width to its length; stray: how far they turn
+    out of the plumb; blooms, bloom_at: some of them are flowers."""
+    L = s.get('size', 0.17); h = L * 0.5; w = h * s.get('wide', 0.62); g = L * s.get('gap', 0.52); P, N = t.P, t.N; n = len(P)
+    up = np.array([0.0, 1.0, 0.0]) - N * N[:, 1:2]; k = np.linalg.norm(up, axis=1)
+    flat = np.array([0.8, 0.0, 0.6]) - N * (N @ np.array([0.8, 0.0, 0.6]))[:, None]
+    up = np.where((k < 0.25)[:, None], flat, up); up /= np.maximum(np.linalg.norm(up, axis=1), 1e-6)[:, None]; side = np.cross(N, up)
+    q = P / g + 31.7; i0 = np.floor(q).astype(np.int64); best = np.full(n, -1e9); hue = np.zeros(n); rim = np.ones(n); along = np.zeros(n); rib = np.ones(n); is_ = np.zeros(n, bool); bl = np.zeros(n)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                c = i0 + (dx, dy, dz); r = [_hash(c[:, 0] + 7 * m, c[:, 1] - 5 * m, c[:, 2] + 3 * m) for m in range(1, 7)]
+                at = (c + 0.12 + 0.76 * np.stack(r[:3], 1) - 31.7) * g; o = P - at; deep = np.einsum('ij,ij->i', o, N) / (g * 0.75)
+                a, b = np.einsum('ij,ij->i', o, side), np.einsum('ij,ij->i', o, up); f = (r[3] - 0.5) * s.get('stray', 1.5); ca, sa = np.cos(f), np.sin(f); a, b = a * ca + b * sa, b * ca - a * sa
+                sz = (0.80 + 0.35 * r[4]) * np.sqrt(np.clip(1 - 0.5 * deep ** 2, 0.2, 1)); u = b / (h * sz); width = w * sz * np.sqrt(np.clip(1 - u * u, 0, 1)) * (1 + 0.40 * u)
+                on = (np.abs(deep) < 1) & (np.abs(u) < 1) & (np.abs(a) < width); rank = at[:, 1] * N[:, 1].clip(0, 1) * 0 + np.einsum('ij,ij->i', at, up) + 0.45 * L * r[5]
+                up_ = on & (rank > best); best = np.where(up_, rank, best); hue = np.where(up_, r[4], hue); bl = np.where(up_, r[5], bl); along = np.where(up_, u, along); rim = np.where(up_, np.abs(a) / np.maximum(width, 1e-6), rim); rib = np.where(up_, np.abs(a) / w, rib); is_ |= up_
+    x = light(t, 0.06, 3.0, 0.2, 0.26, 1.0, steps=0) + (noise(P, s.get('clump', 2.4), 4) - 0.5) * 0.5
+    x = x + np.where(is_, (hue - 0.5) * 0.5 - along * 0.34 + np.where(rib < 0.16, 0.14, 0) - np.where((rim > 0.72) | (along < -0.86), 0.26, 0), -0.95)
+    x = np.round(x / 0.11) * 0.11; c = np.broadcast_to(s['color'], (n, 3)).copy()
+    if 'color2' in s:
+        c = np.where((is_ & (cell(hue * 977) > s.get('c2_at', 0.60)))[:, None], C(s['color2']), c)
+    if 'blooms' in s:
+        k = is_ & (bl > s.get('bloom_at', 0.80)); c = np.where(k[:, None], C(s['blooms']), c); x = np.where(k, np.maximum(x, 0) + 0.1, x)
+    return ramp(c, x)
+
+
 def p_gem(t, s):
     """Cut crystal: every facet its own brightness, a glint, a glow of its own."""
     k = cell(t.fid * 1.0, 3, 1)

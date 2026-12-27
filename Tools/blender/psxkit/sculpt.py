@@ -63,6 +63,7 @@ class Sculpt:
         self._bone, self._detail, self._crease = None, 1.0, 50.0
         self.hewn = 0.0                         # boxes with a bevel up to this are cut crooked instead of chamfered
         self.thrift = 0.0                       # over 0: small round things get as few sides as their size deserves (a knob needn't be a ball)
+        self.sparing = False                    # as few triangles as will do: points and rings that hardly show are left out as well
         self.rng = np.random.default_rng(abs(hash_name(name)) % (2 ** 32))
         self.rest, self.moves, self.nears, self.fxs = {}, {}, {}, []           # (a prop's joints: how they lie, what they do, what they do when somebody's near, and what comes off it)
 
@@ -173,6 +174,50 @@ class Sculpt:
                 keep.add(a + 1 + k); todo += [(a, a + 1 + k), (a + 1 + k, b)]
         i = sorted(keep); return P[i], [R[j] for j in i]
 
+    def _plump(self, n, was):
+        """How much wider a round thing has to be drawn once it has fewer sides, not to look thinner (nor to come away from what it leaned on)."""
+        if not self.sparing or n >= was:
+            return 1.0
+        f = lambda k: 1 + .5 * (math.sqrt(math.pi / (k / 2 * math.sin(math.tau / k))) - 1)
+        return f(n) / f(was)
+
+    def _thin(self, R, mat, ts, closed):
+        """Rings without the points, and without the rings, that hardly change the shape. (Only for what has to be very thrifty.)"""
+        k, n = R.shape[:2]; r = .5 * float(np.linalg.norm(np.ptp(R, axis=1), axis=1).max()) / math.sqrt(2); w = 1 / max(1e-9, self._big(1) * self.thrift)
+        low = self._sides(n, r) if closed else 2; tol = r * (.34 if self._big(r) < .05 else .26 if self._big(r) < .11 else .17) if closed else .003 * w + .05 * r; J = list(range(n))
+        if closed and n >= 6 or not closed and n > 3:
+            while len(J) > max(low, 3 if closed else 2):
+                m = len(J); C = R[:, J]; a, b = np.roll(C, 1, 1), np.roll(C, -1, 1); d = b - a; l = (d * d).sum(2); u = np.clip(((C - a) * d).sum(2) / np.maximum(l, 1e-15), 0, 1); e = np.linalg.norm(C - a - u[:, :, None] * d, axis=2).max(0)
+                if not closed:
+                    e[0] = e[-1] = 1e9
+                i = int(e.argmin())
+                if e[i] > tol:
+                    break
+                J.pop(i)
+            if len(J) < n:
+                mid = R.mean(1, keepdims=True); q = np.linalg.norm(R - mid, axis=2); h = q.max(1); round_ = closed and (np.std(q, axis=1)[h > 1e-6] < .16 * h[h > 1e-6]).all(); R = R[:, J]
+                if round_:
+                    R = mid + (R - mid) * self._plump(len(J), n)
+        if k > 2:
+            Q = R.reshape(k, -1) / math.sqrt(R.shape[1]); keep = {0, k - 1} | ({i for i in range(1, k - 1) if mat[i - 1] != mat[i]} if isinstance(mat, (list, tuple)) else set()); todo = list(zip(sorted(keep), sorted(keep)[1:])); tol = .002 * w + (.12 if self._big(r) < .11 else .085) * r
+            while todo:
+                a, b = todo.pop()
+                if b - a < 2:
+                    continue
+                d = Q[b] - Q[a]; l = d @ d; u = np.clip((Q[a + 1:b] - Q[a]) @ d / l, 0, 1) if l > 1e-15 else np.zeros(b - a - 1); e = np.linalg.norm(Q[a + 1:b] - Q[a] - u[:, None] * d, axis=1); i = int(e.argmax())
+                if e[i] > tol:
+                    keep.add(a + 1 + i); todo += [(a, a + 1 + i), (a + 1 + i, b)]
+            wide = np.linalg.norm(np.ptp(R, axis=1), axis=1)
+            if len(keep) == 2 and wide.argmax() not in (0, k - 1) and wide[[0, -1]].max() < .5 * wide.max():      # (a ball's still a ball)
+                keep.add(int(wide.argmax()))
+            if len(keep) < k:
+                I = sorted(keep); R = R[I]
+                if isinstance(mat, (list, tuple)):
+                    mat = [mat[i] for i in I[:-1]]
+                if ts is not None:
+                    ts = [ts[i] for i in I]
+        return R, mat, ts
+
     # ------------------------------------------------------------ the one way in
     def mesh(self, v, f, mat, st=None, bone=None, detail=None, crease=None, orient=True):
         v = np.asarray(v, float)
@@ -220,6 +265,8 @@ class Sculpt:
     def rings(self, rings, mat, cap0=True, cap1=True, closed=True, ts=None, **kw):
         """A skin over rings of points (each n x 3). mat: one paint, or one per band."""
         R = np.array(rings, float)
+        if self.sparing:
+            R, mat, ts = self._thin(R, mat, ts, closed)
         k, n = R.shape[:2]
         v = R.reshape(-1, 3)
         if ts is None:
@@ -295,7 +342,7 @@ class Sculpt:
 
     def lathe(self, profile, mat, n=10, sx=1.0, sz=1.0, **kw):
         """profile: (radius, height) up the outside."""
-        n = self._sides(n, max(r for r, _ in profile) * max(sx, sz))
+        was = n; n = self._sides(n, max(r for r, _ in profile) * max(sx, sz)); f = self._plump(n, was); sx, sz = sx * f, sz * f
         kw.setdefault('cap0', profile[0][0] > 1e-3)
         kw.setdefault('cap1', profile[-1][0] > 1e-3)
         self.rings([self.ring((0, y, 0), max(r, 1e-5) * sx, max(r, 1e-5) * sz, n, phase=kw.get('phase', 0.0)) if r > 1e-3 else np.repeat([[0.0, y, 0.0]], n, 0)
@@ -304,7 +351,7 @@ class Sculpt:
     def blob(self, c, r, mat, n=8, k=5, power=2.0, rot=(0, 0, 0), shape=None, **kw):
         """A ball: radii r (a number or three), n round and k bands up."""
         r = np.broadcast_to(np.array(r, float), 3)
-        n, k = self._sides(n, max(r[0], r[2])), self._bands(k, max(r))
+        was, wask = n, k; n, k = self._sides(n, max(r[0], r[2])), self._bands(k, max(r)); f = self._plump(n, was); r = r * [f, self._plump(2 * k, 2 * wask), f]
         rs = []
         for i in range(k + 1):
             a = -math.pi / 2 + math.pi * i / k
@@ -330,7 +377,7 @@ class Sculpt:
         else:
             R = list(radii)
         if self.thrift and section is None and not twist and np.ndim(kw.get('mat')) == 0 and not isinstance(mat, (list, tuple)):
-            P, R = self._straighten(P, R, max(R)); k = len(P); n = self._sides(n, max(R) * max(flat))
+            P, R = self._straighten(P, R, max(R)); k = len(P); was = n; n = self._sides(n, max(R) * max(flat)); f = self._plump(n, was); R = [r * f for r in R]
         T = np.gradient(P, axis=0)
         T /= np.linalg.norm(T, axis=1)[:, None] + 1e-12
         u = np.array(up, float)

@@ -1,6 +1,7 @@
 """Where two big pieces of a hub or a street don't quite meet there's a crack, and you see the sky through the floor. These are pieces cut to fit such holes
 (family Caulk, a model for each part of each place), from caulk.json: found by looking round from everywhere you can walk, and each cut to the shape of its hole as it's
-seen from where it shows most. put(L) lays them in."""
+seen from where it shows most. Under a street there's a sheet of earth as well, a hand and a half below its ground (the part called Under), so that any gap too
+small to have been noticed shows that. put(L) lays them all in."""
 import json
 import os
 
@@ -45,7 +46,7 @@ def _model(l):
             v = np.array(q['v'], float) - c; f = [tuple(t) for t in q['f']]; m = 'p%d' % T.index(q['w']); n = np.zeros((len(v), 3))
             for a, b, d in f:
                 n[[a, b, d]] += np.cross(v[b] - v[a], v[d] - v[a])
-            n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12; s.mesh(v, f, m, orient=False); s.mesh(v - n * .0016, [t[::-1] for t in f], m, orient=False)          # (seen from both sides)
+            n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12; s.mesh(v, f, m, orient=False); q.get('one') or s.mesh(v - n * .0016, [t[::-1] for t in f], m, orient=False)          # (seen from both sides, but for the earth under a street)
     return make
 
 

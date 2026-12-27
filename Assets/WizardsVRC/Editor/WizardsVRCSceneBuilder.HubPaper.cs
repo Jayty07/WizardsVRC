@@ -40,6 +40,8 @@ namespace WizardsVRC.EditorTools
             public HubForm whole;
             public int joint, effect;
             public bool moves;
+            /// <summary>The joint all of it hangs on, if it's a rigged thing that flies about (0: it stays where it stands).</summary>
+            public int flight;
             public bool Loose { get { return flags.IndexOf('l') >= 0; } }
             public bool Unseen { get { return flags.IndexOf('x') >= 0; } }
             public bool Solid { get { return flags.IndexOf('c') >= 0 || flags.IndexOf('x') >= 0; } }
@@ -224,12 +226,86 @@ namespace WizardsVRC.EditorTools
             // A rigged prop's: what each corner hangs on, then the same thing taken apart into what keeps still and what moves,
             // whose corners know their joints (from 1; 0 = none): one, another that pulls at them, and how hard.
             public BoneWeight[] weights;
+            /// <summary>By submesh, for what's of wood: which way every triangle's timber runs (HubGrain).</summary>
+            public readonly Dictionary<int, HubGrain> grain = new Dictionary<int, HubGrain>();
             public HubForm still, moving;
+            /// <summary>What of it is in your way (PlanOf). Kept with it, so that it goes when its town's done.</summary>
+            public HubPlan plan;
             public int[] jointA, jointB;
             public float[] pull;
         }
 
         private enum HubSkin { Paint, Tile, Cut, Water, Rig, Fx, Shade }
+
+        /// <summary>
+        /// The timbers a wooden part is made of: posts, beams, braces, each a piece by itself, and which way each is longest, so that the
+        /// grain runs along it however it leans (a picture laid by where a wall stands would run across every beam but one).
+        /// </summary>
+        private sealed class HubGrain
+        {
+            public int[] of;                    // every triangle's timber
+            public Vector3[] way, middle;       // (zero: as thick as it's long)
+
+            public static HubGrain Of(HubForm form, int part)
+            {
+                lock (form.grain)
+                {
+                    HubGrain g;
+                    if (!form.grain.TryGetValue(part, out g)) form.grain[part] = g = new HubGrain(form.corners, form.triangles[part]);
+                    return g;
+                }
+            }
+
+            private HubGrain(Vector3[] at, int[] t)
+            {
+                // Corners in one place are one corner; triangles that share one are one timber.
+                var same = new Dictionary<Vector3Int, int>();
+                var up = new List<int>();
+                System.Func<int, int> top = null;
+                top = i => { while (up[i] != i) { up[i] = up[up[i]]; i = up[i]; } return i; };
+                var id = new int[t.Length];
+                for (int i = 0; i < t.Length; i++)
+                {
+                    Vector3 p = at[t[i]] * 500f;
+                    var k = new Vector3Int(Mathf.RoundToInt(p.x), Mathf.RoundToInt(p.y), Mathf.RoundToInt(p.z));
+                    if (!same.TryGetValue(k, out id[i])) { same[k] = id[i] = up.Count; up.Add(up.Count); }
+                }
+                for (int i = 0; i + 2 < t.Length; i += 3) { up[top(id[i + 1])] = top(id[i]); up[top(id[i + 2])] = top(id[i]); }
+                var number = new Dictionary<int, int>();
+                of = new int[t.Length / 3];
+                for (int i = 0; i < of.Length; i++)
+                {
+                    int r = top(id[i * 3]), n;
+                    if (!number.TryGetValue(r, out n)) number[r] = n = number.Count;
+                    of[i] = n;
+                }
+                int all = number.Count;
+                var points = new List<Vector3>[all];
+                for (int i = 0; i < all; i++) points[i] = new List<Vector3>();
+                var seen = new HashSet<int>();
+                for (int i = 0; i < t.Length; i++) if (seen.Add(id[i])) points[of[i / 3]].Add(at[t[i]]);
+                way = new Vector3[all];
+                middle = new Vector3[all];
+                for (int i = 0; i < all; i++)
+                {
+                    foreach (Vector3 p in points[i]) middle[i] += p / points[i].Count;
+                    // Its longest way: from the two corners furthest apart, drawn straight by all the rest.
+                    Vector3 d = Vector3.up;
+                    float best = 0f;
+                    foreach (Vector3 p in points[i]) if ((p - middle[i]).sqrMagnitude > best) { best = (p - middle[i]).sqrMagnitude; d = (p - middle[i]).normalized; }
+                    for (int k = 0; k < 12; k++)
+                    {
+                        Vector3 sum = Vector3.zero;
+                        foreach (Vector3 p in points[i]) sum += (p - middle[i]) * Vector3.Dot(p - middle[i], d);
+                        if (sum.sqrMagnitude < 1e-12f) break;
+                        d = sum.normalized;
+                    }
+                    float along = 0f, wide = 0f;
+                    foreach (Vector3 p in points[i]) { Vector3 q = p - middle[i]; float a = Vector3.Dot(q, d); along += a * a; wide += (q - d * a).sqrMagnitude; }
+                    way[i] = along > wide * 0.8f ? d : Vector3.zero;
+                }
+            }
+        }
 
         /// <summary>What one part of one placed model wears, worked out: on the hub's one picture, or on its stack of tiles.</summary>
         private struct HubWear
@@ -240,6 +316,7 @@ namespace WizardsVRC.EditorTools
             public float metres, flow;
             public Vector3 tint, glow;          // linear
             public bool shines;                 // a coloured lamp, window or gem: lit by itself, in its own colour
+            public bool grain;                  // wood, whose picture runs along whatever it's on (HubGrain)
         }
 
         /// <summary>
@@ -372,6 +449,7 @@ namespace WizardsVRC.EditorTools
                 w.skin = said == "Water" ? HubSkin.Water : HubSkin.Tile;
                 layers.TryGetValue(t.picture, out w.layer);
                 w.metres = t.metres;
+                w.grain = t.metres > 0f && t.picture.EndsWith("Timber");
                 w.flow = said == "Lava" ? 0.03f : 0f;
                 return w;
             }
@@ -427,13 +505,14 @@ namespace WizardsVRC.EditorTools
         /// </summary>
         private static Texture2DArray HubTiles(HubPaper paper, IEnumerable<string> extra, Dictionary<string, int> layers)
         {
-            const int side = 64;
+            int side = 64;                                          // (128 where a place has pictures that fine: Tools/make_rooms.py)
             var names = new List<string>();
             foreach (var t in paper.tiles.Values) if (!paper.pages.ContainsKey(t.picture) && !names.Contains(t.picture)) names.Add(t.picture);
             foreach (string e in extra) if (!names.Contains(e)) names.Add(e);
             var moving = names.FindAll(n => File.Exists(TexturesDir + "/" + n + "_Anim.png"));
             names.RemoveAll(n => moving.Contains(n));
             paper.stills = names.Count;
+            foreach (string n in names) if (PicturePixels(TexturesDir + "/" + n + ".png", out int across, out int _) != null && across > side) side = 128;
             names.AddRange(moving);
             if (names.Count > 255) Debug.LogError("[WizardsVRC] " + paper.name + " wears " + names.Count + " repeating pictures; its corners can only tell 255 apart.");
             var stack = new Texture2DArray(side, side, Mathf.Max(1, (paper.stills + moving.Count * TileFrames) * 3), TextureFormat.RGBA32, true, false)
@@ -509,7 +588,7 @@ namespace WizardsVRC.EditorTools
         /// <summary>A hub's materials: its painted things, its loose things, its tiled surfaces, its cut-out banners, its water, its private rooms, and its rigged props with what comes off them and the shade they stand in.</summary>
         private struct HubMats
         {
-            public Material paint, charm, tiles, cut, water, room, roomTiles, rig, fx, shade;
+            public Material paint, charm, tiles, cut, water, room, roomTiles, roomFx, rig, fx, shade;
         }
 
         /// <summary>The picture every painted thing on a paper wears: kept at its full size, texels hard, and smaller copies for far off.</summary>
@@ -556,7 +635,7 @@ namespace WizardsVRC.EditorTools
             m.paint = HubMat(paper.name + "_Paint", "");
             m.charm = HubMat(paper.name + "_Charm", "HUB_CHARM");
             m.cut = HubMat(paper.name + "_Cut", "");
-            m.room = HubMat(paper.name + "_Room", "HUB_ROOM");
+            m.room = HubMat(paper.name + "_Room", "HUB_ROOM HUB_RIG");
             foreach (var p in new[] { m.paint, m.charm, m.cut, m.room }) p.mainTexture = atlas;
             // (What's in the private rooms is the same in every hub, and has a picture to itself.)
             if (paper.Marks("dorm").Count > 0) m.room.mainTexture = HubPicture(DormPaper());

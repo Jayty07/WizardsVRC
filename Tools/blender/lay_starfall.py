@@ -30,17 +30,46 @@ def storeys(i):
     return 5 if i in (23, 0, 1) else 4 if i in (21, 22, 2, 3) else 3 if i in (19, 20, 4, 5) else 2
 
 
+# a floor, a wallpaper (and a ceiling, some of them) for every room: Tools/make_rooms.py draws them; metres to a repeat
+OWN = dict(SuitFloor=3.6, StaveFloor=4.4, ReadFloor=3.6, BookCarpet=4.0, TeaTiles=2.7, BerryTiles=2.8, InnBoards=2.2,
+             LeafFloor=3.6, SplashBoards=3.6, HexGlass=3.4, StormSlate=4.2, CryptFlags=4.2, SunMoonTiles=3.0, ScaleMosaic=3.2,
+             StarChart=5.0, Cobbles=3.0, ClayTiles=3.0, DreamCarpet=4.4, LoomRug=3.6, SuitPaper=3.2, BerryPaper=3.2,
+             HushPaper=3.6, HarpPaper=3.8, QuillPaper=3.6, MapPaper=5.0, TeaPaper=3.6, PeachStripe=3.6, FeatherPaper=3.6,
+             SwatchPaper=3.6, BubblePaper=4.0, SheepPaper=4.2, CrestPaper=3.6, SwanPaper=4.0, BoltPaper=4.0, GhostPaper=3.6,
+             BeastPaper=3.4, DunePaper=4.6, FernPaper=4.0, RosePaper=3.6, ShellPaper=3.8, DawnSky=7.0, PleatSky=4.0,
+             Aurora=8.0, AwningCloth=3.4, MoonRug=3.6, RoseParquet=3.4, TideFloor=3.8, NestFloor=2.4, MoonPaper=3.6, StarlingPaper=3.8)
+CEILS = dict(CeilRose='#f0b4a8', CeilMint='#b8ccaa', CeilSky='#aebcd0', CeilWalnut='#b0825e', CeilCream='#ecd0ac', CeilMoss='#a8a87c', CeilPlum='#c88a90')          # (boards overhead, each lot washed another colour)
+
+# Every room's own timber (its beams, posts, wainscot, the edges of its floors): bare wood of some kind, or painted; and the boards of its steps and lofts, washed to go with it.
+WOODS = dict(ClassFire='-#94625a', ClassIce='#d6e8f8', ClassStorm='#6a74b4', ClassLife='-#d8d088', ClassMyth='#d8783a', ClassDeath='#56685e', ClassBalance='#dcc08a', Mirrors='#efe4f6', Observatory='#46549a', Theatre='#6e2230', Games='#7e3444',
+             MarketA='#7fb4b0', MarketB='#e2b04c', Cafe='#fbe4da', Inn='-#c08a5c', Music='#5a3870', LibraryA='-#e89a78', LibraryB='-#c8b494', Welcome='#f2e2c0', Kettle='#eeb070', Suites13='-#e88a7a', Suites11='#a4c4bc', Sleepover='#b8a2e6',
+             Den='-#b8b06c', Studio='#f8f2e4', SkyBar='#3a3c78')
+DECKS = dict(Observatory='#94a0d8', Games='#d89468', MarketA='#c0ccbc', MarketB='#ecbc7c', Cafe='#f6c8b0', Inn='#bc8860', Music='#a878a0', LibraryA='#dc9a74', LibraryB='#c4a888', Welcome='#eec896', Kettle='#f4bc7c', Suites13='#d8948a', Suites11='#b0c4b8',
+             Studio='#f4e6d0', SkyBar='#8486c4', Sleepover='#c8b0e8', Den='#b0a068', ClassIce='#c8dcec', ClassStorm='#98a0d0', ClassMyth='#e0a070', ClassDeath='#8c9c94', ClassBalance='#e8cc98')
+
+
 def look(L):
-    L.tile('Castle', 'Hub/CastleStone', '#ffffff', 5.2); L.tile('Trim', 'Hub/Marble', '#fbe6cc', 3.4); L.tile('Stone', 'Hub/CastleStone', '#e0cde2', 4.2); L.tile('Violet', 'Hub/FishScale', '#8a5cf0', 3.4); L.tile('Rose', 'Hub/FishScale', '#e0608e', 3.4); L.tile('Teal', 'Hub/FishScale', '#3ea8a0', 3.4)
-    L.tile('Bark', 'Street/Bark', '#94786c', 4.6); L.tile('LeafPink', 'Hub/Foliage', '#ffa6cc', 4.0, .10); L.tile('LeafLilac', 'Hub/Foliage', '#cfa6ff', 4.0, .10); L.tile('LeafGold', 'Hub/Foliage', '#ffdc94', 4.0, .10); L.tile('LeafGreen', 'Hub/Foliage', '#8fd860', 3.0)
-    L.tile('Grass', 'Terrain/Grass', '#b0cc88', 3.4); L.tile('Rock', 'Terrain/MountainRock', '#c79a86', 6.0); L.tile('Cave', 'Terrain/MountainRock', '#8a78b0', 5.0); L.tile('CavePave', 'Terrain/Flagstone', '#a08cc0', 3.6); L.tile('Bed', 'Terrain/Dirt', '#6f9a8c', 4.0); L.tile('Hedge', 'Street/Hedge', '#4fa04a', 1.8); L.tile('Pave', 'Hub/RingPave', '#f2dcc6', 3.6); L.tile('RingUV', 'Hub/RingPave', '#f6e2cc', 0); L.tile('MosaicUV', 'Hub/StarMosaic', '#ffffff', 0); L.tile('Planks', 'Hub/Decking', '#e2b48a', 3.0); L.tile('PlanksUV', 'Hub/Decking', '#e2b48a', 0); L.tile('Beams', 'Street/Timber', '#cf9a6c', 1.6)
-    L.tile('CeilWood', 'Hub/Decking', '#d8ac84', 3.0); L.tile('Parquet', 'Hub/Parquet', '#f0c8a0', 3.2); L.tile('Chequer', 'Hub/Chequer', '#ffffff', 4.0); L.tile('Brick', 'Hub/Herringbone', '#ffffff', 2.6); L.tile('MosaicW', 'Hub/StarMosaic', '#ffffff', 4.0); L.tile('Stars', 'Hub/StarPaper', '#ffffff', 4.0); L.tile('Damask', 'Hub/Damask', '#ffffff', 3.6); L.tile('Cream', 'Street/Stucco', '#f6e4c8', 4.0); L.tile('Ivy', 'Hub/Ivy', '#ffffff', 4.0); L.tile('Gold', 'Street/Metal', '#ffcf5a', 2.0, .12); L.tile('Water', 'Hub/Marble', '#6fd0f0', 3.0, .25)
+    for k, c in WOODS.items():
+        L.tile('Beams' + k, 'Street/Timber' if c[0] == '-' else 'Rooms/PaintTimber', c.lstrip('-'), 1.6 if c[0] == '-' else 2.2)
+    for k, c in DECKS.items():
+        L.tile('Planks' + k, 'Hub/Decking', c, 3.0)
+    for k, m in OWN.items():
+        L.tile(k, 'Rooms/' + k, '#ffffff', m, *((.22,) if k in ('HexGlass', 'Aurora') else ()))
+    for k, c in CEILS.items():
+        L.tile(k, 'Hub/Decking', c, 3.0)
+    L.tile('Castle', 'Hub/CastleStone', '#ffffff', 3.6); L.tile('Trim', 'Hub/Marble', '#fbe6cc', 2.8); L.tile('Stone', 'Hub/CastleStone', '#e0cde2', 3.2); L.tile('Violet', 'Hub/FishScale', '#8a5cf0', 3.4); L.tile('Rose', 'Hub/FishScale', '#e0608e', 3.4); L.tile('Teal', 'Hub/FishScale', '#3ea8a0', 3.4)
+    L.tile('Bark', 'Rooms/GreatBark', '#cfae9c', 5.0); L.tile('LeafPink', 'Hub/Foliage', '#ffa6cc', 4.0, .10); L.tile('LeafLilac', 'Hub/Foliage', '#cfa6ff', 4.0, .10); L.tile('LeafGold', 'Hub/Foliage', '#ffdc94', 4.0, .10); L.tile('LeafGreen', 'Hub/Foliage', '#8fd860', 3.0); L.tile('LeafRoom', 'Hub/Foliage', '#74b058', 2.6)
+    for k, c in enumerate(('#8ed46a', '#a0d058', '#84cc78')):
+        L.tile('LeafRoof%d' % k, 'Hub/Foliage', c, 1.7)
+    L.tile('Grass', 'Terrain/Grass', '#b0cc88', 3.4); L.tile('Rock', 'Terrain/MountainRock', '#c79a86', 6.0); L.tile('Cave', 'Terrain/MountainRock', '#8a78b0', 5.0); L.tile('CavePave', 'Terrain/Flagstone', '#a08cc0', 3.6); L.tile('Bed', 'Terrain/Dirt', '#6f9a8c', 4.0); L.tile('Hedge', 'Street/Hedge', '#4fa04a', 1.8); L.tile('Pave', 'Hub/RingPave', '#f2dcc6', 2.8); L.tile('RingUV', 'Hub/RingPave', '#f6e2cc', 0); L.tile('MosaicUV', 'Hub/StarMosaic', '#ffffff', 0); L.tile('Planks', 'Hub/Decking', '#e2b48a', 3.0); L.tile('PlanksUV', 'Hub/Decking', '#e2b48a', 0); L.tile('Beams', 'Street/Timber', '#cf9a6c', 1.6)
+    L.tile('CeilWood', 'Hub/Decking', '#d8ac84', 3.0); L.tile('Parquet', 'Hub/Parquet', '#f0c8a0', 3.2); L.tile('Chequer', 'Hub/Chequer', '#ffffff', 4.0); L.tile('Brick', 'Hub/Herringbone', '#ffffff', 2.6); L.tile('MosaicW', 'Hub/StarMosaic', '#ffffff', 3.2); L.tile('Stars', 'Hub/StarPaper', '#ffffff', 3.0); L.tile('Damask', 'Hub/Damask', '#ffffff', 2.6); L.tile('Cream', 'Street/Stucco', '#f6e4c8', 3.2); L.tile('Ivy', 'Hub/Ivy', '#ffffff', 4.0); L.tile('Gold', 'Street/Metal', '#ffcf5a', 2.0, .12); L.tile('Water', 'Hub/Ripple', '#6fd0f0', 3.0, .25)
     for k in SCHOOLS:
         L.tile('Banner' + k, 'School/Banner' + k, '#ffffff', 0); L.tile('Carpet' + k, 'School/Carpet' + k, '#ffffff', 0)
     L.tile('Sand', 'Terrain/DesertSand', '#f0d8a0', 3.0); L.tile('Snow', 'Terrain/MountainSnow', '#e6f2ff', 4.0); L.tile('Soot', 'Hub/SootBrick', '#e8b0a0', 3.0); L.tile('Rug', 'Hub/Woven', '#ffffff', 3.0)
-    L.wear(Wall='Castle', Roof='Violet', Trim='Trim', Stone='Stone', Gold='Gold', Cloth='Rug', Bark='Bark', Leaf='#7cc850', Grass='Grass', Rock='Rock', Water='Water', Pave='Pave', Mosaic='MosaicUV', Ring='RingUV', Floor='Parquet', Paper='Cream', Wood='Beams', Bed='Bed', Hedge='Hedge', Ceil='CeilWood', Glass='#ffd890*0.55', Glow='#ffd070*0.8', Crystal='#8fd0ff*0.5', Paint='#8a5cf0', Fabric='#c84a72', Flame='#ffb050*0.9', Petal='#ff9ac8', Tuft='#7cc850', Cap='#e8604c', Pot='#d88a5c', Neon='#ff8ad0*0.8', Globe='#ffd890*0.9', Pool='#6fd0f0', Ball='#8fd0ff*0.4')
-    L.wear(Rock='#b8a8b0', Cloth='#c84a72'); L.wear(Step='Planks', Side='Stone', Deck='Planks', Floor2='Parquet')
-    L.tile('LightFloor', 'Hub/Chequer', '#ffb0f0', 2.4, .35); L.tile('Quilt', 'Hub/Woven', '#ffd8f0', 2.2); L.tile('Velvet', 'Hub/Damask', '#a83048', 2.2); L.tile('Lava', 'Terrain/MountainRock', '#ff7a30', 2.6, .9); L.tile('IceTile', 'Hub/Marble', '#a8e4ff', 3.4, .12); L.tile('SnowSide', 'Hub/CastleStone', '#cfe6ff', 3.6); L.tile('Earth', 'Terrain/Dirt', '#b88a64', 2.6); L.tile('SunFloor', 'Hub/Marble', '#ffdc8c', 3.0); L.tile('MoonFloor', 'Hub/Marble', '#8fa6e0', 3.0); L.tile('StarFloor', 'Hub/StarPaper', '#8a7ad0', 4.2)
+    L.wear(Wall='Castle', Roof='Violet', Trim='Trim', Stone='Stone', Gold='Gold', Cloth='Rug', Bark='Bark', Leaf='#68a84c', Grass='Grass', Rock='Rock', Water='Water', Pave='Pave', Mosaic='MosaicUV', Ring='RingUV', Floor='Parquet', Paper='Cream', Wood='Beams', Bed='Bed', Hedge='Hedge', Ceil='CeilWood', Glass='#ffd890*0.55', Glow='#ffd070*0.8', Crystal='#8fd0ff*0.5', Paint='#8a5cf0', Fabric='#c84a72', Flame='#ffb050*0.9', Petal='#ff9ac8', Tuft='#7cc850', Cap='#e8604c', Pot='#d88a5c', Neon='#ff8ad0*0.8', Globe='#ffd890*0.9', Pool='#6fd0f0', Ball='#8fd0ff*0.4')
+    L.wear(Plank='Planks', Roof2='Rose')                         # (the rest of what broad things wear: props_broad.py)
+    L.wear(Rock='#b8a8b0', Cloth='#c84a72'); L.wear(Step='Planks', Side='Stone', Deck='Planks', Floor2='Parquet', Paper2='Cream')
+    L.tile('LightFloor', 'Hub/Chequer', '#ffb0f0', 2.4, .35); L.tile('Quilt', 'Hub/Woven', '#ffd8f0', 2.2); L.tile('Velvet', 'Hub/Damask', '#a83048', 2.2); L.tile('Lava', 'Terrain/MountainRock', '#ff7a30', 2.6, .9); L.tile('IceTile', 'Hub/Ripple', '#a8e4ff', 3.4, .12); L.tile('SnowSide', 'Hub/CastleStone', '#cfe6ff', 3.2); L.tile('Earth', 'Terrain/Dirt', '#b88a64', 2.6); L.tile('SunFloor', 'Hub/Marble', '#ffdc8c', 3.0); L.tile('MoonFloor', 'Hub/Marble', '#8fa6e0', 3.0); L.tile('StarFloor', 'Hub/StarPaper', '#8a7ad0', 4.2)
 
 
 def hour(L):
@@ -73,10 +102,22 @@ def island(L):
         L.put('Starfall/GrandStair', yaw=b, solid=True); m, t, z = sf.ramped(60, GARDEN, 82, GALLERY, b, 9.0); L.box(m - [0, .15, 0], z, turn=t, name='StairWalk')
 
 
+def winding(L, r, w, b0, y0, b1, y1, step=7.0, rail=None, gaps=()):
+    """What you really walk on where a stair winds: a ramp in short lengths under its steps, and (rail: how far out) a kerb along its outside, but for the gaps [(from, to) shares of the way]."""
+    n = max(4, int(math.ceil(abs(b1 - b0) / step)))
+    for k in range(n):
+        u0, u1 = k / n, (k + 1) / n; b, y = b0 + (b1 - b0) * (u0 + u1) / 2, y0 + (y1 - y0) * (u0 + u1) / 2; l = 2 * r * math.sin(math.radians(abs(b1 - b0) / n / 2)); a = -math.degrees(math.atan2((y1 - y0) / n, l)); s = 1 if b1 > b0 else -1; L.box(pt(r, b, y - .15), (w, .3, l * (1 + w / r * .5) + .06), turn=(a, b + 90 * s, 0), name='StairWalk')
+        if rail and not any(g0 <= (u0 + u1) / 2 <= g1 for g0, g1 in gaps):
+            L.box(pt(rail, b, y + .55), (.12, 1.2, 2 * rail * math.sin(math.radians(abs(b1 - b0) / n / 2)) + .04), turn=(a * r / rail, b + 90 * s, 0), name='StairSide')
+
+
 def tree(L):
-    L.group = 'Tree'; L.put('Starfall/Tree', solid=True); L.put('Starfall/Limbs'); [L.put('Starfall/TreeStair%d' % i) for i in (0, 1)]; [L.put('Starfall/CanopyDeck%d' % i, solid=True, Wood='PlanksUV') for i in range(4)]; L.put('Starfall/CrowNest', solid=True, Wood='PlanksUV'); [L.put('Starfall/GrottoStair%d' % i, solid=True) for i in (0, 1)]
+    L.group = 'Tree'; [winding(L, q['r'], q['w'], q['b0'], q['y0'], q['b1'], q['y1'], rail=q['r'] + q['w'] / 2, gaps=((0, .02), (.98, 1))) for q in (sf.STAIR_LOW, sf.STAIR_HIGH)]; L.put('Starfall/Tree', solid=True); L.put('Starfall/Limbs'); [L.put('Starfall/TreeStair%d' % i) for i in (0, 1)]; [L.put('Starfall/CanopyDeck%d' % i, solid=True, Wood='PlanksUV') for i in range(4)]; L.put('Starfall/CrowNest', solid=True, Wood='PlanksUV'); [L.put('Starfall/GrottoStair%d' % i, solid=True) for i in (0, 1)]
     for b, y in sf.BRIDGES:
-        L.put('Starfall/SkyBridge%d' % (0 if y == GALLERY else 1), yaw=b)
+        L.put('Starfall/SkyBridge%d' % (0 if y == GALLERY else 1), yaw=b); Z = np.linspace(23.8, 82.2, 21)
+        with L.at((0, 0, 0), b):                         # (you walk on lengths of ramp between its ropes)
+            for z0, z1 in zip(Z, Z[1:]):
+                a, c = sf.bridge_y(y, max(24, z0)), sf.bridge_y(y, min(82, z1)); q = -math.degrees(math.atan2(c - a, z1 - z0)); l = math.hypot(z1 - z0, c - a) + .05; L.box((0, (a + c) / 2 - .15, (z0 + z1) / 2), (3.2, .3, l), turn=(q, 0, 0), name='StairWalk'); [L.box((g * 1.66, (a + c) / 2 + .5, (z0 + z1) / 2), (.12, 1.3, l), turn=(q, 0, 0), name='StairSide') for g in (-1, 1)]
     r = np.random.default_rng(12); L.group = 'Crown'; tints = ('LeafPink', 'LeafLilac', 'LeafPink', 'LeafGold', 'LeafLilac'); blooms = ('#ffd6ea', '#f0dcff', '#fff0b8'); n = 0
     for k in range(9):
         for u, sc in ((.42, 1.1), (.62, 1.35), (.82, 1.5), (1.0, 1.35)):
@@ -116,7 +157,7 @@ def ring(L):
             for k in range(2, n + 1):
                 L.put('Starfall/High%d' % ((i + k * 2) % 3), (0, k * H, 0), solid=k == 2)
             if i in GARDENS:
-                L.put('Starfall/Garden', (0, 2 * H, 0), solid=True)
+                L.put('Starfall/Garden%d' % (0, 2, 1, 3, 0, 3, 2, 1, 3)[i - 8], (0, 2 * H, 0), solid=True, Leaf='LeafRoof%d' % (i % 3), Petal=('#ff9ac8', '#ffb050', '#b8a0ff', '#fff0f4', '#ff7a8a', '#ffd070', '#ff8a5a', '#c08aff', '#8fc8ff')[i - 8])
             else:
                 L.put('Starfall/Roof%d' % ((i * 5 + 1) % 4), (0, (n + 1) * H, 0), Roof=roof)
             for k in range(0, n + 1):
@@ -130,6 +171,8 @@ def ring(L):
             L.put('Starfall/TurretTop%d' % (i // 2 % 4), pt(89.6, b, HALL + (m + 1) * H), b, Roof=('Rose', 'Violet', 'Teal')[i // 2 % 3])
     for i in SPIRALS:
         L.group = 'Ring%02d' % i; L.put('Starfall/SpiralTower', pt(79.0, i * 15, HALL + .012), i * 15, Roof='Rose')
+        with L.at(pt(79.0, i * 15, HALL), i * 15):
+            winding(L, 1.56, 2.30, 0, .02, 720, 15.0, step=6.9, rail=2.80, gaps=((0, .035), (.475, .53), (.965, 1))); L.box((0, 8.4, 0), (.6, 16.8, .6), name='StairSide'); [L.box((0, h - .14, 3.86), (2.6, .28, 2.5), name='StairWalk') for h in (7.5, 15.0)]; [L.box((g * 1.27, h + .5, 3.86), (.10, 1.1, 2.3), name='StairSide') for h in (7.5, 15.0) for g in (-1, 1)]
     L.group = 'Keep'
     with L.at(pt(106, 0, 0)):
         y = HALL + 6 * H - 6; L.put('Starfall/KeepTower0', (0, y, 0)); L.put('Starfall/KeepTower1', (0, y + 15, 0)); L.put('Starfall/KeepTower1', (0, y + 27, 0), 22.5); L.put('Starfall/KeepTower2', (0, y + 39, 0)); L.put('Starfall/KeepCrown', (0, y + 53, 0))
@@ -249,7 +292,7 @@ def gardens(L):
     for k in range(24):
         a = k * 15 + 7.5
         if min(off(a, c) for c in range(0, 360, 90)) > 9:
-            L.put('Starfall/Hedge', pt(40.6, a, GARDEN), a, (1.25, .55, .9), Leaf='#5fae48', Petal=('#ff9ac8', '#ffffff', '#ffd070')[k % 3])
+            L.put('Starfall/Hedge', pt(40.6, a, GARDEN), a, (1.25, .55, .9), Leaf='#86ac6c', Petal=('#ff9ac8', '#ffffff', '#ffd070')[k % 3])
         L.put('Starfall/PromLamp', pt(39.3, a, GARDEN), a + 180, .8, Glow='#ffe0a0*1'); L.put('Room/GardenBench', pt(38.6, a + 5, GARDEN), a + 185, 1.2, Paint='#c84a72'); seats(L, pt(38.6, a + 5, GARDEN), a + 185, (-.4, .4), .5)
         for q in (0, 1):
             plant(L, pt(34.0, a - 4 + 8 * q, GARDEN + .7), k * 3 + q, .7)
@@ -314,7 +357,7 @@ def gardens(L):
         for k in range(14):
             a = k * 360 / 14 + 13
             if min(off(a, c) for c in (0, 90, 180, 270)) > 16:
-                L.put('Starfall/Hedge', pt(7.4, a), a, (.76, .8, 1), Leaf='#58a84c', Petal=('#ff7aa8', '#ffffff')[k % 2], solid=.9)
+                L.put('Starfall/Hedge', pt(7.4, a), a, (.76, .8, 1), Leaf='#7aa868', Petal=('#ff7aa8', '#ffffff')[k % 2], solid=.9)
         [L.put('Starfall/Topiary%d' % k, (x, 0, z), y, Leaf='#58a84c', Paint='#e0608e', solid=.6) for k, (x, z, y) in enumerate(((9.8, 5.2, 210), (10.2, -4.6, 300), (-6.6, 6.6, 160), (-7.6, -6.2, 30)))]; L.put('Starfall/Wishing', (10.8, 0, .4), 270, Paint='#4a9a6a', Glass='#8fe0ff*0.4', solid=.9)
     L.group = 'Garden6'                 # the bazaar
     with here(292.5):
@@ -472,10 +515,11 @@ def stand(L, p, yaw, label, index, paint):
 
 
 def layout():
-    L = Lay('Starfall'); look(L); hour(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
-    import lay_starfall_dorms as D; D.rim(L)
-    import lay_starfall_out as O; O.outdoors(L)
-    import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}
+    from lay_starfall_props import Castle
+    L = Castle('Starfall'); look(L); hour(L); island(L); tree(L); ring(L); commons(L); grotto(L); gardens(L); treetops(L); walks(L); rooms(L)
+    import lay_starfall_dorms as D; D.rim(L); L.settle()                    # (what's been laid out by hand, before the gaps are filled round it)
+    import lay_starfall_out as O; O.outdoors(L); L.settle()
+    import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}; L.settle()
     return L
 
 

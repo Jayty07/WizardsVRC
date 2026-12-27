@@ -130,6 +130,7 @@ namespace WizardsVRC.EditorTools
                 mats, b, air, sounds);
             int seats = HubSeats(root, paper, StarfallSeats, 1, b);
             BuildDorms(root, paper, made, mats, layers, b);
+            PlaceHubFolk(root, b);                                  // (what lets a prop turn its head to whoever comes by)
             PokeOut(root);
 
             // ---- the edges

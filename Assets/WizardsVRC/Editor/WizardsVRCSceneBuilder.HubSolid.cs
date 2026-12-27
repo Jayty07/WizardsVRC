@@ -210,17 +210,14 @@ namespace WizardsVRC.EditorTools
             public ulong[] at;
         }
 
-        private static readonly Dictionary<HubForm, HubPlan> _plans = new Dictionary<HubForm, HubPlan>();
-
         private static HubPlan PlanOf(HubForm f, float square = 0f)
         {
-            HubPlan p;
-            if (_plans.TryGetValue(f, out p)) return p;
+            if (f.plan != null) return f.plan;
             Vector3 lo = Vector3.one * 1e9f, hi = -lo;
             foreach (var c in f.corners) { lo = Vector3.Min(lo, c); hi = Vector3.Max(hi, c); }
             Vector3 size = hi - lo;
             if (lo.y < -0.35f && hi.y > 0.8f) lo.y = -0.35f;            // (its roots and foundations are nobody's business)
-            p = new HubPlan { from = lo, cell = square > 0f ? square : Mathf.Clamp(Mathf.Max(size.x, size.z) / 20f, 0.09f, 0.6f), slice = 0.05f };
+            var p = new HubPlan { from = lo, cell = square > 0f ? square : Mathf.Clamp(Mathf.Max(size.x, size.z) / 20f, 0.09f, 0.6f), slice = 0.05f };
             p.nx = Mathf.Max(1, Mathf.CeilToInt(size.x / p.cell));
             p.nz = Mathf.Max(1, Mathf.CeilToInt(size.z / p.cell));
             p.at = new ulong[p.nx * p.nz];
@@ -242,7 +239,7 @@ namespace WizardsVRC.EditorTools
                         }
                 }
             }
-            _plans[f] = p;
+            f.plan = p;
             return p;
         }
 

@@ -3,6 +3,7 @@ rigs and effects that go with them. Everything faces +z and stands on y 0. Used 
 than the rest (build.py: FINE).
 
 A Wear is what one room's things are made of: its woods, cloths, metal, and what's woven into them."""
+import contextlib
 import math
 
 import numpy as np
@@ -101,9 +102,44 @@ def inset(O, d):
     return np.array(out)
 
 
+def spare(O, tol):
+    """An outline without the points that hardly bend it."""
+    O = np.array(O, float); n = len(O)
+    if n < 6:
+        return O
+    a = int(np.linalg.norm(O - O.mean(0), axis=1).argmax()); b = int(np.linalg.norm(O - O[a], axis=1).argmax()); a, b = sorted((a, b)); keep = {a, b}; todo = [(a, b), (b, a + n)]
+    while todo:
+        i, j = todo.pop()
+        if j - i < 2:
+            continue
+        P = O[[k % n for k in range(i, j + 1)]]; d = P[-1] - P[0]; l = d @ d; u = np.clip((P[1:-1] - P[0]) @ d / l, 0, 1) if l > 1e-12 else np.zeros(j - i - 1); e = np.linalg.norm(P[1:-1] - P[0] - u[:, None] * d, axis=1); k = int(e.argmax())
+        if e[k] > tol:
+            keep.add((i + 1 + k) % n); todo += [(i, i + 1 + k), (i + 1 + k, j)]
+    return O[sorted(keep)] if len(keep) > 2 else O
+
+
+def lean(s):
+    """Whether it's one of the hundreds that have to go easy on their triangles."""
+    return s.sparing
+
+
+@contextlib.contextmanager
+def fully(s):
+    """For the while, no sparing of sides: something that has to be round."""
+    was = s.sparing, s.thrift; s.sparing, s.thrift = False, min(s.thrift, .30)
+    try:
+        yield
+    finally:
+        s.sparing, s.thrift = was
+
+
 # ------------------------------------------------------------------ solids
 def layers(s, O, levels, mat, c=(0, 0, 0), rot=(0, 0, 0), front=None, back=None, crown=0.0, sink=0.0, **kw):
     """An outline (x, y) carried through depth: levels [(drawn in by, z), ...] from back to front. crown: how far the middle of the front swells out; sink: of the back."""
+    if lean(s):
+        z = float(np.ptp(np.array(O, float), axis=0).max()) * s._big(1) * s.thrift; O = spare(O, min(.020, .004 + .012 * z) / max(1e-6, s._big(1) * s.thrift))
+        if z < .34 and len(levels) > 2 and not crown:            # (nobody'll miss a rubbed edge on something that small)
+            i = min(range(len(levels)), key=lambda k: levels[k][0]); levels = [(levels[i][0], levels[0][1]), (levels[i][0], levels[-1][1])]
     O = np.array(O, float); n = len(O); area = sum(O[i - 1][0] * O[i][1] - O[i][0] * O[i - 1][1] for i in range(n)); O = O if area > 0 else O[::-1]; lo, sp = O.min(0), np.maximum(np.ptp(O, axis=0), 1e-6); V, F, S, Mt = [], [], [], []
     st = lambda p: tuple((np.array(p[:2]) - lo) / sp)
     for d, z in levels:
@@ -138,18 +174,20 @@ def pad(s, O, depth, mat, c=(0, 0, 0), rot=(0, 0, 0), plump=.05, back=None, r=No
 
 def pillow(s, c, size, mat, rot=(0, 0, 0), n=20, power=3.4, pipe=None, button=None, back=None, soft=1.0, puff=1.0):
     """A cushion lying flat: (wide, thick, deep), pulled out thin at its corners. power 2: a round one."""
-    w, h, d = size; prof = [(1.0, 0.0), (.965, .30), (.86, .60), (.64, .86), (.34, .98), (0, 1.0)]
+    w, h, d = size; prof = [(1.0, 0.0), (.965, .30), (.86, .60), (.64, .86), (.34, .98), (0, 1.0)]; low = prof[1:]
+    if lean(s):
+        z = max(w, d) * s._big(1) * s.thrift; n = min(n, 8 if z < .26 else 12 if z < .8 else 14); prof = [(1.0, 0.0), (.90, .54), (.56, .90), (0, 1.0)] if z >= .26 else [(1.0, 0.0), (.80, .70), (0, 1.0)]; low = [(.84, .62), (0, 1.0)]
 
     def ring(r, y):
         out = []
         for j in range(n):
             a = TAU * j / n; x, z = math.sin(a), -math.cos(a); k = (abs(x) ** power + abs(z) ** power) ** (-1 / power); x, z = x * k, z * k; q = min(abs(x), abs(z)) if power > 2.5 else 0; o = 1 + .05 * q ** 3 * soft; dip = 1 - .07 * soft * (1 - q) * (math.cos(4 * a) < .2) if power > 2.5 else 1; out.append((x * w / 2 * r * (o if r > .8 else 1) * dip, y * (1 - .42 * q ** 3 * r * soft), z * d / 2 * r * (o if r > .8 else 1) * dip))
         return out
-    top = [ring(r, t * h / 2 * puff - (.10 * h * (r < .2) if button else 0)) for r, t in prof]; bot = [ring(r, -t * h / 2) for r, t in prof[1:]][::-1]; R = bot + top; k = len(bot)
+    top = [ring(r, t * h / 2 * puff - (.10 * h * (r < .2) if button else 0)) for r, t in prof]; bot = [ring(r, -t * h / 2) for r, t in low][::-1]; R = bot + top; k = len(bot)
     with s.at(c, rot):
         s.rings(R, [back or mat] * k + [mat] * (len(R) - 1 - k), cap0=False, cap1=False, crease=80)
         if pipe:
-            e = ring(1.0, 0); s.tube(e + e[:2], .011 + .012 * min(w, d) * .5, pipe, n=4, cap0=False, cap1=False, crease=80)
+            e = ring(1.0, 0); s.tube(e + e[:2], .011 + .012 * min(w, d) * .5, pipe, n=3 if lean(s) else 4, cap0=False, cap1=False, crease=80)
         if button:
             s.blob((0, h / 2 * puff - .105 * h, 0), (.020, .008, .020), mat if button == 'gold' else button, n=8, k=3)           # (cloth, down in its dimple: never a stud)
 
@@ -158,7 +196,26 @@ def block(s, c, size, mat, r=.012, rot=(0, 0, 0), **kw):
     s.box(c, size, mat, rot=rot, bevel=r, **{**dict(crease=48), **kw})
 
 
+def spine(s, c, size, mat, rot=(0, 0, 0), **kw):
+    """A book in a row, its spine to +z: nobody'll see its underside, nor its fore edge against the back of the case."""
+    if not lean(s):
+        return block(s, c, size, mat, 0, rot, **kw)
+    x, y, z = np.array(size, float) / 2; V = [(-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z), (-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z)]
+    with s.at(c, rot):
+        s.mesh(V, [(0, 1, 2, 3), (3, 2, 6, 7), (1, 5, 6, 2), (4, 0, 3, 7)], mat, orient=False, **{**dict(crease=48), **kw})
+
+
 def turned(s, prof, mat, at=(0, 0, 0), rot=(0, 0, 0), n=12, **kw):
+    if lean(s) and len(prof) > 3:
+        z = s._big(1) * s.thrift; R = max(r for r, _ in prof); P = np.array(prof, float); keep = {0, len(P) - 1}; todo = [(0, len(P) - 1)]; tol = .0025 / max(z, 1e-6) + .035 * R
+        while todo:
+            i, j = todo.pop()
+            if j - i < 2:
+                continue
+            d = P[j] - P[i]; l = d @ d; u = np.clip((P[i + 1:j] - P[i]) @ d / l, 0, 1) if l > 1e-12 else np.zeros(j - i - 1); e = np.linalg.norm(P[i + 1:j] - P[i] - u[:, None] * d, axis=1); k = int(e.argmax())
+            if e[k] > tol:
+                keep.add(i + 1 + k); todo += [(i, i + 1 + k), (i + 1 + k, j)]
+        prof = [prof[k] for k in sorted(keep)]
     with s.at(at, rot):
         s.lathe(prof, mat, n=n, **{**dict(crease=42), **kw})
 
@@ -233,7 +290,7 @@ def eyes(s, at, gap, r, iris='#e8a030', lid='plush', look=None, parent=None, eve
             if sleepy > .2:                             # (wide awake once there's company)
                 s.move(l, 3.7, .36, near=3.4, rx=[-46 * sleepy, 60 - 50 * sleepy, -46 * sleepy])
             with s.at((0, 0, 0), bone=l), s.at((0, 0, 0), (-open_, 0, 0)):
-                n = 10; R = [[(math.sin(b) * math.cos(a) * r * g, math.sin(a) * r * g, math.cos(b) * math.cos(a) * r * g) for b in np.linspace(-1.75, 1.75, n)] for a, g in ((0.0, .97), (0.0, 1.13), (.5, 1.13), (1.0, 1.13), (1.45, 1.13))]; s.rings(R, lid, cap0=False, cap1=False, closed=False, orient=False, crease=80)
+                n = 6 if lean(s) else 10; R = [[(math.sin(b) * math.cos(a) * r * g, math.sin(a) * r * g, math.cos(b) * math.cos(a) * r * g) for b in np.linspace(-1.75, 1.75, n)] for a, g in (((0.0, .97), (0.0, 1.16), (.75, 1.16), (1.45, 1.16)) if lean(s) else ((0.0, .97), (0.0, 1.13), (.5, 1.13), (1.0, 1.13), (1.45, 1.13)))]; s.rings(R, lid, cap0=False, cap1=False, closed=False, orient=False, crease=80)
     return names
 
 
@@ -245,8 +302,8 @@ def candle(s, p, h=.16, r=.022, dish=None, colour=None, halo=.55, bone=None):
     """A candle, burning (its flame is an effect: it flickers and glows)."""
     p = np.array(p, float)
     if dish:
-        turned(s, [(r * 1.2, 0), (r * 2.8, r * .3), (r * 3.2, r * 1.0), (r * 2.9, r * .9), (r * 1.4, r * .6), (r * 1.4, r * 1.7), (r * 1.0, r * 1.7)], dish, p, n=10); p = p + [0, r * 1.0, 0]
-    turned(s, [(r * 1.18, 0), (r * 1.0, h * .3), (r * .92, h * .94), (r * .70, h), (r * .4, h * .97)], 'wax', p, n=8); s.tube([p + [r * .95, h * .98, 0], p + [r * 1.22, h * .72, 0], p + [r * 1.15, h * .52, 0]], [r * .22, r * .34, r * .20], 'wax', n=5, crease=80); s.tube([p + [0, h * .96, 0], p + [r * .1, h + r * .7 + .004, 0]], max(r * .12, .0028), 'ink', n=4)
+        turned(s, [(r * 1.2, 0), (r * 2.8, r * .3), (r * 3.2, r * 1.0), (r * 2.9, r * .9), (r * 1.4, r * .6), (r * 1.4, r * 1.7), (r * 1.0, r * 1.7)], dish, p, n=10, bone=bone); p = p + [0, r * 1.0, 0]
+    turned(s, [(r * 1.18, 0), (r * 1.0, h * .3), (r * .92, h * .94), (r * .70, h), (r * .4, h * .97)], 'wax', p, n=8, bone=bone); s.tube([p + [r * .95, h * .98, 0], p + [r * 1.22, h * .72, 0], p + [r * 1.15, h * .52, 0]], [r * .22, r * .34, r * .20], 'wax', n=5, crease=80, bone=bone); s.tube([p + [0, h * .96, 0], p + [r * .1, h + r * .7 + .004, 0]], max(r * .12, .0028), 'ink', n=4, bone=bone)
     s.fx('flame', p + [0, h + r * .35, 0], bone=bone, size=r * 5.2, **({} if colour is None else dict(colour=colour))); halo and s.fx('halo', p + [0, h + r * 2.2, 0], bone=bone, size=halo, **({} if colour is None else dict(colour=colour)))
 
 
@@ -268,6 +325,10 @@ def books(s, c, n, seed=0, w=.20, d=.28, turn=26, bone=None):
 def blade(s, base, tip, w, mat='leaf', bow=.25, bone=None, n=4, up=(0, 1, 0), fold=.25):
     """A leaf, seen from both sides: from its stalk to its tip, bowed over, folded a little along its rib."""
     a, b = np.array(base, float), np.array(tip, float); L = np.linalg.norm(b - a); x = np.cross(b - a, up); x = x / np.linalg.norm(x) if np.linalg.norm(x) > 1e-6 else np.array([1., 0, 0]); u = np.cross(x, (b - a) / L); V, F, S = [], [], []
+    if lean(s):
+        z = L * s._big(1) * s.thrift; n = min(n, 2 if z < .34 else 3 if z < .9 else 4)
+        if z < .15:                      # (a petal, a leaf no longer than a finger: two sides of one bent lozenge)
+            m = a + (b - a) * .55 + u * bow * L; q = w * .46; s.mesh(np.array([a, m - x * q, b, m + x * q]), [(0, 1, 2, 3), (3, 2, 1, 0)], mat, st=[[(.5, 0), (0, .55), (.5, 1), (1, .55)], [(1, .55), (.5, 1), (0, .55), (.5, 0)]], bone=bone, orient=False, crease=60); return
     for k in range(n + 1):
         t = k / n; m = a + (b - a) * t + u * (4 * t * (1 - t)) * bow * L; q = w * math.sin(math.pi * min(1, .10 + .90 * t) ** .72) * .5 if 0 < k < n else (w * .10 if k == 0 else 0); V += [m - x * q + u * q * fold, m, m + x * q + u * q * fold]
     for k in range(n):

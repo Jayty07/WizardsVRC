@@ -60,7 +60,7 @@ def look(L):
         L.tile(n, 'Hub/Decking', c, 2.4)
     for n, c in zip(('SheetA', 'SheetB', 'SheetC'), ('#8ab8a0', '#c89c80', '#9490b8')):
         L.tile(n, 'Hub/PatchTin', c, 2.6)
-    L.tile('Water', 'Hub/Marble', '#7cc060', 3.0, .16); L.say('waterdeep', '#1c4c30'); L.say('watershallow', '#64b058'); L.say('waterwave', '.06,10'); L.say('wateralpha', '.94')
+    L.tile('Water', 'Hub/Ripple', '#7cc060', 3.0, .16); L.say('waterdeep', '#1c4c30'); L.say('watershallow', '#64b058'); L.say('waterwave', '.06,10'); L.say('wateralpha', '.94')
     L.tile('Plate2', 'Hub/Rivet', '#a4b0a4', 2.4); L.tile('HazardT', 'Hub/Hazard', '#ffe8c0', 1.6); L.look.update(Glow='#d8ff70*1.0', Ooze='#8ad868*0.7', Fabric='#2f8a7a', Neon='#80ff70*1.1', Neon2='#40e8e0*1.1', Leaf='#5aa878', Tuft='#7ac088'); L.wear(Brick='WWall', Plate='Plate2', Hazard='HazardT', Paper='Plate2', Quilt='Rugs', Rock2='WRock', Rock3='WWall', Cloth='Rugs')
     T.daylight(L, '150,50', '#e8f0c8*0.62', '#5c7c94', '#7cac84', '#3c5048', bounce='#60b050*0.36', fill='320,30', filllight='#8a78d8*0.30')
 

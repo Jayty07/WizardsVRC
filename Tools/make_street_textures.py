@@ -611,9 +611,8 @@ TERRAIN = {
 }
 STREET = {
     'Plaster': plaster, 'Boards': boards, 'RoofTiles': roof_tiles, 'Leaves': leaves, 'Hedge': hedge, 'Bark': bark, 'Velvet': velvet,
-    'Stucco': stucco,
     'Metal': metal, 'Sand': sand, 'Cloth': cloth, 'Chalkboard': chalkboard,
-    'Adobe': adobe, 'Clapboard': clapboard, 'Shingles': shingles, 'Cactus': cactus, 'Timber': timber,
+    'Adobe': adobe, 'Clapboard': clapboard, 'Shingles': shingles, 'Cactus': cactus,
     'Corrugated': corrugated,
 }
 

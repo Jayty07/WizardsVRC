@@ -14,6 +14,7 @@ class Room:
     def __init__(self, L, i, name, walls=None, floor=None, up=False, **tiles):
         """i: the bay. walls: which Walls (0 beams, 1 vault, 2 coffers, 3 dome, 4 galleried, 5 two storeys). floor: a name in FLOORS."""
         self.L, self.i, self.base = L, i, HALL + (H if up else 0); self.F = FLOORS[floor or name]; L.group = name; self.name = name; self.w = W; self.lift = 0.0
+        own = name + str(i) if name == 'Suites' else name; tiles = {k: ('Beams' + own if v == 'Beams' and own in ls.WOODS else 'Planks' + own if v == 'Planks' and own in ls.DECKS else v) for k, v in tiles.items()}
         with self.here():
             if walls is not None:
                 L.put('Starfall/Walls%d' % walls, (0, 0, 0), solid=True, **tiles)
@@ -89,7 +90,7 @@ def theatre(L):
 
 # ------------------------------------------------------------------ hands for filling a room
 GAPS = (2.99, 7.17, 11.36, 15.54, 19.72, 23.9)          # the middles of the bare walls between the pillars
-TOPS = (7.1, 7.1, 7.1, 5.85, 14.7, 14.7)
+TOPS = (7.1, 7.1, 7.1, 5.85, 14.7, 14.7, 7.1, 7.1, 7.1, 7.1, 7.1, 5.5, 7.1)
 
 
 def _sides(R, left, right, glow='#ffd070*0.7', paint='#8a5cf0', pot='#d88a5c'):
@@ -233,7 +234,7 @@ def ice(L, i):
 
 
 def storm(L, i):
-    R = _class(L, i, 2, 2, Floor='Chequer', Floor2='MosaicW', Side='Stone', Step='Stone', Paper='Stars', Ceil='Stars', Trim='Trim', Wood='Beams', Deck='Planks'); c = R.c
+    R = _class(L, i, 2, 2, Floor='StormSlate', Floor2='MosaicW', Side='Stone', Step='Stone', Paper='BoltPaper', Ceil='Stars', Trim='Trim', Wood='Beams', Deck='Planks'); c = R.c
     R.desks([(-3.6, 5.2, 8), (3.6, 5.2, -8)] + [(q * 9.5, z, -q * a) for q in (-1, 1) for z, a in ((8.0, 74), (12.4, 90), (16.8, 106))], c)
     R.sides('w7 w8 w0 w6 B0 P', 'w2+h4 w1 w8 w3 B1 P', glow='#d0a0ff*0.8', paint=c)
     R.put('Room/StormRod', 0, 13.2, 0, scale=1.15, solid=.4); [R.put('Room/StormRod', 2.6 * math.sin(a), 13.2 + 2.6 * math.cos(a), k * 90, scale=.62, solid=.3) for k, a in enumerate(np.radians((45, 135, 225, 315)))]; [R.float('BoltArc', x, 1.2 + 2.2, z, y, 'Flicker', .62, Glow='#ffe860*1') for x, z, y in ((.92, 14.1, 45), (-.92, 12.3, 45), (.92, 12.3, -45), (-.92, 14.1, -45))]; R.put('Room/StormOrrery', 6.4, 22.4, 200, scale=1.3, Crystal='#8fd0ff*0.7', solid=.8); R.put('Street/BarrelRain', -6.6, 21.8, 0); R.put('Street/BarrelRain', -7.6, 22.4, 60); R.put('Heap9', 7.6, 20.4, 60, Glow='#ffe860*1')
@@ -245,7 +246,7 @@ def storm(L, i):
 
 
 def life(L, i):
-    R = _class(L, i, 3, 0, Floor='Brick', Grass='Grass', Bed='Bed', Rock='Rock', Water='Water', Side='Earth', Step='Planks', Paper='Ivy', Ceil='CeilWood', Trim='Beams', Wood='Beams', Deck='Planks'); c = R.c; g = dict(Leaf='#6fc04a', Pot='#d88a5c', Petal='#ff9ac8', Tuft='#8ed05a')
+    R = _class(L, i, 3, 11, Leaf='LeafRoom', Bark='Bark', Floor='Brick', Grass='Grass', Bed='Bed', Rock='Rock', Water='Water', Side='Earth', Step='Planks', Paper='Ivy', Ceil='CeilWood', Trim='Beams', Wood='Beams', Deck='Planks'); c = R.c; g = dict(Leaf='#6fc04a', Pot='#d88a5c', Petal='#ff9ac8', Tuft='#8ed05a')
     R.desks([(-5.6, 5.4, 8), (-2.9, 8.4, 4), (-6.2, 9.2, 14), (-3.2, 12.4, 2), (-6.4, 13.4, 14), (6.7, 13.6, -24), (6.4, 4.6, -6), (-4.6, 16.8, 10)], c)
     [R.put('VegBed%d' % (k % 2), q * 9.9, z, 90, scale=(1.0, 1, .9), solid=.9, **g) for k, (q, z) in enumerate(((-1, 10.4), (-1, 13.4), (-1, 16.4), (1, 17.4), (1, 20.2)))]; R.wallside('PotBench', -1, 11.4, up=1.0, off=.75, solid=.9, **g); R.wallside('PotBench', 1, 15.5, up=1.0, off=.75, solid=.9, **g); [R.put('Street/Skep', q * (half(z) - 1.0), z, -q * 90, solid=.7) for q, z in ((-1, 14.2), (-1, 15.4), (1, 18.6))]
     [R.put('DancePlant%d' % (k % 2), x, z, a, name='Dance', loose=True, scale=s, **g) for k, (x, z, a, s) in enumerate(((-9.6, 6.0, 120, 1.2), (-9.4, 19.0, 100, 1.3), (5.8, 19.6, 210, 1.2), (8.0, 10.2, 250, 1.1), (-1.9, 18.0, 170, 1.0), (4.9, 7.0, 200, 1.0), (9.3, 13.0, 260, 1.25)))]; R.sides('w4+h9 p1+p0 _ _ p0+p1 B0', 'w2+h0 p0 p1 _ _ B1', glow='#b0ffb0*0.7', paint=c)
@@ -256,7 +257,7 @@ def life(L, i):
 
 
 def death(L, i):
-    R = _class(L, i, 4, 1, Floor='Chequer', Floor2='CavePave', Side='Stone', Step='CavePave', Bed='Cave', Water='Water', Paper='Cave', Ceil='Cave', Trim='Stone', Wood='Beams'); c = R.c
+    R = _class(L, i, 4, 1, Floor='CryptFlags', Floor2='CavePave', Side='Stone', Step='CavePave', Bed='Cave', Water='Water', Paper='GhostPaper', Ceil='Cave', Trim='Stone', Wood='Beams'); c = R.c
     R.desks([(q * 6.2, z, -q * 5) for z in (8.2, 11.9, 15.6) for q in (-1, 1)] + [(-6.4, 19.2, 24)], '#5a8a78', 1)
     for q in (-1, 1):
         for z in (10.4, 14.6):
@@ -268,7 +269,7 @@ def death(L, i):
 
 
 def myth(L, i):
-    R = _class(L, i, 5, 2, Floor='MosaicW', Floor2='Sand', Side='Stone', Step='Stone', Paper='Damask', Ceil='CeilWood', Trim='Trim', Wood='Beams', Deck='Planks'); c = R.c; C = np.array([0, 0, 16.4])
+    R = _class(L, i, 5, 2, Floor='ScaleMosaic', Floor2='Sand', Side='Stone', Step='Stone', Paper='BeastPaper', Ceil='CeilPlum', Trim='Trim', Wood='Beams', Deck='Planks'); c = R.c; C = np.array([0, 0, 16.4])
     R.desks([(*(C + pt(7.7, a))[[0, 2]], a + 180) for a in (152, 208, 112, 248)] + [(*(C + pt(10.8, a))[[0, 2]], a + 180) for a in (164, 196, 139, 221)], c)
     R.put('PopBook', -6.4, 22.0, 150, scale=1.0, solid=.8, Paint='#e8542c'); R.put('Puppets', 6.9, 21.8, 200, scale=1.1, solid=.9, Cloth='#c84a72'); [R.put('Room/BeastStatue', x, z, a, scale=1.1, solid=.9, Glow='#fff0a0*0.8') for x, z, a in ((-9.6, 12.2, 90), (-10.4, 19.4, 110), (9.0, 14.6, 270))]
     R.sides('w9 K0 S+b w9+h0 S+f B0', 'w2+t w1+h7 w9+h6 _ w0 B1', glow='#ffe0a0*0.8', paint=c)
@@ -278,7 +279,7 @@ def myth(L, i):
 
 
 def balance(L, i):
-    R = _class(L, i, 6, 3, Floor='Chequer', Floor2='SunFloor', Ring='MoonFloor', Side='Stone', Step='Stone', Paper='Cream', Ceil='Stars', Trim='Trim', Wood='Beams'); c = R.c
+    R = _class(L, i, 6, 3, Floor='SunMoonTiles', Floor2='SunFloor', Ring='MoonFloor', Side='Stone', Step='Stone', Paper='DunePaper', Ceil='Stars', Trim='Trim', Wood='Beams'); c = R.c
     R.desks([(q * x, z, -q * 4) for z in (10.9, 14.5) for q in (-1, 1) for x in (5.0, 8.8)], c)
     for q, col in ((-1, '#ffd070'), (1, '#8fb8ff')):
         R.put('Room/SandTemple', q * 5.6, 7.3, q * 40, solid=.9); R.put('Room/GiantHourglass', q * 10.4, 18.6, 0, scale=1.25, solid=.9, Glow=col + '*0.5'); R.put('Room/GiantHourglass', q * 11.0, 8.0, 0, scale=1.1, solid=.9, Glow=col + '*0.5'); [R.float('StoneStack', q * x, R.y(q * x, z) + .1, z, k * 60, 'Drift', 1.15, Glow=col + '*1', Leaf='#6fc04a') for k, (x, z) in enumerate(((7.4, 7.2), (6.4, 18.8), (3.2, 21.8)))]; R.put('Heap%d' % (1 if q < 0 else 7), q * 8.6, 18.4, 50, Glow='#ffd070*0.8'); R.lamp(q * 7, 3.6, 12.5, '#ffd890' if q < 0 else '#90b0ff', 12, 1.6)
@@ -301,7 +302,7 @@ def corner(R, x, z, yaw, c, k, up=None, couch=True, r=2.0, lamp=True, rug=True):
 
 
 def mirrors(L, i=0):
-    R = Room(L, i, 'Mirrors', 3, Floor='Chequer', Floor2='MosaicW', Side='Trim', Step='Trim', Paper='Stars', Ceil='Stars', Trim='Trim', Wood='Beams')
+    R = Room(L, i, 'Mirrors', 3, Floor='Chequer', Floor2='MosaicW', Side='Trim', Step='Trim', Paper='SwanPaper', Ceil='Stars', Trim='Trim', Wood='Beams')
     R.far('MirrorBig0', 0, 2.42, scale=(1.55, 1.15, 1), off=.48)
     with R.here():
         L.mark('mirror', (0, 3.02, 25.34), 0, w=9.3, h=3.68, group='Hall')
@@ -318,7 +319,7 @@ def mirrors(L, i=0):
 
 
 def observatory(L, i=1):
-    R = Room(L, i, 'Observatory', 4, Floor='MosaicW', Floor2='StarFloor', Side='Trim', Step='Planks', Deck='Planks', Paper='Stars', Ceil='Stars', Trim='Trim', Wood='Beams'); c = '#5a6ad0'
+    R = Room(L, i, 'Observatory', 4, Floor='StarChart', Floor2='StarFloor', Side='Trim', Step='Planks', Deck='Planks', Paper='Stars', Ceil='Stars', Trim='Trim', Wood='Beams'); c = '#5a6ad0'
     R.put('BigScope', 0, 16.6, 0, scale=1.15, solid=.4, Glass='#8fe0ff*0.8'); R.float('SkyModel', 0, 9.8, 6.6, 0, 'Spin', 1.1, Glow='#ffe080*1', Paint='#8a5cf0'); R.mark('npc', 4.9, 11.6, 190, key='Wick'); [R.mark('point', x, z, 0, key='Lens', n=k) for k, (x, z) in enumerate(((-10.6, 13.6), (10.6, 15.4), (-11.0, 19.6)))]; R.mark('point', 8.6, 21.2, 180, key='CipherWheel')
     R.float('RuneRing2', 0, -.57, 6.4, 0, 'Spin', 3.0, Glow='#8fc0ff*1'); [R.float('Constel%d' % k, x, y, z, a, 'Drift', s, Glow='#ffe890*1') for k, x, y, z, a, s in ((0, -4.4, 5.2, 7.6, 60, 1.2), (3, 4.8, 4.6, 7.0, -60, 1.2), (1, -5.6, 11.6, 16, 40, 1.5), (4, 6.2, 11.2, 14, -40, 1.4), (2, 0, 12.4, 19.6, 0, 1.6))]; [R.put('FloorCushion%d' % (k % 3), 2.5 * math.sin(a), 6.4 + 2.5 * math.cos(a), math.degrees(a), scale=1.15, Paint=('#5a6ad0', '#8a5cf0', '#ffd070')[k % 3], Cloth='#c8d8ff') for k, a in enumerate(np.linspace(0, math.tau, 7)[:-1])]; [R.mark('seat', 2.5 * math.sin(a), 6.4 + 2.5 * math.cos(a), math.degrees(a) + 180, h=.28) for a in np.linspace(0, math.tau, 7)[:-1]]
     R.sides('_ r+t w7+d w6+h7 B0 _', '_ w0+d r+h1 K1 w7+t _', glow='#8fe0ff*0.7', paint=c); R.put('GlobeBig', -5.4, 12.0, 0, solid=.8); R.put('Room/StormOrrery', 5.8, 21.6, 200, scale=1.4, Crystal='#8fd0ff*0.7', solid=.8); R.put('Cauldron', -5.0, 21.8, 0, scale=.8, solid=.8, Glow='#8fb0ff*1'); R.put('PlantTall1', 4.4, 2.0, 0, Pot='#5a6ad0', Paint=c, Leaf='#6fc04a', Glow='#c8e0ff*1'); R.put('PlantTall0', -4.4, 2.0, 0, Pot='#5a6ad0', Paint=c, Leaf='#6fc04a'); corner(R, -8.4, 3.4, 60, '#8a5cf0', 3); corner(R, 8.4, 3.4, -60, '#5a6ad0', 4); R.put('Lectern2', 0, 11.2, 180, 0, Paint=c)
@@ -332,7 +333,7 @@ def observatory(L, i=1):
 
 
 def games(L, i=7):
-    R = Room(L, i, 'Games', 2, Floor='Parquet', Floor2='Rug', Side='Beams', Step='Planks', Deck='Planks', Paper='Damask', Ceil='CeilWood', Trim='Beams', Wood='Beams'); c = '#c84a30'
+    R = Room(L, i, 'Games', 2, Floor='SuitFloor', Floor2='Rug', Side='Beams', Step='Planks', Deck='Planks', Paper='SuitPaper', Ceil='CeilMoss', Trim='Beams', Wood='Beams'); c = '#c84a30'
     for x, z in ((-7.6, 9.1), (-4.2, 9.1)):
         R.put('FourBoard', x, z, 90, Paint='#3a68d8', solid=.8, scale=.92); R.mark('fours', x, z, 90); [R.put('Room/Stool', x + g * 1.35, z, 0, sit=.62) for g in (-1, 1)]
     R.put('Room/Couch', -5.9, 5.7, 0, scale=1.15, sit=.55, Paint='#3a9a50', solid=.9); R.put('Room/Couch', -5.9, 12.5, 180, scale=1.15, sit=.55, Paint='#3a9a50', solid=.9); [R.put('FloorCushion%d' % (k % 3), x, z, k * 60, scale=1.15, Paint=('#ffb050', '#c84a72', '#5a6ad0')[k % 3], Cloth='#ffe8c8') for k, (x, z) in enumerate(((-8.6, 6.0), (-3.4, 6.0), (-8.6, 12.4), (-3.3, 12.4)))]; R.put('SideTab', -7.5, 5.7, 20, Paint=c, Glow='#ffd070*1'); R.put('Heap6', -4.2, 12.6, 30)
@@ -347,7 +348,7 @@ def games(L, i=7):
 
 
 def market_a(L, i=10):
-    R = Room(L, i, 'MarketA', 0, Floor='Pave', Floor2='Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams', Wood='Beams')
+    R = Room(L, i, 'MarketA', 7, Cloth='AwningCloth', Floor='Cobbles', Floor2='Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='PeachStripe', Ceil='CeilMint', Trim='Beams', Wood='Beams')
     with R.here():
         ls.stand(L, (-9.4, .5, 10.4), 90, 'Hats & Robes', 0, '#c84a72'); ls.stand(L, (0, 1.0, 21.6), 180, 'Wands & Staves', 1, '#5a6ad0'); ls.stand(L, (9.4, .5, 10.4), -90, 'Potions & Remedies', 2, '#3a9a58')
     R.put('Wishing', 0, 9.6, 180, scale=.95, Paint='#8a5cf0', Glass='#8fe0ff*0.4', solid=.9); R.float('StarSpiral', 0, .4, 9.6, 0, 'Spin', 1.3, Glow='#8fe0ff*0.9')
@@ -364,7 +365,7 @@ def market_a(L, i=10):
 
 
 def market_b(L, i=14):
-    R = Room(L, i, 'MarketB', 0, Floor='Pave', Floor2='Planks', Ring='Velvet', Side='Beams', Step='Planks', Deck='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams', Wood='Beams')
+    R = Room(L, i, 'MarketB', 8, Floor='ClayTiles', Floor2='Planks', Ring='Velvet', Side='Beams', Step='Planks', Deck='Planks', Paper='FeatherPaper', Ceil='CeilSky', Trim='Beams', Wood='Beams')
     with R.here():
         ls.stand(L, (-6.4, .4, 9.0), 60, 'Familiars & Pets', 4, '#e8904c'); ls.stand(L, (7.1, -.6, 11.2), -90, 'Cards & Curios', 6, '#8a5cf0')
     [R.put('PetHouse0', x, z, a, solid=.5, scale=s, Paint=p, Leaf='#6fc04a') for x, z, a, s, p in ((-9.4, 14.6, 60, 1.0, '#e8604c'), (-11.9, 11.4, 80, 1.1, '#5a9ad0'), (-6.4, 16.6, 30, .95, '#ffd050'))]; [R.put('PetHouse1', x, z, a, solid=.6, Glow='#ffe0a0*1') for x, z, a in ((-9.6, 8.6, 0), (-12.2, 15.4, 40))]; [R.put('PetPerch0', x, z, k * 40, scale=1.15, Paint=c) for k, (x, z, c) in enumerate(((-12.0, 8.0, '#e8604c'), (-9.0, 17.6, '#3ab0c0'), (-5.8, 6.0, '#ffd050')))]; [R.put('PetPerch1', x, z, k * 80, scale=1.2, Paint='#e8904c') for k, (x, z) in enumerate(((-6.2, 12.6), (-10.0, 6.9)))]; R.put('Room/OwlPerch', -3.0, 5.6, 40); R.put('Room/OwlBody', -3.0, 5.6, 40, 1.62); R.put('Room/OwlHead', -3.0, 5.6, 30, 2.1)
@@ -378,7 +379,7 @@ def market_b(L, i=14):
 
 
 def cafe(L, i=11):
-    R = Room(L, i, 'Cafe', 0, Floor='Brick', Floor2='Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams', Wood='Beams'); C = ('#e87a5a', '#ffd070', '#8fd0a0', '#8fd0ff')
+    R = Room(L, i, 'Cafe', 12, Cloth='#fff4ea', Floor='BerryTiles', Floor2='Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='BerryPaper', Ceil='CeilRose', Trim='Beams', Wood='Beams'); C = ('#e87a5a', '#ffd070', '#8fd0a0', '#8fd0ff')
     R.put('CakeCase', -1.7, 15.4, 180, scale=1.1, Paint='#e87a5a', Glass='#fff0c8*0.35', solid=.95); R.put('CakeCase', 1.9, 15.4, 180, scale=1.1, Paint='#e87a5a', Glass='#fff0c8*0.35', solid=.95); R.mark('shop', 0, 15.4, 180, label='The Golden Crumb Bakery', index=3); R.put('Range', 0, 18.5, 180, solid=.9, scale=.92, Paint='#e87a5a', Flame='#ffb050*1'); R.mark('steam', 1.0, 18.3, 0, 1.4, r=.3); [R.put('BreadShelf', q * 4.3, 16.6, -q * 90, scale=.95, solid=1) for q in (-1, 1)]
     for q in (-1, 1):
         for k, z in enumerate((7.2, 12.7)):
@@ -395,7 +396,7 @@ def cafe(L, i=11):
 
 
 def inn(L, i=13):
-    R = Room(L, i, 'Inn', 0, Floor='Parquet', Floor2='Rug', Side='Stone', Step='Planks', Deck='Planks', Paper='Damask', Ceil='CeilWood', Trim='Beams', Wood='Beams'); c = '#8a3a50'
+    R = Room(L, i, 'Inn', 8, Floor='InnBoards', Floor2='Rug', Side='Stone', Step='Planks', Deck='Planks', Paper='HushPaper', Ceil='CeilWalnut', Trim='Beams', Wood='Beams'); c = '#8a3a50'
     R.put('Room/GreatHearth', -half(11) + .3, 11, 90, scale=1.0, Stone='Stone', solid=.9); R.mark('hearth', -half(11) + 1.0, 11, 90); [R.put('Room/Couch', x, z, y, scale=1.1, sit=.55, Paint=c, solid=.9) for x, z, y in ((-5.6, 9.6, -90), (-5.6, 12.4, -90), (-7.8, 7.7, 0), (-7.8, 14.3, 180))]; [R.put('Room/ArmChair', x, z, y, sit=.52, Paint=c) for x, z, y in ((-9.8, 7.8, 24), (-9.8, 14.2, 156))]; R.put('Room/TeaTable', -7.9, 10.4, 20, scale=1.1); R.put('Litter1', -7.9, 10.4, 40, .96, scale=.8, Paint='#5a9ad0'); R.put('Room/TeaTable', -7.7, 11.9, 50, scale=1.0); R.put('Litter3', -7.7, 11.9, 0, .88, scale=.8); R.put('Heap2', -9.8, 11.2, 90, scale=.8); R.put('Heap8', -5.6, 14.3, 60, scale=.8); R.put('Room/HearthRug1', -8.6, 11, 0, .012); R.put('Room/FireIrons', -11.2, 14.6, 90)
     R.put('Sight/FrontDesk', 0, 21.4, 180, scale=.86, solid=.9, Metal='Gold', Neon='#ffc060*0.7'); R.far('Sight/KeyRack', 0); R.mark('shop', 3.2, 20.4, 180, label='The Fallen Star Inn', index=5); R.put('Room/TallClock', -5.0, 25.5, 180); R.put('Heap4', 5.0, 20.6, 0, Paint=c); R.put('Sight/LuggageCart', 7.4, 21.0, 40, scale=.95, Paint='#c84a30', solid=.8); [R.put('Room/Trunk', x, z, y, solid=.9) for x, z, y in ((9.8, 24.4, 200), (11.6, 23.2, 250), (10.8, 24.9, 170), (8.2, 24.8, 190))]; R.put('Room/Trunk', 10.3, 24.5, 215, .98); R.put('Heap3', 12.6, 21.0, 60); R.put('Heap7', 6.6, 24.6, 0)
     for k, (x, z) in enumerate(((7.4, 5.8), (10.6, 6.6), (7.6, 9.6), (10.4, 12.6), (7.4, 14.2))):
@@ -407,7 +408,7 @@ def inn(L, i=13):
 
 
 def music(L, i=17):
-    R = Room(L, i, 'Music', 3, Floor='Parquet', Floor2='LightFloor', Side='Beams', Step='Planks', Deck='Planks', Paper='Damask', Ceil='Stars', Trim='Gold', Wood='Beams'); c = '#8a5cf0'
+    R = Room(L, i, 'Music', 3, Floor='StaveFloor', Floor2='LightFloor', Side='Beams', Step='Planks', Deck='Planks', Paper='HarpPaper', Ceil='PleatSky', Trim='Gold', Wood='Beams'); c = '#8a5cf0'
     with R.here():
         L.mark('dance', (0, -.4, 10.2), 0, r=5.4); L.mark('dais', (0, 0, 21.6), 0, w=18, d=6.2, h=.8)
     R.put('Sight/Piano', -6.0, 18.4, 150, solid=.9); R.put('Room/Stool', -5.2, 17.0, -30, sit=.6); R.put('CelloPair', 5.0, 17.8, 195, solid=.6); R.put('Harp', 8.4, 17.6, 220, solid=.6, Glow='#ffe080*1'); R.put('DrumKit', 0, 24.6, 180, solid=.8, Paint='#c84a72'); R.put('Sight/ReedOrgan', -9.6, 22.8, 140, scale=1.4, solid=.9); [R.put('Drum', x, z, k * 40, Paint='#5a6ad0') for k, (x, z) in enumerate(((5.0, 23.6), (6.2, 22.6), (7.3, 21.4)))]; R.put('Chimes', -3.4, 21.2, 170, solid=.7); R.mark('chimes', -3.4, 21.2, 170); R.put('CelloPair', 9.8, 21.4, 230, solid=.6); [R.put('Room/SideChair', x, z, y, sit=.5, Paint=c) for x, z, y in ((3.0, 18.6, 190), (-3.0, 18.6, 170), (3.4, 21.4, 195), (-8.2, 20.4, 150), (7.2, 19.6, 215))]; R.put('Lectern2', 0, 15.6, 0, Paint=c)
@@ -423,7 +424,7 @@ def music(L, i=17):
 def library(L):
     g = dict(Glow='#ffd070*0.7'); W1, W2 = '#c84a72', '#3a9a92'
     for i, name in ((23, 'LibraryA'), (22, 'LibraryB')):
-        R = Room(L, i, name, 4, Floor='Parquet', Floor2='Rug' if i == 23 else 'Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams', Wood='Beams')
+        R = Room(L, i, name, 4, Floor='ReadFloor' if i == 23 else 'BookCarpet', Floor2='Rug' if i == 23 else 'Planks', Side='Beams', Step='Planks', Deck='Planks', Paper='QuillPaper' if i == 23 else 'MapPaper', Ceil='CeilWood', Trim='Beams', Wood='Beams')
         for q in (-1, 1):                                                   # shelves to the ceiling, both floors
             for k, z in enumerate((7.0, 12.4, 17.8)):
                 R.wallside('Bookwall%d' % ((k + (q > 0)) % 2), q, z, up=R.y(q * (half(z) - .6), z), off=.4, solid=.95, Paint=(W1, W2)[k % 2]); R.wallside('Room/BookcaseBig%d' % (k % 2), q, z, up=7.5, off=.4, solid=.95, **g)
@@ -508,9 +509,50 @@ def _things(R, c, theme):
     return T
 
 
+# what stands out in the middle of a room's floor, that no other room has: (model, how far it reaches)
+ISLES = dict(Sleepover=(('StoryTent', 1.5), ('MoonCradle', 1.6), ('MidnightFeast', 1.55)), MarketB=(('CardCastle', 1.3), ('KittenTower', 1.15)), Den=(('StumpHouse', 1.6), ('MoleMounds', 1.3)), ClassDeath=(('BoneHound', 1.4), ('GhostChoir', 1.1)), ClassFire=(('EmberNest', 1.0),), LibraryB=(('IndexTree', 1.2),),
+             LibraryA=(('ReadingBoat', 1.6),), MarketA=(('SnailWagon', 1.65),), ClassLife=(('PumpkinCottage', 1.5),), ClassBalance=(('EvenPlank', 1.7),), Music=(('MouseBand', 1.45),), Studio=(('GreatCanvas', 1.6), ('HalfDragon', 1.4)))
+YIELDS = {'heap': 1, 'bit': 1, 'basket': 1, 'plant': 1, 'pot': 1, 'cushion': 1, 'side': 1.4, 'chest': 1.4, 'screen': 2, 'globe': 2, 'coats': 1.4, 'pan': 2, 'easel': 1.4, 'perch': 2, 'scope': 1.4, 'log': 1.4, 'stool': 1.4, 'chair': 1.4, 'arm': 2.4, 'table': 3.4, 'low': 3.4, 'sofa': 4.5, 'lamp': 1.6, 'crystal': 1.4, 'caps': .6, 'bloom': .6, 'grass': .5, 'ring_': 1, 'topiary': 1.4, 'rug': 0}          # (who makes room, and how much of a shame it is)
+
+
+def _isles(R, y, ways):
+    """A room's own great things, each where there's most room for it; whatever small stuff's in the way goes somewhere else, or goes."""
+    from fill import Space
+    L, out = R.L, []
+    for model, r in ISLES.get(R.name, ()):
+        with R.here():
+            S = Space(L, y, (-15.2, .9), (15.2, 26), wall=lambda x, z: min(W(z) - .1 - abs(x), 25.9 - z, z - .9), step=.3); m, o = L._at[-1]; S.O = []; K = []
+            for q in L.items:
+                if q['k'] == 'm' and q['group'] == R.name:
+                    n = len(S.O); S.take(q, (q['pos'] - o) @ m, m); len(S.O) > n and K.append((q, S.O[-1]))
+        for a, b, w, h0, h1 in R.F.ramps:
+            d = (b - a) / np.linalg.norm(b - a); S.way([a - d * 1.0, b + d * 1.0], w / 2 + .1)
+        S.way([(0, -1), (0, 5.0)], 1.5); [S.way(*q) if isinstance(q[0][0], (tuple, list)) else S.way(q) for q in ways]
+        room = np.array([min(S.clear(x, z) + .15, S.wall(x, z)) for x, z in S.P]); cost = np.zeros(len(S.P)); far = np.full(len(S.P), 9.0)
+        for q, k in K:
+            d = S.far(k); v = YIELDS.get(q.get('kind')) if q.get('hall') else None
+            if v is None:
+                far = np.minimum(far, d)
+            else:
+                cost += np.where(d < r + .30, v, 0)
+        good = np.array([room[i] > r + .10 and far[i] > r + .45 for i in range(len(S.P))]); order = sorted(np.flatnonzero(good), key=lambda i: cost[i] - .8 * min(far[i], r + 1.6)); i = next((i for i in order[:900] if S.level(*S.P[i], r * .92)), None)
+        if i is None:
+            L.lost[('no room for', model)] += 1; out.append('%s: no room' % model); continue
+        x, z = S.P[i]; gone = [q for q, k in K if q.get('hall') and q.get('kind') in YIELDS and q.get('kind') != 'rug' and S.far(k)[i] < r + .30]; T = [q for q in gone if q['kind'] in ('table', 'low')]
+        gone += [q for q, k in K if q.get('hall') and q.get('kind') in ('chair', 'arm', 'stool', 'cushion') and all(q is not g for g in gone) and any(math.hypot(*(q['pos'] - t['pos'])[[0, 2]]) < 1.9 for t in T)]
+        for q in gone:
+            L.drop(q, 'made room')
+        with R.here():
+            L.own('Hall/' + model, (x, R.F.y(x, z), z), math.degrees(math.atan2(-x, 12.5 - z)) if abs(x) + abs(z - 12.5) > 1 else 180, 1.0, None, 'isle')
+        out.append('%s (%.1f, %.1f) for %d' % (model, x, z, len(gone)))
+    return out
+
+
 def _fill(R, theme, c=None, gap=1.45, ways=(), up=None, poly=None, most=40, seed=0):
     """Fills what's bare of the floor, or of a loft (up: its height, poly: its outline)."""
     from fill import Space
+    if poly is None and R.name in ISLES:
+        R.L.isles[R.name] = _isles(R, lambda x, z: R.F.y(x, z) if abs(x) < W(z) and .95 < z < 25.9 else None, ways)
     with R.here():
         y = (lambda x, z: R.F.y(x, z) if abs(x) < W(z) and .95 < z < 25.9 else None) if poly is None else (lambda x, z: up if inside(poly, x, z) else None); S = Space(R.L, y, (-15.2, .9), (15.2, 26), wall=lambda x, z: min(W(z) - .1 - abs(x), 25.9 - z, z - .9))
     for a, b, w, h0, h1 in R.F.ramps:
@@ -552,7 +594,7 @@ def ground_rooms(L):
 # ------------------------------------------------------------------ upstairs
 def welcome(L, i=0):
     """The first room anybody goes into: under the keep, behind the balcony they arrive on. The foot of the Headmaster's Tower stands in it."""
-    R = Room(L, i, 'Welcome', 3, up=True, Floor='MosaicW', Floor2='StarFloor', Side='Trim', Step='Planks', Deck='Planks', Paper='Stars', Ceil='Stars', Trim='Gold', Wood='Beams'); R.c = c = '#5a6ad0'
+    R = Room(L, i, 'Welcome', 3, up=True, Floor='MosaicW', Floor2='StarFloor', Side='Trim', Step='Planks', Deck='Planks', Paper='CrestPaper', Ceil='DawnSky', Trim='Gold', Wood='Beams'); R.c = c = '#5a6ad0'
     R.float('MiniCastle', 0, 1.75, 10.8, 0, 'Spin', 1.7, Petal='#ff9ac8', Glow='#ffe080*1'); R.float('RuneRing0', 0, .54, 10.8, 0, 'Spin', 2.2, Glow='#8fc0ff*1'); R.float('RuneRing2', 0, 3.7, 10.8, 0, 'Spin', 1.7, Glow='#ffe080*0.9'); R.mark('sparks', 0, 10.8, 0, .6, r=2.2, colour='#a0c8ff')
     with R.here():
         L.put('Starfall/KeepFoot', (0, 0, 0), solid=True, Paint=c, Glow=GOLD, Paper='Stars'); [L.mark('seat', (3.05 * math.sin(a), 0, .9 + 3.05 * math.cos(a)), math.degrees(a), h=.52) for a in np.radians((-68, -40, 40, 68))]
@@ -573,7 +615,7 @@ def welcome(L, i=0):
 def common(L, i=12):
     """The common room, over the south gate: the kettle on, a ring of cushions round it, games up a step, desks under a loft of blankets, the great window over
     the sea wall and its dorms, and a second key desk for whoever comes in from that side."""
-    R = Room(L, i, 'Kettle', 2, up=True, Floor='Parquet', Floor2='Quilt', Side='Beams', Step='Planks', Deck='Planks', Paper='Damask', Ceil='CeilWood', Trim='Beams', Wood='Beams'); R.c = c = '#c84a72'; g = dict(Glow=GOLD); P = ('#ffb050', '#3a9a92', '#c84a72', '#5a6ad0')
+    R = Room(L, i, 'Kettle', 2, up=True, Floor='TeaTiles', Floor2='Quilt', Side='Beams', Step='Planks', Deck='Planks', Paper='TeaPaper', Ceil='CeilCream', Trim='Beams', Wood='Beams'); R.c = c = '#c84a72'; g = dict(Glow=GOLD); P = ('#ffb050', '#3a9a92', '#c84a72', '#5a6ad0')
     R.put('KettleHearth', 0, 9.6, 0, solid=.95, Flame='#ffb050*1'); R.mark('fire', 0, 9.6, 0, .5, size=.7); R.mark('steam', 0, 9.6, 0, 1.75, r=.25); R.put('Rug0', 0, 9.6, 0, .012, scale=1.55, Paint=c)
     for k, a in enumerate((40, 65, 90, 115, 140, 220, 245, 270, 295, 320)):          # on the ring: cushions, whoever's sitting turned to the fire
         p = pt(4.2, a); R.put('FloorCushion%d' % (k % 3), p[0], 9.6 + p[2], a, scale=1.05, Paint=P[k % 4], Cloth=('#ffe8c8', '#c8f0e0')[k % 2]); R.mark('seat', p[0], 9.6 + p[2], a + 180, h=.26)
@@ -600,7 +642,7 @@ SUITES = (('Moonrise', 13, -1, '#5a6ad0', '#ffd070'), ('Rosewood', 13, 1, '#c84a
 
 def suites(L):
     for i in (13, 11):
-        R = Room(L, i, 'Suites', 0, up=True, Floor='Parquet', Side='Beams', Step='Planks', Deck='Planks', Paper='Stars' if i == 13 else 'Damask', Ceil='CeilWood', Trim='Beams', Wood='Beams'); L.group = 'Landing%d' % i; c = '#5a6ad0' if i == 13 else '#8a5cf0'
+        R = Room(L, i, 'Suites', 6, up=True, Cloth='LoomRug', Floor='MoonRug' if i == 13 else 'TideFloor', Floor2='RoseParquet' if i == 13 else 'NestFloor', Side='Beams', Step='Planks', Deck='Planks', Paper='MoonPaper' if i == 13 else 'ShellPaper', Paper2='RosePaper' if i == 13 else 'StarlingPaper', Ceil='CeilCream' if i == 13 else 'CeilSky', Trim='Beams', Wood='Beams'); L.group = 'Landing%d' % i; c = '#5a6ad0' if i == 13 else '#8a5cf0'
         R.put('Rug1', 0, 2.8, 0, .012, scale=(2.2, 1, .9), Cloth='Rug'); [R.put('Room/SeatBench', q * 2.6, 4.2, 180, scale=1.4, sit=.62, Paint=c) for q in (-1, 1)]; [R.put('PlantTall%d' % (q > 0), q * 8.8, 1.9, 0, Pot='#ffd070', Paint=c, Leaf='#6fc04a', Glow=GOLD) for q in (-1, 1)]; [R.put('LampTall', q * 4.3, 1.6, Cloth='#ffe0b0', Glow='#ffd070*1') for q in (-1, 1)]; R.sides('w2+h8 _ _ _ _ _', 'w1+h4 _ _ _ _ _', paint=c)
         with R.here():
             L.put('Room/Portrait', (0, 3.2, 4.55), 180, 1.1); [L.put('Starfall/WallBit%d' % k, (x, 2.6, 4.56), 180, 1.0, Glow=GOLD) for k, x in ((0, -3.2), (6, 3.2), (5, -9.6), (9, 9.6))]
@@ -624,7 +666,7 @@ def suites(L):
 
 
 def sleepover(L, i=14):
-    R = Room(L, i, 'Sleepover', 3, up=True, Floor='Planks', Floor2='Quilt', Side='Quilt', Step='Planks', Paper='Stars', Ceil='Stars', Trim='Gold', Wood='Beams'); R.c = c = '#8a5cf0'; P = ('#ff9ac8', '#8fd0ff', '#ffd070', '#b08aff')
+    R = Room(L, i, 'Sleepover', 10, up=True, Floor='DreamCarpet', Floor2='Quilt', Side='Quilt', Step='Planks', Paper='SheepPaper', Ceil='Stars', Trim='Gold', Wood='Beams'); R.c = c = '#8a5cf0'; P = ('#ff9ac8', '#8fd0ff', '#ffd070', '#b08aff')
     for k in range(20):                                                 # cushions all over the nest
         a = k * 137.5; r = (3.0, 7.0, 5.1, 6.6)[k % 4] + .5 * ((k * 7) % 3 - 1); p = pt(r, a); R.put('FloorCushion%d' % (k % 3), p[0], 13.0 + p[2], a, scale=1.2, Paint=P[k % 4], Cloth=('#ffe8c8', '#c8f0e0')[k % 2]); k % 2 or R.mark('seat', p[0], 13.0 + p[2], a + 180, h=.28)
     R.put('SkyEgg', 0, 13.0, 0, scale=1.4, solid=.6, Glow='#ffe890*1'); [R.put('Heap2', x, z, k * 80, scale=1.1, Paint=P[k]) for k, (x, z) in enumerate(((-2.0, 11.0), (2.4, 15.2), (-6.0, 16.4), (6.2, 9.4)))]
@@ -635,7 +677,7 @@ def sleepover(L, i=14):
 
 
 def den(L, i=10):
-    R = Room(L, i, 'Den', 1, up=True, Floor='Parquet', Floor2='Rug', Side='Beams', Step='Planks', Paper='Ivy', Ceil='CeilWood', Trim='Beams', Wood='Beams'); R.c = c = '#3a7a58'; g = dict(Glow=GOLD)
+    R = Room(L, i, 'Den', 1, up=True, Floor='LeafFloor', Floor2='Rug', Side='Beams', Step='Planks', Paper='FernPaper', Ceil='CeilWalnut', Trim='Beams', Wood='Beams'); R.c = c = '#3a7a58'; g = dict(Glow=GOLD)
     R.sides('N N N N N _', 'N N N N N _', paint=c, glow='#ffd070*1'); R.far('Room/GreatHearth', 0, scale=1.0, Stone='Stone', solid=.9); R.mark('hearth', 0, 25.0, 180); [R.put('Room/Couch' if k % 2 == 0 else 'Room/ArmChair', 4.2 * math.sin(a), 21.4 + 3.6 * math.cos(a), math.degrees(a) + 180, scale=1.08, sit=.55, Paint=(c, '#8a3a50')[k % 2], solid=.9) for k, a in enumerate(np.radians((90, 135, 180, 225, 270)))]; R.put('Room/HearthRug1', 0, 21.6, 0, .012, scale=1.3); R.put('Room/TeaTable', 0, 20.8, solid=.8); R.put('Litter1', 0, 20.8, 0, .88, scale=.8, Paint=c); R.put('Room/FireIrons', 3.8, 24.9, 180)
     [R.put('FloorCushion%d' % (k % 3), 3.85 * math.sin(a), 8.4 + 3.85 * math.cos(a), math.degrees(a), scale=1.1, Paint=('#ffb050', c, '#c84a72', '#5a6ad0')[k % 4], Cloth='#ffe8c8') for k, a in enumerate(np.linspace(0, math.tau, 9)[:-1])]; [R.mark('seat', 3.85 * math.sin(a), 8.4 + 3.85 * math.cos(a), math.degrees(a) + 180, h=.28) for a in np.linspace(0, math.tau, 9)[:-1:2]]; R.put('Room/TeaTable', 0, 8.4, 0, scale=1.3, solid=.8); R.put('Litter11', 0, 8.4, 0, 1.13, scale=1.1, Glow='#a0ffd0*1'); [R.put('Hammock', x, z, a, scale=.95, Cloth=cc) for x, z, a, cc in ((-6.4, 14.4, 60, '#ffb050'), (6.4, 14.4, -60, '#c84a72'))]; [R.mark('seat', x, z, a, h=.6) for x, z, a in ((-6.4, 14.4, 150), (6.4, 14.4, 210))]
     [R.put('Divider0', q * 6.0, 3.0, q * 20, solid=.9, Paint=c, **g) for q in (-1, 1)]; [R.put('PlantTall%d' % (q > 0), q * 6.8, 22.4, 0, Pot='#ffb050', Paint=c, Leaf='#6fc04a', **g) for q in (-1, 1)]; [R.put('Room/BookcaseBig%d' % (q > 0), q * (half(23.9) - .4), 23.9, -q * 90, scale=.64, solid=.9, **g) for q in (-1, 1)]
@@ -644,7 +686,7 @@ def den(L, i=10):
 
 
 def studio(L, i=7):
-    R = Room(L, i, 'Studio', 0, up=True, Floor='Planks', Floor2='Rug', Side='Beams', Step='Planks', Deck='Planks', Paper='Cream', Ceil='CeilWood', Trim='Beams', Wood='Beams'); R.c = c = '#e87a5a'; g = dict(Glow=GOLD)
+    R = Room(L, i, 'Studio', 9, Glass='#fff2d8*0.85', up=True, Floor='SplashBoards', Floor2='Rug', Side='Beams', Step='Planks', Deck='Planks', Paper='SwatchPaper', Ceil='CeilCream', Trim='Beams', Wood='Beams'); R.c = c = '#e87a5a'; g = dict(Glow=GOLD)
     for k, a in enumerate((165, 205, 245, 285, 125)):                       # round whoever's sitting
         x, z = 5.6 + 4.6 * math.sin(math.radians(a)), 10.6 + 4.6 * math.cos(math.radians(a)); R.put('EaselPic%d' % (k % 4), x, z, a, solid=.6); p = pt(1.0, a); R.put('Room/Stool', x + p[0], z + p[2], 0, sit=.62)
     R.put('Room/ArmChair', 5.6, 10.6, 200, sit=.52, Paint='#8a5cf0'); R.put('Room/Bust', 7.0, 11.4, 200, scale=.9); R.mark('pens', 3.0, 13.6, 0); R.put('InkStand', 3.0, 13.6, 0, scale=1.05, Paint='#4fae6a'); R.put('InkStand', -3.6, 6.0, 0, scale=1.05, Paint=c); R.mark('pens', -3.6, 6.0, 0); [R.put('EaselPic%d' % k, x, z, a, solid=.6) for k, x, z, a in ((1, -7.4, 5.4, 60), (2, -8.4, 9.4, 90), (0, -7.2, 13.0, 110))]; [R.put('Room/Stool', x, z, 0, sit=.62) for x, z in ((-6.3, 6.0), (-7.2, 9.4), (-6.1, 12.6))]; table(R, -2.6, 10.4, c, 0, 3)
@@ -656,7 +698,7 @@ def studio(L, i=7):
 
 
 def sky_bar(L, i=17):
-    R = Room(L, i, 'SkyBar', 2, up=True, Floor='Chequer', Floor2='LightFloor', Side='Trim', Step='Trim', Deck='Planks', Paper='Stars', Ceil='Stars', Trim='Gold', Wood='Beams'); R.c = c = '#5a6ad0'
+    R = Room(L, i, 'SkyBar', 2, up=True, Floor='HexGlass', Floor2='LightFloor', Side='Trim', Step='Trim', Deck='Planks', Paper='BubblePaper', Ceil='Aurora', Trim='Gold', Wood='Beams'); R.c = c = '#5a6ad0'
     [R.far('Sight/BarBack', x, scale=1.05) for x in (-4.7, -1.57, 1.57, 4.7)]
     with R.here():
         L.mark('bar', (0, .7, 22.4), 180, w=11); L.mark('dance', (0, 0, 10.4), 0, r=5.3)
