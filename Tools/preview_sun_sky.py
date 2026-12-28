@@ -129,17 +129,6 @@ def sky(d, t):
     col = lerp(col, wcol, walpha[..., None])
     ftone = np.floor(sat(filament * taper * 1.6) * 2.0 + by * 0.999)
     col = lerp(col, lerp(wcol, np.ones(3), 0.55), np.where(ftone >= 2, 0.85, np.where(ftone >= 1, 0.5, 0.0))[..., None])
-    # Motes riding the streaks outward: a bright head and a tail behind it.
-    mu = rn * 4.0 - tq * 0.11 + l2h * 5.0
-    ms = frac(mu)
-    across = np.abs(l2f - 0.5) * (2 * PI / 23.0) * np.sin(rho) * 57.29578      # degrees off the streak's middle
-    mote = step(across, 0.5 / P.ppd + 0.02) * step(0.5, l2h) * smooth(0.02, 0.08, rn) * smooth(-0.02, 0.04, q[..., 1])
-    tail = sat((ms - 0.84) / 0.16)
-    mtone = np.floor(tail * mote * 2.0 + by * 0.999)
-    head = mote * step(0.975, ms)
-    col = lerp(col, lerp(wcol, np.ones(3), 0.5), (0.55 * step(1.0, mtone))[..., None])
-    col = lerp(col, np.ones(3), head[..., None] * 0.95)
-
     # ---- the sun: on pixels of its own, square to it
     front = d @ S
     near = front > 0.8
@@ -200,7 +189,7 @@ def sky(d, t):
     dcol = np.where((star > 0.5)[..., None], np.ones(3), dcol)
     dcol = np.where(((r < 0.42 * pulse) & (star > 0.5))[..., None], P.gold, dcol)
     col = np.where((disc > 0.5)[..., None], lerp(col, dcol, P.sun_power), col)
-    # Little diamonds going round it on a dotted path, and stars twinkling out in its light.
+    # Little diamonds going round it on a dotted path.
     orbit = 9.4
     oa = (ang - tq * 0.05) * 6.0 / (2 * PI)
     oc = (np.floor(oa) + 0.5) * (2 * PI / 6.0) + tq * 0.05
@@ -210,17 +199,6 @@ def sky(d, t):
     dots = step(np.abs(r - orbit), 0.5 / P.ppd / P.sun_size) * step(frac((ang - tq * 0.05) * 60.0 / (2 * PI)), 0.34)
     col = np.where((dots > 0.5)[..., None], lerp(col, P.gold, 0.7 * P.sun_power), col)
     col = np.where((gem > 0.5)[..., None], lerp(col, np.where((gd < 1.0)[..., None], np.ones(3), np.where((gd < 1.9)[..., None], P.core, P.gold)), P.sun_power), col)
-    cell = 2.3
-    cx, cy = np.floor(px / cell), np.floor(py / cell)
-    ch = hash21(cx + 7.0, cy + 13.0)
-    ox = (cx + 0.2 + 0.6 * hash21(cx + 1.3, cy + 9.1)) * cell
-    oy = (cy + 0.2 + 0.6 * hash21(cx + 5.7, cy + 2.9)) * cell
-    kx = np.abs(np.round((px - ox) * P.ppd * P.sun_size)); ky = np.abs(np.round((py - oy) * P.ppd * P.sun_size))
-    frame = np.floor(frac(tq * (0.35 + 0.5 * ch) + ch * 9.0) * 6.0)        # 0..5: off, dot, small, big, small, dot
-    arm = np.where(frame == 3, 2.0, np.where((frame == 2) | (frame == 4), 1.0, np.where((frame == 1) | (frame == 5), 0.0, -1.0)))
-    orr = np.sqrt(ox * ox + oy * oy)
-    twinkle = step(0.62, ch) * step(5.2, orr) * step(orr, 17.0) * step(np.minimum(kx, ky), 0.0) * step(np.maximum(kx, ky), arm)
-    col = np.where(((twinkle > 0.5) & near)[..., None], lerp(col, np.where((kx + ky < 0.5)[..., None], np.ones(3), P.core), P.sun_power), col)
     return sat(col)
 
 

@@ -4,6 +4,7 @@ import math
 import numpy as np
 
 import lay_starfall as ls
+import props_stairs as st
 from fill import Space
 from floors import inside
 from lay_starfall_rooms import GOLD, Room, _things, corner, table
@@ -148,6 +149,14 @@ def gatehouses(L):
 KEEPERS = {0: 7, 1: 1, 2: 3, 3: 4, 4: 6, 5: 10, 7: 9, 8: 8, 10: 11, 11: 2, 13: 0, 14: 4, 16: 5, 17: 2, 19: 3, 20: 7, 22: 5, 23: 1}
 
 
+def _towers(i):
+    """The stair towers as bay i sees them: (x, z) of the ones near enough to matter."""
+    out = []
+    for k in ls.SPIRALS:
+        d = ls.tower(k) - pt(90, i * 15); b = math.radians(i * 15); x, z = d[0] * math.cos(b) - d[2] * math.sin(b), d[0] * math.sin(b) + d[2] * math.cos(b); out += [(x, z)] if abs(x) < 19 and z > -30 else []
+    return out
+
+
 def around(L):
     """Every walk that goes round: the promenade and the arcade behind it, the two galleries over it, the roof gardens, the path along the sea."""
     say = {}
@@ -160,11 +169,11 @@ def around(L):
                 L.own('Hall/DoorKeeper%d' % KEEPERS[i], (-4.0 if kind in ('Market', 'Cafe') else -3.55, 0, -1.05), 180 + 12, 1.0, None, 'isle')
         n = R.fill(_walkway(R, c, i), (-12, -7.6), (12, -.5), 1.5, doors, 14, i, wall=lambda x, z: -.35 - z)
         # the promenade before it
-        R = Plot(L, 'Prom%02d' % i, pt(90, i * 15, HALL), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 and -16.0 < z < -8.6 else None, c); ways = [([(-12, -12.2), (12, -12.2)], 1.7), ([(0, -16.4), (0, -8)], 3.8 if i % 3 == 0 else 1.8)]
+        R = Plot(L, 'Prom%02d' % i, pt(90, i * 15, HALL), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 and -16.0 < z < -8.6 else None, c); ways = [([(-12, -12.2), (12, -12.2)], 1.7), ([(0, -16.4), (0, -8)], 3.8 if i % 3 == 0 else 1.8)] + [([p], 4.7) for p in _towers(i)]
         n2 = R.fill(_green(R, c, 'prom'), (-11, -16.0), (11, -8.7), 1.6, ways, 10, i * 3)
         say[i] = [n, n2]
         for lv in (1, 2):                                               # the galleries
-            y0 = HALL + lv * H; R = Plot(L, 'Gallery%d%02d' % (lv, i), pt(90, i * 15, y0), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 else None, c); R.c = c; ways = [([(-13, -5.4), (13, -5.4)], 1.35), ([(0, -5.4), (0, 0)], 1.5)] + ([([(0, -8), (0, -5)], 1.8)] if i in ls.SPIRALS or any(b == i * 15 for b, _ in ls.sf.BRIDGES) or lv == 1 and i in (0, 12) else [])
+            y0 = HALL + lv * H; R = Plot(L, 'Gallery%d%02d' % (lv, i), pt(90, i * 15, y0), i * 15, lambda x, z: 0.0 if abs(x) < half(z) - .2 else None, c); R.c = c; ways = [([(-13, -5.4), (13, -5.4)], 1.35), ([(0, -5.4), (0, 0)], 1.5)] + ([([(ls.SPIRALS[i][1] * ls.TOWER[0], -8), (ls.SPIRALS[i][1] * ls.TOWER[0], -4.6)], 1.7)] if i in ls.SPIRALS else []) + ([([(0, -8), (0, -5)], 1.8)] if any(b == i * 15 for b, _ in ls.sf.BRIDGES) or lv == 1 and i in (0, 12) else [])
             if lv == 1 and i in (0, 12):                                 # (the balconies over the grand stairs: arrival() and landing() furnish those)
                 ways.append(([(0, -8), (0, 0)], (11.0, 6.0)[i > 0]))
             say[i].append(R.fill(_walkway(R, c, i * 2 + lv), (-12, -7.5), (12, -.5), 1.55, ways, 14, i * 5 + lv, wall=lambda x, z: min(-.35 - z, z + 7.75)))
@@ -220,10 +229,8 @@ def _swim(L, model, r, b, y, n, scale=1.0, **k):
 
 
 def aloft(L):
-    """What's in the air, and only what has a way of staying there: birds, balloons with their burners lit, the airship, a carpet or three, moths with their lanterns; and high up in the
-    tree the two rings of light the ward hangs from."""
+    """What's in the air, and only what has a way of staying there: birds, balloons with their burners lit, the airship, a carpet or three, moths with their lanterns."""
     L.group = 'Sky'; wing = lambda m, r, b, y, s=1.0: L.own('Hall/' + m, pt(r, b, y), b + 90, s, loose=True, name='Wing')
-    [L.put('Starfall/RuneRing%d' % k, (0, y, 0), 0, s, loose=True, name='Spin', Glow=c) for k, y, s, c in ((2, 45.5, 15.0, '#ffe890*0.9'), (1, 41.0, 21.0, '#8fd0ff*0.8'))]
     [wing('Gull0', r + 1.7 * (j % 2), b + 2.2 * j - .5 * (j % 2), y + .7 * (j % 3), 1.0 + .1 * (j % 2)) for r, b, y, n in ((138, 40, 43, 5), (150, 130, 47, 7), (141, 215, 42, 4), (156, 300, 50, 6)) for j in range(n)]
     [wing('Gull1', r + 1.1 * (j % 3), b + 3.1 * j, y + .8 * (j % 2)) for r, b, y, n in ((57, 20, 31, 4), (61, 140, 34, 5), (55, 260, 29, 4)) for j in range(n)]; [wing('Gull2', r, b, y, 1.1) for r, b, y in ((145, 80, 45), (148, 83, 46.5), (136, 262, 41))]
     [L.own('Hall/Balloon%d' % (k % 4), pt(r, b, y), b * 3, s, loose=True, name='Cloud') for k, (r, b, y, s) in enumerate(((150, 28, 52, 1.3), (160, 62, 70, 1.5), (146, 112, 48, 1.2), (170, 150, 78, 1.6), (152, 198, 58, 1.3), (162, 238, 66, 1.4), (148, 285, 50, 1.2), (166, 322, 74, 1.6)))]
@@ -294,7 +301,7 @@ def middle(L):
     R = Plot(L, 'Commons', (0, COMMONS, 0), 0, lambda x, z: (lambda r, b: 0.0 if 13.8 < r < 32.2 and ground(b, r) else None)(math.hypot(x, z), math.degrees(math.atan2(x, z)) % 360), '#c84a72'); T, U = _walkway(R, '#c84a72', 2), _green(R, '#5a6ad0', 'plaza')
     isle = lambda m, r: (lambda x, z, up, k: (_isle(R, m, x, z, k), r)[1])
     toad = lambda x, z, up, k: (R.put('TableSet2', x, z, k * 40, scale=.95, Paint=PETALS[k % 6], Cloth='#ffe8c8'), R.put('Litter%d' % (k % 12), x, z, k * 30, .66, scale=.7, Paint=PETALS[k % 6], Glow=GOLD), 1.25)[2]
-    T = {2.6: [T[2.6][0], U[2.6][3]], 1.9: [toad, isle('LeafPile0', 1.5), T[1.9][0], isle('PuddleParade', 1.6), U[1.9][1], isle('LeafPile1', 1.5), toad], 1.3: [T[1.3][1], U[1.3][2], toad, U[1.3][0], T[1.3][0], U[1.3][9]], .8: [T[.8][0], U[.8][0], U[.8][4], T[.8][2]], .5: U[.5] + T[.5][:2]}; ways = [ring_way(23.9, .95)] + [spoke(b, 33, 21, 2.4) for b in (0, 90, 180, 270)] + [spoke(b, 21, 26, 1.7) for b in (43, 223)] + [([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(30, 60, 5)], 1.6), ([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(210, 240, 5)], 1.6), spoke(135, 21, 23, 2.0), spoke(315, 16, 24, 2.2)]
+    T = {2.6: [T[2.6][0], U[2.6][3]], 1.9: [toad, isle('LeafPile0', 1.5), T[1.9][0], isle('PuddleParade', 1.6), U[1.9][1], isle('LeafPile1', 1.5), toad], 1.3: [T[1.3][1], U[1.3][2], toad, U[1.3][0], T[1.3][0], U[1.3][9]], .8: [T[.8][0], U[.8][0], U[.8][4], T[.8][2]], .5: U[.5] + T[.5][:2]}; ways = [ring_way(23.9, .95)] + [spoke(b, 33, 21, 2.4) for b in (0, 90, 180, 270)] + [spoke(b, 21, 26, 1.7) for b in (43, 223)] + [([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(30, 60, 5)], 1.6), ([tuple(pt(26, a)[[0, 2]]) for a in np.linspace(210, 240, 5)], 1.6), spoke(135, 21, 23, 2.0), spoke(315, 16, 24, 2.2), spoke(st.STEPS_IN, 25, 13.5, 3.0)]
     say['commons'] = R.fill(T, (-32.4, -32.4), (32.4, 32.4), 1.55, ways, 90, 3); R.moths(14, (-24, 24), (-24, 24), (2.4, 5.0), seed=300)
 
     R = Plot(L, 'Grotto', (0, GROTTO, 0), 0, lambda x, z: 0.0 if 14.6 < math.hypot(x, z) < 28.6 else None, '#6a5ad0'); CR = ('#8fd0ff*0.7', '#e0a0ff*0.7', '#a0ffd8*0.7'); GL = ('#8fe0ff*1', '#ff9ae0*1', '#a8ffb0*1', '#ffe080*1')
@@ -311,7 +318,7 @@ def middle(L):
     R.moths(12, (-22, 22), (-22, 22), (1.6, 3.2), seed=320, glow='#a0f0ff*1')
 
     R = Plot(L, 'Canopy', (0, CANOPY, 0), 0, lambda x, z: (lambda r, b: 0.0 if (12.4 if min(off(b, 180), 90) > 46 else 16.4) < r < 23.2 else None)(math.hypot(x, z), math.degrees(math.atan2(x, z)) % 360), '#8a5cf0'); T = _walkway(R, '#8a5cf0', 3); T[1.9] = T[1.9][:2] + [toad_up(R)]; T[1.3] = [toad_up(R)] + T[1.3]
-    say['canopy'] = R.fill(T, (-24, -24), (24, 24), 1.5, [ring_way(17.4, .9)] + [spoke(b, 15, 24, 1.5) for b, _ in ls.sf.BRIDGES] + [spoke(270, 11, 15, 1.4)], 70, 5); R.moths(8, (-20, 20), (-20, 20), (2.4, 4.0), seed=340); [R.put('Rug1', *pt(17.4, a)[[0, 2]], a, .012, scale=(2.2, 1, .5), Cloth='Rug') for a in range(15, 360, 30)]
+    say['canopy'] = R.fill(T, (-24, -24), (24, 24), 1.5, [ring_way(17.4, .9)] + [spoke(b, 15, 24, 1.5) for b, _ in ls.sf.BRIDGES] + [spoke((st.LOW[2][0] + st.LOW[3][0]) / 2, 11, 15.5, 2.1), spoke((st.HIGH[0][0] + st.HIGH[1][0]) / 2, 11, 15.5, 1.9)], 70, 5); R.moths(8, (-20, 20), (-20, 20), (2.4, 4.0), seed=340); [R.put('Rug1', *pt(17.4, a)[[0, 2]], a, .012, scale=(2.2, 1, .5), Cloth='Rug') for a in range(15, 360, 30)]
     return say
 
 

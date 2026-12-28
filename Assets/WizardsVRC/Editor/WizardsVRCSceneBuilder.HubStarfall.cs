@@ -119,7 +119,8 @@ namespace WizardsVRC.EditorTools
             foreach (var m in paper.Marks("fire")) sounds.Add(HubFire(root, m.pos, m.Num("size", 1f)));
             foreach (var m in paper.Marks("hearth")) sounds.Add(HubFire(root, m.pos + new Vector3(0f, 0.35f, 0f), 0.9f));
             sounds.Add(AmbientPoint(root, Rim(0f, 0f, StarCommons + 1f), "Amb_Water", 0.5f, 5f, 26f));
-            sounds.Add(AmbientPoint(root, new Vector3(0f, -4f, 0f), "Amb_Underwater", 0.4f, 8f, 26f));
+            sounds.Add(AmbientPoint(root, new Vector3(0f, -4f, 0f), "Amb_Grotto", 0.45f, 8f, 26f));
+            HubHeard(root, paper, sounds);
             for (int k = 0; k < 6; k++) sounds.Add(AmbientPoint(root, Rim(134f, 30f + 60f * k, StarHall), "Amb_Sea", 0.5f, 20f, 60f));
             HubNotices(root, paper, "Welcome to Starfall Castle",
                 "Want a room of your own? The key desk by the steps gives you one in the dorms, all round the castle's rim: lock it and make it look however you like.\n\n" +
@@ -429,7 +430,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Chime"), 0.4f, 16f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound(balloon ? "Burner" : "LiftBubble"), 0.5f, balloon ? 30f : 16f);
             }
 
             // ---- the carousel

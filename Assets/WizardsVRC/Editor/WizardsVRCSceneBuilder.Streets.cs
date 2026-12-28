@@ -126,6 +126,7 @@ namespace WizardsVRC.EditorTools
             HubAir(root, paper);
             foreach (var m in paper.Marks("fire")) HubFire(root, m.pos, m.Num("size", 1f));
             foreach (var m in paper.Marks("sound")) AmbientPoint(root, m.pos, m.Say("clip"), m.Num("volume", 0.3f), m.Num("near", 3f), m.Num("far", 18f));
+            StreetHeard(root, paper);
             foreach (var m in paper.Marks("sign")) HubSign(root, m.pos, m.Rot, m.Say("text"), m.Num("size", 0.5f), m.Num("board") > 0f);
             int seats = HubSeats(root, paper, StreetSeats, 2, wb.behaviours);
             float W = g.width * g.cell, H = g.height * g.cell;
@@ -330,6 +331,60 @@ namespace WizardsVRC.EditorTools
             }
             foreach (var t in holder.GetComponentsInChildren<Transform>(true)) t.gameObject.isStatic = true;
             MergeRenderers(holder, "BackdropMesh");
+        }
+
+        // ================================================================== what can be heard
+
+        /// <summary>A kind of thing in a street that makes a sound of its own: the loop, how loud, how near for all of it and how far for the last of it, how far apart two may be heard, how many at most.</summary>
+        private struct StreetNoise
+        {
+            public string[] models;
+            public string clip;
+            public float volume, near, far, apart;
+            public int most;
+
+            public StreetNoise(string models, string clip, float volume, float near, float far, float apart, int most)
+            {
+                this.models = models.Split(' ');
+                this.clip = clip;
+                this.volume = volume;
+                this.near = near;
+                this.far = far;
+                this.apart = apart;
+                this.most = most;
+            }
+        }
+
+        private static readonly StreetNoise[] StreetSounds =
+        {
+            new StreetNoise("Archrock/WindPump Ways/PumpWheel", "Amb_Mill", 0.5f, 4f, 26f, 24f, 4),
+            new StreetNoise("Archrock/StewPot Starfall/Cauldron Siphon/Vat Fort/Kettle", "Amb_Cauldron", 0.45f, 1.5f, 10f, 16f, 6),
+            new StreetNoise("Street/Boiler Bigdig/Engine Archrock/Engine Fort/Engine Pit/Pump", "Amb_Engine", 0.4f, 2f, 14f, 30f, 8),
+            new StreetNoise("Bigdig/Smithing Bigdig/BlastFurnace Ways/GreatFurnace Starfall/Kiln", "Amb_Smithy", 0.45f, 2.5f, 17f, 26f, 5),
+            new StreetNoise("Casino/Fountain Street/Well Sight/WaterPump", "Amb_Fountain", 0.45f, 2f, 14f, 20f, 4),
+            new StreetNoise("Street/Birdbath Casino/Bird", "Amb_Birds", 0.4f, 3f, 16f, 34f, 6),
+            new StreetNoise("Street/Buoy", "Amb_Buoy", 0.45f, 4f, 26f, 34f, 4),
+            new StreetNoise("Archrock/IronPress Bigdig/PitGear Street/Gears", "Amb_Belt", 0.4f, 2f, 12f, 30f, 5),
+        };
+
+        /// <summary>Puts them where they stand, a metre up. (The hubs' are on their papers: Tools/blender/lay_sounds.py.)</summary>
+        private static void StreetHeard(Transform root, HubPaper paper)
+        {
+            foreach (StreetNoise h in StreetSounds)
+            {
+                var at = new List<Vector3>();
+                foreach (var q in paper.pieces)
+                {
+                    if (at.Count >= h.most) break;
+                    bool one = false;
+                    foreach (string m in h.models) one |= q.model.StartsWith(m, System.StringComparison.Ordinal) && q.model.Substring(m.Length).Trim('0', '1', '2', '3', '4', '5', '6', '7', '8', '9').Length == 0;
+                    if (!one) continue;
+                    bool close = false;
+                    foreach (Vector3 p in at) close |= (p - q.pos).sqrMagnitude < h.apart * h.apart;
+                    if (!close) at.Add(q.pos);
+                }
+                foreach (Vector3 p in at) AmbientPoint(root, p + Vector3.up, h.clip, h.volume, h.near, h.far);
+            }
         }
     }
 }

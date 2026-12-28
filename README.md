@@ -449,10 +449,10 @@ clouds, islands and castle are drawn in front of it.
   crescent and a pulsing eight-pointed star in its face; a plain ring and a ring of rune marks turning the other way;
   sixteen rays, long and short by turns, turning slowly, their lengths rippling round; needles of light flickering
   between them; a glow that breathes; a ring of light that leaves it every five seconds and thins as it spreads; six
-  little diamonds going round it on a dotted path; and stars twinkling in its light.
+  little diamonds going round it on a dotted path. (There are no stars in any of the skies.)
 - **The winds:** nine great ribbons leave the sun and wander across the sky to the far side, with gusts of brightness
-  running out along them, finer streaks between, thin bright filaments in dashes that run outward, and motes with tails
-  riding out like shooting stars. Gold by the sun, through rose, to aqua on the far side.
+  running out along them, finer streaks between, and thin bright filaments in dashes that run outward. Gold by the sun,
+  through rose, to aqua on the far side.
 - **Where it stands:** the bearing the scene's light comes from (so the lit sides of walls face it), 30 degrees up, over every
   World 1 street. A hub's plan can say its own (`skysun`): over the castle it's 21 degrees up and a little further east, to the left
   of the great tree as you arrive.
@@ -475,7 +475,7 @@ keeping the isles safe. The `WizardsVRC/WardDome` shader draws it on a hemispher
 draw distance; each pixel traces its view ray out to the real dome where it stands relative to that place in the world's
 layout (the same layout the skylines use), so it can be any size and is never clipped or fogged. It's animated on the GPU:
 a lattice of glowing hexagons whose colour drifts through blue, violet and gold, aurora curtains rippling round its lower
-reaches, starlight twinkling in the cells, cells that flare now and then, a pulse spreading out from the crown every 9
+reaches, cells that flare now and then, a pulse spreading out from the crown every 9
 seconds (from a street, rolling towards you from the castle), motes of light streaming up the crystal's beam, and a ring
 of turning runes and a glowing seam where it meets the ground. Each World 1 place has its own material with the dome's
 centre and radius (`Materials/StarfallWard_<zone>.mat`; builder: `WizardsVRCSceneBuilder.Ward.cs`).

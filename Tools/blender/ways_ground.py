@@ -238,6 +238,8 @@ def frames(P):
 def sweep(s, P, section, mat, closed=True, cap=True, crease=30):
     """A section, [(to the right, up)] going round it, drawn along a line of (x, y, z)."""
     P, d, r = frames(P); n = len(section); V = [(p[0] + q[0] * a, p[1] + b, p[2] + q[1] * a) for p, q in zip(P, r) for a, b in section]; m = len(P); f = [(i * n + k, i * n + (k + 1) % n, (i + 1) * n + (k + 1) % n, (i + 1) * n + k) for i in range(m - 1) for k in range(n if closed else n - 1)]
+    if not closed:                                          # (nobody looks at which way round it goes when it's open, so it has to be right: outwards)
+        f = [q[::-1] for q in f]
     if cap and closed:
         f += [tuple(range(n))[::-1], tuple((m - 1) * n + k for k in range(n))]
     s.mesh(np.array(V), f, mat, crease=crease, orient=closed)
@@ -407,7 +409,7 @@ def _strip(s, q, S, y0, y1, side, mat, crease=30):
     for k, u in enumerate(S):
         p, d = at(q.line, u); n = np.array([d[1], -d[0]]) * side * q.w / 2; V += [(p[0] + n[0], y0(u), p[1] + n[1]), (p[0] + n[0], y1(u), p[1] + n[1])]
         if k:
-            a = 2 * k; f.append((a - 2, a - 1, a + 1, a) if side < 0 else (a, a + 1, a - 1, a - 2))
+            a = 2 * k; f.append((a - 2, a - 1, a + 1, a) if side > 0 else (a, a + 1, a - 1, a - 2))
     s.mesh(np.array(V), f, mat, orient=False, crease=crease)
 
 
@@ -431,7 +433,7 @@ def bridge_stone(s, way, q):
             for k, u in enumerate(U):                       # the arch's own ring of stones, standing a little out
                 p, d = at(q.line, u); m = np.array([d[1], -d[0]]) * side; o = q.w / 2 + .09; t = (2 * (u - w0) / l - 1); e = .42; V += [(p[0] + m[0] * o, I(u) - .02, p[1] + m[1] * o), (p[0] + m[0] * o + d[0] * t * e * .8, I(u) + e * (1 - .55 * abs(t)) + .10, p[1] + m[1] * o + d[1] * t * e * .8)]
                 if k:
-                    c = 2 * k; f.append((c - 2, c - 1, c + 1, c) if side < 0 else (c, c + 1, c - 1, c - 2))
+                    c = 2 * k; f.append((c - 2, c - 1, c + 1, c) if side > 0 else (c, c + 1, c - 1, c - 2))
             s.mesh(np.array(V), f, 'tTrim', orient=False, crease=25)
         _across(s, q, U, I, 'tUnder', False)
         for u0, u1, y in ((0.0 if not a else a - .75, w0, spring), (w1, q.L if b == q.L else b + .75, spring)):

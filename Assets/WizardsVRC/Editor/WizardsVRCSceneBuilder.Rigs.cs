@@ -55,6 +55,35 @@ namespace WizardsVRC.EditorTools
         /// <summary>What kind of body a monster gets (which clips move it, how it sounds), from its creature type and name.</summary>
         private static RigLook LookFor(MonsterEntry e)
         {
+            RigLook L = BodyFor(e);
+            L.voice = VoiceFor((e != null ? e.name : "").ToLowerInvariant(), L.voice);
+            return L;
+        }
+
+        /// <summary>
+        /// Whose voice it has (Audio/Creatures/&lt;Voice&gt;_Cast, _Hit and _Die): a boar grunts, a hawk screams, what's hollow moans, a
+        /// machine hisses and clanks. Anybody else has the voice that goes with the kind of body they've got.
+        /// </summary>
+        private static string VoiceFor(string n, string body)
+        {
+            foreach (string kind in MonsterVoices)
+            {
+                int cut = kind.IndexOf(':');
+                if (Has(n, kind.Substring(cut + 1).Split(','))) return kind.Substring(0, cut);
+            }
+            return body;
+        }
+
+        // Voice: what its name has in it (the first that fits).
+        private static readonly string[] MonsterVoices =
+        {
+            "Jackpot:jackpot", "Train:midnight express,juggernaut", "Machine:drill-bot,siphon drill,siphon colossus", "Boar:boar", "Rat: rat", "Newt:newt", "Gator:gator", "Crab:crab", "Scorpion:scorpion,seam crawler", "Coyote:coyote",
+            "Hawk:hawk", "Moth:moth", "Hail:hail devil", "Bones:bone thrall", "Hollow:hollow", "Imp:imp,snatcher,lampthief,tommyknocker,fuse-runner", "Wisp:wisp,marsh sprite", "Spirit:phantom,ghost,prospector,office shadow",
+            "Brute:grell,bruiser,bouncer,grubb,grist,ironhand,iron wall,vane,strake,bad penny,legionnaire,roan",
+        };
+
+        private static RigLook BodyFor(MonsterEntry e)
+        {
             string n = (e != null ? e.name : "").ToLowerInvariant();
             string t = (e != null ? e.creatureType : "").ToLowerInvariant();
             var L = new RigLook();

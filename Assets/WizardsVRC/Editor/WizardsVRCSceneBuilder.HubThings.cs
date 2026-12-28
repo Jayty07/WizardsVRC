@@ -310,9 +310,9 @@ namespace WizardsVRC.EditorTools
                     }
             var four = HubScript<FourInARow>(HubWork(root, t.name), b);
             four.pieces = pieces;
-            four.drop = HubSpeaker(t.gameObject, HubSound("Tick"), 0.7f, 10f);
+            four.drop = HubSpeaker(t.gameObject, HubSound("Disc"), 0.7f, 10f);
             var bell = Child(t, "Win", new Vector3(0f, 2f, 0f)).gameObject;
-            four.win = HubSpeaker(bell, HubSound("Chime"), 0.7f, 14f);
+            four.win = HubSpeaker(bell, HubSound("Win"), 0.7f, 14f);
             for (int x = 0; x < FourInARow.ACROSS; x++)
                 HubClick(ClickBox(t, "Column" + x, new Vector3((x - 3f) * D, 1.65f, 0f), Quaternion.identity, new Vector3(D * 0.94f, 1.6f, 0.3f)), four, "Drop" + x, "Drop a piece", b);
             // (A bell at the end of the table clears it.)
@@ -346,7 +346,7 @@ namespace WizardsVRC.EditorTools
                 d.board = board;
                 d.body = go.GetComponent<Rigidbody>();
                 d.sync = go.GetComponent<VRCObjectSync>();
-                d.thud = HubSpeaker(go, HubSound("Tick"), 0.8f, 12f);
+                d.thud = HubSpeaker(go, HubSound("Dart"), 0.8f, 12f);
                 darts.Add(d);
             }
             board.darts = darts.ToArray();

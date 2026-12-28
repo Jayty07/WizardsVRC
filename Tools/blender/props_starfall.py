@@ -266,39 +266,8 @@ def GrandStair(s):
     [s.slab([(.0, .9), (.22, .28), (.86, .28), (.36, -.12), (.56, -.76), (0, -.36), (-.56, -.76), (-.36, -.12), (-.86, .28), (-.22, .28)], .16, 'gold', c=(q * (w / 2 + 1.96), 11.0, 77.8), rot=(0, 90, 0)) for q in (-1, 1)]
 
 
-def helix(s, r, w, b0, y0, b1, y1, tread='plank', n=None, rail=True, lamps=4, inner=False):
-    """A stair winding round the middle from bearing b0 at y0 to b1 at y1: treads on a stringer, rope rail on the outside with lanterns."""
-    L = abs(math.radians(b1 - b0)) * r; n = n or max(4, round(L / .82)); U = np.linspace(0, 1, n + 1)
-    for k in range(n):
-        a, c = lerp(b0, b1, U[k]), lerp(b0, b1, U[k + 1]); y = lerp(y0, y1, U[k + 1]); over = (c - a) * .10; v = [pt(r - w / 2, a - over, y), pt(r + w / 2, a - over, y), pt(r + w / 2, c, y), pt(r - w / 2, c, y)]; s.rings([[p - [0, .14, 0] for p in v], v], tread, crease=20)
-    m = max(6, n // 3); path = lambda q, h: [pt(q, lerp(b0, b1, u), lerp(y0, y1, u) + h) for u in np.linspace(0, 1, m + 1)]
-    for q in (r - w / 2 + .15, r + w / 2 - .15):
-        s.tube(path(q, -.26), .15, 'darkt', n=4)
-    if rail:
-        for q in ((r + w / 2 - .06,) if not inner else (r + w / 2 - .06, r - w / 2 + .06)):
-            for j in range(0, m + 1):
-                p = pt(q, lerp(b0, b1, j / m), lerp(y0, y1, j / m)); s.tube([p - [0, .2, 0], p + [0, 1.05, 0]], [.07, .05], 'darkt', n=4)
-                if j % lamps == 1:
-                    s.blob(p + [0, 1.24, 0], (.14, .17, .14), 'lampg', n=6, k=4)
-            for h in (.55, 1.0):
-                pts = []
-                for j in range(m):
-                    p, z = pt(q, lerp(b0, b1, j / m), lerp(y0, y1, j / m) + h), pt(q, lerp(b0, b1, (j + 1) / m), lerp(y0, y1, (j + 1) / m) + h); pts += [p, (p + z) / 2 - [0, .10, 0]]
-                s.tube(pts + [z], .035, 'rope', n=3)
-
-
-STAIR_LOW = dict(r=13.6, w=2.6, b0=200, y0=COMMONS, b1=200 + 430, y1=CANOPY)         # commons to canopy deck, once and a bit round
-STAIR_HIGH = dict(r=9.4, w=2.2, b0=100, y0=CANOPY, b1=100 + 700, y1=NEST)            # deck to crow's nest
 GROTTO_LID = .62                                 # how high the rock round the stair's slot goes
 STAIR_GROTTO = [dict(r=28, w=4.6, b0=c - 17, y0=COMMONS, b1=c + 17, y1=GROTTO) for c in (45, 225)]
-
-
-@prop(F, 128, n=2, ground=-999)
-def TreeStair(s, i):
-    """The stairs that wind round the tree: 0 from the commons to the canopy deck, 1 from the deck to the crow's nest."""
-    mats(s, 99); q = (STAIR_LOW, STAIR_HIGH)[i]; helix(s, q['r'], q['w'], q['b0'], q['y0'], q['b1'], q['y1'], inner=False)
-    for k in range(1, 9 if i == 0 else 14):         # branches holding it up
-        u = k / (9 if i == 0 else 14); b, y = lerp(q['b0'], q['b1'], u), lerp(q['y0'], q['y1'], u); s.tube(bend([pt(q['r'] - q['w'] / 2 - 2.6, b - 4, y - 2.2), pt(q['r'] - q['w'] / 2 + .3, b, y - .9), pt(q['r'] + q['w'] / 2 - .2, b + 2, y - .34)], 4), [.42, .34, .26, .20, .14], 'tbark', n=5)
 
 
 @prop(F, 64, n=2, ground=-999)
@@ -342,7 +311,7 @@ def Tree(s):
     s.rings([s.ring((0, y, 0), q, q, 12) for y, q in ((14.6, 3.6), (17, 4.2), (24, 3.6), (32, 3.0), (42, 2.6))], 'tbark', cap0='night', cap1=False)
 
 
-LIMBS = [(k * 40 + 20 + 9 * ((k * 5) % 3 - 1), 27 + (k * 7) % 5 * 1.8, 25 + (k * 4) % 7 * 1.6) for k in range(9)]     # bearing, where it leaves the trunk, how far it reaches
+LIMBS = [(k * 40 + 20 + 9 * ((k * 5) % 3 - 1), (27.0, 30.6, 34.2, 28.8, 32.4, 29.8, 31.2, 34.2, 27.0)[k], 25 + (k * 4) % 7 * 1.6) for k in range(9)]     # bearing, where it leaves the trunk, how far it reaches
 
 
 def limb(k, u):
@@ -362,13 +331,15 @@ def Limbs(s):
 
 @prop(F, 64, n=4, ground=None, reach=.8)
 def Bough(s, i):
-    """A cloud of leaf and blossom, 10 m across: lumps of leaf in pads, the light on their tops, sprays of blossom at the edge, a ragged underside."""
-    mats(s, 99); r = np.random.default_rng(60 + i); n = (7, 6, 8, 5)[i]
+    """A cloud of leaf and blossom, 10 m across: fat lumps of leaf in pads, and round pink flowers sitting on them."""
+    mats(s, 99); r = np.random.default_rng(60 + i); n = (7, 6, 8, 5)[i]; lumps = []
     for k in range(n):
-        a = k * 2.4 + i; d = (0 if k == 0 else 2.9 + .5 * (k % 3)); w = 3.3 - .16 * k; c = np.array([d * math.cos(a), .5 * (k % 3) - .3 * d * .3, d * math.sin(a)]); s.blob(c, (w * r.uniform(.95, 1.15), w * r.uniform(.44, .56), w * r.uniform(.95, 1.15)), 'tleaf', n=8, k=5, shape=None, crease=65)
-    for k in range(26):
-        a = r.uniform(0, TAU); q = r.uniform(3.2, 5.6); p = np.array([q * math.cos(a), r.uniform(-.9, 1.5) - (q - 4) * .3, q * math.sin(a)]); card(s, p, r.uniform(1.1, 1.7), a, 'leaves') if False else None
-        w = r.uniform(.30, .62); s.slab([(w * (1 if j % 2 == 0 else .45) * math.cos(j * TAU / 10), w * (1 if j % 2 == 0 else .45) * math.sin(j * TAU / 10)) for j in range(10)], .10, 'blossom', c=p, rot=(r.uniform(-60, 60), r.uniform(0, 360), 0))
+        a = k * 2.4 + i; d = (0 if k == 0 else 2.9 + .5 * (k % 3)); w = 3.3 - .16 * k; c = np.array([d * math.cos(a), .5 * (k % 3) - .3 * d * .3, d * math.sin(a)]); q = np.array([w * r.uniform(.95, 1.15), w * r.uniform(.44, .56), w * r.uniform(.95, 1.15)]); s.blob(c, tuple(q), 'tleaf', n=8, k=5, shape=None, crease=65); lumps.append((c, q))
+    for k in range(16):         # a flower on a lump, wherever no other lump covers it
+        c, q = lumps[k % n]; a, e = r.uniform(0, TAU), r.uniform(-.55, .95); d = np.array([math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e)]); p = c + d * q * .93
+        if any(((p - c2) / q2) @ ((p - c2) / q2) < 1 for c2, q2 in lumps if c2 is not c):
+            continue
+        m = d / q; m = m / np.linalg.norm(m); w = r.uniform(.42, .70); s.slab([(w * (1 if j % 2 == 0 else .82) * math.cos(j * TAU / 10), w * (1 if j % 2 == 0 else .82) * math.sin(j * TAU / 10)) for j in range(10)], .22, 'blossom', c=p, rot=(-math.degrees(math.asin(m[1])), math.degrees(math.atan2(m[0], m[2])), 0))
 
 
 @prop(F, 64, ground=None)
@@ -379,49 +350,6 @@ def LanternString(s):
 
 # ------------------------------------------------------------------ decks up in it
 BRIDGES = [(45, UPPER), (90, GALLERY), (270, GALLERY), (315, UPPER)]         # the sky bridges' bearings, and which gallery each lands on
-
-
-def deck(s, r0, r1, y, b0=0, b1=360, gaps=(), mat='twood', rail=True, edge='tbark', step=11.25, hole=()):
-    """A ring of planking from r0 to r1 at y, rope railed on the outside, gaps (bearing, half width in metres) where bridges and stairs meet it."""
-    n = max(3, round((b1 - b0) / step)); B = np.linspace(b0, b1, n + 1)
-    for a, c in zip(B, B[1:]):
-        m = (a + c) / 2
-        if any(off(m, h) < w for h, w in hole):
-            continue
-        q = (r0 + r1) / 2
-        for u, v in ((r0, q), (q, r1)):
-            P = [pt(u, a, y), pt(v, a, y), pt(v, c, y), pt(u, c, y)]; face_up(s, P, mat, [(math.radians(a) * q / 3, u / 3), (math.radians(a) * q / 3, v / 3), (math.radians(c) * q / 3, v / 3), (math.radians(c) * q / 3, u / 3)]); D = np.array(P) - [0, .5, 0]; nn = np.cross(D[1] - D[0], D[2] - D[0]); s.mesh(D, [(0, 1, 2, 3) if nn[1] < 0 else (3, 2, 1, 0)], 'tceil', orient=False)
-        s.rings([[pt(r1 + o, x, y + h) for o, h in ((-.1, -.62), (.32, -.62), (.32, .06), (-.1, .06))] for x in (a, c)], edge, crease=20)
-        if r0 > 1:
-            s.rings([[pt(r0 - o, x, y + h) for o, h in ((-.1, -.62), (.25, -.62), (.25, .04), (-.1, .04))][::-1] for x in (a, c)], edge, crease=20)
-    if rail:
-        m = max(4, round(math.radians(b1 - b0) * r1 / 2.4)); posts = [lerp(b0, b1, j / m) for j in range(m + 1)]; free = lambda b: not any(math.radians(off(b, g)) * r1 < w for g, w in gaps)
-        for j, b in enumerate(posts):
-            if free(b) and not (j == m and b1 - b0 >= 359):
-                p = pt(r1, b, y); s.tube([p, p + [0, .6, 0], p + [0, 1.18, 0]], [.11, .08, .09], 'darkt', n=5); s.blob(p + [0, 1.24, 0], (.13, .11, .13), 'gold', n=6, k=3) if j % 3 else s.blob(p + [0, 1.40, 0], (.17, .21, .17), 'lampg', n=6, k=4)
-        for b, c in zip(posts, posts[1:]):
-            if free(b) and free(c):
-                for h in (.62, 1.06):
-                    p, z = pt(r1, b, y + h), pt(r1, c, y + h); s.tube([p, (p + z) / 2 - [0, .14, 0], z], .045, 'rope', n=4)
-
-
-@prop(F, 64, n=4, ground=-999)
-def CanopyDeck(s, i):
-    """A quarter of the canopy deck: r 11 to 24 at 17 m, all planks, railed, with gaps where the bridges land. Quarter 0 is round north."""
-    mats(s, 5); b0 = i * 90 - 45; deck(s, 11.0 if i != 2 else 15.3, 24, CANOPY, b0, b0 + 90, gaps=[(b, 2.2) for b, _ in BRIDGES])
-    if i == 2:                 # (the stair comes up through this one's inside edge)
-        pass
-    for b in (b0 + 14, b0 + 45, b0 + 76):          # braces down to the trunk like a mushroom's gills
-        s.tube(bend([pt(5.2, b, CANOPY - 6.5), pt(10, b + 3, CANOPY - 3.4), pt(21.5, b, CANOPY - .55)], 5), [.7, .6, .5, .42, .36, .30], 'tbark', n=5)
-
-
-@prop(F, 64, ground=-999)
-def CrowNest(s):
-    """The crow's nest at 38 m: a round deck 8 across from the trunk, a little shingled roof half over it, a star vane."""
-    mats(s, 5); deck(s, 3.4, 8.2, NEST, 0, 360, gaps=((800 % 360, 1.7),), step=20, hole=((800 % 360 - 14, 22),)); [s.tube(bend([pt(2.4, b, NEST - 5), pt(5, b, NEST - 2.6), pt(7.6, b, NEST - .5)], 4), [.5, .42, .34, .28, .2], 'tbark', n=5) for b in range(0, 360, 60)]
-    A = [k * 30 for k in range(7)]; s.rings([[pt(q, 200 + a, NEST + h) for a in A] for q, h in ((8.9, 3.4), (6.0, 4.6), (3.0, 6.6))], 'troof', closed=False, cap0=False, cap1=False, crease=40); s.rings([[pt(q, 200 + a, NEST + h - .16) for a in A[::-1]] for q, h in ((8.9, 3.4), (6.0, 4.6), (3.0, 6.6))], 'dark', closed=False, cap0=False, cap1=False, crease=40); [s.tube([pt(8.0, 200 + a, NEST), pt(8.0, 200 + a, NEST + 3.7)], .12, 'darkt', n=5) for a in A[::2]]
-
-
 
 
 def bridge_y(top, r):
@@ -813,7 +741,6 @@ def Garden(s, i):
             t, u = TAU * ((k * 3) % 8 + .5) / 8, (k * .37) % 1; g, y = 2.72 - 1.9 * u ** 1.6, 2.95 + 1.62 * u ** .62; s.blob((g * math.cos(t) + .1, y + .05, c + g * math.sin(t)), (.44, .24, .44), 'leaf', n=6, k=3); s.blob((g * 1.06 * math.cos(t), y + .22, c + g * 1.06 * math.sin(t)), (.14, .12, .14), 'petal', n=6, k=3) if k % 2 else None
 
 
-
 @prop(F, 32, n=4, ground=None)
 def Back(s, i):
     """The ring's outer face, a storey of it at z 26 to 28 (r 116-118), seen from the sea walk: buttresses, lit windows, ivy. 0 windows, 1 a big window over the sea, 2 the gatehouse's (nothing in the middle), 3 as 0 with a plain wall inside, for a room that wants the dark."""
@@ -881,20 +808,6 @@ def Gatehouse(s):
             with s.at((q * 4.35, 3.2, z - 2.4)):
                 s.tube([(0, 0, 0), (-q * .4, .05, 0)], .05, 'iron', n=4); s.blob((-q * .5, .32, 0), (.24, .32, .24), 'lampg', n=7, k=4); s.spike((-q * .5, .58, 0), (-q * .5, .86, 0), .24, 'gold', n=6, steps=1)
     s.rings([[(q * math.cos(a), 6.98 + q * math.sin(a), z) for a in np.linspace(0, TAU, 17)[:-1]] for z, q in ((.0, 1.5), (-.4, 1.55), (-.44, 1.25))], 'gold', cap1='glow', crease=20) if False else None; s.slab([((1.0 if k % 2 == 0 else .42) * math.sin(k * TAU / 16), (1.0 if k % 2 == 0 else .42) * math.cos(k * TAU / 16)) for k in range(16)], .2, 'gold', c=(0, 6.5, -.42)); s.blob((0, 6.5, -.52), (.34, .34, .10), 'glow', n=8, k=4)
-
-
-@prop(F, 64, ground=None)
-def SpiralTower(s):
-    """An open spiral stair from the promenade up past the gallery (7.5) to the upper one (15): a stone post, treads fanned round it, a cage of slim pillars and a hat. It stands at the origin; its landings reach +z."""
-    mats(s, 6); s.tube([(0, 0, 0), (0, 16.2, 0)], [.42, .36], 'tstone', n=8); n = 52
-    for k in range(n):          # two turns and a bit to each floor, coming out at +z each time
-        a0, a1 = 2 * TAU * k / n, 2 * TAU * (k + 1.12) / n; y = 15.0 * (k + 1) / n; f = lambda q, a, yy: (q * math.sin(a), yy, q * math.cos(a)); s.rings([[f(.3, a0, y + d), f(2.75, a0, y + d), f(2.75, a1, y + d), f(.3, a1, y + d)] for d in (-.16, 0)], 'ttrim', crease=20)
-    U = np.linspace(0, 1, 57); s.tube([(2.72 * math.sin(2 * TAU * u), 15 * u + 1.05, 2.72 * math.cos(2 * TAU * u)) for u in U if u < .985], .06, 'gold', n=4); s.tube([(2.72 * math.sin(2 * TAU * u), 15 * u + .5, 2.72 * math.cos(2 * TAU * u)) for u in U if u < .985], .035, 'iron', n=3)
-    for k in range(8):
-        a = (k + .5) * TAU / 8; p = lambda y: (2.95 * math.sin(a), y, 2.95 * math.cos(a)); s.tube([p(0), p(8), p(17.2)], [.15, .12, .14], 'ttrim', n=5); s.blob(p(4 + 1.5 * k % 11), (.15, .2, .15), 'lampg', n=6, k=4) if k % 2 else None
-    for y in (7.5, 15.0):
-        s.box((0, y - .14, 3.9), (2.6, .28, 2.4), 'ttrim', bevel=.02); [s.tube([(q * 1.24, y, 2.9), (q * 1.24, y + 1.05, 2.9), (q * 1.24, y + 1.05, 4.9)], .05, 'gold', n=4) for q in (-1, 1)]
-    s.rings([s.ring((0, y, 0), q, q, 10) for y, q in ((17.0, 3.7), (17.4, 3.0), (18.8, 2.2), (20.6, 1.0), (22.4, .3), (23.4, .03))], 'troof', cap0='dark', crease=40); s.lathe([(.08, 23.2), (.26, 23.5), (.08, 23.8), (0, 24.5)], 'gold', n=6)
 
 
 # ------------------------------------------------------------------ rooms

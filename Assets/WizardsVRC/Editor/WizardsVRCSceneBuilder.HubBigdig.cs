@@ -77,9 +77,10 @@ namespace WizardsVRC.EditorTools
             foreach (var m in paper.Marks("fire")) sounds.Add(HubFire(root, m.pos, m.Num("size", 1f)));
             foreach (var m in paper.Marks("hearth")) sounds.Add(HubFire(root, m.pos + new Vector3(0f, 0.35f, 0f), 0.8f));
             // (The gold, muttering at the bottom; the works, a machine's hum up at the drill's head.)
-            foreach (float a in new[] { 40f, 160f, 280f }) sounds.Add(AmbientPoint(root, Rim(26f, a, DigLake + 3f), "Amb_Underwater", 0.34f, 10f, 46f));
+            foreach (float a in new[] { 40f, 160f, 280f }) sounds.Add(AmbientPoint(root, Rim(26f, a, DigLake + 3f), "Amb_Gold", 0.42f, 10f, 46f));
             sounds.Add(AmbientPoint(root, new Vector3(45f, 5f, -6f), "Amb_Railyard", 0.22f, 9f, 30f));
             sounds.Add(AmbientPoint(root, new Vector3(0f, DigNest + 24f, 0f), "Amb_Mine", 0.3f, 14f, 60f));
+            HubHeard(root, paper, sounds);
             HubNotices(root, paper, "Welcome to Bigdig",
                 "East of the trams is Lodestone Square: the four shops, the Deep Bell, and the picture house in the old boiler. The Gilded Rivet's up the stairs to the north, and the Neon Deck over the bridge from its terrace.\n\n" +
                 "Private rooms are up on the rim. The two red lifts beside the arch home go straight there, or a key desk will give you one. The chair on the cable comes back down.\n\n" +
@@ -224,7 +225,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Draw"), 0.35f, 20f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound("LiftCage"), 0.45f, 20f);
             }
 
             // ---- the quick way down: a seat for two on a cable, from the rim to the trams (and back up, for the lazy)
@@ -258,7 +259,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Draw"), 0.4f, 24f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound("ZipLine"), 0.5f, 24f);
             }
 
             // ---- a bath under a balloon, from the dock: up over the nest, round inside the derrick, and home
@@ -288,7 +289,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Chime"), 0.4f, 20f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound("Burner"), 0.5f, 30f);
                 HubSign(root, dock.pos + dock.Rot * new Vector3(-2.4f, 2.3f, 1.9f), dock.Rot * Quaternion.Euler(0f, 180f, 0f), dock.Say("name"), 0.24f);
             }
 
@@ -352,10 +353,10 @@ namespace WizardsVRC.EditorTools
                 bonk.label.color = new Color(0.5f, 1f, 0.85f);
                 bonk.best = WorldText(t, "BonkBest", new Vector3(0f, 1.52f, -0.585f), Quaternion.Euler(0f, 180f, 0f), new Vector2(1000, 120), 0.0015f, "", 62);
                 bonk.best.color = new Color(1f, 0.85f, 0.45f);
-                bonk.bell = HubSpeaker(t.gameObject, HubSound("Chime"), 0.8f, 16f);
-                bonk.clang = HubSpeaker(Child(t, "Clang", new Vector3(0f, 1f, 0f)).gameObject, HubSound("Clang"), 0.6f, 16f);
+                bonk.bell = HubSpeaker(t.gameObject, HubSound("Win"), 0.8f, 16f);
+                bonk.clang = HubSpeaker(Child(t, "Clang", new Vector3(0f, 1f, 0f)).gameObject, HubSound("Bonk"), 0.6f, 16f);
                 bonk.clang.pitch = 1.5f;
-                bonk.fizz = HubSpeaker(Child(t, "Fizz", new Vector3(0f, 1f, 0f)).gameObject, HubSound("Splash"), 0.6f, 16f);
+                bonk.fizz = HubSpeaker(Child(t, "Fizz", new Vector3(0f, 1f, 0f)).gameObject, HubSound("Fizz"), 0.6f, 16f);
             }
 
             // ---- the oracles in their glass boxes
@@ -370,7 +371,7 @@ namespace WizardsVRC.EditorTools
                 f.fortunes = (string[])BigdigFortunes.Clone();
                 f.label = WorldText(t, "FortuneLabel", new Vector3(0f, 2.75f, 0.1f), Quaternion.Euler(0f, 180f, 0f), new Vector2(1000, 300), 0.0021f, f.invitation, 62);
                 f.label.color = new Color(0.65f, 1f, 0.85f);
-                f.hum = HubSpeaker(click, HubSound("Chime"), 0.5f, 10f);
+                f.hum = HubSpeaker(click, HubSound("Fortune"), 0.6f, 10f);
                 f.hum.pitch = 0.55f;
             }
 

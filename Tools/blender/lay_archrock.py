@@ -12,7 +12,7 @@ from floors import inside
 from hublay import Lay
 from props_archrock import (BANK, BED, CELL, CLIFF, CROWN, DEEP, FALLS_Z, FLOOR, FRONT, GATES, IN_Z, LEDGE, NOON, OPEN, PARTS, RAIL_X, RIM, RING, ROOMS, ROOST, ROWS, SCREEN_Z, SLOT, SOUTH, SOUTH_Z, WELLS, RIVER_E, RIVER_W, arch_top, land)
 from props_archrock3 import BASE, NEXT, STREET, WELLS_, size
-from props_archrock5 import CX, SPIN_Y, STAIRS, arch_path, bridge_ramps, spiral
+from props_archrock5 import CX, STAIRS, arch_path, bridge_ramps
 from rooms_archrock import FLOORS, HMID, HX, HZ0, HZ1, MAIN, UP1, UP2, UP3
 from props_starfall4 import WALL_T
 
@@ -390,9 +390,9 @@ def ways(L):
     for q in (-1, 1):
         L.put('Archrock/BridgeTower', (q * 13.1, BED, 40.8), 0 if q < 0 else 180, solid=True, **W); L.lamp((q * 13.1, ROOST + 2.6, 40.8), LAMP, 11, 1.4)
     # up inside the arch, over its back, and the lookout
-    L.put('Archrock/Chimney', (0, LEDGE, 0), solid=True, Glow='#80e0ff*1', Wood='Timber'); n = 40
-    for k in range(n):
-        (b0, y0), (b1, y1) = spiral(k / n), spiral((k + 1) / n); r = 3.55; a, b = (np.array([CX + r * math.sin(math.radians(t)), y, 6.0 + r * math.cos(math.radians(t))]) for t, y in ((b0, y0), (b1, y1))); d = b - a; l = math.hypot(d[0], d[2]); m = (a + b) / 2; L.box((m[0], LEDGE + m[1] + .02, m[2]), (2.7, .2, math.hypot(l, d[1]) + .35), turn=(-math.degrees(math.atan2(d[1], l)), math.degrees(math.atan2(d[0], d[2])), 0), name='StairWalk')
+    L.put('Archrock/Chimney', (0, LEDGE, 0), solid=True, Glow='#80e0ff*1', Wood='Timber'); L.put('Archrock/ChimneyWalk', (0, LEDGE, 0), solid='only')
+    for x, y, yaw, text in ((-35.0, LEDGE + 3.30, 270, 'Up to the lookout'), (-34.0, ROOST + 3.30, 270, 'Up to the lookout'), (-49.0, LEDGE + 3.20, 90, 'The ledge'), (-49.0, ROOST + 3.20, 90, 'The roost'), (-58.95, LEDGE + 24.2 + 2.55, 270, 'The balcony')):          # (what each of its doors is for)
+        L.mark('sign', (x, y, 6), yaw, text=text, size=.30, board=1)
     [L.lamp((CX, LEDGE + y, 6), GHOST, 11, 1.3) for y in (2, 8, 14, 20, 26)]; [L.lamp((-41, LEDGE + y + 2.6, 6), LAMP, 8, 1.1) for y in (0, 7.5)]
     L.put('Archrock/ArchStep', solid=True); P = arch_path()
     for (x0, y0), (x1, y1) in zip(P, P[1:]):
@@ -432,7 +432,7 @@ def top_line(name):
 def layout(only=None):
     import lay_archrock_out as o
     import lay_archrock_rooms as r
-    L = Lay('Archrock'); look(L); canyon(L); steamer(L); town(L); ways(L); r.rooms(L, only); o.outdoors(L); return L
+    L = Lay('Archrock'); look(L); canyon(L); steamer(L); town(L); ways(L); r.rooms(L, only); o.outdoors(L); import lay_sounds as S; return S.hear(L)
 
 
 def ALSO():

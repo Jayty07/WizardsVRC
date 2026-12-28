@@ -5,7 +5,7 @@
 // its view ray out to the real dome (centre _Centre, radius _Radius, in world space), so the dome can be any size and
 // stand anywhere. Additive light over the sky, never fogged, so it shows through the haze:
 //   - a lattice of glowing hexagons, its colour drifting through blue, violet and gold, cells flaring now and then;
-//   - aurora curtains rippling round the lower dome, and starlight twinkling in the cells;
+//   - aurora curtains rippling round the lower dome;
 //   - every few seconds a pulse spreading out from the crown (so, from a street, rolling towards you from the castle);
 //   - the crystal's beam, motes of light streaming up it to the crown;
 //   - a ring of slowly turning runes and a glowing seam where it meets the ground.
@@ -21,7 +21,7 @@ Shader "WizardsVRC/WardDome"
         _Color ("Ward colour", Color) = (0.45, 0.75, 1, 1)
         _Glow ("Highlight colour", Color) = (0.9, 0.85, 1, 1)
         _Aurora ("Aurora colour", Color) = (0.55, 0.35, 1, 1)
-        _Gold ("Starlight colour", Color) = (1, 0.85, 0.45, 1)
+        _Gold ("Gold in the lattice", Color) = (1, 0.85, 0.45, 1)
         _Strength ("Strength", Range(0, 2)) = 1
         _Cells ("Hexagons across the crown", Range(4, 80)) = 30
         _PulseEvery ("Seconds between pulses", Range(2, 30)) = 9
@@ -176,13 +176,6 @@ Shader "WizardsVRC/WardDome"
                 float flareT = frac(t * 0.07 + cellHash * 13.0);
                 float flare = smoothstep(0.0, 0.05, flareT) * smoothstep(0.25, 0.05, flareT) * step(0.9, frac(cellHash * 7.31));
 
-                // Starlight twinkling in the cells.
-                float2 sp = plane * _Cells * 4.0;
-                float2 sid = floor(sp);
-                float sh = hash21(sid + 17.0);
-                float2 sf = frac(sp) - (0.25 + 0.5 * float2(hash21(sid + 3.1), hash21(sid + 7.7)));
-                float star = step(0.82, sh) * smoothstep(0.09, 0.0, length(sf)) * (0.5 + 0.5 * sin(t * (1.5 + sh * 4.0) + sh * 60.0));
-
                 // Aurora curtains rippling round the lower dome.
                 float curtain = noise2(float2(az * 6.0 + t * 0.05, t * 0.1)) * 0.7 + noise2(float2(az * 15.0 - t * 0.08, 3.0)) * 0.3;
                 float folds = 0.5 + 0.5 * sin(az * 40.0 + curtain * 9.0 + t * 0.4);
@@ -241,7 +234,6 @@ Shader "WizardsVRC/WardDome"
 
                 float3 col = wardCol * ((line_ + glowIn) * (0.2 + 0.55 * rim) * shimmer + 0.03 + 0.12 * rim);
                 col += _Aurora.rgb * aurora * 0.45 + _Color.rgb * aurora * folds * 0.15;
-                col += _Gold.rgb * star * (0.4 + 0.6 * up) * 0.8;
                 col += _Glow.rgb * (flare * 0.4 + pulse * (0.1 + 0.55 * line_) + seam * 0.9);
                 col += lerp(_Gold.rgb, _Color.rgb, 0.5 + 0.5 * sin(rcell * 0.9 + t * 0.11)) * rune * 0.75;
                 // Behind the skyline: the same lookup the sky makes (PSXSkyline), so what is painted there covers the ward.

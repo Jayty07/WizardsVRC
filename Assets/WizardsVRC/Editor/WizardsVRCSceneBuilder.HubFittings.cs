@@ -403,7 +403,7 @@ namespace WizardsVRC.EditorTools
             var s = HubScript<RoomLights>(HubWork(root, "Lights_" + group), behaviours);
             HubClick(click, s, nameof(RoomLights.Use), "Lights", behaviours);
             s.lit = lit.ToArray();
-            s.click = HubSpeaker(click, HubSound("Tick"), 0.5f, 8f);
+            s.click = HubSpeaker(click, HubSound("Switch"), 0.5f, 8f);
         }
 
         // ------------------------------------------------------------------ words
@@ -503,6 +503,12 @@ namespace WizardsVRC.EditorTools
             fire.speed = 6f;
             ExtraBehaviours.Add(fire);
             return AmbientPoint(t, new Vector3(0, 0.4f, 0), "Amb_Fire", 0.55f, 1.6f, 6f + size * 6f);
+        }
+
+        /// <summary>Whatever else in a hub would make a sound, as its paper says (Tools/blender/lay_sounds.py): its clocks, kettles, cauldrons, bees...</summary>
+        private static void HubHeard(Transform root, HubPaper paper, List<AudioSource> sounds)
+        {
+            foreach (var m in paper.Marks("sound")) sounds.Add(AmbientPoint(root, m.pos, m.Say("clip"), m.Num("volume", 0.4f), m.Num("near", 1.5f), m.Num("far", 9f)));
         }
     }
 }

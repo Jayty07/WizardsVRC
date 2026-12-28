@@ -716,7 +716,7 @@ namespace WizardsVRC.EditorTools
             // ---- the stylist's board, on the easel by the door
             var rt = HubBoard(kit, "StylistBoard", new Vector3(-0.45f, 1.6f, 0.13f), Quaternion.Euler(0f, 180f, 0f), new Vector2(1.86f, 1.62f), new Color(0.16f, 0.1f, 0.09f, 0.97f));
             keeper.board = rt.gameObject;
-            keeper.click = HubSpeaker(rt.gameObject, HubSound("Tick"), 0.4f, 6f);
+            keeper.click = HubSpeaker(rt.gameObject, HubSound("Switch"), 0.4f, 6f);
             UdonBehaviour target = UdonSharpEditorUtility.GetBackingUdonBehaviour(keeper);
             Color gold = new Color(1f, 0.82f, 0.45f), wood = new Color(0.36f, 0.2f, 0.12f), pale = new Color(0.95f, 0.9f, 0.8f);
             keeper.heading = HubWords(rt, "Heading", new Vector2(0f, 742f), new Vector2(1780f, 90f), "Your room", 66, TextAnchor.MiddleCenter, gold);

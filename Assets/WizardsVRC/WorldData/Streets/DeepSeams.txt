@@ -547,11 +547,11 @@ t|SiTile|Hub/PaintedTile|#66b0aa|2|0|0
 t|SiBase|Hub/SootBrick|#6a7c80|2.2|0|0
 t|SiPlate|Hub/Rivet|#8aa4a4|2.4|0|0
 t|HazardT|Hub/Hazard|#ffe8c0|1.6|0|0
-t|BroadStalk|Rooms/CapSkin|#fff4e2|4.2|0|0
 t|BroadBrass|Rooms/BrassWork|#f0b850|2.6|0|0
 t|BroadIron|Rooms/IronWork|#746e84|3.2|0|0
 t|BroadPane|Rooms/PaneGlass|#ffffff|3.2|1|0
 t|Enamelc84a3a|Rooms/EnamelWork|#c84a3a|2.8|0|0
+t|BroadStalk|Rooms/CapSkin|#fff4e2|4.2|0|0
 t|CapSkin8a5aa8|Rooms/CapSkin|#8a5aa8|3|0|0
 t|CapSkin4aa0a0|Rooms/CapSkin|#4aa0a0|3|0|0
 t|CapSkinc08a48|Rooms/CapSkin|#c08a48|3|0|0
@@ -624,10 +624,10 @@ d|@Hazard|HazardT
 d|Ore|#ffc840*0.9
 d|Gold|#ffc030*1.1
 d|Lamp|#ffe0a0*1.2
-d|@Stalk|BroadStalk
 d|@Brass|BroadBrass
 d|@Iron|BroadIron
 d|@Pane|BroadPane
+d|@Stalk|BroadStalk
 s|sun|140,46
 s|sunlight|#ffd8b0*0.50
 s|sky|#5c5078

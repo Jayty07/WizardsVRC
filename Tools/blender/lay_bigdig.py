@@ -144,7 +144,7 @@ def layout(only=None):
         if only is None or f.__name__ in only:
             f(L)
     outside.outdoors(L, only)
-    return L
+    import lay_sounds as S; return S.hear(L)
 
 
 def ALSO():
