@@ -77,8 +77,9 @@ namespace WizardsVRC.EditorTools
             foreach (var m in paper.Marks("fire")) sounds.Add(HubFire(root, m.pos, m.Num("size", 1f)));
             foreach (var m in paper.Marks("hearth")) sounds.Add(HubFire(root, m.pos + new Vector3(0f, 0.35f, 0f), 0.8f));
             // (The river's gone; what's left of it can still be heard, down in its bed.)
-            foreach (float at in new[] { -72f, -20f, 34f }) sounds.Add(AmbientPoint(root, new Vector3(0f, RockBed + 0.5f, at), "Amb_Underwater", 0.28f, 8f, 30f));
+            foreach (float at in new[] { -72f, -20f, 34f }) sounds.Add(AmbientPoint(root, new Vector3(0f, RockBed + 0.5f, at), "Amb_GhostRiver", 0.4f, 8f, 30f));
             sounds.Add(AmbientPoint(root, new Vector3(0f, RockCrown + 3f, 6f), "Amb_MesaStorm", 0.22f, 10f, 34f));
+            HubHeard(root, paper, sounds);
             HubNotices(root, paper, "Welcome to Archrock",
                 "Stairs either side of the ledge go down to the banks: the shops, the barber and the Marshal on the west; the barn, the Sidewinder's games, the Bone Room and the wardrobe on the east.\n\n" +
                 "Walk round on this level for the high street: Juniper's Kitchen, the Echo, the Story Well, the Singing Cave, the Hot Spring and the depot.\n\n" +
@@ -310,7 +311,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Draw"), 0.35f, 20f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound("LiftSteam"), 0.45f, 20f);
             }
 
             // ---- a wagon under a balloon, from the lookout: out over the town and back
@@ -340,7 +341,7 @@ namespace WizardsVRC.EditorTools
                 }
                 foreach (var tr in car.GetComponentsInChildren<Transform>(true)) tr.gameObject.isStatic = false;
                 ride.places = places.ToArray();
-                ride.sound = HubSpeaker(car.gameObject, HubSound("Chime"), 0.4f, 20f);
+                ride.sound = HubSpeaker(car.gameObject, HubSound("Burner"), 0.5f, 30f);
                 HubSign(root, dock.pos + dock.Rot * new Vector3(-2.7f, 2.2f, -2.1f), dock.Rot * Quaternion.Euler(0f, 0f, 0f), dock.Say("name"), 0.24f);
             }
 
@@ -434,7 +435,7 @@ namespace WizardsVRC.EditorTools
                 f.fortunes = (string[])ArchrockFortunes.Clone();
                 f.label = WorldText(t, "FortuneLabel", new Vector3(0f, 3.05f, 0.35f), Quaternion.Euler(0f, 180f, 0f), new Vector2(1000, 300), 0.0022f, "Your fortune, stranger?", 62);
                 f.label.color = new Color(0.7f, 1f, 0.9f);
-                f.hum = HubSpeaker(click, HubSound("Chime"), 0.5f, 10f);
+                f.hum = HubSpeaker(click, HubSound("Fortune"), 0.6f, 10f);
                 f.hum.pitch = 0.6f;
             }
 

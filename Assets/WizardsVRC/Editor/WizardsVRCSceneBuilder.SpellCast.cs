@@ -28,7 +28,7 @@ namespace WizardsVRC.EditorTools
     ///
     /// The rune and stamp use the drawn-symbol shader and data maps (Tools/make_glyph_draw.py); rings use
     /// Textures/SpellRing.png (Tools/make_spell_ring.py); the sounds are Audio/Cast/Pattern_*.wav and Spell_*.wav
-    /// (Tools/make_spell_cast_sounds.py); the dark is Shaders/DuskVeil.shader.
+    /// (Tools/sounds); the dark is Shaders/DuskVeil.shader.
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
     {
@@ -262,7 +262,7 @@ namespace WizardsVRC.EditorTools
         private static AudioClip CastClip(string name)
         {
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(CastSoundDir + "/" + name + ".wav");
-            if (clip == null) Debug.LogWarning("[WizardsVRC] Missing " + CastSoundDir + "/" + name + ".wav (run Tools/make_spell_cast_sounds.py).");
+            if (clip == null) Debug.LogWarning("[WizardsVRC] Missing " + CastSoundDir + "/" + name + ".wav (Tools/sounds makes it).");
             return clip;
         }
 

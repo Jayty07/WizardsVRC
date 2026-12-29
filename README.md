@@ -109,6 +109,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Secret.cs` | **Secret bosses**: the Kraken beneath Tidewatch Docks (a diving bell at the water's edge, opened by Fenwick's level-8 side quest, down to a sunken platform with kelp, coral and a wreck), plus the Kraken's and its tentacles' bodies. See *Secret bosses* in [WORLD_BUILDING.md](WORLD_BUILDING.md) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Backdrop.cs` | What you see past a street's edge, matching the skylines (every place an isle in a sea): the street's rocky island and cliffs down to a rolling sea, its neighbourhood round the map in its own style (rooftops, chimneys and lamplit windows; hills, trees and giant flowers; forest; crags and ruins; smokestacks and slag; warehouses), climbing away in three rows of rock terraces sized from the street's own roofline so it shows over the edge buildings, with a skyline row of tall shapes (towers, spires, smokestacks, giant trees, crags, sandstone spires) behind, boats, buoys and a lighthouse off any shore the street meets, and islets out at sea, also round the castle. Merged into one mesh per material, nothing solid |
 | `Tools/blender/`, `Assets/WizardsVRC/Models/`, `Art/Blender/*.blend` | **Every model in the world.** See *The models* |
+| `Tools/blender/lay_sounds.py` | **What's heard in the hubs**: which of their things make a sound of their own (clocks, kettles, cauldrons, bees, forges...), which loop, how loud and how far |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
 | `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; `clear.py` keeps things off the stairs and out of the walls, `apart.py` keeps surfaces out of each other's planes; one `way_` script for each street (`build.py streets LanternRow`) |
@@ -119,6 +120,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Tools/blender/hall_*.py`, `fine.py`, `lay_starfall_props.py`, `lay_settle.py`, `tops.py`, `Models/Hall` | **The castle's furniture**: about eleven hundred things, every room's its own. See *What's in the castle* |
 | `Tools/blender/psxkit/rig.py`, `Editor/WizardsVRCSceneBuilder.HubRigs.cs`, `Shaders/HubRig.cginc`, `PSXHubFx.shader`, `PSXHubShade.shader`, `Scripts/HubFolk.cs` | **What it all does by itself**: every prop's joints, moves and effects, played on the graphics card. See *What's in the castle* |
 | `Tools/make_rooms.py`, `make_masonry.py`, `Textures/Rooms`, `Textures/Hub` | The castle's surfaces: a floor and a wallpaper for each room, its stone, timber, plaster and paving, three versions of each so that no two repeats need match. `python3 Tools/make_rooms.py --look sheet.png` draws them again and shows them side by side |
+| `Tools/blender/props_stairs.py`, `hall_stairs.py` | **The castle's winding stairs**: four towers (the Owl's, the Bee's, the Snail's and the Bell Stair) from the promenade up through both galleries, and the great tree's own stairs from its roots to the treetops and the crow's nest. Every flight starts and ends level with a floor (`WAY`, `LOW`, `HIGH` say at what bearing and how high), and you walk on a smooth ramp that nobody sees (`SpiralWalk`, `TreeWalk`), with walls to either side |
 | `Tools/blender/props_broad.py` | **What's broad in the hubs** (house fronts, roofs, towers, cogs, stairs up trees): it wears the hub's repeating pictures of beams, boards, limewash, brass, iron plate, enamel and leaded panes, in its own colours, as a model's own small picture would be stretched till every texel was as big as a brick |
 | `Assets/WizardsVRC/Scripts/DormKeeper.cs`, `DormRoom.cs`, `Editor/WizardsVRCSceneBuilder.HubDorms.cs` | **Private rooms** and the key desks that give them out. See *Private rooms* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Signs.cs` | Every name over a building, shop, tunnel or door is lettered in the pixel font on a carved board with a gold border (`Textures/UI/SignBoard.png`), backed by a wooden slab with gold finials; each street gets a welcome arch with its name and level range a few steps out of its tunnel |
@@ -128,13 +130,13 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Scripts/SoundCheck.cs`, `MusicDirector.cs` | **Sound check**, on the book's Settings page: four chimes, each played a different way, then what the music is doing in words. See *Ambient sound* |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Hangout.cs` | The working parts every place to hang out has, wherever a hub puts it: chairs you can sit in (`Seat.cs`), mugs everyone sees moved and the bell that brings them back, a mirror's switch, a synced video player with its screen and controls (`TavernJukebox`), shafts of light |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellStyles.cs` | Each attack spell's recipe (how it travels, how it lands, its wind-up, film style, bolt count, shape, handedness and arc), checked so no two travel and land alike |
-| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellCast.cs` | Builds the rune board and casting wand, the choreography rig (rune, rings, column, bolts, beam, portals, bursts, spikes, stamp, light) re-coloured per school at runtime, the battle aura (two flame-shaped shells wearing `Shaders/AuraFlame.shader`, its flames and wind streaks), and the fade sphere; ring art by `Tools/make_spell_ring.py`, sounds by `Tools/make_spell_cast_sounds.py` |
+| `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.SpellCast.cs` | Builds the rune board and casting wand, the choreography rig (rune, rings, column, bolts, beam, portals, bursts, spikes, stamp, light) re-coloured per school at runtime, the battle aura (two flame-shaped shells wearing `Shaders/AuraFlame.shader`, its flames and wind streaks), and the fade sphere; ring art by `Tools/make_spell_ring.py`, its sounds in `Audio/Cast` |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Terrain.cs` | Zone ground from the map + **height map**, as merged per-chunk meshes: every cell a column to its height with stone walls down to lower neighbours, cobbles / lawns / pond beds, optional **rounded corners** (outer corners cut, inner corners filled, path-lawn corners curved), kerbs, copings, iron **railings** (drops, ponds, stair handrails, optional path edges), stairs with stringers, water, waterfalls |
 | `Assets/WizardsVRC/Shaders/PSXSkyline.shader` | Skybox: gradient sky plus a pixel-art skyline strip round the horizon (the other areas where they lie, far isles, sea, clouds), 15-bit dithered; in World 1 also the pixel-art sun and solar winds (`PSX_SUN`; builder `WizardsVRCSceneBuilder.Sun.cs`, numpy preview `Tools/preview_sun_sky.py`) |
 | `Tools/blender/make_cavern_sky.py`, `Textures/Sky/Cavern*.png`, `Editor/WizardsVRCSceneBuilder.CaveSky.cs` | World 3's sky: there is none. The whole inside of a cavern, chasm to crown, held up by riveted iron ribs and crowded with goblin machines and the goblins' city, modelled like the rest of the world and drawn to a pixel-art dome; the skyline shader (`PSX_DOME`) turns its gears and flickers its lamps, and each borough's painter stands the casino and the other boroughs' landmarks where they really lie. Re-draw it with `python3 Tools/blender/make_cavern_sky.py` |
 | `Assets/WizardsVRC/Shaders/PSXSurf.shader` | Surf on a ring round an island: churning foam at the rocks and breaking wave lines rolling in |
 | `Assets/WizardsVRC/Shaders/PSXEyelids.shader` | The opening's eyelids, on an inside-out sphere that follows your head: lids closing from top and bottom, vignette, dream tint and white flash |
-| `Tools/make_intro_audio.py` | Generates the opening's placeholder sounds in `Audio/Intro` (drone, wordless whispers, war drums, vision flash, heartbeat). Replace any with a real recording of the same name |
+| `Tools/sounds/` | Where the game's sounds come from: `make.py` lays them together from real recordings, all of them free for any use (CC0); `spells.txt` and `others.txt` say what each is made of, `world.py` makes the loops, the monsters' voices and the hubs' things, `get.sh` fetches the recordings and `CREDITS.md` says whose they are |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Travel.cs`, `.Sky.cs` | Tunnels, the mountains over them (`Models/Crag`: a sleeping dragon, two horns with a star between them, a howling coyote, a stone arch hung with chimes, the old digging engine, a rock in irons), the sea's swell and surf; the world's layout and each area's skyline (painted at build time) |
 | `Assets/WizardsVRC/Shaders/PSXBillboard.shader` | Pixel labels that face each player's camera (GPU only, VR-safe: faces the point between the eyes), stay upright, vertex-snap and dither out with distance |
 | `Assets/WizardsVRC/Fonts/PsxNameFont.txt` | The PSX pixel font for NPC name tags, hint lines and quest markers, as editable `#`/`.` glyph grids (7 rows, or 9 with descenders). The builder bakes each label into `Materials/NameTags/` on rebuild (`WizardsVRCSceneBuilder.NameTags.cs`) |
@@ -277,7 +279,7 @@ nothing is taken back.
   5. Rebuild, then test: the UdonProducts Manager can buy and expire products in ClientSim, and in Build & Test (or as
      the world's owner) your own listings cost nothing and local test purchases expire after 60 seconds.
   With no products set up, the shop simply runs on earned Starshards.
-- **Quest and exploring sounds** (`Tools/make_quest_sounds.py`, original synthesis): a soft ding as each objective
+- **Quest and exploring sounds** (`Audio/UI/Quest*.wav`, `Discovery.wav`): a soft ding as each objective
   counts, a bright rising chime when a quest step is done and a short horn fanfare when the quest is complete
   (`QuestManager.uiAudio`). Walking into a street, town, boss tower or secret place for the first time
   (`AreaDiscovery`) plays a harp-like chime, shows "Discovered: (place)" and gives a little XP (20 + 10 per level);
@@ -449,10 +451,10 @@ clouds, islands and castle are drawn in front of it.
   crescent and a pulsing eight-pointed star in its face; a plain ring and a ring of rune marks turning the other way;
   sixteen rays, long and short by turns, turning slowly, their lengths rippling round; needles of light flickering
   between them; a glow that breathes; a ring of light that leaves it every five seconds and thins as it spreads; six
-  little diamonds going round it on a dotted path; and stars twinkling in its light.
+  little diamonds going round it on a dotted path. (There are no stars in any of the skies.)
 - **The winds:** nine great ribbons leave the sun and wander across the sky to the far side, with gusts of brightness
-  running out along them, finer streaks between, thin bright filaments in dashes that run outward, and motes with tails
-  riding out like shooting stars. Gold by the sun, through rose, to aqua on the far side.
+  running out along them, finer streaks between, and thin bright filaments in dashes that run outward. Gold by the sun,
+  through rose, to aqua on the far side.
 - **Where it stands:** the bearing the scene's light comes from (so the lit sides of walls face it), 30 degrees up, over every
   World 1 street. A hub's plan can say its own (`skysun`): over the castle it's 21 degrees up and a little further east, to the left
   of the great tree as you arrive.
@@ -475,7 +477,7 @@ keeping the isles safe. The `WizardsVRC/WardDome` shader draws it on a hemispher
 draw distance; each pixel traces its view ray out to the real dome where it stands relative to that place in the world's
 layout (the same layout the skylines use), so it can be any size and is never clipped or fogged. It's animated on the GPU:
 a lattice of glowing hexagons whose colour drifts through blue, violet and gold, aurora curtains rippling round its lower
-reaches, starlight twinkling in the cells, cells that flare now and then, a pulse spreading out from the crown every 9
+reaches, cells that flare now and then, a pulse spreading out from the crown every 9
 seconds (from a street, rolling towards you from the castle), motes of light streaming up the crystal's beam, and a ring
 of turning runes and a glowing seam where it meets the ground. Each World 1 place has its own material with the dome's
 centre and radius (`Materials/StarfallWard_<zone>.mat`; builder: `WizardsVRCSceneBuilder.Ward.cs`).
@@ -674,8 +676,8 @@ models (256 pixels square), light and shade painted into the corners. The storm 
 **Monsters** are modelled one by one in Blender (`Tools/blender/monsters.py`, `beasts.py`, `fighters.py`, `critters.py`;
 `Models/Monsters`), each with a silhouette of its own, on a skeleton the builder moves. People are animals who stand and dress as
 people do (`people.py`, `Models/People`). Each kind has keyframed **Idle, Walk, Hit, Die and Cast** clips: patrols walk, and in the ring a monster rears up
-or raises its arms as it casts, flinches when hit and falls when beaten, with a voice for each (`Tools/make_creature_sounds.py`:
-biped, beast, spirit, plant, construct, machine and deep voices, pitched by size). The rigs, clips and controllers are
+or raises its arms as it casts, flinches when hit and falls when beaten, with a voice for each (`Audio/Creatures`, pitched by size:
+boars grunt, hawks scream, crabs clack, coyotes yip, what's hollow moans and machines hiss; whoever has no voice of their own has their kind of body's: `VoiceFor` in `WizardsVRCSceneBuilder.Rigs.cs`). The rigs, clips and controllers are
 generated into `Assets/WizardsVRC/Generated/Rigs` on every rebuild (one prefab per monster).
 
 **Spell animations.** Attack spells, heals and the dispel are staged in six beats (below); a charm, shield or trap
@@ -716,7 +718,7 @@ high for a blade, lower for a trap, lowest for a shield) and the next caster goe
 casts from its seat, a second or so of the same spell; minions being summoned and the duel-wide bubbles keep their own short animations.
 
 `Tools/spell_staging_table.py` prints every spell's beats, read from the films themselves. Sounds: `Spell_Charge`, `Spell_Surge`, `Charm_Appear`
-and `Charm_Shatter` (`Tools/make_spell_cast_sounds.py`).
+and `Charm_Shatter` in `Audio/Cast`, and each spell's own in `Audio/Spells`.
 
 **Sunfire Wyrm has staging of its own** (`SPELL_ANIMATIONS.md`, "Spells with staging of their own"). The caster stays in the middle, on a
 sun of gold and lava, and an eastern dragon comes out of them: it twirls round them three times, lies down behind them, rears up over
@@ -743,9 +745,16 @@ woodpecker in Thornhollow Grove, cold wind at the Hollow Keep; in Dustwind, wind
 on Tumbleweed Row, dry desert wind and a hawk in Coyote Gulch, drips and rumbling in Copperbottom Mine, steam and clanks
 in the railyard, thunder on Thunder Mesa and crickets and owls at Lonesome Bend; and in Bigdig the forge again, but for
 Highroller Heights, where it's talk, bells, coins and the ball in the wheel. Tower chambers crackle with torches, the
-Kraken's platform sounds like the deep, and the ghost train clatters. Hearths, the saloon's stove and waterfalls make
-their own sound as you come near. The loops are generated by `Tools/make_ambient_sounds.py` (seamless, 20 s each) into
-`Audio/Ambient`; each area's bed is on its root, so it only plays while you're there.
+Kraken's platform sounds like the deep, and the ghost train clatters. Whatever would make a sound does, as you come up to
+it: hearths and waterfalls; the hubs' clocks, kettles, cauldrons, bees, fish tanks, cats, forges and fans (`Tools/blender/lay_sounds.py` says which, how
+loud and how far); the streets' boilers, kilns, wells and buoys (`StreetSounds` in `WizardsVRCSceneBuilder.Streets.cs`). The loops are in `Audio/Ambient`,
+and each comes round without a seam; an area's bed is on its root, so it only plays while you're there.
+
+**Where the sounds come from.** All but the music, the voices, the schools' casting sounds and the interface's clicks are laid together from real recordings,
+every one of them given to everybody by whoever made it (CC0; `Tools/sounds/CREDITS.md` names them, sound by sound). `Tools/sounds/spells.txt` has a line a spell
+and `others.txt` one a kind of thing: what each sound is made of (`Slam=boom^.7+*rockfall!.7+thud!.8`), in the words `kinds.py` knows. To change one, change
+its line and run `python3 Tools/sounds/make.py spells FrozenColossus` (the first time, `bash Tools/sounds/get.sh` and `python3 Tools/sounds/index.py` before it, about
+1.5 GB), or simply put your own recording in its place under the same name.
 
 **How loud everything is.** The music comes first and the rest is set against it, in one place
 (`WizardsVRCSceneBuilder.Audio.cs`, the numbers at the top). Recordings differ a lot (the tower theme is 15 dB louder than the docks'),
@@ -948,7 +957,7 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   timer, then points at each caster in turn (`Shaders/DuelClock.shader`, dial and hand by `Tools/make_duel_ring.py`).
   Over it, from the bottom up: whose turn it is, the round / cast banner, and the **round timer**: the seconds left to
   choose, gold, then red for the last ten, when every second ticks (`Audio/UI/Clock_Tick.wav`, a brighter
-  `Clock_TickLast.wav` for the last three; `Tools/make_clock_tick.py`) and the number pops. They're hidden for you while
+  `Clock_TickLast.wav` for the last three) and the number pops. They're hidden for you while
   you stand in the middle yourself (casting a cinematic).
 - **Picking a target:** with a spell picked, the seats it can go to glow on the floor (green for allies, red for
   enemies); click the combatant (or their button on the hand) to cast there.
@@ -961,8 +970,7 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   targets in VR and less time per point on desktop. Touching the point after the one you're on (or clicking it) counts
   the skipped one as missed and goes on. When it's done, the time is up or the round is about to start, the share of
   points hit takes that share of `BattleManager.patternFizzleCut` (90%) off the spell's chance to fizzle: a perfect rune
-  on a 75% spell fizzles 2.5% of the time. Monsters never draw one. Sounds: `Audio/Cast/Pattern_*.wav`
-  (`Tools/make_spell_cast_sounds.py`).
+  on a 75% spell fizzles 2.5% of the time. Monsters never draw one. Sounds: `Audio/Cast/Pattern_*.wav`.
 - **Casting styles:** four wands change how the rune is drawn (`ItemDatabase.castStyleItems`; the item's details say
   which). In VR the wand pickup shows that wand's model, and the sidearm is a pickup of its own.
 
@@ -993,7 +1001,7 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   (`expendMaxSeconds` at most); the beats' shares are `CardDatabase.Plan*`. Sounds:
   `Audio/Cast/Spell_*.wav`.
 - **A fizzle** plays the cast as normal for its first 2 seconds (`BattleManager.fizzleCutSeconds`), then the cast sound
-  cuts off, the fizzle sound plays (`Audio/Cast/FX_Fizzle.wav`, `Tools/make_fizzle_sound.py`), and the symbol sputters,
+  cuts off, the fizzle sound plays (`Audio/Cast/FX_Fizzle.wav`), and the symbol sputters,
   greys and sags away in a puff of smoke.
 - **Fizzles** keep your pips, and the card isn't lost: it goes back into your deck at a random spot (Wizard101 rule), or to
   the end of your hand if `BattleClient.fizzleReturnsToHand` is on. Spells cost **1 mana per pip**, charged when cast, even on a fizzle;
@@ -1129,8 +1137,7 @@ data in `Assets/WizardsVRC/WorldData` and versioned in git. See **[WORLD_BUILDIN
   falling data streaks off the pen, a teal card frame with gold circuit traces (`Tools/make_card_frames.py`), Tech
   shield / blade / trap icons (`Tools/make_fx_icons.py`), a cog icon in card text (U+E007 in the pixel font) and a night
   skyline over a glowing grid on its card art. Looks are indexed by `CardDatabase.LookIndex` (0-6 the schools, 7 General,
-  8 Tech); Tech casts with its own sound, machinery rather than magic (`Audio/Cast/FX_CastingSound_Tech.mp3`, made by
-  `Tools/make_tech_cast_sound.py`). Nothing is summoned for one: whoever casts it stays in the middle of the ring, gets the machine out of
+  8 Tech); Tech casts with its own sound, machinery rather than magic (`Audio/Cast/FX_CastingSound_Tech.mp3`). Nothing is summoned for one: whoever casts it stays in the middle of the ring, gets the machine out of
   a pocket and uses it, with their own avatar's two hands (`Scripts/SpellActor.cs`; `SPELL_ANIMATIONS.md`, "Machines"). Spells (id, level, pips):
   - Professor: 300 **Sidearm Burst** (L1, 1: 3 x 22-34), 301 **Taser Dart** (L5, 2: 80-120 and stun), 302 **Kevlar Plating**
     (L10, 0: 45% shield against any school), 303 **Proximity Mine** (L16, 0: +35% Tech trap), 304 **Firewall Breach**

@@ -1,0 +1,11 @@
+Creatures/Beast: Cast=growl^.9 | Hit=hurt^.9 | Die=roar^.9
+Creatures/Biped: Cast=attack | Hit=hurt | Die=die
+Creatures/Construct: Cast=*rock^.7+creak^.6!.6+clang^.6!.4 | Hit=rock^.8+clang^.7!.5 | Die=*rockfall^.8+*metalfall^.8!.6+thud^.7!.8
+Creatures/Deep: Cast=roar^.55+~bubble!.6 | Hit=slime^.8+bubble!.6 | Die=monster^.6+~bubble^.8!.7
+Creatures/Machine: Cast=hydraulic+beep!.6 | Hit=clang+electric!.5 | Die=powerdown+*metalfall!.7+~electric!.4
+Creatures/Plant: Cast=creak^.8+leaves!.7 | Hit=leaves+squelch!.8 | Die=creak^.7+*leaves!.7+woodcrack!.6
+Creatures/Spirit: Cast=%wolf&.5 | Hit=breath^1.3&.4 | Die=%wolf^.9&.6+~wind!.5
+Hub: Chime=orig+gem!.4 | Clang=tin+clang!.5 | Curtain=cloth^.8+orig!.5 | Dice=dice | Door=latch+creak!.7@.08+doorshut!.6@.45 | Draw=bell+orig!.5 | Firework=firework | Keys=*keys | Knock=*knock | Splash=splash+~sea!.3 | Tick=woodtap | Whistle=whistle
+Intro: Heartbeat=*heartbeat | VisionFlash=orig+boom!.6+whoosh^.7!.5 | WarDrums=*drum^.6&.35
+UI: Clock_Tick=clock | Clock_TickLast=clock+bell!.6 | Discovery=orig+=chime!.5 | LevelUp==bell+orig!.7 | QuestComplete=orig+=bell!.5 | QuestObjective=orig+=chime!.5 | QuestProgress=orig+=gem!.5 | Sigil_Warn=*knock+bell!.5
+Cast: Charm_Appear=magic+*gem!.5 | Charm_Shatter=glassbreak+*gem!.4 | FX_Fizzle=sizzle+pop!.5+orig!.4 | Pattern_Beat=drum | Pattern_Done==chime+orig!.7 | Pattern_Fail=powerdown+glassbreak!.5 | Pattern_Grab=swish+gem!.7 | Pattern_Miss=swish^.8+softhit!.5 | Pattern_Shot=laser | Pattern_Slash=blade+swish!.7 | Pattern_Tick=clock | Pattern_Wisp=magic | Spell_Charge=~force+~electric!.35+orig!.7 | Spell_Ignite=flame+match!.5 | Spell_Impact=boom+punch!.8 | Spell_ImpactBig=boom^.7+*rockfall!.5+thud!.7+~rumble!.5 | Spell_Release=whoosh+magic!.6 | Spell_Surge=~flame^.8+whoosh!.7 | Spell_Whoosh=whoosh^.8 | Spell_WyrmBreath=~flame^.7+~fire!.6 | Spell_WyrmRoar=~roar^.65+orig!.4

@@ -6,6 +6,7 @@ import math
 
 import numpy as np
 
+import props_stairs as st
 import props_starfall as sf
 from hublay import Lay
 from props_starfall import CANOPY, COMMONS, GALLERY, GARDEN, GROTTO, H, HALL, NEST, R_ARC, R_BACK, R_PROM, R_ROOM, UPPER, half, off, pt
@@ -17,7 +18,9 @@ UPSTAIRS = {0: 'Welcome', 12: 'Kettle', 13: 'Bedrooms', 14: 'Sleepover', 10: 'De
 TALL = ('Theatre', 'Library', 'Observatory')
 PAPER = {0: 'Stars', 1: 'Stars', 2: 'Soot', 3: 'Damask', 4: 'Snow', 5: 'Stars', 7: 'Damask', 8: 'Ivy', 13: 'Damask', 17: 'Damask', 19: 'Damask', 20: 'Cave'}         # the walls indoors (cream where it isn't said)
 UPPAPER = {0: 'Stars', 1: 'Stars', 3: 'Damask', 10: 'Ivy', 11: 'Damask', 12: 'Damask', 13: 'Stars', 14: 'Stars', 17: 'Stars'}
-SPIRALS = (4, 10, 14, 20)
+SPIRALS = {4: (0, 1), 10: (1, 1), 14: (2, -1), 20: (3, -1)}             # the bays with a stair tower by them: which tower, and before which of the arcade's side arches (the middle one's the room's own way in)
+UPWAY = {4: ('the Studio, and a bridge to the tree', ('Upper gallery', 'a bridge to the treetops')), 10: ('the Den, Seaglass and Starling', ('Roof gardens', 'and the upper gallery')), 14: ('the Sleepover, Moonrise, Rosewood', ('Roof gardens', 'and the upper gallery')), 20: ('the Sky Bar, and a bridge to the tree', ('Upper gallery', 'a bridge to the treetops'))}          # what each comes out by
+TOWER = 7.19, -11.39                           # where one stands in its bay: how far to that side, how far out from the front wall (its doors touch the galleries' edges)
 GATES = {180: 'SunpetalGardens', 270: 'LanternRow', 90: 'TidewatchDocks', 135: 'KilnStreet', 225: 'ThornhollowGrove', 315: 'HollowKeep'}
 WATER = GARDEN - .55
 GARDENS = range(8, 17)                          # bays with a roof garden instead of more storeys
@@ -58,6 +61,8 @@ def look(L):
     for k, c in CEILS.items():
         L.tile(k, 'Hub/Decking', c, 3.0)
     L.tile('Castle', 'Hub/CastleStone', '#ffffff', 3.6); L.tile('Trim', 'Hub/Marble', '#fbe6cc', 2.8); L.tile('Stone', 'Hub/CastleStone', '#e0cde2', 3.2); L.tile('Violet', 'Hub/FishScale', '#8a5cf0', 3.4); L.tile('Rose', 'Hub/FishScale', '#e0608e', 3.4); L.tile('Teal', 'Hub/FishScale', '#3ea8a0', 3.4)
+    [L.tile('Stair' + n, 'Street/Stucco', c, 2.8) for n, c in zip(st.NAMES, ('#8f9cff', '#ffd45e', '#ff94bc', '#c496ff'))]; L.tile('StairGold', 'Street/Stucco', '#ffd040', 2.0, .22)
+    L.tile('Midnight', 'Hub/FishScale', '#4a52b8', 3.4); L.tile('Sunny', 'Hub/FishScale', '#ffcc48', 3.4); L.tile('Amber', 'Hub/FishScale', '#ff9c3a', 3.4); L.tile('SnailSkin', 'Street/Stucco', '#ffd2ac', 3.4)
     L.tile('Bark', 'Rooms/GreatBark', '#cfae9c', 5.0); L.tile('LeafPink', 'Hub/Foliage', '#ffa6cc', 4.0, .10); L.tile('LeafLilac', 'Hub/Foliage', '#cfa6ff', 4.0, .10); L.tile('LeafGold', 'Hub/Foliage', '#ffdc94', 4.0, .10); L.tile('LeafGreen', 'Hub/Foliage', '#8fd860', 3.0); L.tile('LeafRoom', 'Hub/Foliage', '#74b058', 2.6)
     for k, c in enumerate(('#8ed46a', '#a0d058', '#84cc78')):
         L.tile('LeafRoof%d' % k, 'Hub/Foliage', c, 1.7)
@@ -102,31 +107,41 @@ def island(L):
         L.put('Starfall/GrandStair', yaw=b, solid=True); m, t, z = sf.ramped(60, GARDEN, 82, GALLERY, b, 9.0); L.box(m - [0, .15, 0], z, turn=t, name='StairWalk')
 
 
-def winding(L, r, w, b0, y0, b1, y1, step=7.0, rail=None, gaps=()):
-    """What you really walk on where a stair winds: a ramp in short lengths under its steps, and (rail: how far out) a kerb along its outside, but for the gaps [(from, to) shares of the way]."""
-    n = max(4, int(math.ceil(abs(b1 - b0) / step)))
-    for k in range(n):
-        u0, u1 = k / n, (k + 1) / n; b, y = b0 + (b1 - b0) * (u0 + u1) / 2, y0 + (y1 - y0) * (u0 + u1) / 2; l = 2 * r * math.sin(math.radians(abs(b1 - b0) / n / 2)); a = -math.degrees(math.atan2((y1 - y0) / n, l)); s = 1 if b1 > b0 else -1; L.box(pt(r, b, y - .15), (w, .3, l * (1 + w / r * .5) + .06), turn=(a, b + 90 * s, 0), name='StairWalk')
-        if rail and not any(g0 <= (u0 + u1) / 2 <= g1 for g0, g1 in gaps):
-            L.box(pt(rail, b, y + .55), (.12, 1.2, 2 * rail * math.sin(math.radians(abs(b1 - b0) / n / 2)) + .04), turn=(a * r / rail, b + 90 * s, 0), name='StairSide')
+def tower(i):
+    """Where bay i's stair tower stands."""
+    q = SPIRALS[i][1]; b = math.radians(i * 15); return pt(90 + TOWER[1], i * 15) + np.array([math.cos(b), 0, -math.sin(b)]) * q * TOWER[0]
 
 
 def tree(L):
-    L.group = 'Tree'; [winding(L, q['r'], q['w'], q['b0'], q['y0'], q['b1'], q['y1'], rail=q['r'] + q['w'] / 2, gaps=((0, .02), (.98, 1))) for q in (sf.STAIR_LOW, sf.STAIR_HIGH)]; L.put('Starfall/Tree', solid=True); L.put('Starfall/Limbs'); [L.put('Starfall/TreeStair%d' % i) for i in (0, 1)]; [L.put('Starfall/CanopyDeck%d' % i, solid=True, Wood='PlanksUV') for i in range(4)]; L.put('Starfall/CrowNest', solid=True, Wood='PlanksUV'); [L.put('Starfall/GrottoStair%d' % i, solid=True) for i in (0, 1)]
+    L.group = 'Tree'; L.put('Starfall/Tree', solid=True); L.put('Starfall/Limbs'); L.put('Starfall/RootStair'); [L.put('Starfall/TreeStair%d' % i, Wood='Planks') for i in (0, 1)]; [L.put('Starfall/TreeWalk%d' % i, solid='only') for i in (0, 1)]; [L.put('Starfall/CanopyDeck%d' % i, solid=True, Wood='PlanksUV') for i in range(4)]; L.put('Starfall/CrowNest', solid=True, Wood='PlanksUV'); [L.put('Starfall/GrottoStair%d' % i, solid=True) for i in (0, 1)]
+    a = st.STEPS_IN; L.put('Hall/TreeGate', pt(19.1, a, COMMONS), a, solid=None)
+    for p in (pt(19.1, a, COMMONS + 3.05) + pt(.07, a), pt(19.1, a, COMMONS + 3.05) - pt(.07, a)):
+        o = math.hypot(p[0], p[2]) > 19.1; [L.mark('sign', p + [0, h, 0], a + (180 if o else 0), text=x, size=z, bare=1) for x, h, z in (((('The Treetops', .08, .34), ('and the crow\'s nest', -.15, .19)) if o else (('The Commons', 0, .34),)))]
+    for m, b, r, y, w in ((0, 290.0, 11.75, CANOPY, "Crow's nest"), (1, 285.0, 11.75, CANOPY, 'The commons'), (1, 94.0, 7.35, NEST, 'The treetops')):
+        L.put('Hall/TreeSign%d' % m, pt(r, b, y), b, solid=.3); [L.mark('sign', pt(r + g * .056, b, y + 1.62) + pt((.70, -.70)[m], b + 90), b + (180 if g > 0 else 0), text=w, size=.21, bare=1) for g in (-1, 1)]
+    for p in [pt(21.0, st.STEPS_IN, 4.4)] + [pt(st.low(b)[0] + .6, b, st.low(b)[1] + 2.6) for b in (40, 110, 180, 240)] + [pt(st.HIGH_R + .6, b, st.high(b)[1] + 2.6) for b in (330, 430, 530, 630, 730)]:
+        L.lamp(p, '#ffd090', 8, 1.0)
     for b, y in sf.BRIDGES:
         L.put('Starfall/SkyBridge%d' % (0 if y == GALLERY else 1), yaw=b); Z = np.linspace(23.8, 82.2, 21)
         with L.at((0, 0, 0), b):                         # (you walk on lengths of ramp between its ropes)
             for z0, z1 in zip(Z, Z[1:]):
                 a, c = sf.bridge_y(y, max(24, z0)), sf.bridge_y(y, min(82, z1)); q = -math.degrees(math.atan2(c - a, z1 - z0)); l = math.hypot(z1 - z0, c - a) + .05; L.box((0, (a + c) / 2 - .15, (z0 + z1) / 2), (3.2, .3, l), turn=(q, 0, 0), name='StairWalk'); [L.box((g * 1.66, (a + c) / 2 + .5, (z0 + z1) / 2), (.12, 1.3, l), turn=(q, 0, 0), name='StairSide') for g in (-1, 1)]
+    free = [pt(st.HIGH_R, b, st.high(b)[1] + h) for b in np.arange(560, 802, 6) for h in (-.3, 1.2, 2.5)] + [pt(q, b, NEST + h) for q in (3.5, 7.5) for b in range(0, 360, 30) for h in (0, 1.4, 2.8)]          # where people are, up there: no leaves in their faces
+    def bough(p, yaw, scale, **slots):
+        nonlocal n
+        k = np.broadcast_to(np.array(scale, float), 3); d = (np.array(free) - np.array(p) - [0, .3 * k[1], 0]) / [6.6 * k[0], 2.9 * k[1], 6.6 * k[2]]
+        if (d * d).sum(1).min() > 1:
+            L.put('Starfall/Bough%d' % (n % 4), p, yaw, scale, **slots)
+        n += 1
     r = np.random.default_rng(12); L.group = 'Crown'; tints = ('LeafPink', 'LeafLilac', 'LeafPink', 'LeafGold', 'LeafLilac'); blooms = ('#ffd6ea', '#f0dcff', '#fff0b8'); n = 0
     for k in range(9):
         for u, sc in ((.42, 1.1), (.62, 1.35), (.82, 1.5), (1.0, 1.35)):
             for g in (-1, 0, 1):
                 if u < .5 and g:
                     continue
-                p = sf.limb(k, u) + pt(g * (4 + 7 * u), sf.LIMBS[k][0] + 90) + [0, r.uniform(1, 4.5) - abs(g) * 1.2, 0]; L.put('Starfall/Bough%d' % (n % 4), p, r.uniform(0, 360), np.array([1, r.uniform(.85, 1.15), 1]) * sc * r.uniform(.9, 1.1), Leaf=tints[(k + (g + 1)) % 5], Petal=blooms[n % 3]); n += 1
+                p = sf.limb(k, u) + pt(g * (4 + 7 * u), sf.LIMBS[k][0] + 90) + [0, r.uniform(1, 4.5) - abs(g) * 1.2, 0]; bough(p, r.uniform(0, 360), np.array([1, r.uniform(.85, 1.15), 1]) * sc * r.uniform(.9, 1.1), Leaf=tints[(k + (g + 1)) % 5], Petal=blooms[n % 3])
     for k in range(11):
-        a = k * 137.5; q = 3.2 * math.sqrt(k + .3); L.put('Starfall/Bough%d' % (k % 4), pt(q, a, 58 - q * .75), a, 1.6 - .04 * k, Leaf=tints[k % 5], Petal=blooms[k % 3])
+        a = k * 137.5; q = 3.2 * math.sqrt(k + .3); bough(pt(q, a, 58 - q * .75), a, 1.6 - .04 * k, Leaf=tints[k % 5], Petal=blooms[k % 3])
     L.group = 'Lanterns'
     for k in range(46):
         a = k * 137.508; q = 9 + 27 * math.sqrt((k + .5) / 46); j = min(range(9), key=lambda j: off(sf.LIMBS[j][0], a)); y = np.interp(q, (6, 20, 38), (30, 37, 38)) - 1.5; s = r.uniform(.9, 1.7); L.put('Starfall/LanternString', pt(q, a, y), a, (1.3, s, 1.3), Glow=('#ffd070*0.9', '#ff9ac8*0.9', '#9ad0ff*0.9', '#ffe6a0*0.9')[k % 4])
@@ -139,7 +154,7 @@ def ring(L):
             L.put('Starfall/Arcade0', solid=True); L.put('Starfall/Arcade1', (0, H, 0), solid=True)
             for lv in (1, 2):
                 for t in (-1, 0, 1):
-                    gap = t == 0 and (i in SPIRALS or (lv == 1 and i in (0, 12)) or any(b == i * 15 and y == HALL + lv * H for b, y in sf.BRIDGES))
+                    gap = i in SPIRALS and t == SPIRALS[i][1] or t == 0 and ((lv == 1 and i in (0, 12)) or any(b == i * 15 and y == HALL + lv * H for b, y in sf.BRIDGES))
                     if not gap:
                         L.put('Starfall/Rail', (t * 2 * half(-8.05) / 3, lv * H + .009 * ((t + i) % 3), -8.05 + .012 * t), 0, solid=1, Petal=('#ff9ac8', '#ffd070', '#c9a0ff')[(i + t) % 3])
             front = 'FrontSchool' if col else 'Gatehouse' if kind == 'Gate' else 'FrontOpen' if kind in ('Market', 'Cafe') else 'FrontHall'
@@ -169,10 +184,17 @@ def ring(L):
             for k in range(1, m + 1):
                 L.put('Starfall/Turret', pt(89.6, b, HALL + k * H), b)
             L.put('Starfall/TurretTop%d' % (i // 2 % 4), pt(89.6, b, HALL + (m + 1) * H), b, Roof=('Rose', 'Violet', 'Teal')[i // 2 % 3])
-    for i in SPIRALS:
-        L.group = 'Ring%02d' % i; L.put('Starfall/SpiralTower', pt(79.0, i * 15, HALL + .012), i * 15, Roof='Rose')
-        with L.at(pt(79.0, i * 15, HALL), i * 15):
-            winding(L, 1.56, 2.30, 0, .02, 720, 15.0, step=6.9, rail=2.80, gaps=((0, .035), (.475, .53), (.965, 1))); L.box((0, 8.4, 0), (.6, 16.8, .6), name='StairSide'); [L.box((0, h - .14, 3.86), (2.6, .28, 2.5), name='StairWalk') for h in (7.5, 15.0)]; [L.box((g * 1.27, h + .5, 3.86), (.10, 1.1, 2.3), name='StairSide') for h in (7.5, 15.0) for g in (-1, 1)]
+    for i, (k, q) in SPIRALS.items():       # the stair towers: what you see, what you walk on, who lives there and where it says you're going
+        L.group = 'Ring%02d' % i; E = st.EAVES
+        with bay(L, i), L.at((q * TOWER[0], 0, TOWER[1])):
+            L.put('Starfall/StairTower%d' % k, Side='Stair' + st.NAMES[k], Gold='StairGold', **(dict(Roof='Midnight', Roof2='Midnight'), dict(Roof='Sunny', Roof2='Amber'), dict(Roof='Rose', Roof2='Teal', Stalk='SnailSkin'), dict(Roof='Violet', Roof2='Sunny'))[k]); L.put('Starfall/SpiralWalk', solid='only')
+            [L.lamp(p, '#ffd090', 8, 1.1) for p in ((0, 2.7, -1.9), (0, 6.2, -1.9), (0, 9.9, 1.9), (0, 13.2, -1.9), (0, 17.4, 1.0))]
+            L.put('Hall/RoofFriend%d' % k, ((1.0, E + 8.0, 0), (0, E + 2.88, 0), (3.75, 20.55, 0), (0, E + .60, 0))[k], (180, 180, 90, 22.5)[k]); L.put('Hall/BatVane', (0, E + 10.5, 0)) if k == 3 else None
+            L.put('Hall/TinyLift%d' % k, (0, .02, 0)); L.put('Hall/SmallDoor%d' % k, pt(1.95, st.SHUT, .03), st.SHUT + 90); [L.put('Hall/TowerLamp%d' % k, pt(3.20, b, y), b) for b, y in ((157.5, 2.75), (202.5, 2.75), (-22.5, 9.9), (22.5, 9.9), (-22.5, 17.4), (22.5, 17.4))]
+            for (z, y, yaw), out_, in_ in (((-2.87, 3.55, 0), ('The %s Stair' % st.NAMES[k], 'to the galleries'), ('The way out', 'to the promenade')), ((2.87, 9.98, 180), ('The %s Stair' % st.NAMES[k], 'up to the roofs, down to the grass'), ('Gallery', UPWAY[i][0])), ((2.87, 17.5, 180), ('The %s Stair' % st.NAMES[k], 'down to the gallery'), UPWAY[i][1])):
+                L.put('Hall/TowerBoard%d' % k, (0, y, z), 0)
+                for g, w in ((1, out_), (-1, in_)):          # (each side of it: its own two lines)
+                    n = (1 if yaw == 0 else -1) * g; [L.mark('sign', (0, y + h, z - n * .056), 0 if n > 0 else 180, text=x, size=min(big, 1.42 / (.42 * len(x))), bare=1) for x, h, big in ((w[0], .075, .235), (w[1], -.105, .15))]
     L.group = 'Keep'
     with L.at(pt(106, 0, 0)):
         y = HALL + 6 * H - 6; L.put('Starfall/KeepTower0', (0, y, 0)); L.put('Starfall/KeepTower1', (0, y + 15, 0)); L.put('Starfall/KeepTower1', (0, y + 27, 0), 22.5); L.put('Starfall/KeepTower2', (0, y + 39, 0)); L.put('Starfall/KeepCrown', (0, y + 53, 0))
@@ -386,7 +408,7 @@ def treetops(L):
                 [L.mark('seat', pt(18.6, a) + pt(1.0, a + 45 + 90 * j), a + 225 + 90 * j, h=.26) for j in range(4)]
             else:
                 L.put('Starfall/FloorCushion2', pt(20.6, a), a, 1.35, Paint=('#8fe0c0', '#ff9ac8')[k // 2 % 2], Cloth='#ffe8c8'); L.put('Starfall/Rug0', pt(19.4, a, .01), a, .8, Paint='#6a48c0'); [L.mark('seat', pt(20.4, a + d), a + 180, h=.32) for d in (-2.6, 2.6)]
-            L.put('Starfall/HatStand', pt(12.6, a), a, Paint='#c84a72', Cloth='#5a6ad0') if k in (1, 5) else L.put('Green/PotShrooms', pt(12.8, a), a, 1.2, Cap='#e8604c', Pot='#8a5cf0')
+            L.put('Starfall/HatStand', pt(12.6, a), a, Paint='#c84a72', Cloth='#5a6ad0') if k in (1, 5) else L.put('Green/PotShrooms', pt(12.8, a), a, 1.2, Cap='#e8604c', Pot='#8a5cf0') if k != 6 else None          # (that's where the stair to the crow's nest starts)
         for a in (15, 75, 105, 165, 195, 255, 285, 345):
             L.put('Starfall/Telescope' if False else 'Room/PostLantern', pt(22.8, a), a, Glow='#ffe0a0*1')
         L.put('Room/Keg', pt(13.6, 60), 240 - 180 + 180, .9); L.put('Sight/CheckerTable', pt(16.4, 300), 30, solid=.7); [seat(L, pt(16.4, 300) + pt(1.2, 30 + g), 210 + g, .55, 'Room/Stool') for g in (0, 180)]; L.put('Starfall/Chimes', pt(21.8, 120), 300, solid=.7); L.mark('chimes', pt(21.8, 120), 300); L.lamp(pt(17, 0, 3), '#ffcf90', 14, 1.1); L.lamp(pt(17, 180, 3), '#ffb0d0', 14, 1.1)
@@ -407,7 +429,7 @@ def walks(L):
     L.group = 'Promenade'
     for k in range(48):
         a = k * 7.5 + 3.75
-        if min(off(a, c) for c in range(0, 360, 45)) < 4.2:
+        if min(off(a, c) for c in range(0, 360, 45)) < 4.2 or any(math.hypot(*(pt(75, a + d) - tower(i))[[0, 2]]) < 5.6 for i in SPIRALS for d in (0, 3.2)):
             continue
         L.put('Starfall/PromLamp', pt(74.7, a, HALL), a, Glow='#ffe0a0*1') if k % 2 else L.put('Castle/Planter', pt(74.9, a, HALL), a, solid=.9, Leaf='#6fc04a', Petal=('#ff9ac8', '#ffd070', '#c9a0ff')[k % 3], Tuft='#8ed05a')
         if k % 2:
@@ -520,7 +542,7 @@ def layout():
     import lay_starfall_dorms as D; D.rim(L); L.settle()                    # (what's been laid out by hand, before the gaps are filled round it)
     import lay_starfall_out as O; O.outdoors(L); L.settle()
     import lay_starfall_rooms as R; L.filled = {**R.bare(L), **R.bare_up(L)}; L.settle()
-    return L
+    import lay_sounds as S; return S.hear(L)
 
 
 def ALSO():

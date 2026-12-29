@@ -13,7 +13,7 @@ namespace WizardsVRC.EditorTools
     /// The opening for a new character (AwakeningSequence + CharacterCreator): a dream space far from the world with
     /// five visions (the Starfall Crystal, the rift, the legion, the figure in grey iron, the title), the eyelid overlay
     /// that follows your head, floating subtitles, the wake spot in the Headmaster's study, the creator panel beside it,
-    /// the dream's sounds (Tools/make_intro_audio.py) and the script itself, beat by beat.
+    /// the dream's sounds (Audio/Intro) and the script itself, beat by beat.
     /// Voice lines can be dropped in as Audio/Voice/awaken_00.wav, awaken_01.wav... (one per beat).
     /// </summary>
     public static partial class WizardsVRCSceneBuilder
@@ -158,7 +158,7 @@ namespace WizardsVRC.EditorTools
                 a.volume = 0f;
                 return a;
             }
-            if (Clip("DreamDrone") == null) Debug.LogWarning("[WizardsVRC] Intro sounds missing: run python3 Tools/make_intro_audio.py");
+            if (Clip("DreamDrone") == null) Debug.LogWarning("[WizardsVRC] Intro sounds missing: Assets/WizardsVRC/Audio/Intro");
             seq.droneSource = Source(dream, "Drone", new Vector3(0, 1.6f, 0), Clip("DreamDrone"), true, 0f);
             seq.whisperSources = new[]
             {

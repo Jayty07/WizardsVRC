@@ -393,7 +393,7 @@ namespace WizardsVRC.EditorTools
             client.defeatSound = UiClip("ui_healthball_crack");
 
             // A shield, blade or trap being used up: it flashes white, sounds and shatters into shards (BattleClient's
-            // expending); one appearing round its owner has a sound too. Audio/Cast/Charm_*.wav (Tools/make_spell_cast_sounds.py).
+            // expending); one appearing round its owner has a sound too. Audio/Cast/Charm_*.wav.
             client.fxWhiteMat = Glow("FxFlashWhite", Color.white, 2.6f);
             var shardGo = Child(ring, "FxShatter", Vector3.zero).gameObject;
             var shards = shardGo.AddComponent<ParticleSystem>();
@@ -466,7 +466,7 @@ namespace WizardsVRC.EditorTools
             ui.nameSpin = UiClip("ui_charactername_spin");
             ui.popup = UiClip("ui_chatbubble_popup");
             ui.heal = UiClip("ui_health_powerup_01");
-            // Tools/make_quest_sounds.py
+            // Audio/UI
             ui.questProgress = UiClip("QuestProgress");
             ui.questObjective = UiClip("QuestObjective");
             ui.questComplete = UiClip("QuestComplete");

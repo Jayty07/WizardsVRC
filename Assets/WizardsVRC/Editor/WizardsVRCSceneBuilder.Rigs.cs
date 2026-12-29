@@ -14,7 +14,7 @@ namespace WizardsVRC.EditorTools
     /// fighters.py), in Assets/WizardsVRC/Models/Monsters as Monster_&lt;id&gt;, rigged as one of five kinds (biped, four-legged
     /// beast, floater, plant, or a special body such as the Kraken or the Juggernaut moved as a whole). Each kind has
     /// keyframed Idle, Walk, Hit, Die and Cast clips (Animator controllers in Assets/WizardsVRC/Generated/Rigs), and a
-    /// voice (Audio/Creatures, by Tools/make_creature_sounds.py) for casting, getting hit and dying. A monster you add to
+    /// voice (Audio/Creatures; VoiceFor says whose is whose) for casting, getting hit and dying. A monster you add to
     /// the catalog without a model of its own borrows the body of the one most like it.
     /// Each monster's rig is saved as a prefab once per build and placed as prefab instances, so a street full of them
     /// stays light. Battle bodies stand idle and act out the round (MonsterRig); patrol bodies walk.
@@ -54,6 +54,35 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>What kind of body a monster gets (which clips move it, how it sounds), from its creature type and name.</summary>
         private static RigLook LookFor(MonsterEntry e)
+        {
+            RigLook L = BodyFor(e);
+            L.voice = VoiceFor((e != null ? e.name : "").ToLowerInvariant(), L.voice);
+            return L;
+        }
+
+        /// <summary>
+        /// Whose voice it has (Audio/Creatures/&lt;Voice&gt;_Cast, _Hit and _Die): a boar grunts, a hawk screams, what's hollow moans, a
+        /// machine hisses and clanks. Anybody else has the voice that goes with the kind of body they've got.
+        /// </summary>
+        private static string VoiceFor(string n, string body)
+        {
+            foreach (string kind in MonsterVoices)
+            {
+                int cut = kind.IndexOf(':');
+                if (Has(n, kind.Substring(cut + 1).Split(','))) return kind.Substring(0, cut);
+            }
+            return body;
+        }
+
+        // Voice: what its name has in it (the first that fits).
+        private static readonly string[] MonsterVoices =
+        {
+            "Jackpot:jackpot", "Train:midnight express,juggernaut", "Machine:drill-bot,siphon drill,siphon colossus", "Boar:boar", "Rat: rat", "Newt:newt", "Gator:gator", "Crab:crab", "Scorpion:scorpion,seam crawler", "Coyote:coyote",
+            "Hawk:hawk", "Moth:moth", "Hail:hail devil", "Bones:bone thrall", "Hollow:hollow", "Imp:imp,snatcher,lampthief,tommyknocker,fuse-runner", "Wisp:wisp,marsh sprite", "Spirit:phantom,ghost,prospector,office shadow",
+            "Brute:grell,bruiser,bouncer,grubb,grist,ironhand,iron wall,vane,strake,bad penny,legionnaire,roan",
+        };
+
+        private static RigLook BodyFor(MonsterEntry e)
         {
             string n = (e != null ? e.name : "").ToLowerInvariant();
             string t = (e != null ? e.creatureType : "").ToLowerInvariant();

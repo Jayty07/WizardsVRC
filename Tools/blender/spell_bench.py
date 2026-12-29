@@ -39,13 +39,25 @@ def posed(M, pose, r):
     return out
 
 
+def sounded(name, it, game):
+    """A spell's sounds. Its own script says what each is and when every stroke of it comes; real recordings are then laid along those strokes (Tools/sounds, by its spells.txt).
+    Where the recordings haven't been fetched (Tools/sounds/get.sh), the ones already in the game are left alone."""
+    import subprocess
+    from psxkit.sound import Desk
+    tools = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'sounds')); sys.path.append(tools); import where
+    book = [l for l in open(os.path.join(tools, 'spells.txt')) if l.startswith(name + ':')]; have = where.ready()
+    d = Desk(name, game if not book else os.path.join(where.OLD, 'Spells') if have else None); it.sounds(d); print('  sounds: ' + ', '.join('%s %.1f s' % q for q in d.made.items()))
+    if book:
+        said = {e.split('=')[0].strip() for e in book[0].split(':', 1)[1].split(' | ')}; [print('  sounds: %s has nothing said about it in Tools/sounds/spells.txt' % k) for k in d.made if k not in said]
+        subprocess.run([sys.executable, os.path.join(tools, 'make.py'), 'spells', name], check=True) if have else print('  (the recordings aren\'t here, so its sounds stay as they are: Tools/sounds/get.sh)')
+
+
 def build(name, folder=None, blend=None, sheet=None, only=None, asked=None):
     from psxkit import finish
     from psxkit.shop import Shelf
     print(name, flush=True); finish.fresh(); shelf = Shelf(name, folder, blend, only); it = load(name); it.make(shelf)
     if hasattr(it, 'sounds') and folder:
-        from psxkit.sound import Desk
-        d = Desk(name, os.path.normpath(os.path.join(folder, '..', '..', '..', 'Audio', 'Spells'))); it.sounds(d); print('  sounds: ' + ', '.join('%s %.1f s' % q for q in d.made.items()))
+        sounded(name, it, os.path.normpath(os.path.join(folder, '..', '..', '..', 'Audio', 'Spells')))
     for what in shelf.loose:
         print('  %s: %s at %s is %.1f cm off the rest (%d cm big%s)' % (what[0], what[1], what[2], what[3], what[4], ', inside it' if what[5] else ''))
     if blend:

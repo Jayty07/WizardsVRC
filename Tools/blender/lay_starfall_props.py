@@ -766,5 +766,5 @@ class Castle(Lay):
             Lay.put(self, 'Hall/HangChain%d' % n, (0, 0, 0)); c = self.items[-1]; c.update(pos=np.array([x, u, z]), turn=(0, 0, 0), group=q['group'], hall=True, kind='chain', fix='chain', settled=True, marks=[], on=[]); q['on'].append(c); u -= L
 
 
-BUILT = tuple(n for n in SKIN if n not in ('CanalWater', 'GrottoWater', 'Spill', 'Bough', 'Limbs', 'LanternString', 'Festoon', 'SkyBridge')) + ('SkyBridge', 'TreeStair', 'GrottoStair')
+BUILT = tuple(n for n in SKIN if n not in ('CanalWater', 'GrottoWater', 'Spill', 'Bough', 'Limbs', 'LanternString', 'Festoon', 'SkyBridge')) + ('SkyBridge', 'GrottoStair')
 OPEN = ('WindowSeat', 'FireRing', 'RoseGate', 'SwingTree', 'WandFan', 'Gazebo', 'Booth', 'Nook', 'Proscenium', 'KettleHearth', 'TapBar', 'Bandstand', 'SwingFrame', 'RoseArch', 'WallNiche', 'FirePit', 'LogRing', 'HotSpring', 'SpringWater', 'CarouselBase', 'KeepFoot', 'Swag', 'Curtain', 'Poster', 'Festoon', 'BannerPicture', 'BannerPole', 'Sconce', 'NameBoard', 'MirrorBig', 'WandRack', 'TapSign', 'KeyRack', 'Laundry', 'Icicles', 'Picnic', 'PaperBoat', 'Koi', 'Lilies', 'Pennant', 'Hammock', 'Chandelier', 'StarCrystal', 'ScreenFrame', 'SchoolHeart', 'DartBoard', 'Portrait', 'TeaHouse', 'IglooBear', 'ToastFire', 'RideCarpet', 'WaterLily', 'DartOwl', 'PlayBill')          # (you go into these, or under them)

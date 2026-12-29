@@ -79,7 +79,7 @@ def GreatCase(s, i):
                 continue
             h, x, sd = .76, x0, int(q.integers(1e6)); rr = np.random.default_rng(sd); end = x1 - (.0 if rr.random() < .55 else rr.uniform(.15, .45))
             while x < end - .05:
-                w = min(rr.uniform(.055, .125), end - x); t = h * rr.uniform(.55, .90); m = 'b%d' % rr.integers(8); a = rr.uniform(5, 11) if rr.random() < .06 and x + w + .10 < end else 0; w2 = w + (.05 if a else 0); spine(s, (x + w2 / 2, y + t / 2 - .002, D - .09 - rr.uniform(.0, .05)), (w - .006, t, .30), m, (0, 0, a)); x += w2
+                w = min(rr.uniform(.10, .21), end - x); t = h * rr.uniform(.55, .90); m = 'b%d' % rr.integers(8); a = rr.uniform(5, 11) if rr.random() < .06 and x + w + .10 < end else 0; w2 = w + (.05 if a else 0); spine(s, (x + w2 / 2, y + t / 2 - .002, D - .09 - rr.uniform(.0, .05)), (w - .006, t, .30), m, (0, 0, a)); x += w2
             if end < x1 - .1:                                           # something else at the end of the row
                 kind = int(rr.integers(4)); c = (end + x1) / 2 + .02
                 if kind == 0 or x1 - end < .22:

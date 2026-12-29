@@ -87,57 +87,103 @@ CR, CX = 4.7, -54.0                             # the chimney in the arch's west
 
 
 STAIRS = {'Arrival0': _arrival(1), 'Arrival1': _arrival(-1)}
-SPIN0, SPIN1, SPIN_Y = 90.0, 90.0 + 630.0, 24.2          # the stair's bearings (it starts at the way in, facing the river) and how far it climbs
+SPIN_Y = 24.2                                    # how far the stair inside it climbs, from the ledge to the arch's back
+SPIN = [(112.0, 0.0), (432.0, 7.5), (468.0, 7.5), (966.0, SPIN_Y), (1020.0, SPIN_Y)]          # (bearing walked, height over the ledge): off to the left of the way in, level by the roost's door (at 450), twice round more, level at the top
+SPIN_R = 2.35, 5.2                              # from where to where it's wide (the shaft's wall is at 4.7)
 
 
-def spiral(t):
-    """(bearing, height over the ledge) t of the way up."""
-    return SPIN0 + 28 + (SPIN1 - SPIN0 - 28) * t, SPIN_Y * t
+def spin(b):
+    """How high over the ledge the stair is at a bearing."""
+    return float(np.interp(b, [q[0] for q in SPIN], [q[1] for q in SPIN]))
+
+
+def shaft(b, r, y):
+    return CX + r * math.sin(math.radians(b)), y, ARCH_Z + r * math.cos(math.radians(b))
 
 
 @prop(F, 64, ground=None)
 def Chimney(s):
-    """The hollow in the arch's west leg, in the hub's own place less the ledge's height: its wall, the steps winding up it, a column of light. Doors to the ledge and the roost look east (+x); the top opens west. Slot Glow."""
-    mats(s, 6); n = 28; Y = [0, 1.9, 3.8, 5.6, 7.5, 9.4, 11.3, 13.5, 16, 18.5, 21, 23, 24.2, 27.6]; pt_ = lambda b, r, y: (CX + r * math.sin(math.radians(b)), y, ARCH_Z + r * math.cos(math.radians(b)))
+    """The hollow in the arch's west leg, in the hub's own place less the ledge's height: its wall, a stair winding up it with a floor at every door, a light at the bottom and its twin at the top. Doors to the ledge and the roost look east (+x); at the top it's open to the sky, the arch's back to the east, a balcony over the desert to the west. Slot Glow."""
+    mats(s, 6); n = 28; Y = [0, 1.9, 3.8, 5.6, 7.5, 9.4, 11.3, 13.5, 16, 18.5, 21, 23, 24.2, 27.9]; pt_ = shaft; rim = lambda b: 27.9 + .55 * noise(math.sin(math.radians(b)) * 1.7, 0, math.cos(math.radians(b)) * 1.7, 74); near = lambda b, c: abs((b - c + 180) % 360 - 180)
+    def face(pts, m, want):
+        p = np.array(pts, float); q = np.cross(p[1] - p[0], p[2] - p[0]); s.mesh(p, [tuple(range(len(p))) if q @ np.array(want, float) >= 0 else tuple(range(len(p)))[::-1]], m, orient=False)
     V = []
     for a, y in enumerate(Y):
         for k in range(n):
-            b = k * 360 / n + 360 / n / 2; g = 0 if y in (0, 3.8, 7.5, 11.3, 24.2) else .55 * noise(math.sin(math.radians(b)) * 2.1, y * .5, math.cos(math.radians(b)) * 2.1, 71); V.append(pt_(b, CR + g, y))
+            b = k * 360 / n + 360 / n / 2; g = 0 if y in (0, 3.8, 7.5, 11.3, 24.2) else .55 * noise(math.sin(math.radians(b)) * 2.1, y * .5, math.cos(math.radians(b)) * 2.1, 71); V.append(pt_(b, CR + g, y if y < 27 else rim(b)))
     V = np.array(V); by = {}
     for a in range(len(Y) - 1):
         for k in range(n):
-            b = (k + 1) % 360 * 360 / n; m = ((k + 1) * 360 / n) % 360; j = (k + 1) % n
-            if abs((m - 90 + 180) % 360 - 180) < 19 and (Y[a] < 3.7 or 7.4 < Y[a] < 11.2) or abs((m - 270 + 180) % 360 - 180) < 19 and Y[a] > 24.1:
+            j = (k + 1) % n; m = ((k + 1) * 360 / n) % 360
+            if near(m, 90) < 19 and (Y[a] < 3.7 or 7.4 < Y[a] < 11.2) or near(m, 270) < 19 and Y[a] > 24.1:
                 continue
             by.setdefault(('trock', 'trock2', 'trock3')[a % 3], []).append((a * n + k, a * n + j, (a + 1) * n + j, (a + 1) * n + k))
     for m, fs in by.items():
         for f in fs[:1]:
             q = np.cross(V[f[1]] - V[f[0]], V[f[2]] - V[f[0]]); c = np.array([CX, V[f[0]][1], ARCH_Z]) - V[f[0]]
         s.mesh(V, [f if q @ c > 0 else f[::-1] for f in fs], m, orient=False)
-    T = [pt_(k * 360 / n + 360 / n / 2, CR, 27.6) for k in range(n)]; s.mesh(np.array(T), [tuple(range(n))], 'trock2', orient=False); f = s.f[-1]; P = np.array([s.v[i] for i in f[:3]])
-    if np.cross(P[1] - P[0], P[2] - P[0])[1] > 0:
-        s.f[-1] = f[::-1]
-    # the floor, the steps, the two landings
-    s.mesh(np.array([pt_(k * 360 / n, CR + .5, 0) for k in range(n)][::1]), [tuple(range(n))], 'tpave', orient=False); f = s.f[-1]; P = np.array([s.v[i] for i in f[:3]])
-    if np.cross(P[1] - P[0], P[2] - P[0])[1] < 0:
-        s.f[-1] = f[::-1]
-    m = 118; r0, r1 = 2.35, CR + .5
-    for k in range(m):
-        (b0, y0), (b1, y1) = spiral(k / m), spiral((k + 1) / m); q = [pt_(b0, r0, y1), pt_(b0, r1, y1), pt_(b1 + .6, r1, y1), pt_(b1 + .6, r0, y1)]; lo = [(x, y - .46, z) for x, y, z in q]; W = np.array(q + lo); s.mesh(W, [(0, 1, 2, 3)], 'tstep', orient=False); s.mesh(W, [(7, 6, 5, 4)], 'trock3', orient=False); s.mesh(W, [(4, 5, 1, 0)], 'trock2', orient=False); s.mesh(W, [(0, 3, 7, 4)], 'trock2', orient=False)
-    for k in range(m // 3 + 1):                 # a rope rail on the inside
-        b, y = spiral(min(1, k * 3 / m)); p = np.array(pt_(b, r0 + .10, y)); s.tube([p, p + [0, 1.05, 0]], .04, 'pole', n=5)
-        if k:
-            s.tube([pp + [0, 1.0, 0], (pp + p) / 2 + [0, .90, 0], p + [0, 1.0, 0]], .026, 'rope', n=3)
-        pp = p
-    s.tube([(CX, 0, ARCH_Z), (CX, 27.4, ARCH_Z)], [.34, .24], 'spirit', n=8); [s.gem((CX + .5 * math.cos(a), .5 + .3 * (k % 3), ARCH_Z + .5 * math.sin(a)), .26, 1.3 + .5 * (k % 2), 'spirit', n=6, rot=(14 * math.sin(a), 0, -14 * math.cos(a))) for k, a in enumerate(np.linspace(0, TAU, 8)[:-1])]
-    for bb, y in ((90, 0), (90, 7.5), (270, 24.2)):          # the doors' own frames, out through the rock
-        q = 1 if bb == 90 else -1; x0 = CX + q * (CR - .1); x1 = {0: -35.2, 7.5: -34.2, 24.2: -61.5}[y]; h = 3.7; w = 1.72
-        for z_ in (-1, 1):
-            W = np.array([(x0, y - .05, ARCH_Z + z_ * w), (x1, y - .05, ARCH_Z + z_ * w), (x1, y + h, ARCH_Z + z_ * w), (x0, y + h, ARCH_Z + z_ * w)]); s.mesh(W, [(0, 1, 2, 3) if (z_ * q) < 0 else (3, 2, 1, 0)], 'trock3', orient=False)
-        W = np.array([(x0, y + h, ARCH_Z - w), (x1, y + h, ARCH_Z - w), (x1, y + h, ARCH_Z + w), (x0, y + h, ARCH_Z + w)]); s.mesh(W, [(0, 1, 2, 3) if q > 0 else (3, 2, 1, 0)], 'trock2', orient=False); W = W * [1, 0, 1] + [0, y + .0, 0]; s.mesh(W, [(3, 2, 1, 0) if q > 0 else (0, 1, 2, 3)], 'tpave', orient=False)
-        X = [x1 + q * .1] + ([x1 - q * 4.5, x1 - q * 9] if abs(x1 - x0) > 12 else [])
+    # outside, where it stands out of the ground and the arch's back: a stack of rock with a lip
+    B = [k * 360 / n + 360 / n / 2 for k in range(n + 1)]; O = [(6.75, 19.6), (6.55, 21.6), (6.75, 23.2), (6.35, 24.2), (6.45, 25.9), (6.15, 27.35), (5.70, 28.15)]
+    for (ra, ya), (rc, yc), m in zip(O, O[1:], ('trock', 'trock2', 'trock3', 'trock', 'trock2', 'trock3')):
+        for b, c in zip(B, B[1:]):
+            if near((b + c) / 2, 270) < 19 and ya > 24.1 and yc < 27.4:
+                continue
+            w = lambda b, r, y: pt_(b, r + .7 * (noise(math.sin(math.radians(b)) * 2.6, y * .45, math.cos(math.radians(b)) * 2.6, 72) - .4) * (y < 27), y + (rim(b) - 27.9) * (y > 27)); face([w(b, ra, ya), w(c, ra, ya), w(c, rc, yc), w(b, rc, yc)], m, pt_((b + c) / 2, 1, .2) - np.array([CX, 0, ARCH_Z]))
+    for b, c in zip(B, B[1:]):
+        P = [np.array(pt_(b, 5.70, 28.15 + rim(b) - 27.9)), np.array(pt_(c, 5.70, 28.15 + rim(c) - 27.9)), V[(len(Y) - 1) * n + (B.index(c)) % n], V[(len(Y) - 1) * n + B.index(b)]]; face(P, 'trock2', (0, 1, 0))
+    # the floor, the steps, the floors at the doors
+    face([pt_(k * 360 / n, CR + .5, 0) for k in range(n)], 'tpave', (0, 1, 0)); r0, r1 = SPIN_R
+    for (b0, y0), (b1, y1) in zip(SPIN, SPIN[1:]):
+        m = round((y1 - y0) / .2) or round((b1 - b0) / 12)
+        for k in range(m):
+            a, c = lerp(b0, b1, k / m), lerp(b0, b1, (k + 1) / m); y = lerp(y0, y1, (k + 1) / m); lap = .6 if y1 > y0 else 0; q = [pt_(a, r0, y), pt_(a, r1, y), pt_(c + lap, r1, y), pt_(c + lap, r0, y)]; lo = [(x, h - .46, z) for x, h, z in q]; mid = pt_((a + c) / 2, 1, 0) - np.array([CX, 0, ARCH_Z]); on = pt_((a + c) / 2 + 90, 1, 0) - np.array([CX, 0, ARCH_Z])
+            face(q, 'tstep' if y1 > y0 else 'tpave', (0, 1, 0)); face(lo, 'trock3', (0, -1, 0)); face([q[0], q[1], lo[1], lo[0]], 'trock2', -on); face([q[0], q[3], lo[3], lo[0]], 'trock2', -mid)
+    b, y = SPIN[-1]; q = [pt_(b, r0, y), pt_(b, r1, y), pt_(b, r1, y - .46), pt_(b, r0, y - .46)]; face(q, 'trock2', np.array(pt_(b + 90, 1, 0)) - np.array([CX, 0, ARCH_Z]))
+    G = [a for a in np.arange(SPIN[0][0], 952, 14.0)]; Q = [np.array(pt_(b, r0 + .10, spin(b))) for b in G] + [np.array([-56.05, SPIN_Y, 4.45])]; ropes = [Q, [np.array(pt_(SPIN[-1][0] - 1.5, r, SPIN_Y)) for r in (2.5, 3.6, 4.6)]]          # a rope rail down the inside, and one across the end
+    for R in ropes:
+        for p in R:
+            s.tube([p - [0, .1, 0], p + [0, 1.05, 0]], .045, 'pole', n=5)
+        for p, c in zip(R, R[1:]):
+            [s.tube([p + [0, h, 0], (p + c) / 2 + [0, h - .09, 0], c + [0, h, 0]], .028, 'rope', n=3) for h in (1.0, .55)]
+    s.tube([(CX, 0, ARCH_Z), (CX, 12, ARCH_Z), (CX, 23.6, ARCH_Z)], [.34, .20, .30], 'spirit', n=8); [s.gem((CX + .5 * math.cos(a), .5 + .3 * (k % 3), ARCH_Z + .5 * math.sin(a)), .26, 1.3 + .5 * (k % 2), 'spirit', n=6, rot=(14 * math.sin(a), 0, -14 * math.cos(a))) for k, a in enumerate(np.linspace(0, TAU, 8)[:-1])]
+    [s.gem((CX + .5 * math.cos(a), 23.55 - .2 * (k % 2), ARCH_Z + .5 * math.sin(a)), .24, 1.1 + .4 * (k % 2), 'spirit', n=6, rot=(-14 * math.sin(a), 0, 14 * math.cos(a))) for k, a in enumerate(np.linspace(0, TAU, 6)[:-1])]          # (set in the underside of the steps that cross over it)
+    for bb, y in ((90, 0), (90, 7.5), (270, SPIN_Y)):          # the doors' own frames, out through the rock
+        q = 1 if bb == 90 else -1; x0 = CX + q * (CR - .1); x1 = {0: -35.2, 7.5: -34.2, SPIN_Y: CX - 6.5}[y]; h = 3.7 if q > 0 else 2.9; w = 1.72 if q > 0 else 1.45; Z = [ARCH_Z - w, ARCH_Z + w]
+        for z_, z in zip((-1, 1), Z):
+            face([(x0, y - .05, z), (x1, y - .05, z), (x1, y + h, z), (x0, y + h, z)], 'trock3', (0, 0, -z_))
+        face([(x0, y + h, Z[0]), (x1, y + h, Z[0]), (x1, y + h, Z[1]), (x0, y + h, Z[1])], 'trock2', (0, -1, 0)); face([(x0, y, Z[0]), (x1, y, Z[0]), (x1, y, Z[1]), (x0, y, Z[1])], 'tpave', (0, 1, 0))
+        X = [x1 + q * .1] + ([x1 - q * 4.5, x1 - q * 9] if abs(x1 - x0) > 12 else []) + ([CX - CR + .25] if q < 0 else [])
         for x in X:
             [s.box((x, y + h / 2, ARCH_Z + z_ * (w - .08)), (.30, h, .30), 'wood') for z_ in (-1, 1)]; s.box((x, y + h - .12, ARCH_Z), (.34, .34, 2 * w + .5), 'wood')
+        if q < 0:                               # (the rock over and beside this one)
+            for x in (CX - CR + .05, CX - 6.35):
+                s.box((x, y + h + .55, ARCH_Z), (.6, 1.2, 4.6), 'trock2', bevel=.12); [s.box((x, y + 1.7, ARCH_Z + z_ * 1.95), (.6, 3.6, 1.05), 'trock', bevel=.10) for z_ in (-1, 1)]
+    # the balcony
+    y = SPIN_Y; x0, x1 = CX - 6.4, CX - 9.0; s.box(((x0 + x1) / 2, y - .13, ARCH_Z), (x0 - x1, .22, 4.4), 'plank'); [s.box(((x0 + x1) / 2 + .3, y - .36, ARCH_Z + z), (x0 - x1 + 1.4, .26, .24), 'wood') for z in (-1.7, 0, 1.7)]; [s.tube([(x1 + .5, y - .45, ARCH_Z + z), (x0 + .4, y - 2.7, ARCH_Z + z)], .13, 'wood', n=6) for z in (-1.7, 1.7)]
+    R = [np.array(p, float) for p in ((x0 + .1, y, ARCH_Z - 2.1), ((x0 + x1) / 2, y, ARCH_Z - 2.1), (x1 + .1, y, ARCH_Z - 2.1), (x1 + .1, y, ARCH_Z - .7), (x1 + .1, y, ARCH_Z + .7), (x1 + .1, y, ARCH_Z + 2.1), ((x0 + x1) / 2, y, ARCH_Z + 2.1), (x0 + .1, y, ARCH_Z + 2.1))]
+    for p in R:
+        s.tube([p - [0, .1, 0], p + [0, 1.08, 0]], .06, 'pole', n=5)
+    for p, c in zip(R, R[1:]):
+        [s.tube([p + [0, h, 0], (p + c) / 2 + [0, h - .08, 0], c + [0, h, 0]], .032, 'rope', n=4) for h in (1.0, .55)]
+
+
+@prop(F, 16, ground=None)
+def ChimneyWalk(s):
+    """What you walk on inside it: smooth, over the steps' edges, with something along the inside and across the end."""
+    mats(s, 99); r0, r1 = SPIN_R[0], CR + .1; step = {0: 320 / 38, 2: 498 / 84}
+    def face(pts, want):
+        p = np.array(pts, float); q = np.cross(p[1] - p[0], p[2] - p[0]); s.mesh(p, [(0, 1, 2, 3) if q @ np.array(want, float) >= 0 else (3, 2, 1, 0)], 'tstep', orient=False)
+    y = lambda b: spin(b + (step[0] if b < 440 else step[2]) * .98)
+    E = sorted({SPIN[0][0] - step[0] * .98, 432 - step[0] * .98, 468 - step[2] * .98, 966 - step[2] * .98, 1020.0} | {float(b) for b in np.arange(112, 1016, 8)})
+    for a, c in zip(E, E[1:]):
+        face([shaft(a, r0, y(a) + .012), shaft(a, r1, y(a) + .012), shaft(c, r1, y(c) + .012), shaft(c, r0, y(c) + .012)], (0, 1, 0))
+    F_ = [shaft(b, r0 + .06, spin(b)) for b in np.arange(112, 953, 12)] + [(-56.05, SPIN_Y, 4.45)]
+    for P in (F_, [shaft(1018.5, r, SPIN_Y) for r in (2.4, 4.8)]):
+        for a, c in zip(np.array(P), np.array(P)[1:]):
+            d = c - a; k = np.array([d[2], 0, -d[0]]); k = k / np.linalg.norm(k) * .06
+            for e in (k, -k):
+                face([a + e - [0, .3, 0], c + e - [0, .3, 0], c + e + [0, 1.2, 0], a + e + [0, 1.2, 0]], e)
+            face([a + k + [0, 1.2, 0], c + k + [0, 1.2, 0], c - k + [0, 1.2, 0], a - k + [0, 1.2, 0]], (0, 1, 0))
 
 
 @prop(F, 64, ground=None)
@@ -177,7 +223,7 @@ def CrownDeck(s):
 
 @prop(F, 64, ground=None)
 def ArchStep(s):
-    """Steps cut up the arch's back, from the chimney's top (x -61) to the lookout (x -17.6), in the hub's own place."""
+    """Steps from the top of the chimney (x -56.4: they cross over the shaft) up the arch's back to the lookout (x -17.6), in the hub's own place."""
     mats(s, 6); P = arch_path(); n = 0
     for (x0, y0), (x1, y1) in zip(P, P[1:]):
         m = max(1, round((y1 - y0) / .24))
@@ -193,7 +239,7 @@ def ArchStep(s):
 
 def arch_path():
     """The line of those steps: (x, y) points, a little proud of the rock."""
-    X = [-61.2, -57.0, -53.0, -48.5, -43.5, -38.0, -32.0, -25.0, -17.6]; top = LEDGE + SPIN_Y + .05; return [(x, max(top, arch_top(x) + .25) if k < len(X) - 1 else CROWN - 1.0) for k, x in enumerate(X)]
+    X = [-56.4, -53.0, -48.5, -43.5, -38.0, -32.0, -25.0, -17.6]; return [(x, LEDGE + SPIN_Y if k == 0 else arch_top(x) + .25 if k < len(X) - 1 else CROWN - 1.0) for k, x in enumerate(X)]
 
 
 @prop(F, 64, ground=None)

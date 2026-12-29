@@ -402,11 +402,11 @@ def p_leaves(t, s):
                 sz = (0.80 + 0.35 * r[4]) * np.sqrt(np.clip(1 - 0.5 * deep ** 2, 0.2, 1)); u = b / (h * sz); width = w * sz * np.sqrt(np.clip(1 - u * u, 0, 1)) * (1 + 0.40 * u)
                 on = (np.abs(deep) < 1) & (np.abs(u) < 1) & (np.abs(a) < width); rank = at[:, 1] * N[:, 1].clip(0, 1) * 0 + np.einsum('ij,ij->i', at, up) + 0.45 * L * r[5]
                 up_ = on & (rank > best); best = np.where(up_, rank, best); hue = np.where(up_, r[4], hue); bl = np.where(up_, r[5], bl); along = np.where(up_, u, along); rim = np.where(up_, np.abs(a) / np.maximum(width, 1e-6), rim); rib = np.where(up_, np.abs(a) / w, rib); is_ |= up_
-    x = light(t, 0.06, 3.0, 0.2, 0.26, 1.0, steps=0) + (noise(P, s.get('clump', 2.4), 4) - 0.5) * 0.5
-    x = x + np.where(is_, (hue - 0.5) * 0.5 - along * 0.34 + np.where(rib < 0.16, 0.14, 0) - np.where((rim > 0.72) | (along < -0.86), 0.26, 0), -0.95)
-    x = np.round(x / 0.11) * 0.11; c = np.broadcast_to(s['color'], (n, 3)).copy()
+    broad = noise(P, s.get('clump', 2.4) * 0.8, 4) - 0.5            # (a few broad tones, bright on top and dark underneath, and the leaves only just drawn on them: at 30 to 50 texels a metre more is only noise)
+    x = light(t, 0.05, 3.0, 0.2, 0.34, 1.0, steps=0) + broad * 0.55 + np.where(is_, (hue - 0.5) * 0.16 - along * 0.15 - np.where((rim > 0.76) | (along < -0.86), 0.13, 0), -0.34)
+    x = np.round(x / 0.16) * 0.16; c = np.broadcast_to(s['color'], (n, 3)).copy()
     if 'color2' in s:
-        c = np.where((is_ & (cell(hue * 977) > s.get('c2_at', 0.60)))[:, None], C(s['color2']), c)
+        c = np.where((x + broad * 0.6 > 0.06)[:, None], mix(c, C(s['color2']), 0.75), c)
     if 'blooms' in s:
         k = is_ & (bl > s.get('bloom_at', 0.80)); c = np.where(k[:, None], C(s['blooms']), c); x = np.where(k, np.maximum(x, 0) + 0.1, x)
     return ramp(c, x)
@@ -592,8 +592,8 @@ def p_oak(t, s):
         u = across * n + .37; pid = np.floor(u); f = u - pid; g = np.minimum(f, 1 - f) / n; x = x + np.where(g < .010, -.8, np.where(g < .026, .16, 0)) + (cell(pid, 0, 5) - .5) * .30
         ends = (along * s.get('board', .9) + cell(pid, 4) * 7) % 1; x = np.where(ends < .012, x - .7, x)
     wave = .030 * np.sin(along * 7.0 + pid * 2.1) + .018 * noise(np.stack([along * 3, across * 6, pid], 1), 1., 3); kx, ky = np.floor(along * 1.7 + pid * .37), np.floor(across * 5.); has = cell(kx, ky, 11) > .82; dx, dy = (along * 1.7 + pid * .37 - kx - .5) / 1.7, (across * 5. - ky - .5) / 5.; r = np.hypot(dx * .45, dy); ring = np.where(has, np.exp(-(r / .045) ** 2) * .055, 0)
-    y = (across + wave + ring * np.sign(dy)) * s.get('fine', 60.); g = noise(np.stack([along * 2.2, y, pid * 5.3], 1), 1., 6); line = np.abs((y * .5 + .6 * g) % 1 - .5)
-    x = x + (g - .5) * .46 + np.where(line < .09, -.24, 0) + np.where(has & (r < .013), -.6, 0); c = mix(c, c * np.array([1.10, .92, .74]), np.clip(noise(np.stack([along * 1.3, across * 7, pid * 3.], 1), 1., 9) * 1.4 - .4, 0, 1))
+    y = across + wave + ring * np.sign(dy); g = noise(np.stack([along * .9, y * 9.0, pid * 5.3], 1), 1., 6); line = np.abs((y * 3.4 + .5 * g + pid * .37) % 1 - .5)         # (broad long streaks and a dark line or two: at 30 to 50 texels a metre a fine grain is only noise)
+    x = x + np.where(g > .60, .13, np.where(g < .38, -.13, 0)) + np.where(line < .045, -.20, 0) + np.where(has & (r < .026), -.42, 0); c = mix(c, c * np.array([1.08, .94, .80]), np.clip(noise(np.stack([along * .7, across * 3.5, pid * 3.], 1), 1., 9) * 1.4 - .4, 0, 1))
     x, c = trimmed(t, s, x, c)
     return ramp(c, np.round(x / .08) * .08)
 

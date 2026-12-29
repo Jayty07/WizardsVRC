@@ -33,8 +33,8 @@ WEARS = {
 CASTLE = {
     'DormHouse': 'darkt plaster stalk strake strake2 paint glass lampg', 'DormRoof': 'darkt plaster stalk strake strake2 capp paint lampg', 'DormBase': 'darkt',
     'Roof': 'dark glass', 'Back': 'glass', 'High': 'glass', 'Upper': 'glass dark darky', 'FrontHall': 'glass darky', 'FrontKeep': 'darky', 'Party': 'glass', 'Gatehouse': 'glass',
-    'KeepTower': 'glass darkt gold', 'KeepCrown': 'gold dark lampg', 'TurretTop': 'dark', 'SpiralTower': 'dark', 'CrowNest': 'dark',
-    'TreeStair': 'plank', 'SkyBridge': 'plank wood darkt', 'GrandStair': 'trim2', 'HotSpring': 'trim2',
+    'KeepTower': 'glass darkt gold', 'KeepCrown': 'gold dark lampg', 'TurretTop': 'dark', 'StairTower': 'dark gold trim2 stalk', 'CrowNest': 'dark',
+    'TreeStair': 'plank', 'RootStair': 'plank', 'SkyBridge': 'plank wood darkt', 'GrandStair': 'trim2', 'HotSpring': 'trim2',
     'TapBar': 'dark darky wood', 'Proscenium': 'trim2 gold', 'ScreenFrame': 'gold', 'FloorTheatre': 'gold', 'Walls': 'gold daylight', 'Headland': 'wall roof roof2 stoneb plank pine pine2', 'Garden': 'leaf'}
 SHARP = 9.0
 # what turns, swings, drives or swims there (or is put there by the game itself), and how big a picture it gets

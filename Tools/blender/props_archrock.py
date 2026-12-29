@@ -135,6 +135,8 @@ def land():
     L.skip(-70, -40, LEDGE, RIM, -8, 20); L.skip(40, 70, LEDGE, RIM, -8, 20)          # the arch stands here
     L.skip(-47, 47, BANK, RIM, FALLS_Z - .1, FALLS_Z + .1, RIM); L.skip(-60, 60, BANK, RIM, FALLS_Z + .3, 130, RIM)          # the falls' own wall, and its bowl
     L.bare(-45.9, -27.2, -61.9, 44); L.bare(27.2, 45.9, -61.9, 44)
+    for k in range(-5, 5):                      # the hollow in the arch comes up through the desert here (its rim's rock covers the edge)
+        n = min(abs(k), abs(k + 1)) * .95; w = math.sqrt(4.75 ** 2 - n * n); L.bare(SHAFT[0] - w, SHAFT[0] + w, SHAFT[1] + k * .95, SHAFT[1] + (k + 1) * .95)
     _land = L; return L
 
 
@@ -175,6 +177,7 @@ def FallsTop(s):
 
 # ------------------------------------------------------------------ the arch
 ARCH_Z, ARCH_IN, ARCH_OUT = 6.0, (36.0, 31.5), (66.0, 42.0)          # its middle; half its width and its height, inside and outside, from the ledge up
+SHAFT = -54.0, ARCH_Z                          # the middle of the hollow in its west leg (props_archrock5.py: a stair winds up inside it)
 
 
 def arch_x(y, r):
@@ -215,8 +218,9 @@ def Arch(s, i):
             c = (b + 1) % n; f = (a * n + b, (a + 1) * n + b, (a + 1) * n + c, a * n + c); m = V[list(f)].mean(0)
             if i == 0 and b == 2 and (12.4 <= Y[a] < 16.2 or 20 <= Y[a] < 23.7) and not (Y[a] == 12.4 and False):          # the ways into the chimney
                 continue
-            if i == 0 and 9 <= b <= 13 and abs(m[0] + 57) < 4.2 and m[2] < 99 and abs(m[2] - ARCH_Z) < 4:          # ... and out at the top of it
-                continue
+            if i < 2 and 10 <= b <= 12 and -60 < m[0] < -49:          # ... and out at the top of it: what's left of these round its mouth
+                g = 10; U = np.linspace(0, 1, g + 1); W = np.array([[(V[f[0]] * (1 - u) + V[f[1]] * u) * (1 - v) + (V[f[3]] * (1 - u) + V[f[2]] * u) * v for v in U] for u in U]).reshape(-1, 3); fs = [(r * (g + 1) + c, (r + 1) * (g + 1) + c, (r + 1) * (g + 1) + c + 1, r * (g + 1) + c + 1) for r in range(g) for c in range(g)]
+                s.mesh(W, [h for h in fs if math.hypot(W[list(h)][:, 0].mean() - SHAFT[0], W[list(h)][:, 2].mean() - SHAFT[1]) > 5.45], 'trock', orient=False); continue
             f = f if q < 0 else f[::-1]; by.setdefault('trock3' if b < 5 else 'trock', []).append(f)
     for m, fs in by.items():
         s.mesh(V, fs, m, orient=False)

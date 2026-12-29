@@ -5,7 +5,7 @@ using WizardsVRC.EditorTools.WorldData;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// Ambient sound (Audio/Ambient, made by Tools/make_ambient_sounds.py): every area has a looping bed under the music
+    /// Ambient sound (Audio/Ambient, laid together from real recordings: Tools/sounds): every area has a looping bed under the music
     /// that suits it (breeze and birds in the castle and town streets, waves at the docks, the forge's roar and clanks,
     /// the forest's birds and rustling leaves, cold wind at the keep, desert wind, the mine's drips, the railyard's steam,
     /// thunder on the mesa, crickets and owls at Lonesome Bend, the casino's talk and bells at Highroller Heights, torches in the towers, the deep for the Kraken, the ghost

@@ -12,11 +12,11 @@
 //   eight-pointed star in its face; a plain ring and a ring of rune marks turning the other way; sixteen rays, long and
 //   short by turns, turning slowly, their lengths rippling round; needles of light between them, flickering; a glow in
 //   three dithered steps that breathes; a ring of light that leaves it every five seconds and thins as it spreads;
-//   six little diamonds going round it on a dotted path; and stars twinkling in its light.
+//   and six little diamonds going round it on a dotted path. (No stars: the sky's the sun's, its winds' and the clouds'.)
 //   The winds (on the sky's pixels: a cube of equal-angle squares, so there's no pinch overhead): nine great ribbons
 //   leaving the sun and wandering across the sky to the far side, gusts of brightness running out along them; finer
-//   streaks between them; thin bright filaments in dashes that run outward; and motes with tails riding out like
-//   shooting stars. Gold by the sun, through rose, to aqua across the sky.
+//   streaks between them; and thin bright filaments in dashes that run outward. Gold by the sun, through rose, to aqua
+//   across the sky.
 // With PSX_DOME (World 3's skies: WizardsVRCSceneBuilder.CaveSky.cs) there's no sky at all: _Dome is the whole inside of a
 // cavern, chasm to crown, held up by iron ribs and crowded with goblin machines (modelled and drawn by
 // Tools/blender/make_cavern_sky.py). Its gears turn (sprites from _Gears, set in the frames the picture leaves for them:
@@ -191,14 +191,6 @@ Shader "WizardsVRC/PSXSkyline"
                 col = lerp(col, wcol, tone >= 3.0 ? 0.66 : tone >= 2.0 ? 0.44 : tone >= 1.0 ? 0.22 : 0.0);
                 float ftone = floor(saturate(filament * taper * 1.6) * 2.0 + by * 0.999);
                 col = lerp(col, lerp(wcol, float3(1.0, 1.0, 1.0), 0.55), ftone >= 2.0 ? 0.85 : ftone >= 1.0 ? 0.5 : 0.0);
-                // Motes riding the streaks outward: a bright head and a tail behind it.
-                float ms = frac(rn * 4.0 - tq * 0.11 + l2h * 5.0);
-                float across = abs(l2f - 0.5) * (TAU / 23.0) * sin(rho) * DEG;        // degrees off the streak's middle
-                float mote = step(across, 0.5 / _SkyPixels + 0.02) * step(0.5, l2h) * smoothstep(0.02, 0.08, rn) * smoothstep(-0.02, 0.04, q.y);
-                float mtone = floor(saturate((ms - 0.84) / 0.16) * mote * 2.0 + by * 0.999);
-                col = lerp(col, lerp(wcol, float3(1.0, 1.0, 1.0), 0.5), 0.55 * step(1.0, mtone));
-                col = lerp(col, float3(1.0, 1.0, 1.0), mote * step(0.975, ms) * 0.95);
-
                 // ---- the sun: on pixels of its own, square to it
                 float front = dot(d, S);
                 if (front <= 0.8) return col;
@@ -258,17 +250,6 @@ Shader "WizardsVRC/PSXSkyline"
                 float gd = (abs(g.x) + abs(g.y)) * px;
                 if (abs(r - orbit) <= 0.5 / px && frac(oturn * 60.0 / TAU) <= 0.34) col = lerp(col, _SunGold.rgb, 0.7 * body);
                 if (gd <= 2.6) col = lerp(col, gd < 1.0 ? float3(1.0, 1.0, 1.0) : gd < 1.9 ? _SunCore.rgb : _SunGold.rgb, body);
-                // Stars twinkling out in its light: each a dot that opens into a little cross and closes again.
-                const float plot = 2.3;
-                float2 cc = floor(p / plot);
-                float ch = SunHash(cc + float2(7.0, 13.0));
-                float2 o = (cc + 0.2 + 0.6 * float2(SunHash(cc + float2(1.3, 9.1)), SunHash(cc + float2(5.7, 2.9)))) * plot;
-                float2 kk = abs(round((p - o) * px));
-                float frame = floor(frac(tq * (0.35 + 0.5 * ch) + ch * 9.0) * 6.0);
-                float arm = frame == 3.0 ? 2.0 : (frame == 2.0 || frame == 4.0) ? 1.0 : (frame == 1.0 || frame == 5.0) ? 0.0 : -1.0;
-                float orr = length(o);
-                if (ch >= 0.62 && orr >= 5.2 && orr <= 17.0 && min(kk.x, kk.y) <= 0.0 && max(kk.x, kk.y) <= arm)
-                    col = lerp(col, kk.x + kk.y < 0.5 ? float3(1.0, 1.0, 1.0) : _SunCore.rgb, body);
                 return col;
             }
 #endif

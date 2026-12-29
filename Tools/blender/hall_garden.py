@@ -15,14 +15,19 @@ from hall_upper import FOX
 from props import prop
 
 
+BIG = 1.7
+
+
 def beds(s, n, R, fn, high=.4, by=5, every=4.2, squash=.86, seed=0):
     """n plants over a patch R across, none taller than high: fn(k, foot, bone, rng). Three clumps lean out of step, each all of a piece (a shear: whatever touches at rest touches as it leans), their feet staying put."""
-    n = math.ceil(n * .8) if lean(s) and n > 7 else n
+    n = max(4, math.ceil(n * .55)); high *= BIG         # (few and fat: a patch is a handful of big plain flowers, each swollen about its own foot)
     js = [s.joint('Sway%d' % k, (math.sin(k * 2.1) * R * .5, 0, math.cos(k * 2.1) * R * .5)) for k in range(3)]; r = np.random.default_rng(40 + seed); D = math.tan(math.radians(by)) * high
     for k, j in enumerate(js):
         s.move(j, every + .37 * k, None, k * .9, x=[0, D, 0, -D * .8], z=[D * .5, 0, -D * .5, 0])
     for k in range(n):
-        a = k * 2.39996 + r.uniform(-.25, .25); q = R * math.sqrt((k + .55) / n); p = np.array([math.sin(a) * q, 0, math.cos(a) * q * squash]); fn(k, p, lean_(('Sway%d' % (int((math.degrees(a) % 360) // 120))), high), r)
+        a = k * 2.39996 + r.uniform(-.25, .25); q = R * math.sqrt((k + .55) / n); p = np.array([math.sin(a) * q, 0, math.cos(a) * q * squash]); v0 = len(s.v); fn(k, p, lean_(('Sway%d' % (int((math.degrees(a) % 360) // 120))), high / BIG), r)
+        for m in range(v0, len(s.v)):
+            s.v[m] = p + (np.array(s.v[m], float) - p) * BIG
 
 
 def lean_(name, high):
@@ -31,7 +36,7 @@ def lean_(name, high):
 
 def stem(s, p, h, bone, lean=(0, 0), r=.008, mat='stem'):
     """A flower's stem, straight; returns where its head goes (a little of it carries on into the head)."""
-    e = p + np.array([lean[0], h, lean[1]]); s.tube([p - [0, .02, 0], e + (e - p) * (.014 / h)], [r * 1.2, r * .8], mat, n=4, crease=80, bone=bone); return e
+    h *= .70; e = p + np.array([lean[0], h, lean[1]]); s.tube([p - [0, .02, 0], e + (e - p) * (.014 / h)], [r * 2.0, r * 1.5], mat, n=4, crease=80, bone=bone); return e
 
 
 def petal(s, a, b, w, mat, bone=None, up=(0, 1, 0), dip=0.0):
@@ -69,7 +74,7 @@ def Bloom(s, i):
 
         def one(k, p, b, r):
             e = stem(s, p, r.uniform(.24, .34), b, (p[0] * .22, p[2] * .22), .006); d = np.array([p[0] * .10, 1, p[2] * .10]); s.tube([e + d * t for t in (-.02, .04, .10, .20)], [.010, .026, .022, .004], 'f%d' % (k % 3), n=4, crease=30, bone=b)
-        beds(s, 17, .66, one, .60, 6, 3.8, seed=i); [petal(s, (0, 0, 0), round_(a * 2.4) * (.26 + .10 * (a % 3)) + U * (.16 + .04 * (a % 2)), .030, 'lf') for a in range(10)]; s.fx('bees', (0, .5, 0), n=1, spread=.5); s.fx('dust', (0, .4, 0), n=2, spread=.5, colour='#d8c0ff')
+        beds(s, 17, .66, one, .60, 6, 3.8, seed=i); [petal(s, (0, 0, 0), round_(a * 1.26) * (.26 + .10 * (a % 3)) + U * (.16 + .04 * (a % 2)), .085, 'lf') for a in range(5)]; s.fx('bees', (0, .5, 0), n=1, spread=.5); s.fx('dust', (0, .4, 0), n=2, spread=.5, colour='#d8c0ff')
     elif i == 3:
         def one(k, p, b, r):
             e = stem(s, p, r.uniform(.22, .38), b, (r.uniform(-.05, .05), r.uniform(-.05, .05)), .006); fan(s, e, r.uniform(.062, .082), 7, 'white', 'gold', (r.uniform(-.3, .3), 1, r.uniform(0, .7)), b, .12, .52); k % 3 == 0 and low(k, p, 3, .12, .040, b)
@@ -78,7 +83,7 @@ def Bloom(s, i):
         pt3(('#d86ad0', '#f09ae0', '#a85ad8'))
 
         def one(k, p, b, r):
-            h = r.uniform(.55, .80); e = stem(s, p, h, b, (r.uniform(-.03, .03), r.uniform(-.03, .03)), .011); low(k, p, 4, .22, .10, b)
+            h = r.uniform(.55, .80) * .70; e = stem(s, p, h / .70, b, (r.uniform(-.03, .03), r.uniform(-.03, .03)), .011); low(k, p, 4, .22, .10, b)
             for m in range(7):
                 y = h * (.42 + .085 * m); q = 1.15 - .11 * m; o = p + (e - p) * (y / h); d = round_(m * 2.4 + k); s.tube([o, o + d * .045 * q - U * .004, o + d * .082 * q - U * .042 * q], [.009, .022 * q, .034 * q], 'f%d' % (k % 3), n=4, crease=50, bone=b)
         beds(s, 5, .56, one, .90, 4, 4.6, seed=i); s.fx('bees', (0, .7, 0), n=1, spread=.4)
@@ -96,7 +101,7 @@ def Bloom(s, i):
         beds(s, 9, .66, one, .68, 4, 4.8, seed=i)
     elif i == 7:
         def one(k, p, b, r):
-            a = r.uniform(0, TAU); d = round_(a); h = r.uniform(.17, .25); P = [p - U * .02, p + U * h * .85, p + U * h + d * .045, p + U * (h - .022) + d * .070]; s.tube(P, .006, 'stem', n=3, crease=80, bone=b); e = P[-1]; s.rings([s.ring(e - U * y, q, q, 5) for y, q in ((-.006, .006), (.020, .028), (.060, .022))], 'white', crease=40, bone=b); petal(s, p, p - d * .06 + U * h * .9, .030, 'lf', b, up=d)
+            a = r.uniform(0, TAU); d = round_(a); h = r.uniform(.17, .25); P = [p - U * .02, p + U * h * .85, p + U * h + d * .045, p + U * (h - .022) + d * .070]; s.tube(P, .010, 'stem', n=3, crease=80, bone=b); e = P[-1]; s.rings([s.ring(e - U * y, q, q, 5) for y, q in ((-.006, .006), (.020, .028), (.060, .022))], 'white', crease=40, bone=b); petal(s, p, p - d * .06 + U * h * .9, .030, 'lf', b, up=d)
         beds(s, 16, .64, one, .28, 6, 3.6, seed=i); s.fx('sparkle', (0, .2, 0), n=2, spread=.5, rise=.08, colour='#ffffff', size=.06)
     elif i == 8:
         s.paint('bush', 'leaves', C('#3f8a3a'), color2=C('#7ab85a'), size=.18); pt3(('#ff6a9a', '#ffd8e0', '#d8304a')); [ball(s, c, q, 'bush', n=9, k=5) for c, q in (((0, .20, 0), (.46, .30, .40)), ((.34, .14, .14), (.30, .22, .27)), ((-.36, .15, -.08), (.30, .23, .28)))]; j = s.joint('Heads', (0, 0, 0)); s.move(j, 4.6, None, tall=[1, 1.03, 1, .985])
@@ -137,10 +142,10 @@ def Bloom(s, i):
         beds(s, 9, .62, one, .85, 4, 4.8, seed=i)
     elif i == 14:
         pt3(('#ff7a8a', '#ffc04a', '#ff9ad0'))
-        for k in range(6):
-            a, q = k * 2.4, .56 * math.sqrt((k + .5) / 6); x, z = math.sin(a) * q, math.cos(a) * q * .8; h = .46 + .20 * ((k * .618) % 1); j = s.joint('Dragon%d' % k, (x, 0, z)); s.move(j, 4.0 + .2 * k, None, k, x=[0, .05, 0, -.05]); b = lean_(j, .85); s.tube([(x, -.02, z), (x, h, z)], [.012, .006], 'stem', n=4, bone=b); low(k, np.array([x, 0, z]), 4, .15, .040, b)
-            for m in range(5):
-                w = 1.25 - .15 * m; o = np.array([x, h * (.46 + .13 * m), z]); d = round_(m * 2.4 + k); ball(s, o + d * .022 * w, (.032 * w, .026 * w, .032 * w), 'f%d' % (k % 3), n=5, k=3, bone=b); petal(s, o + d * .036 * w, o + d * .074 * w - U * .022 * w, .046 * w, 'f%d' % ((k + 1) % 3), b, dip=.010)
+        for k in range(4):
+            a, q = k * 2.4, .54 * math.sqrt((k + .5) / 4); x, z = math.sin(a) * q, math.cos(a) * q * .8; h = .46 + .20 * ((k * .618) % 1); j = s.joint('Dragon%d' % k, (x, 0, z)); s.move(j, 4.0 + .2 * k, None, k, x=[0, .05, 0, -.05]); b = lean_(j, .85); s.tube([(x, -.02, z), (x, h, z)], [.026, .014], 'stem', n=4, crease=80, bone=b); low(k, np.array([x, 0, z]), 4, .24, .085, b)
+            for m in range(4):
+                w = 2.1 - .30 * m; o = np.array([x, h * (.46 + .17 * m), z]); d = round_(m * 2.4 + k); ball(s, o + d * .022 * w, (.032 * w, .026 * w, .032 * w), 'f%d' % (k % 3), n=5, k=3, bone=b); petal(s, o + d * .036 * w, o + d * .074 * w - U * .022 * w, .046 * w, 'f%d' % ((k + 1) % 3), b, dip=.010)
         s.fx('pops', (0, .5, 0), n=1, spread=.4, near=2.0, size=.10, colour='#ffb0c0')
     else:
         s.paint('mf', 'glow', C('#c8dcff'), hot=C('#ffffff'), cool=C('#8aa8f0'), glow=.55)

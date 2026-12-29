@@ -25,11 +25,11 @@ def trunk(s, P, R, roots=5, reach=.85, seed=0, bone=None):
         a = TAU * k / roots + q.uniform(-.25, .25); d = np.array([math.sin(a), 0, math.cos(a)]); l = reach * q.uniform(.8, 1.15); s.tube([d * R[0] * .45 + [0, R[0] * .95, 0], d * R[0] * 1.05 + [0, R[0] * .42, 0], d * l + [0, .05, 0], d * (l + .22) + [0, -.05, 0]], [R[0] * .42, R[0] * .36, R[0] * .20, .02], 'barkx', n=7, crease=70, bone=bone)
 
 
-def clump(s, c, r, mat, bone=None, seed=0, n=13, tips=None, flat=.86, tip=1.24, wide=.40):
+def clump(s, c, r, mat, bone=None, seed=0, n=13, tips=None, flat=.86, tip=1.30, wide=.62):
     """A head of leaves: a lump, no two alike, and the leaves that stick out round its rim. Returns where its skin is: (bearing, height, both in radians) -> a point."""
     q = np.random.default_rng(seed + 5); c = np.array(c, float); f = _lumpy(r, flat, seed); on = lambda a, u: np.array(f(np.array([math.sin(a) * math.cos(u) * r * 1.04, math.sin(u) * r * flat, math.cos(a) * math.cos(u) * r * 1.04])))
     with s.at(c, bone=bone):
-        s.blob((0, 0, 0), (r * 1.04, r * flat, r * 1.04), mat, n=12, k=7, shape=f, crease=60)
+        s.blob((0, 0, 0), (r * 1.04, r * flat, r * 1.04), mat, n=9, k=5, shape=f, crease=60); n = max(4, n // 2)         # (big flat facets and a few fat leaves)
         for k in range(n):
             a = k * 2.39996 + q.uniform(-.2, .2); u = math.asin(-.34 + 1.16 * ((k * .618) % 1)); p = on(a, u); d = p / np.linalg.norm(p); petal(s, p * .90, on(a + q.uniform(-.18, .18), u - .50) * (tip - .08) * q.uniform(.96, 1.06), r * wide, tips or mat, up=d, dip=-r * .06)
     return lambda a, u, k=.97: c + on(a, u) * k
@@ -166,14 +166,14 @@ def FlowerBed(s, i):
 
     def grove(places, y0, hi=(.35, .55), r=.10, tulip=False, name='Row', by=2.0):
         """Flowers, in three lots that wave one after the other, and the leaves they come up through."""
-        J = [sway(s, name + str(k), (0, y0, 0), k, by, 3.4) for k in range(3)]
+        J = [sway(s, name + str(k), (0, y0, 0), k, by, 3.4) for k in range(3)]; places = list(places); places = places[::2] if len(places) > 8 else places; r *= 1.55; F = 1.6            # (few and fat, as in every patch)
         for k, (x, z) in enumerate(places):
-            j = J[k % 3]; h = q.uniform(*hi); a = q.uniform(0, 6.3); e = np.array([x + math.sin(a) * .06, y0 + h, z + math.cos(a) * .06]); s.tube([(x, y0 - .10, z), (x + math.sin(a) * .02, y0 + h * .5, z + math.cos(a) * .02), e], .011, 'stem', n=4, bone=j)
+            j = J[k % 3]; h = q.uniform(*hi); a = q.uniform(0, 6.3); e = np.array([x + math.sin(a) * .06, y0 + h, z + math.cos(a) * .06]); s.tube([(x, y0 - .10, z), (x + math.sin(a) * .02, y0 + h * .5, z + math.cos(a) * .02), e], .019, 'stem', n=4, crease=80, bone=j)
             if tulip:
-                turned(s, [(.0, -.01), (.035, .005), (.052, .05), (.044, .10)], 'p%d' % (k % 3), e, n=6, bone=j, cap1=False); [petal(s, e + [math.sin(b) * .036, .04, math.cos(b) * .036], e + [math.sin(b) * .055, .155, math.cos(b) * .055], .07, 'p%d' % (k % 3), j, up=(math.sin(b), 0, math.cos(b))) for b in np.linspace(0, TAU, 5)[:-1]]
+                turned(s, [(.0, -.01), (.035 * F, .005 * F), (.052 * F, .05 * F), (.044 * F, .10 * F)], 'p%d' % (k % 3), e, n=6, bone=j, cap1=False); [petal(s, e + np.array([math.sin(b) * .036, .04, math.cos(b) * .036]) * F, e + np.array([math.sin(b) * .055, .155, math.cos(b) * .055]) * F, .07 * F, 'p%d' % (k % 3), j, up=(math.sin(b), 0, math.cos(b))) for b in np.linspace(0, TAU, 5)[:-1]]
             else:
                 fan(s, e, r, 6, 'p%d' % (k % 3), 'gold', (math.sin(a) * .5, 1, math.cos(a) * .5 + .3), j)
-            [petal(s, (x, y0 - .07, z), (x + math.sin(a + d) * .15, y0 + h * .55, z + math.cos(a + d) * .15), .085, 'leaf', j, dip=.05) for d in (1.2, 3.6)]
+            [petal(s, (x, y0 - .07, z), (x + math.sin(a + d) * .15, y0 + h * .55, z + math.cos(a + d) * .15), .12, 'leaf', j, dip=.05) for d in (1.2, 3.6)]
         return J
     if i == 0:
         for k in range(15):

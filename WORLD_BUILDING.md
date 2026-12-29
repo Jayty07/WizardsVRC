@@ -679,7 +679,7 @@ all along it for the train (five cells or more).
   the only one there, the countdown stops.
 - **The countdown** hangs over the sigil as a big number, held out toward whoever is looking so the stone is never in
   front of it. It turns red for the last five seconds, and each of those seconds sounds a warning tick at the sigil
-  (`Audio/UI/Sigil_Warn.wav`, made by `Tools/make_sigil_sounds.py`), a little higher each time. Towers count 10 seconds,
+  (`Audio/UI/Sigil_Warn.wav`), a little higher each time. Towers count 10 seconds,
   dungeons 15 (`TowerCountdown`, `DungeonCountdown`).
 - **Large dungeons ask first.** A dungeon painted on a street runs longer and hits harder than a street fight, so its
   sigil opens a confirmation box before it takes you: *"You are about to enter a dungeon, these usually last longer

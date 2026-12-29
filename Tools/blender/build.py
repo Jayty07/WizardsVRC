@@ -108,7 +108,7 @@ def family_props(names, sheet, part):
         only, names = set(names), []
     for fam in names or sorted(reg):
         finish.fresh()
-        entries = [e for e in reg[fam] if not only or e[0] in only or e[0].rstrip('0123456789') in only]
+        entries = [e for e in reg[fam] if (only or not {e[0], e[0].rstrip('0123456789')} & RETIRED.get(fam, set())) and (not only or e[0] in only or e[0].rstrip('0123456789') in only)]
         done, book = models_of(fam, entries)
         if not done:
             continue
@@ -127,6 +127,12 @@ def family_props(names, sheet, part):
         if not sheet:
             os.environ.get('UNDRESSED') or finish.save_blend(os.path.join(ART, fam + '.blend'))
 
+
+# Drawn, but not made: the castle's scripts still ask for these by name, and get something of the room's own in their place (lay_starfall_props.py), or nobody asks for them any more.
+RETIRED = {fam: set(names.split()) for fam, names in dict(Starfall='''FrontShop TapSign FirePit WallNiche Koi PromLamp Picnic1 TableSet LogRing Wishing SnackCart Vanity WandRack PetPerch BreadShelf SkyModel SchoolHeart Bookwall
+    DiscoStar Lectern2 MagicLantern Stanchion PopTub WallBit Nook PlantTall SideTab Sprite WaterCan StarSpiral BubbleW NoteRibbon MiniCastle StarDoor IceSlide Igloo SnowFolk SkatesAir BoltArc DancePlant PopBook Puppets Sarcoph
+    CardStorm ChessAir RoundDesk BlanketFort Mattresses SkyEgg TubBath Harp CelloPair DrumKit PotWheel Shaker SweetWall SkyWhale StarFount KeyWall KettleHearth WayPost SetStand NameBoard FloorCushion2 TheatreSeat''',
+    Hall='''ShellFootlight LyreChair1 SheepPouf0 GateLamp3 GateLamp5 HouseTable11 HouseHanging3 HouseCase5 HouseCase6 MasterDesk3 ClassBoard1 SchoolBanner MaskSconce NetLine FoldScreen6 FoldScreen9 SnowFolk2 HayMound1''').items()}
 
 AFLOAT = []             # what models_of found hanging in the air
 

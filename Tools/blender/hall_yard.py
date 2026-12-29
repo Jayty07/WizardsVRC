@@ -221,8 +221,8 @@ def FlowerCart(s, i):
         cs = ('#ff5a7a', '#ffd04a', '#8ab8ff', '#ffffff', '#c890ff', '#ff9a5a'); [s.paint('f%d' % k, 'leaf', C(c), color2=lt(c, .45), veins=False) for k, c in enumerate(cs)]; q = np.random.default_rng(3)
         for k in range(8):
             x, z = -.52 + .38 * (k % 4), -.21 + .42 * (k // 4); m = ('clay', 'copper', 'pot', 'china')[k % 4]; turned(s, [(.085, .73), (.115, .92), (.125, .92), (.120, .95), (.10, .95)], m, (x, 0, z), n=12); ball(s, (x, .945, z), (.10, .02, .10), 'soil', n=10, k=4); jj = sway(s, 'B%d' % k, (x, .94, z), k, 4.0, 3.4)
-            for f in range(7):
-                a = f * 2.4; r = .05 + .10 * ((f * .618) % 1); h = .20 + .16 * (1 - r * 5) + q.uniform(0, .05); e = np.array([x + math.sin(a) * r, .95 + h, z + math.cos(a) * r]); s.tube([(x + math.sin(a) * .03, .93, z + math.cos(a) * .03), e], .008, 'stem', n=3, bone=jj); fan(s, e, .062, 6 if k % 2 else 5, 'f%d' % ((k + (f % 3 == 0)) % 6), 'gold', (math.sin(a) * .6, 1, math.cos(a) * .6), jj)
+            for f in range(4):
+                a = f * 1.57 + k; r = .05 + .10 * ((f * .618) % 1); h = .20 + .16 * (1 - r * 5) + q.uniform(0, .05); e = np.array([x + math.sin(a) * r, .95 + h, z + math.cos(a) * r]); s.tube([(x + math.sin(a) * .03, .93, z + math.cos(a) * .03), e], .014, 'stem', n=4, crease=80, bone=jj); fan(s, e, .105, 6 if k % 2 else 5, 'f%d' % ((k + (f % 3 == 0)) % 6), 'gold', (math.sin(a) * .6, 1, math.cos(a) * .6), jj)
             [petal(s, (x, .93, z), (x + math.sin(b) * .17, 1.07, z + math.cos(b) * .17), .09, 'leaf', jj, dip=.03) for b in (k, k + 2.1, k + 4.2)]
         s.fx('petals', (0, .9, .5), n=4, spread=.7, rise=.5)
     else:

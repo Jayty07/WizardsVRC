@@ -646,7 +646,7 @@ class Way:
             for sq in c.squares():
                 L.put(self.key + '/' + here('D%d' % n, model(lambda s, c=c, sq=sq: c.build(s, sq), 6.5)), solid=True); n += 1
             if f.legs:
-                L.put(self.key + '/' + here('L%d' % n, model(lambda s, f=f: W.legs(s, self, f, under))))
+                L.put(self.key + '/' + here('L%d' % n, model(lambda s, f=f: W.legs(s, self, f, under))), solid=True)
         # ---- a roof over what's underground
         under = [f.A for f in self.floors.values() if f.cave] + [q.P for q in self.flights if q.cave] + [p for _, p in self.bores()] + [p for _, p, _y in self.nooks()]
         if under:
@@ -693,7 +693,7 @@ class Way:
         # ---- bridges, and the smooth slopes you really walk on
         L.group = 'Bridges'
         for i, q in enumerate(self.bridges):
-            L.put(self.key + '/' + here('B%d' % i, model(lambda s, q=q: W.bridge(s, self, q, q.edge if q.edge != 'rail' else rail))))
+            L.put(self.key + '/' + here('B%d' % i, model(lambda s, q=q: W.bridge(s, self, q, q.edge if q.edge != 'rail' else rail))), solid=q.look == 'stone' or None)
             for side in (-1, 1):
                 P = W.edge_line(q, side, .10, 2.4); [self.slant(a, b, 1.35) for a, b in zip(P, P[1:])]
             for a, y in W.feet(self, q, dict(stone=10.5, timber=6.5, iron=11.0, rope=9e9)[q.look], .9 if q.look == 'stone' else .5):

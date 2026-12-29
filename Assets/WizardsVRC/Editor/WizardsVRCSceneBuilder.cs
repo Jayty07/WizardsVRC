@@ -1846,11 +1846,11 @@ namespace WizardsVRC.EditorTools
                 client.manager.generalCastPeakSeconds = 2f;
             }
 
-            // The Tech school (Tools/make_tech_cast_sound.py): released at 2 s like the rest; without the file it falls back
+            // The Tech school: released at 2 s like the rest; without the file it falls back
             // to the General sound and its timing.
             client.techCastSound = AssetDatabase.LoadAssetAtPath<AudioClip>(CastSoundDir + "/FX_CastingSound_Tech.mp3")
                                    ?? AssetDatabase.LoadAssetAtPath<AudioClip>(CastSoundDir + "/FX_CastingSound_Tech.wav");
-            if (client.techCastSound == null) Debug.LogWarning("[WizardsVRC] Missing cast sound for Tech spells in " + CastSoundDir + " (run Tools/make_tech_cast_sound.py).");
+            if (client.techCastSound == null) Debug.LogWarning("[WizardsVRC] Missing cast sound for Tech spells in " + CastSoundDir + " (Tools/sounds makes it).");
             if (client.manager != null)
             {
                 client.manager.techCastSeconds = client.techCastSound != null ? client.techCastSound.length : client.manager.generalCastSeconds;
@@ -1918,10 +1918,10 @@ namespace WizardsVRC.EditorTools
             for (int k = 0; k < CardDatabase.LOOKS; k++)
                 client.glyphTrails[k] = GlyphTrail(ring.transform, k, client.fxMats[k]);
 
-            // A fizzle's puff of grey smoke, and its sound (Tools/make_fizzle_sound.py).
+            // A fizzle's puff of grey smoke, and its sound.
             client.fizzlePuff = FizzlePuff(ring.transform);
             client.fizzleSound = AssetDatabase.LoadAssetAtPath<AudioClip>(CastSoundDir + "/FX_Fizzle.wav");
-            if (client.fizzleSound == null) Debug.LogWarning("[WizardsVRC] Missing fizzle sound " + CastSoundDir + "/FX_Fizzle.wav (run Tools/make_fizzle_sound.py).");
+            if (client.fizzleSound == null) Debug.LogWarning("[WizardsVRC] Missing fizzle sound " + CastSoundDir + "/FX_Fizzle.wav (Tools/sounds makes it).");
 
             // Breaking shields / blades / traps, floating combat text and hit / heal / defeat sounds.
             BuildCombatFeedback(ring.transform, client);

@@ -120,6 +120,21 @@ def drop_hidden(sc, ground='foot', rays=220, most=9.0):
     return gone
 
 
+def same_spot(v, near=1.5e-4):
+    """Which corners are in the same place: a number for each, the same for those that are."""
+    from scipy.spatial import cKDTree
+    v = np.array(v, float).reshape(-1, 3); up = np.arange(len(v))
+    for a, b in cKDTree(v).query_pairs(near, output_type='ndarray') if len(v) else ():
+        while up[a] != a:
+            a = up[a]
+        while up[b] != b:
+            b = up[b]
+        up[max(a, b)] = min(a, b)
+    for k in range(len(up)):
+        up[k] = up[up[k]]
+    return up.tolist()
+
+
 def part_flats(sc, times=4):
     """Parts them where two pieces have a face in the same plane, one over the other: drawn, they'd flicker through each other. The one in front (the smaller, if neither is)
     comes out a few millimetres, with whatever's flat round it in its own piece. Returns how many faces moved."""
@@ -139,6 +154,9 @@ def part_flats(sc, times=4):
         for i, q in enumerate(sc.f):
             for p in q:
                 at_.setdefault(p, []).append(i)
+        spot = same_spot(sc.v); beside = {}                 # (faces drawn one by one don't share their corners: they're known by where those are)
+        for i in N:
+            q = [spot[p] for p in sc.f[i]]; [beside.setdefault(e, []).append(i) for e in zip(q, q[1:] + q[:1])]
 
         def flat(i):
             """The faces of its piece that lie flat with it, corner to corner."""
@@ -146,10 +164,10 @@ def part_flats(sc, times=4):
                 k, todo = len(group), [i]; group.append([]); sheet[i] = k; o = v[sc.f[i][0]]
                 while todo:
                     j = todo.pop(); group[k].append(j)
-                    for p in sc.f[j]:
-                        for m in at_[p]:
-                            if m not in sheet and m in N and N[m] @ N[i] > .9995 and abs((v[sc.f[m][0]] - o) @ N[i]) < 6e-4 and all(abs((v[x] - o) @ N[i]) < 6e-4 for x in sc.f[m]):
-                                sheet[m] = k; todo.append(m)
+                    c = [spot[p] for p in sc.f[j]]
+                    for m in [m for p in sc.f[j] for m in at_[p]] + [m for e in zip(c[1:] + c[:1], c) for m in beside.get(e, ())]:
+                        if m not in sheet and m in N and N[m] @ N[i] > .9995 and abs((v[sc.f[m][0]] - o) @ N[i]) < 6e-4 and all(abs((v[x] - o) @ N[i]) < 6e-4 for x in sc.f[m]):
+                            sheet[m] = k; todo.append(m)
             return sheet[i]
         over = {}
         for (a, b), g in zip(pair, got):
@@ -178,6 +196,16 @@ def part_flats(sc, times=4):
                     moved.add(i)
                     for p in sc.f[i]:
                         shift.setdefault(p, {})[k] = N[q[0]] * off[k]
+        own = set(shift); there = {}
+        for p, k in enumerate(spot):
+            there.setdefault(k, []).append(p)
+        for p, by in [(p, dict(q)) for p, q in shift.items()]:          # (what meets it at that corner without sharing it comes along, or there'd be a slit between them: all but what lies in the same plane)
+            for m in there[spot[p]]:
+                if m not in own:
+                    for k, w in by.items():
+                        u = w / (np.linalg.norm(w) + 1e-15)
+                        if all(i not in N or abs(N[i] @ u) < .9995 for i in at_.get(m, ())):
+                            shift.setdefault(m, {}).setdefault(k, w)
         for p, by in shift.items():
             d = np.zeros(3)
             for w in by.values():                           # (a corner of two that move goes out with both, but only once the same way)
