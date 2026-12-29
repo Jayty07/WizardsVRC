@@ -409,9 +409,9 @@ There are no portals between the castle and the streets: you walk through tunnel
 come out of a mountainside in the street (they hand you over out of sight between two bends). Each area's sky shows the
 others where they really lie, so from the castle you can see Sunpetal Gardens over the southern pass and Lantern Row over
 the western one, and from the streets the castle with the Starfall Crystal's beam. The sea round the castle rolls with
-swells and breaks in surf on the island. (The arena of the *Trial of the School*, the big fight of the main story's first
-chapter, is reached through the **Trial Gate** in the castle's training yard, which wakes when that quest sends you there,
-and the keep's door leads to the Headmaster's office.)
+swells and breaks in surf on the island. (The arena of the *Trial of the School*, the level 38 boss fight
+that earns your school's trial spell, is reached through the **Trial Gate** in the castle's training yard, which wakes when
+that quest sends you there, and the keep's door leads to the Headmaster's office.)
 
 Travel **between worlds** goes through the **portal room**, through the door on the west wall of the Headmaster's study:
 a round chamber with five arches. Starfall Isle's always glows; World 2's lights up once you finish quest 16 and takes

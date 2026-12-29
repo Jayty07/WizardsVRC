@@ -72,7 +72,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         /// <summary>Bumped when the defaults gain content that older folders should receive once (see Upgrade).</summary>
-        public const int CurrentVersion = 46;
+        public const int CurrentVersion = 47;
         public const string VersionPath = Folder + "/WorldDataVersion.txt";
 
         /// <summary>
@@ -219,6 +219,35 @@ namespace WizardsVRC.EditorTools.WorldData
             if (from < 45) LayOutStreets(2, 45);
             if (from < 46) LayOutStreets(3, 46);
             if (from < 46) FillBlankMusic(46);
+            if (from < 47) UpgradeTo47();
+        }
+
+        /// <summary>
+        /// v47: Gloomfang the Warden, a match for the wizards who are sent to him: the Trial of the School had moved to level 38, but
+        /// its boss was still level 5 with 900 health. Each value only if it's still the old default.
+        /// </summary>
+        private static void UpgradeTo47()
+        {
+            var cat = AssetDatabase.LoadAssetAtPath<MonsterCatalog>(MonstersPath) ?? FindFirst<MonsterCatalog>();
+            var m = cat != null ? cat.Find(1) : null;
+            if (m == null) return;
+            var changed = new List<string>();
+            if (m.health == 900)
+            {
+                m.health = 12000;
+                changed.Add("12,000 health");
+                if (m.healthPerExtraWizard == 450) { m.healthPerExtraWizard = 2800; changed.Add("+2,800 per extra wizard"); }
+                if (m.level == 5) { m.level = 38; changed.Add("level 38"); }
+                if (m.rank == 3) { m.rank = 7; changed.Add("rank 7"); }
+                if (m.notes == "Training Yard boss.") m.notes = "Boss of the Trial of the School (level 38), beyond the Trial Gate in the training yard.";
+            }
+            if (changed.Count == 0)
+            {
+                Debug.Log("[WizardsVRC] Monster 1 (" + m.name + ") has health you set yourself, so it was left as it is.");
+                return;
+            }
+            EditorUtility.SetDirty(cat);
+            Debug.Log("[WizardsVRC] Upgraded world data (v47): " + m.name + ": " + string.Join(", ", changed) + ".");
         }
 
         /// <summary>A zone as it's shipped (not an asset: only to compare with), or null if there's no such one.</summary>

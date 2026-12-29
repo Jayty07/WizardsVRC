@@ -28,8 +28,9 @@ namespace WizardsVRC.EditorTools.WorldData
         {
             cat.monsters = new List<MonsterEntry>
             {
-                M(1, "Gloomfang the Warden", School.Death, 5, 900, true, 450, new[] { 148, 150, 152, 154 }, 120, 40, 80, 25, 60, 1.7f, new Color(0.25f, 0.2f, 0.3f),
-                  "Training Yard boss."),
+                // The Trial of the School sends wizards to him at level 38 (world data v47: he was still level 5, with 900 health).
+                M(1, "Gloomfang the Warden", School.Death, 38, 12000, true, 2800, new[] { 148, 150, 152, 154 }, 120, 40, 80, 25, 60, 1.7f, new Color(0.25f, 0.2f, 0.3f),
+                  "Boss of the Trial of the School (level 38), beyond the Trial Gate in the training yard."),
                 M(2, "Bone Thrall", School.Myth, 3, 320, false, 0, new[] { 160, 161, 162 }, 45, 10, 25, 10, 25, 1f, new Color(0.8f, 0.78f, 0.7f), "Training Yard."),
                 M(3, "Marsh Sprite", School.Life, 2, 240, false, 0, new[] { 136, 137 }, 35, 8, 18, 11, 25, 0.8f, new Color(0.4f, 0.75f, 0.45f), "Training Yard lane; heals its friends."),
                 M(4, "Courtyard Rat", School.Storm, 1, 180, false, 0, new[] { 124, 125 }, 25, 5, 12, 10, 20, 0.7f, new Color(0.5f, 0.45f, 0.4f), "Training Yard lane."),
@@ -103,7 +104,7 @@ namespace WizardsVRC.EditorTools.WorldData
         }
 
         // Rank and creature type of the default monsters, by id (index 0 unused).
-        private static readonly int[] DefaultRanks = { 0, 3, 2, 1, 1, 1, 1, 3, 1, 1, 1, 2, 1 };
+        private static readonly int[] DefaultRanks = { 0, 7, 2, 1, 1, 1, 1, 3, 1, 1, 1, 2, 1 };
         private static readonly string[] DefaultTypes =
         {
             "", "Undead", "Undead", "Spirit", "Beast", "Spirit", "Goblin", "Spirit", "Beast", "Plant", "Insect", "Plant", "Construct",

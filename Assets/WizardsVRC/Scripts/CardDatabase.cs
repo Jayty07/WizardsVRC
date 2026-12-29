@@ -1052,15 +1052,15 @@ namespace WizardsVRC
         public const int MONSTER_SPELLS = 6;
 
         // Defaults only: the scene builder overwrites the monster tables from Assets/WizardsVRC/WorldData/Monsters.asset.
-        // Training Yard: 1 Gloomfang the Warden (boss), 2 Bone Thrall, 3 Marsh Sprite, 4 Courtyard Rat
+        // Trial of the School: 1 Gloomfang the Warden (boss); Training Yard: 2 Bone Thrall, 3 Marsh Sprite, 4 Courtyard Rat
         // Lantern Row (Death street): 5 Gloom Wisp, 6 Lantern Snatcher, 7 Ashwick the Snuffer (boss)
         [HideInInspector] public int[] monsterIds = { 1, 2, 3, 4, 5, 6, 7 };
         [HideInInspector] public string[] monsterNames = { "Gloomfang the Warden", "Bone Thrall", "Marsh Sprite", "Courtyard Rat", "Gloom Wisp", "Lantern Snatcher", "Ashwick the Snuffer" };
         [HideInInspector] public int[] monsterSchools = { 4, 5, 3, 2, 4, 4, 4 };
-        [HideInInspector] public int[] monsterLevels = { 5, 3, 2, 1, 1, 2, 4 };
-        [HideInInspector] public int[] monsterRanks = { 3, 2, 1, 1, 1, 1, 3 };
+        [HideInInspector] public int[] monsterLevels = { 38, 3, 2, 1, 1, 2, 4 };
+        [HideInInspector] public int[] monsterRanks = { 7, 2, 1, 1, 1, 1, 3 };
         [HideInInspector] public string[] monsterTypes = { "Undead", "Undead", "Spirit", "Beast", "Spirit", "Goblin", "Spirit" };
-        [HideInInspector] public int[] monsterHps = { 900, 320, 240, 180, 180, 260, 900 };
+        [HideInInspector] public int[] monsterHps = { 12000, 320, 240, 180, 180, 260, 900 };
         /// <summary>MONSTER_SPELLS entries per monster, 0 = none. Monsters use heals on hurt allies and blades/shields on
         /// themselves as well as attacks (see BattleManager.PickForMonster).</summary>
         [HideInInspector] public int[] monsterSpells =
@@ -1091,7 +1091,7 @@ namespace WizardsVRC
             new Color(0.35f, 0.4f, 0.55f), new Color(0.45f, 0.35f, 0.25f), new Color(0.2f, 0.22f, 0.3f),
         };
         /// <summary>Extra health per extra wizard in the fight (bosses only).</summary>
-        [HideInInspector] public int[] monsterHpPerExtraPlayer = { 450, 0, 0, 0, 0, 0, 450 };
+        [HideInInspector] public int[] monsterHpPerExtraPlayer = { 2800, 0, 0, 0, 0, 0, 450 };
 
         public int MonsterCount() { return monsterIds.Length; }
 
