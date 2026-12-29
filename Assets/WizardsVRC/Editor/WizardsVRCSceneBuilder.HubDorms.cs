@@ -155,9 +155,8 @@ namespace WizardsVRC.EditorTools
                 q.rig = RigOf(q.model);
                 if (q.rig != null) sheet.Add(q);
             }
-            Vector4 start;
             AssetDatabase.DeleteAsset(DormRigsPath(paper.name));
-            AssetDatabase.CreateAsset(sheet.Numbers(paper.name + "_DormRigs", out start), DormRigsPath(paper.name));
+            AssetDatabase.CreateAsset(sheet.Numbers(paper.name + "_DormRigs"), DormRigsPath(paper.name));
             HubPaper dorm = DormPaper();
             var names = new List<string>(pieces.Keys);
             var done = new HubPart[names.Count];
@@ -349,7 +348,6 @@ namespace WizardsVRC.EditorTools
             Material front = HubMat(paper.name + "_DormFront", "HUB_ROOM HUB_RIG");
             front.mainTexture = mats.room.mainTexture;
             front.SetTexture("_Rigs", mats.room.GetTexture("_Rigs"));
-            front.SetVector("_RigsAt", mats.room.GetVector("_RigsAt"));
             front.SetFloat("_GlowAlpha", 1f);
             front.SetColor("_Day", new Color(1f, 0.95f, 0.98f));
 

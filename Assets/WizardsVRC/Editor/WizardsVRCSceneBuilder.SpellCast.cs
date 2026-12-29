@@ -413,7 +413,6 @@ namespace WizardsVRC.EditorTools
             cine.ringMats = new Material[looks];
             cine.pillarMats = new Material[looks];
             cine.coreMats = cores;
-            PrepareRingTexture();
             for (int k = 0; k < looks; k++)
             {
                 string label = GlyphPenData.Labels[k];
@@ -844,19 +843,6 @@ namespace WizardsVRC.EditorTools
             mat.SetFloat("_Fade", 0f);
             EditorUtility.SetDirty(mat);
             return mat;
-        }
-
-        /// <summary>The ring texture's import settings (soft, clamped).</summary>
-        private static void PrepareRingTexture()
-        {
-            var imp = AssetImporter.GetAtPath(SpellRingTex) as TextureImporter;
-            if (imp == null) { Debug.LogWarning("[WizardsVRC] Missing " + SpellRingTex + " (run Tools/make_spell_ring.py)."); return; }
-            if (imp.wrapMode != TextureWrapMode.Clamp || !imp.alphaIsTransparency)
-            {
-                imp.wrapMode = TextureWrapMode.Clamp;
-                imp.alphaIsTransparency = true;
-                imp.SaveAndReimport();
-            }
         }
 
         /// <summary>A flat quad (lying in its parent's XZ plane, facing up), 'size' across.</summary>

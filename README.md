@@ -438,6 +438,9 @@ Every room of Starfall Castle has its own floor, wallpaper, ceiling, timber and 
 - **None of it costs a script.** The builder puts every joint in the hub on one sheet of numbers and the shader moves each corner by its joint
   (`Shaders/HubRig.cginc`); effects are little cards the same sheet sends off (`PSXHubFx.shader`). `HubFolk` tells the shader where people stand, so that things
   can look up when you come by, or give when you sit on them.
+  The sheet says itself where its parts start (its first texel). Anything a shader is told that way instead, `material.SetVector("_Thing", ...)`, has to be
+  named in its `Properties`, or Unity doesn't save it and forgets it the next time a picture or a shader is imported: that once blew every spark up to a
+  kilometre across and turned the whole castle white.
 - **What stands where.** The rooms' scripts (`lay_starfall_rooms.py`, `lay_starfall_out.py`) say where there's a chair or a lamp;
   `lay_starfall_props.py` says which chair it is in that room. `lay_settle.py` stands everything on what's really under it and hangs everything
   from what's really over it (`tops.py` works out where a table has room for a cup), and what's left with nothing to hold it isn't put down at all.

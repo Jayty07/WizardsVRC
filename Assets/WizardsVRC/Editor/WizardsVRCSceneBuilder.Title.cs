@@ -150,7 +150,6 @@ namespace WizardsVRC.EditorTools
                 wall.gameObject.AddComponent<BoxCollider>().size = new Vector3(3f, 2f, 0.2f);
             }
             // The rune circle, turning slowly under your feet.
-            PrepareRingTexture();
             var ringPivot = Child(dais, "RunePivot", new Vector3(0, 0.02f, 0));
             FlatQuad(ringPivot, "Runes", 5.6f, AuraMat("TitleRuneRing", new Color(0.7f, 0.55f, 1f), SpellRingTex), null);
             var inner = Child(ringPivot, "InnerPivot", Vector3.zero);

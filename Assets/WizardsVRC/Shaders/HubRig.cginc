@@ -16,11 +16,14 @@
 #define RIG_FOLK 16
 
 Texture2D<float4> _Rigs;
-float4 _RigsAt;                         // the first texel of the clips, and of the effects (PSXHubFx.shader)
 // Where the people nearest this player stand, in the world (w = 1 if there's one). Set by Scripts/HubFolk.cs.
 float4 _UdonHubFolk[RIG_FOLK];
 
 float4 RigTexel(int i) { return _Rigs.Load(int3(i & 1023, i >> 10, 0)); }
+// The first texel of the clips (x) and of the effects (y, PSXHubFx.shader): where a joint numbered 0 would be, the sheet says so
+// itself. (Never a number of the material's: one that Properties don't name isn't saved, and Unity forgets it whenever a picture
+// or a shader is imported again. Everything here was then read from the wrong place, and every spark was a kilometre wide.)
+int2 RigStarts() { return (int2)(RigTexel(0).xy + 0.5); }
 
 float3 RigTurn(float4 q, float3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 float4 RigBack(float4 q) { return float4(-q.xyz, q.w); }
@@ -38,10 +41,11 @@ float3 RigSpin(float3 v, float3 turn)
 
 struct RigPose { float4 turn, go; };    // (turn, bigger), (step, taller)
 
-RigPose RigClip(float clip, float t, float every, float lasts)
+// clips: RigStarts().x
+RigPose RigClip(int clips, float clip, float t, float every, float lasts)
 {
     float f = saturate(frac(t / every) * every / lasts) * (RIG_KEYS - 1.001);
-    int k = (int)f, at = (int)(_RigsAt.x + 0.5) + ((int)(clip + 0.5) * RIG_KEYS + k) * 2;
+    int k = (int)f, at = clips + ((int)(clip + 0.5) * RIG_KEYS + k) * 2;
     f -= k;
     RigPose p;
     p.turn = lerp(RigTexel(at), RigTexel(at + 2), f);
@@ -68,7 +72,7 @@ float RigClose(float gap, float reach) { return 1.0 - smoothstep(reach * 0.55, r
 
 float3 RigMoved(float3 p, float joint)
 {
-    int b = (int)(joint + 0.5);
+    int b = (int)(joint + 0.5), clips = RigStarts().x;
     [loop] for (int depth = 0; depth < 5 && b > 0; depth++)
     {
         int at = b * 4;
@@ -83,7 +87,7 @@ float3 RigMoved(float3 p, float joint)
         }
         RigPose m;
         m.turn = m.go = 0;
-        if (idle.x >= 0) m = RigClip(idle.x, _Time.y + idle.w, idle.y, idle.z);
+        if (idle.x >= 0) m = RigClip(clips, idle.x, _Time.y + idle.w, idle.y, idle.z);
         if (met.w > 0)
         {
             float4 n = RigNearest(mul(unity_ObjectToWorld, float4(a.xyz, 1)).xyz);
@@ -92,7 +96,7 @@ float3 RigMoved(float3 p, float joint)
             {
                 if (met.x > -0.5)
                 {
-                    RigPose c = RigClip(met.x, _Time.y + idle.w, met.y, met.z);
+                    RigPose c = RigClip(clips, met.x, _Time.y + idle.w, met.y, met.z);
                     m.turn = lerp(m.turn, c.turn, close);
                     m.go = lerp(m.go, c.go, close);
                 }

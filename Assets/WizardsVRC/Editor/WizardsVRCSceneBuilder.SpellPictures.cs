@@ -25,7 +25,7 @@ namespace WizardsVRC.EditorTools
                 AssetDatabase.CreateAsset(mat, path);
             }
             mat.shader = shader;
-            mat.mainTexture = PixelTexture(SpriteSheet);
+            mat.mainTexture = Sprites();
             mat.SetFloat("_Solid", s / 20f);
             EditorUtility.SetDirty(mat);
             return mat;

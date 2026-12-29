@@ -212,13 +212,12 @@ namespace WizardsVRC.EditorTools
             }
 
             /// <summary>The sheet of numbers (joints, then effects, then clips) and the picture of the shades, for a hub's materials.</summary>
-            public Texture2D Numbers(string name, out Vector4 at)
+            public Texture2D Numbers(string name)
             {
-                // (Where a joint numbered 0 would be, the sheet says where its clips and its effects start.)
+                // (Where a joint numbered 0 would be, the sheet says where its clips and its effects start: HubRig.cginc reads it there.)
                 int n = 4 + joints.Count + effects.Count + clips.Count, high = Mathf.Max(1, (n + RigSheetWide - 1) / RigSheetWide);
-                at = new Vector4(4 + joints.Count + effects.Count, 4 + joints.Count, 0f, 0f);
                 var px = new Color[RigSheetWide * high];
-                px[0] = new Color(at.x, at.y, 0f, 0f);
+                px[0] = new Color(4 + joints.Count + effects.Count, 4 + joints.Count, 0f, 0f);
                 int k = 4;
                 foreach (var l in new[] { joints, effects, clips }) foreach (Vector4 v in l) px[k++] = new Color(v.x, v.y, v.z, v.w);
                 var t = new Texture2D(RigSheetWide, high, TextureFormat.RGBAFloat, false, true) { name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, anisoLevel = 0 };
@@ -256,8 +255,7 @@ namespace WizardsVRC.EditorTools
             AssetDatabase.DeleteAsset(RigSheetPath(paper.name));
             AssetDatabase.DeleteAsset(ShadeSheetPath(paper.name));
             if (sheet.Joints + sheet.Effects == 0 && sheet.shades.Count == 0) return;
-            Vector4 at;
-            AssetDatabase.CreateAsset(sheet.Numbers(paper.name + "_Rigs", out at), RigSheetPath(paper.name));
+            AssetDatabase.CreateAsset(sheet.Numbers(paper.name + "_Rigs"), RigSheetPath(paper.name));
             AssetDatabase.CreateAsset(sheet.Shades(paper.name + "_Shades"), ShadeSheetPath(paper.name));
             Debug.Log("[WizardsVRC] " + paper.name + ": " + sheet.Joints + " joints move its props, " + sheet.Effects + " effects come off them (" + sheet.clips.Count / (RigKeys * 2) + " clips), and " + sheet.shades.Count + " kinds stand in a shade of their own.");
         }
@@ -273,30 +271,18 @@ namespace WizardsVRC.EditorTools
                 mats.roomFx.mainTexture = Sprites();
                 mats.roomFx.SetFloat("_SnapRes", PsxShake);
                 if (own == null) Debug.LogError("[WizardsVRC] " + paper.name + "'s private rooms have no sheet of what their things do (" + DormRigsPath(paper.name) + ").");
-                else
-                {
-                    Color start = own.GetPixel(0, 0);
-                    foreach (var m in new[] { mats.room, mats.roomFx })
-                    {
-                        m.SetTexture("_Rigs", own);
-                        m.SetVector("_RigsAt", new Vector4(start.r, start.g, 0f, 0f));
-                    }
-                }
+                else foreach (var m in new[] { mats.room, mats.roomFx }) m.SetTexture("_Rigs", own);
             }
             var numbers = AssetDatabase.LoadAssetAtPath<Texture2D>(RigSheetPath(paper.name));
             var shades = AssetDatabase.LoadAssetAtPath<Texture2D>(ShadeSheetPath(paper.name));
             if (numbers == null) return;
-            Color first = numbers.GetPixel(0, 0);
-            var at = new Vector4(first.r, first.g, 0f, 0f);
             mats.rig = HubMat(paper.name + "_Rig", "HUB_RIG");
             mats.rig.mainTexture = mats.paint.mainTexture;
             mats.rig.SetFloat("_GlowAlpha", 1f);
             mats.rig.SetTexture("_Rigs", numbers);
-            mats.rig.SetVector("_RigsAt", at);
             mats.fx = RigMat("PSX_Hub_" + paper.name + "_Fx", "WizardsVRC/PSX Hub Fx");
             mats.fx.mainTexture = Sprites();
             mats.fx.SetTexture("_Rigs", numbers);
-            mats.fx.SetVector("_RigsAt", at);
             mats.fx.SetFloat("_SnapRes", PsxShake);
             mats.shade = RigMat("PSX_Hub_" + paper.name + "_Shade", "WizardsVRC/PSX Hub Shade");
             mats.shade.mainTexture = shades;
@@ -315,10 +301,13 @@ namespace WizardsVRC.EditorTools
             return m;
         }
 
-        /// <summary>The sheet of little pictures effects are made of: numbers, not colours, so nothing may touch its texels.</summary>
+        /// <summary>
+        /// The sheet of little pictures effects are made of (the hubs' and the spells'): numbers, not colours, so nothing may touch its
+        /// texels. Whoever wants it asks here: two places with two ideas of how it's imported would import it twice every rebuild.
+        /// </summary>
         private static Texture2D Sprites()
         {
-            const string path = "Assets/WizardsVRC/Textures/Hub/Sprites.png";
+            const string path = SpriteSheet;
             var im = AssetImporter.GetAtPath(path) as TextureImporter;
             if (im != null && (im.filterMode != FilterMode.Point || im.mipmapEnabled || im.sRGBTexture || im.textureCompression != TextureImporterCompression.Uncompressed || im.alphaIsTransparency || im.wrapMode != TextureWrapMode.Clamp))
             {

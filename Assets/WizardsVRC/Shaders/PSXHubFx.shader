@@ -64,7 +64,7 @@ Shader "WizardsVRC/PSX Hub Fx"
                 UNITY_SETUP_INSTANCE_ID(v);
                 UNITY_INITIALIZE_OUTPUT(v2f, o);
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                int at = (int)(_RigsAt.y + 0.5) + (int)(v.who.x * 65535.0 + 0.5) * 4;
+                int at = RigStarts().y + (int)(v.who.x * 65535.0 + 0.5) * 4;
                 float4 a = RigTexel(at), b = RigTexel(at + 1), q = RigTexel(at + 2), c = RigTexel(at + 3);
                 // a: kind, seconds, size, joint; b: spread, rise, two more by kind; q: how it lies; c: frames, frames a second, how much it covers, how near
                 int kind = (int)(a.x + 0.5);
@@ -182,7 +182,9 @@ Shader "WizardsVRC/PSX Hub Fx"
                     float3 right = normalize(cross(float3(0, 1, 0), eye) + float3(0.0001, 0, 0)), up = upright ? float3(0, 1, 0) : normalize(cross(eye, right));
                     wp += right * -k.x + up * k.y;
                 }
-                if (alpha < 0.004) wp = 0;      // (nothing to see: every corner in one place, so nothing's drawn)
+                // Nothing to see: every corner in one place, so nothing's drawn. The same goes for what can't be right (a sheet that
+                // isn't this mesh's): the widest there is is a few metres, and better no spark than one that hides the whole castle.
+                if (alpha < 0.004 || !(big < 24.0) || kind < 0 || kind > 11) wp = 0;
 
                 float frame = floor(fmod(floor(_Time.y * c.y + seed * 16.0) + floor(v.who.w * 16.0 + 0.5), max(c.x, 1.0)));
                 o.uv = v.uv + float2(frame / 16.0, 0);
