@@ -194,6 +194,9 @@ namespace WizardsVRC.EditorTools
             culler.defaultFogEnd = RenderSettings.fogEndDistance;
             culler.defaultSky = defaultSky;
             culler.defaultFog = RenderSettings.fogColor;
+            // The scene is saved under the castle's own sky, so its sun is there in the editor too (once it runs, AreaCuller changes it as you go about).
+            SkyArea home = skyAreas.Find(k => k.hub);
+            if (home != null && home.sky != null) RenderSettings.skybox = home.sky;
             Debug.Log("[WizardsVRC] Skylines painted for " + skyAreas.Count + " area(s) in " + SkyTexDir + ".");
         }
 
