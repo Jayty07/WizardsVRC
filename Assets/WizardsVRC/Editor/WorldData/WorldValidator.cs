@@ -32,13 +32,15 @@ namespace WizardsVRC.EditorTools.WorldData
             }
         }
 
+        /// <summary>The Headmaster's NPC key.</summary>
+        public const string Headmaster = "Headmaster";
         public static readonly string[] SchoolKeys = { "Fire", "Ice", "Storm", "Life", "Death", "Myth", "Balance" };
 
         /// <summary>NPC id for a built-in key (Headmaster, OwnProfessor, school name), or int.MinValue.</summary>
         public static int BuiltInNpc(string key)
         {
             if (string.IsNullOrEmpty(key)) return int.MinValue;
-            if (key == "Headmaster") return QuestManager.NPC_HEADMASTER;
+            if (key == Headmaster) return QuestManager.NPC_HEADMASTER;
             if (key == "OwnProfessor") return QuestManager.NPC_OWN_PROFESSOR;
             for (int i = 0; i < SchoolKeys.Length; i++) if (key == SchoolKeys[i]) return i;
             return int.MinValue;
@@ -562,6 +564,7 @@ namespace WizardsVRC.EditorTools.WorldData
                 foreach (var n in z.npcs) if (n != null) npcKeys.Add(n.key);
                 foreach (var p in z.points) if (p != null && !points.ContainsKey(p.key)) points[p.key] = p.kind;
                 foreach (var e in z.encounters) if (e != null && e.roster != null) foreach (int id in e.roster) rosterMonsters.Add(id);
+                if (z.secretBoss != null && z.secretBoss.enabled && z.secretBoss.roster != null) foreach (int id in z.secretBoss.roster) rosterMonsters.Add(id);
             }
             var saveIds = new HashSet<int> { QuestManager.QUEST_PROPHECY, QuestManager.QUEST_TRIAL };
             var all = new List<QuestEntry>();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UdonSharp;
 using UdonSharpEditor;
 using UnityEditor;
@@ -32,6 +33,8 @@ namespace WizardsVRC.EditorTools
             public Transform mid;
             /// <summary>A spot just outside the mouth, facing away from it (guide arrows, returns).</summary>
             public Transform front;
+            /// <summary>On the floor of the passage inside, where you're handed over to the other end: what the quest arrow leads to.</summary>
+            public Transform through;
             public TunnelPassage passage;
             public TunnelGate gate;
             /// <summary>Where the tunnel's mountain stands (local to the area root), for the skylines.</summary>
@@ -93,6 +96,7 @@ namespace WizardsVRC.EditorTools
             e.passage.here = e.mid;
             behaviours.Add(e.passage);
 
+            e.through = Child(e.mid, "TunnelThrough", new Vector3(0f, 0.1f, 1.9f));
             e.front = Child(t, "TunnelFront", new Vector3(0f, 0.1f, -3f));
             e.front.localRotation = Quaternion.Euler(0f, 180f, 0f);
             return e;
@@ -135,6 +139,73 @@ namespace WizardsVRC.EditorTools
             }
             if (removed.Count > 0)
                 Debug.Log("[WizardsVRC] Cleared " + removed.Count + " collider(s) out of the tunnel ways in " + area.name + ": " + string.Join(", ", removed) + ".");
+        }
+
+        // ------------------------------------------------------------------ where you're put down
+
+        /// <summary>Everywhere a door, a lift, a sigil or a tunnel puts somebody down, and the spots in front of the tunnels.</summary>
+        private static List<Transform> Arrivals()
+        {
+            var spots = new HashSet<Transform>();
+            foreach (var t in Object.FindObjectsOfType<TeleportHelper>(true)) if (t.defaultTarget != null) spots.Add(t.defaultTarget);
+            foreach (var s in Object.FindObjectsOfType<DungeonSigil>(true))
+            {
+                if (s.start != null) spots.Add(s.start);
+                if (s.outside != null) spots.Add(s.outside);
+            }
+            foreach (var p in Object.FindObjectsOfType<TunnelPassage>(true))
+            {
+                Transform front = p.transform.parent != null && p.transform.parent.parent != null ? p.transform.parent.parent.Find("TunnelFront") : null;
+                if (front != null) spots.Add(front);
+            }
+            return spots.ToList();
+        }
+
+        /// <summary>
+        /// There has to be a floor under you and room to stand wherever you're put down: a spot that hasn't got that (over the edge
+        /// of a path that turns off there, in a railing, in the door you came by) moves to the nearest place on its level that has.
+        /// Areas are switched on for it, one at a time.
+        /// </summary>
+        private static void SettleArrivals()
+        {
+            var moved = new List<string>();
+            foreach (var area in Arrivals().GroupBy(t => t.root))
+            {
+                bool off = !area.Key.gameObject.activeSelf;
+                if (off) area.Key.gameObject.SetActive(true);
+                Physics.SyncTransforms();
+                foreach (var t in area)
+                {
+                    Vector3 from = t.position, best = from;
+                    bool found = false;
+                    for (float d = 0f; d < 5f && !found; d += 0.4f)
+                        for (int k = 0; k < (d < 0.1f ? 1 : 16) && !found; k++)
+                        {
+                            // (Back the way you're not facing first: that's where the door or the sigil isn't.)
+                            Vector3 p = from + Quaternion.Euler(0f, 180f + (k % 2 == 0 ? 1f : -1f) * ((k + 1) / 2) * 22.5f, 0f) * t.forward * d;
+                            found = RoomToStand(p, out best);
+                        }
+                    if (!found) Debug.LogWarning("[WizardsVRC] " + t.name + " in " + area.Key.name + ": there's nowhere to stand there.");
+                    else if ((best - from).magnitude > 0.35f)
+                    {
+                        t.position = best;
+                        moved.Add(t.name + " in " + area.Key.name + " " + (best - from).magnitude.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " m");
+                    }
+                }
+                if (off) area.Key.gameObject.SetActive(false);
+            }
+            if (moved.Count > 0) Debug.Log("[WizardsVRC] " + moved.Count + " places where you're put down had no floor or no room, and moved: " + string.Join(", ", moved) + ".");
+        }
+
+        /// <summary>Is there a floor about here, and room for somebody on it? Then 'at' is just above it.</summary>
+        private static bool RoomToStand(Vector3 p, out Vector3 at)
+        {
+            RaycastHit hit;
+            at = p;
+            if (!Physics.Raycast(p + Vector3.up * 0.7f, Vector3.down, out hit, 1.4f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            if (Physics.CheckCapsule(hit.point + Vector3.up * 0.7f, hit.point + Vector3.up * 1.6f, 0.27f, ~0, QueryTriggerInteraction.Ignore)) return false;
+            at = hit.point + Vector3.up * 0.06f;
+            return true;
         }
 
         /// <summary>Stone pillars and a lintel round a tunnel mouth (none if there's no stone: a hub made in Blender has its own there), with a sign over it readable from outside.</summary>

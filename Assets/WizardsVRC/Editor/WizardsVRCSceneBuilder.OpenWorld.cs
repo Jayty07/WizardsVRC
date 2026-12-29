@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using WizardsVRC.EditorTools.WorldData;
 
@@ -25,6 +26,8 @@ namespace WizardsVRC.EditorTools
             public readonly Dictionary<string, Vector3> rootPos = new Dictionary<string, Vector3>();
             public readonly List<ZoneDefinition> members = new List<ZoneDefinition>();
             public readonly List<UnityEngine.Rect> rects = new List<UnityEngine.Rect>();
+            /// <summary>Each member's ground for the quest guide and the maps (GroundRects), once it's been asked for.</summary>
+            public List<UnityEngine.Rect> grounds;
             /// <summary>Linked tunnel mouths (world): the gate's mouth and outward, the street's mouth and outward.</summary>
             public readonly List<Vector3[]> links = new List<Vector3[]>();
             public UnityEngine.Rect region;
@@ -149,11 +152,56 @@ namespace WizardsVRC.EditorTools
             if (z == null || !_openPlan.TryGetValue(z.zoneKey, out plan)) return;
             int i = plan.members.IndexOf(z);
             if (i < 0 || i >= plan.rects.Count) return;
-            UnityEngine.Rect r = plan.rects[i];
-            // Out to halfway across the rock to the next district, so nowhere in the open world is in no district.
+            if (plan.grounds == null) plan.grounds = GroundRects(plan);
+            min = plan.grounds[i].min;
+            max = plan.grounds[i].max;
+        }
+
+        /// <summary>
+        /// The ground of each of an open world's zones: out to halfway across the rock to the next district, so nowhere in the open
+        /// world is in no district, and round everywhere you can walk to in it (WorldData/Footing), but not over anywhere you can
+        /// walk to in another.
+        /// </summary>
+        private static List<UnityEngine.Rect> GroundRects(OpenWorldPlan plan)
+        {
             float m = 0.5f * Mathf.Max(20f, plan.town.openWorldGap) + 10f;
-            min = new Vector2(r.xMin - m, r.yMin - m);
-            max = new Vector2(r.xMax + m, r.yMax + m);
+            var own = new List<UnityEngine.Rect>();
+            for (int i = 0; i < plan.members.Count; i++)
+            {
+                Vector3 lo, hi, at = ZoneRootPos(plan.members[i]);
+                own.Add(WalkedOver(plan.members[i], out lo, out hi) ? UnityEngine.Rect.MinMaxRect(at.x + lo.x - 0.5f, at.z + lo.z - 0.5f, at.x + hi.x + 0.5f, at.z + hi.z + 0.5f) : plan.rects[i]);
+            }
+            var all = new List<UnityEngine.Rect>();
+            for (int i = 0; i < plan.members.Count; i++)
+            {
+                UnityEngine.Rect r = plan.rects[i], o = own[i];
+                float x0 = Mathf.Min(r.xMin - m, o.xMin), x1 = Mathf.Max(r.xMax + m, o.xMax), z0 = Mathf.Min(r.yMin - m, o.yMin), z1 = Mathf.Max(r.yMax + m, o.yMax);
+                for (int j = 0; j < own.Count; j++)
+                {
+                    UnityEngine.Rect b = own[j];
+                    float inX = Mathf.Min(x1, b.xMax) - Mathf.Max(x0, b.xMin), inZ = Mathf.Min(z1, b.yMax) - Mathf.Max(z0, b.yMin);
+                    if (j == i || inX <= 0f || inZ <= 0f) continue;
+                    // Gives way on the side where that takes the least.
+                    if (inX < inZ) { if (o.center.x < b.center.x) x1 = Mathf.Max(o.xMax, b.xMin); else x0 = Mathf.Min(o.xMin, b.xMax); }
+                    else if (o.center.y < b.center.y) z1 = Mathf.Max(o.yMax, b.yMin);
+                    else z0 = Mathf.Min(o.yMin, b.yMax);
+                }
+                all.Add(UnityEngine.Rect.MinMaxRect(x0, z0, x1, z1));
+            }
+            return all;
+        }
+
+        /// <summary>From where to where you can walk in a zone (its own metres), as the last walk through it found; false when it hasn't been walked.</summary>
+        private static bool WalkedOver(ZoneDefinition z, out Vector3 lo, out Vector3 hi)
+        {
+            lo = hi = Vector3.zero;
+            string path = FootingDir + "/" + (string.IsNullOrEmpty(z.hubPaper) ? z.zoneKey : z.hubPaper) + ".txt";
+            string line = System.IO.File.Exists(path) ? System.IO.File.ReadLines(path).Take(12).FirstOrDefault(l => l.StartsWith("e|")) : null;
+            if (line == null) return false;
+            string[] f = line.Split('|');
+            lo = Trio(f[1]);
+            hi = Trio(f[2]);
+            return true;
         }
 
         // ================================================================== the shared world

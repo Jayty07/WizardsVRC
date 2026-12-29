@@ -12,6 +12,8 @@ namespace WizardsVRC
     public class RidePlace : UdonSharpBehaviour
     {
         public VRC.SDK3.Components.VRCStation station;
+        [Tooltip("Told when you're on it, so you're not carried off for passing over somewhere there's no way out of on foot.")]
+        public LocationKeeper keeper;
         public UdonSharpBehaviour ride;
         public string onBoard = "Boarded";
         public string onLeave = "Left";
@@ -34,14 +36,22 @@ namespace WizardsVRC
         public override void OnStationEntered(VRCPlayerApi player)
         {
             taken = true;
-            if (Utilities.IsValid(player) && player.isLocal) mine = true;
+            if (Utilities.IsValid(player) && player.isLocal)
+            {
+                mine = true;
+                if (keeper != null) keeper.SatDown();
+            }
             if (ride != null && onBoard != "") ride.SendCustomEvent(onBoard);
         }
 
         public override void OnStationExited(VRCPlayerApi player)
         {
             taken = false;
-            if (Utilities.IsValid(player) && player.isLocal) mine = false;
+            if (Utilities.IsValid(player) && player.isLocal)
+            {
+                mine = false;
+                if (keeper != null) keeper.GotUp();
+            }
             if (ride != null && onLeave != "") ride.SendCustomEvent(onLeave);
         }
     }

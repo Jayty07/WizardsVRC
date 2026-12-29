@@ -94,7 +94,7 @@ namespace WizardsVRC.EditorTools
             if (z.world == 2) PaperNoon(root, z, about, encounters, before);
 
             // ---- the area it is
-            _townArea[k] = wb.areaMin.Count + 1;
+            _townArea[k] = wb.areaHere = wb.areaMin.Count + 1;
             wb.areaMin.Add(root.position.y + about.all.min.y);
             wb.areaMax.Add(root.position.y + about.all.max.y);
             Vector2 gMin, gMax;
@@ -103,7 +103,7 @@ namespace WizardsVRC.EditorTools
             wb.areaMaxXZ.Add(gMax);
             wb.areaIn.Add(arrival != null ? arrival : arch.transform);
             wb.areaOut.Add(arch.transform);
-            wb.areaParent.Add(0);
+            wb.areaParent.Add(GuidePortalRoom);
             wb.areaInNames.Add("Arch to " + z.displayName + " (portal room)");
             wb.areaOutNames.Add("Arch back to Starfall");
 

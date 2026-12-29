@@ -141,7 +141,7 @@ namespace WizardsVRC.EditorTools
             Model(root, "Room/HearthRug0", new Vector3(0, 0, -1.7f), Quaternion.identity, new Vector3(1.3f, 1f, 0.92f));
             info.exitDoor = WayOut(root, new Vector3(0, 0, -0.2f), 180f, gold);
             HallSign(root, new Vector3(0, 4.4f, -0.36f), 0f, "To the Castle Grounds (click door)", gold);
-            info.hallEntry = Child(root, "HallEntry", new Vector3(0, 0.05f, -1.8f));
+            info.hallEntry = Child(root, "HallEntry", new Vector3(0, 0.05f, -3f));   // (clear of the door, which is 1.5 m deep)
             info.hallEntry.rotation = Quaternion.Euler(0, 180f, 0);
             return info;
         }
@@ -197,6 +197,9 @@ namespace WizardsVRC.EditorTools
 
         /// <summary>Each professor's camera shots (by School), so the school quests' dialogue is filmed in their hall too.</summary>
         private static readonly Transform[][] ProfessorShots = new Transform[7][];
+        /// <summary>...and the Headmaster's, in his study.</summary>
+        private static Transform[] HeadmasterShots;
+        private const string HeadmasterName = "Headmaster Greymantle";
 
         /// <summary>Quest manager, NPC talk relays, doors and the quest cutscenes (filmed in the real rooms).</summary>
         private static List<UdonSharpBehaviour> BuildQuests(Transform systems, Interior info, CutscenePlayer player, PlayerState playerState,
@@ -242,8 +245,8 @@ namespace WizardsVRC.EditorTools
                 "Find {professor} at the School of {school} in the castle grounds", "{professor}", null);
             SetStep(qm, 0, 1, QuestManager.STEP_TALK, QuestManager.NPC_HEADMASTER, 1, "Return to Headmaster Greymantle's office", "Headmaster Greymantle", null);
             SetStep(qm, 1, 0, QuestManager.STEP_TALK, QuestManager.NPC_OWN_PROFESSOR, 1, "Speak with {professor} about your trial", "{professor}", null);
-            SetStep(qm, 1, 1, QuestManager.STEP_BOSS, 1, 1, "Defeat Gloomfang the Warden in the arena (Training Grounds)",
-                "Arena teleporter", arenaPad);
+            SetStep(qm, 1, 1, QuestManager.STEP_BOSS, 1, 1, "Defeat Gloomfang the Warden beyond the Trial Gate in the training yard",
+                "The Trial Gate", arenaPad);
             SetStep(qm, 1, 2, QuestManager.STEP_TALK, QuestManager.NPC_OWN_PROFESSOR, 1, "Return to {professor}", "{professor}", null);
             qm.professorTargets = (Transform[])info.professors.Clone();
             qm.headmasterTarget = info.headmaster;
@@ -274,7 +277,7 @@ namespace WizardsVRC.EditorTools
                     new[] { "Talk" + SchoolLabels[s], "Open" + SchoolLabels[s] }));
             }
 
-            Transform[] officeShots = OfficeShots(info);
+            Transform[] officeShots = HeadmasterShots = OfficeShots(info);
             // New recordings of the current lines go in as hm_report_w1_00... / hm_hint_w1_00 (see the World 1 voice script);
             // until then the old recordings play for the lines that haven't changed.
             bool newReport = File.Exists(VoiceDir + "/hm_report_w1_00.wav");

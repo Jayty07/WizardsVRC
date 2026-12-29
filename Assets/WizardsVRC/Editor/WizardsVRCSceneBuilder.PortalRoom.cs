@@ -110,7 +110,7 @@ namespace WizardsVRC.EditorTools
 
             // ---- doors: the study's west wall <-> the chamber's south side
             var hallSpawn = Child(hall, "PortalRoomSpawn", new Vector3(0, 0.05f, -PortalRoomRadius + 2.5f));
-            var studySpot = Child(root, "PortalRoomReturn", new Vector3(-5.4f, 0.05f, -8f));
+            var studySpot = Child(root, "PortalRoomReturn", new Vector3(-4.3f, 0.05f, -8f));   // (clear of the door, which is 1.5 m deep)
             studySpot.localRotation = Quaternion.Euler(0, 90f, 0);
             behaviours.Add(TeleportDoor(root, "PortalRoomDoor", new Vector3(-6.8f, 0, -8f), 90f, gold, hallSpawn,
                 new Vector3(-6.6f, 4.1f, -8f), Quaternion.Euler(0, -90f, 0), "To the Portal Room (click door)"));

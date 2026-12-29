@@ -256,7 +256,7 @@ The story order the defaults set up (nothing with real monsters until the castle
 | 10 | The Spellbook | Librarian Wren: cards, pips, accuracy, the deck page (reward: mana draught) |
 | 11 | First Duel | Duel Master Holloway: the practice ring against training dummies that never attack. **Opens the Sunpetal Gardens gate.** |
 | 12 | Out Into the World | Bramwell sends you to Gardener Moss |
-| 13-15 | Weeds in the Garden, Pest Control, The Briar Heart | Sunpetal Gardens (Lv 1-3), boss Old Briarwick (attack, blade, and Mend as his only heal). **15 opens the Lantern Row gate and the boss arena.** |
+| 13-15 | Weeds in the Garden, Pest Control, The Briar Heart | Sunpetal Gardens (Lv 1-3), boss Old Briarwick (attack, blade, and Mend as his only heal). **15 opens the Lantern Row gate.** |
 | 2-7 | Lantern Row | now Lv 4-6, after the gardens |
 
 ### Streets laid out on paper
@@ -369,9 +369,10 @@ Every zone is culled on each player's own client automatically, so you don't hav
   with `BakeOcclusionOnRebuild` in `WizardsVRCSceneBuilder.Magic.cs`). Only big solid pieces (walls, roofs, rocks) hide
   things; glass, leaves, curtains and small props are occludees only. Rooms and everything behind a hall stop drawing when
   they're out of view.
-- **Find Places With No Way Back** (the WizardsVRC menu) walks everywhere a player could get to in the built world and writes down where
+- **Walk Every Zone** (the WizardsVRC menu) walks everywhere a player could get to in the built world and writes down where
   they'd be stuck (`WorldData/Footing`): behind houses, on roofs, down banks. The next build lays ramps over the low ledges and has the
-  game carry people back from the rest. Run it again after you change a hub's or a street's layout.
+  game carry people back from the rest. It also picks the ways the quest arrow follows (along the roads your map paints, up the
+  stairs, over the bridges). Run it again after you change a hub's or a street's layout.
 - **Floating decorations cost no script time.** The hubs' hovering, turning and flickering things are moved on the graphics
   card (`Shaders/PSXHub.shader`); a street's crystals and gems run on Unity's own Animation component (shared clips in
   `Animations/Float`), set to stop while off screen; the hearth fire only flickers while you're within 35 m of it.
@@ -543,7 +544,7 @@ tower automatically: the boss waiting behind a door, like Wizard101's street bos
   boss's ring (paint it in the plaza at the far end of the street) stands a **real tower** about 28 m tall, well over the
   roofs so you can steer by it from the entrance (stone with lit window slits, its door, a banner in the boss's school
   colour, battlements, a pointed roof or, in the desert, a sandstone lookout, and the school's crystal on top), and in
-  front of it the way in. Quest arrows for the boss lead there. A boss whose ring is inside the street's dungeon (Morvane,
+  front of it the way in. Quest arrows for the boss lead to its sigil, and once you're inside, to the boss. A boss whose ring is inside the street's dungeon (Morvane,
   Calloway, the Deep Seams and the casino) stays there instead, and gets no tower: the dungeon is its door.
 - **The door** is a four-pad sigil with a rune obelisk. It stays **sealed until the story reaches the boss**: it opens
   for a wizard who has started (or finished) any quest with a step against that boss, and its sign says so until then.
@@ -801,7 +802,11 @@ Step kinds:
 | Boss | `monsterId` | "Defeat Ashwick the Snuffer" |
 
 The Questline inspector lists every NPC key, point key, monster id and the next free save id, so you don't have to look
-them up. The guide arrow and HUD tracker work automatically from the step's target.
+them up. The guide arrow, the lights along the road and the HUD tracker work automatically from the step's target: the arrow
+leads there on foot, through the right tunnel, tower or arch if it's somewhere else, and to the nearest one still to do when there
+are several. (New or changed layouts need **WizardsVRC > Walk Every Zone** and another build before it knows its way about
+them; until then it points straight at things.) A person says one thing per conversation: what they're owed first, then what they
+have to offer: the lowest *Min Level* first, and the main story before the side quests.
 
 ## The default Sunpetal Gardens
 

@@ -284,8 +284,6 @@ namespace WizardsVRC.EditorTools
             sigil.questManager = qm;
             sigil.openIfStarted = QuestsFighting(boss, wb.data);
             sigil.sealedText = towerName + "\nSealed. It opens when your story leads you to " + bossName + ".";
-            // Quest arrows for the boss (it no longer walks the street) lead to the tower's sigil.
-            if (!wb.monsterTargets.ContainsKey(boss)) wb.monsterTargets[boss] = sigil.outside;
             sigil.start = arrivals[0];
             Vector3 top = troot.position + new Vector3(0, floors * TowerFloorH, 0);
             sigil.boundsMin = troot.position + new Vector3(-TowerRoomR - 12f, -10f, -TowerRoomR - 12f);
@@ -348,7 +346,8 @@ namespace WizardsVRC.EditorTools
                     wd.laneClients = new[] { client };
                     wb.behaviours.Add(wd);
                 }
-                if (!wb.monsterTargets.ContainsKey(rosters[k][0])) wb.monsterTargets[rosters[k][0]] = path[2];
+                if (isTop) wb.MeetsMonster(boss, path[2]);
+                else for (int w = 0; w < walkers; w++) wb.MeetsMonster(rosters[k][w], path[2]);
 
                 // The floor: its leader across the ring and the greeting.
                 var floor = UdonSharpUndo.AddComponent<TowerFloor>(room.gameObject);
@@ -390,7 +389,13 @@ namespace WizardsVRC.EditorTools
                 wb.behaviours.Add(floor);
 
                 // A veil by the arrival to give up and go home.
-                TowerExit(room, new Vector3(-6.5f, 0, -(TowerRoomR - 2.2f)), Quaternion.LookRotation(new Vector3(0.6f, 0, 1f)), sigil, veilMat, outerStone, gold, towerName, wb);
+                Transform floorOut = TowerExit(room, new Vector3(-6.5f, 0, -(TowerRoomR - 2.2f)), Quaternion.LookRotation(new Vector3(0.6f, 0, 1f)), sigil, veilMat, outerStone, gold, towerName, wb);
+                if (k == 0)
+                {
+                    // The quest guide's: in by the sigil, out by this veil (and from the roof by the one up there).
+                    var inside = new Bounds(troot.position + new Vector3(0, floors * TowerFloorH * 0.5f - 11f, 0), new Vector3(TowerRoomR * 2f + 40f, floors * TowerFloorH + 20f, TowerRoomR * 2f + 40f));
+                    wb.GuideArea(inside, sigil.pads[0].parent, towerName, floorOut, "Way out of the tower", wb.areaHere);
+                }
             }
 
             // ---- the roof (WizardsVRCSceneBuilder.TowerRooms.cs), a sign, and a veil home
@@ -399,12 +404,14 @@ namespace WizardsVRC.EditorTools
             _lampsHere = null;
             var win = WorldText(roof, "RoofSign", new Vector3(0, 3.2f, 7f), Quaternion.identity, new Vector2(1200, 220), 0.0045f, towerName + "\nYou reached the top!", 48);
             DressSign(win, 1100f, 210f);
-            TowerExit(roof, new Vector3(0, 0, TowerRoomR - 3f), Quaternion.identity, sigil, veilMat, outerStone, gold, towerName, wb);
+            Transform roofOut = TowerExit(roof, new Vector3(0, 0, TowerRoomR - 3f), Quaternion.identity, sigil, veilMat, outerStone, gold, towerName, wb);
             // ---- its own area for the culler
             wb.cullRoots.Add(troot.gameObject);
             var towerBox = new Bounds(troot.position + new Vector3(0, floors * TowerFloorH * 0.5f, 0),
                 new Vector3(TowerRoomR * 2f + 40f, floors * TowerFloorH + 140f, TowerRoomR * 2f + 40f));
             wb.cullBounds.Add(towerBox);
+            wb.GuideArea(new Bounds(troot.position + new Vector3(0, floors * TowerFloorH + 29f, 0), new Vector3(TowerRoomR * 2f + 40f, 60f, TowerRoomR * 2f + 40f)), sigil.pads[0].parent, towerName, roofOut,
+                "Way out of the tower", wb.areaHere);
             wb.MusicArea(z, towerBox, towerName, true);
             troot.gameObject.SetActive(false);
             Debug.Log("[WizardsVRC World] " + z.displayName + ": " + towerName + " (" + (TowerWaves > 0 ? TowerWaves + " wave floors, then " : "") + bossName +
@@ -508,7 +515,7 @@ namespace WizardsVRC.EditorTools
         }
 
         /// <summary>A glowing veil in a stone frame: click it to leave the tower (back out by the sigil).</summary>
-        private static void TowerExit(Transform parent, Vector3 pos, Quaternion rot, DungeonSigil sigil, Material veilMat, Material stone, Material gold,
+        private static Transform TowerExit(Transform parent, Vector3 pos, Quaternion rot, DungeonSigil sigil, Material veilMat, Material stone, Material gold,
             string towerName, WorldBuild wb)
         {
             Transform door = Child(parent, "TowerExit", pos);
@@ -522,6 +529,7 @@ namespace WizardsVRC.EditorTools
             wb.behaviours.Add(relay);
             var sign = WorldText(door, "ExitSign", new Vector3(0, 4.3f, -0.3f), Quaternion.identity, new Vector2(900, 150), 0.0035f, "Leave the tower", 44);
             DressSign(sign, 0f, 140f, false);
+            return door;
         }
 
         /// <summary>

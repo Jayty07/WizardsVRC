@@ -25,16 +25,18 @@ namespace WizardsVRC
         public bool singleUse = true;
 
         private bool _used;
+        private bool _inside;
+        private bool _waiting;
 
-        /// <summary>Already clicked this visit (the quest guide points at the nearest one that isn't).</summary>
+        /// <summary>Already used, as far as your quests go (the quest guide points at the nearest one that isn't).</summary>
         public bool IsUsed() { return _used; }
 
-        /// <summary>QuestManager: its quest was abandoned, so it's back as it was (the lamp unlit, the item back).</summary>
-        public void ResetUse()
+        /// <summary>QuestManager: as it is in this wizard's story (a relit lamp burning, a picked-up parcel gone), or as new.</summary>
+        public void SetUsed(bool used)
         {
-            _used = false;
-            if (usedVisual != null) usedVisual.SetActive(false);
-            if (hideWhenUsed != null) hideWhenUsed.SetActive(true);
+            _used = used;
+            if (usedVisual != null && usedVisual.activeSelf != used) usedVisual.SetActive(used);
+            if (hideWhenUsed != null && hideWhenUsed.activeSelf == used) hideWhenUsed.SetActive(!used);
         }
 
         private void Start()
@@ -46,16 +48,39 @@ namespace WizardsVRC
         public override void Interact()
         {
             if (isTrigger || questManager == null || (singleUse && _used)) return;
-            // Only counts (and changes look) when a quest actually needed it, so clicking early doesn't use it up.
-            if (!questManager.OnInteract(targetId)) return;
-            _used = true;
-            if (usedVisual != null) usedVisual.SetActive(true);
-            if (hideWhenUsed != null) hideWhenUsed.SetActive(false);
+            // Only counts (and changes look) when a quest actually needs it, so clicking early doesn't use it up. (Used first,
+            // counted after: the next step may want the very same thing as new.)
+            if (!questManager.WantsThing(targetId)) return;
+            SetUsed(true);
+            questManager.OnInteract(targetId);
         }
 
         public override void OnPlayerTriggerEnter(VRCPlayerApi player)
         {
-            if (isTrigger && Utilities.IsValid(player) && player.isLocal && questManager != null) questManager.OnExplore(targetId);
+            if (!isTrigger || !Utilities.IsValid(player) || !player.isLocal || questManager == null) return;
+            _inside = true;
+            questManager.OnExplore(targetId);
+            // Your quest may come to this place while you're already standing in it: ask again now and then till you've gone.
+            if (_waiting) return;
+            _waiting = true;
+            SendCustomEventDelayedSeconds(nameof(_StillHere), 1f);
+        }
+
+        public override void OnPlayerTriggerExit(VRCPlayerApi player)
+        {
+            if (Utilities.IsValid(player) && player.isLocal) _inside = false;
+        }
+
+        public void _StillHere()
+        {
+            _waiting = false;
+            if (!_inside || questManager == null) return;
+            // (Carried off some other way, a teleport or the whole place switched off: nobody says you've left.)
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (!Utilities.IsValid(me) || !gameObject.activeInHierarchy || (me.GetPosition() - transform.position).sqrMagnitude > 900f) { _inside = false; return; }
+            questManager.OnExplore(targetId);
+            _waiting = true;
+            SendCustomEventDelayedSeconds(nameof(_StillHere), 1f);
         }
     }
 }

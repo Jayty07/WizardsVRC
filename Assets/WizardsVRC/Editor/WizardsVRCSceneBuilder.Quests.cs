@@ -99,6 +99,19 @@ namespace WizardsVRC.EditorTools
             Shape(beacon, "Beam", Fx("Beam"), Vector3.zero, new Vector3(0.7f, 12f, 0.7f), glow, false, Quaternion.identity).isStatic = false;
             guide.beacon = beacon;
 
+            // Little lights that run ahead of you along the way, on the ground.
+            Transform trail = Child(systems, "QuestLights", Vector3.zero);
+            guide.lights = new Transform[8];
+            for (int i = 0; i < guide.lights.Length; i++)
+            {
+                guide.lights[i] = Child(trail, "Light" + i, Vector3.zero);
+                Shape(guide.lights[i], "Spark", Fx("Mote"), Vector3.zero, Vector3.one * 0.28f, glow, false, Quaternion.identity).isStatic = false;
+                guide.lights[i].gameObject.SetActive(false);
+            }
+            // How to walk from one place to another in every zone (WizardsVRCSceneBuilder.Ways.cs).
+            guide.ways = UdonSharpUndo.AddComponent<WayFinder>(guide.gameObject);
+            WireWays(guide.ways);
+
             arrow.gameObject.SetActive(false);
             labelRoot.gameObject.SetActive(false);
             beacon.gameObject.SetActive(false);

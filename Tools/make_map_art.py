@@ -598,6 +598,40 @@ def mark_marker(size=64):
     return img.resize((size, size), Image.LANCZOS)
 
 
+def quest_marker(size=64):
+    """Where your quest leads: a cross in red ink with a gold rim, struck with a broad nib as on a treasure map."""
+    s = 4
+    n = size * s
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c = n / 2
+    # two strokes, each a little fatter at one end
+    a = [(34, 62), (66, 32), (c + 14, c - 12), (n - 30, n - 66), (n - 62, n - 28), (c - 12, c + 16)]
+    b = [(n - 40, 40), (n - 66, 26), (c - 16, c - 10), (28, n - 58), (52, n - 30), (c + 14, c + 14)]
+    for p in (a, b):
+        d.polygon([(x + 8, y + 10) for x, y in p], fill=(30, 20, 10, 110))
+    for wide, col in ((34, (60, 20, 10, 255)), (24, (255, 214, 90, 255)), (6, (90, 20, 16, 255))):
+        for p in (a, b):
+            d.line(p + [p[0], p[1]], fill=col, width=wide, joint="curve")
+    for p in (a, b):
+        d.polygon(p, fill=(222, 44, 38, 255))
+    for p in (a, b):
+        d.line([((p[0][0] + p[1][0]) / 2 + 6, (p[0][1] + p[1][1]) / 2 + 8), (c, c)], fill=(255, 120, 96, 255), width=9)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def route_dot(size=16):
+    """One stitch of the dotted line from you to your quest: a blot of the same red ink."""
+    s = 8
+    n = size * s
+    img = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse([14, 16, n - 12, n - 14], fill=(255, 236, 190, 200))
+    d.ellipse([26, 28, n - 25, n - 26], fill=(198, 40, 34, 255))
+    d.ellipse([40, 38, n - 62, n - 64], fill=(240, 104, 84, 255))
+    return img.resize((size, size), Image.LANCZOS)
+
+
 def main(out):
     os.makedirs(out, exist_ok=True)
     os.makedirs(os.path.join(out, "Doodles"), exist_ok=True)
@@ -611,6 +645,8 @@ def main(out):
     title_scroll().save(os.path.join(out, "MapTitle.png"))
     here_marker().save(os.path.join(out, "MapHere.png"))
     mark_marker().save(os.path.join(out, "MapMark.png"))
+    quest_marker().save(os.path.join(out, "MapQuest.png"))
+    route_dot().save(os.path.join(out, "MapDot.png"))
     for name, im in doodles().items():
         im.save(os.path.join(out, "Doodles", "Doodle" + name + ".png"))
     print("wrote map art to", out)

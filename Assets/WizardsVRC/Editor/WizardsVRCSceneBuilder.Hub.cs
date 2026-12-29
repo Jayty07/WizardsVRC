@@ -51,6 +51,7 @@ namespace WizardsVRC.EditorTools
             public Quaternion canvasRot = Quaternion.Euler(0, 180f, 0);
             public Vector3 pedestalPos = new Vector3(2.5f, 0f, 3f);
             public Vector3 padPos = new Vector3(30f, 0.06f, 4f);
+            public float padYaw;
             public int padRequiredQuest = -1;
             public string padLockedHint = "";
             public Vector3 keepDoorPos = new Vector3(0, 8.5f, 45.85f);

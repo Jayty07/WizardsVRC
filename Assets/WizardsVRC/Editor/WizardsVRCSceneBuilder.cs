@@ -130,7 +130,7 @@ namespace WizardsVRC.EditorTools
             }
             // Opening/creating a scene unloads assets nothing in it uses, which includes the world data loaded above
             // (Unity then reports those objects as null). Load it again now that the new scene exists.
-            worldData = WorldDataStore.Load(); MockHooksX.Only(worldData.zones);
+            worldData = WorldDataStore.Load();
             MeasureHaze(worldData);
             Lap("setup");
 
@@ -249,7 +249,7 @@ namespace WizardsVRC.EditorTools
             Transform hubRoot = hubSpawn.parent;
             AmbientBed(hubRoot, "Amb_Breeze");   // the castle grounds: breeze and birds (WizardsVRCSceneBuilder.Ambience.cs)
             var pedestal = BuildBackpackPedestal(hubRoot, hubPlan.pedestalPos, book);
-            var queuePad = BuildQueuePad(hubRoot, hubPlan.padPos, battleClient);
+            var queuePad = BuildTrialGate(hubRoot, hubPlan.padPos, hubPlan.padYaw, battleClient);
             {
                 // Fleeing the boss arena brings you back beside the teleporter you came in by (not the hub's arrival pad,
                 // where character select puts you), a few steps off it so you aren't queued again.
@@ -262,19 +262,18 @@ namespace WizardsVRC.EditorTools
             }
             if (!HubTestProps)
             {
-                // The old testing fixtures in the castle (the notice board's Change Character / Backpack panel, the
-                // Backpack pedestal and the boss arena teleporter pad) stay out of sight: the book (B) does both jobs, and
-                // the arena is only for the school trial, at level 38. Their parts are kept, switched off, so nothing that
+                // The old testing fixtures in the castle (the notice board's Change Character / Backpack panel and the Backpack
+                // pedestal) stay out of sight: the book (B) does both jobs. Their parts are kept, switched off, so nothing that
                 // refers to them breaks.
                 hubCanvas.gameObject.SetActive(false);
-                foreach (string n in new[] { "BackpackPedestal", "BackpackBook", "BackpackLabel", "ArenaTeleporterPad", "ArenaQueueTrigger", "ArenaPadLabel" })
+                foreach (string n in new[] { "BackpackPedestal", "BackpackBook", "BackpackLabel" })
                 {
                     Transform tr = hubRoot.Find(n);
                     if (tr != null) tr.gameObject.SetActive(false);
                 }
             }
             battleClient.queueRequiredQuest = hubPlan.padRequiredQuest;
-            if (!string.IsNullOrEmpty(hubPlan.padLockedHint)) battleClient.queueLockedText = "Boss Arena Teleporter\n(locked: " + hubPlan.padLockedHint + ")";
+            if (!string.IsNullOrEmpty(hubPlan.padLockedHint)) battleClient.queueLockedText = "The Trial Gate\n(asleep: " + hubPlan.padLockedHint + ")";
             Lap("book and HUD");
             BuildArena(battleClient, new[] { laneA, laneB });
             Lap("boss arena");
@@ -294,6 +293,7 @@ namespace WizardsVRC.EditorTools
             selectUI.questManager = questManager;
             hud.questManager = questManager;
             questPages.questManager = questManager;
+            WakeTrialGate(hubRoot, questManager, hubPlan.padRequiredQuest);
             Lap("cutscenes, spell training, quests");
             var wb = new WorldBuild { data = worldData, cutsceneParent = Child(systems.transform, "ZoneCutscenes", Vector3.zero) };
             BuildZones(systems.transform, hubRoot, questManager, cardDb, itemDb, playerState, encounters, wb, hubPlan);
@@ -306,8 +306,14 @@ namespace WizardsVRC.EditorTools
             streets.AddRange(BuildPortalRoom(interior, questManager, playerState));
             var questGuide = BuildQuestGuide(systems.transform, playerState, questManager, (CutscenePlayer)cutscenes[0], encounters.ToArray(),
                 interior.exitDoor, hubRoot.Find("KeepEntrance"));
-            ApplyGuideAreas(questGuide, wb, interior.exitDoor, hubRoot.Find("KeepEntrance"));
+            SettleArrivals();
+            ApplyGuideAreas(questGuide, wb, interior, hubRoot.Find("KeepEntrance"), queuePad.transform);
             book.questGuide = questGuide;
+            if (BookMap != null)
+            {
+                BookMap.questManager = questManager;
+                BookMap.guide = questGuide;
+            }
             var homeTeleport = UdonSharpUndo.AddComponent<TeleportHelper>(Child(systems.transform, "HomeTeleport", Vector3.zero).gameObject);
             homeTeleport.defaultTarget = hubSpawn;
             homeTeleport.hideZones = wb.zoneRoots.ToArray();
@@ -354,11 +360,15 @@ namespace WizardsVRC.EditorTools
             }
             cullAreas.AddRange(wb.cullRoots);
             cullBounds.AddRange(wb.cullBounds);
+            ReachSnares(cullAreas, cullBounds);
             var areaCuller = BuildAreaCuller(systems.transform, cullAreas, cullBounds, scene, encounters, wb.cullMargin, wb.wells);
             // The quest guide points at the nearest unused one of a step's quest objects.
             var allTargets = new System.Collections.Generic.List<QuestTarget>();
             foreach (var go in scene.GetRootGameObjects()) allTargets.AddRange(go.GetComponentsInChildren<QuestTarget>(true));
             questManager.questTargets = allTargets.ToArray();
+            questManager.itemDatabase = itemDb;
+            questManager.notifications = BookNotices;
+            FinishQuests(questManager, wb, battleClient);
             streets.Add(areaCuller);
             Lap("overlays and area culling");
             var skyAreas = LayOutWorld(hubPlan, hubRoot, wb);
@@ -441,7 +451,7 @@ namespace WizardsVRC.EditorTools
             // First a last look over the scenery while every block is still its own object: faces that flicker against
             // each other are moved apart, buried signs and banners pushed out, floating pieces listed
             // (WizardsVRCSceneBuilder.Audit.cs).
-            if (MockHooksX.BeforeAudit != null) MockHooksX.BeforeAudit(); AuditGeometry(scene, cullAreas);
+            AuditGeometry(scene, cullAreas);
             Lap("geometry audit");
             MergeStaticScenery(scene);
             Lap("merging static scenery");
@@ -569,7 +579,7 @@ namespace WizardsVRC.EditorTools
         private const bool SunShadows = false;
 
         /// <summary>Every runtime script; each needs an UdonSharp program asset in ProgramsDir.</summary>
-        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
+        private static readonly string[] ProgramNames = { "CharacterData", "SaveManager", "PlayerState", "TeleportHelper", "CharacterSelectUI", "ItemDatabase", "InventoryBook", "PlayerHUD", "EventRelay", "CardDatabase", "DeckPages", "BattleManager", "BattleClient", "BattleQueuePad", "Wanderer", "QuestTarget", "Cutscene", "CutscenePlayer", "IntroFlow", "QuestManager", "SpellTrainer", "NewSpellPopup", "InteractionMenu", "NpcInteractions", "QuestPages", "QuestGuide", "WayFinder", "QuestNpc", "QuestGate", "AreaCuller", "UiAudio", "Seat", "LocalToggle", "MugReset", "RestoreOrb", "TunnelGate", "TunnelPassage", "TavernJukebox", "AwakeningSequence", "CharacterCreator", "InteractMuter", "DungeonSigil", "MusicDirector", "FireFlicker", "NotificationCenter", "CosmeticsDatabase", "PlayerCosmetics", "StarshardStore", "GoldShop", "ItemTooltip", "WardrobePages", "ShopPages", "ShopPreview", "TowerFloor", "LevelRewards", "Railroad", "DepotStop", "BountyBoard", "HighNoon", "DustStorm", "MonsterRig", "AreaDiscovery", "HudGrip", "CastPattern", "PatternWand", "SpellCinematic", "SunfireWyrm", "MapPages", "CardPacks", "DebugTools", "TitleScreen", "EncounterIntro", "TreasureCache", "SceneFade", "LocationKeeper", "ConfirmPrompt",
             // the hubs' own (WizardsVRCSceneBuilder.HubFittings.cs, HubThings.cs, HubDorms.cs, HubStarfall.cs, HubArchrock.cs)
             "RoomLights", "RoomLock", "MirrorCycle", "RidePlace", "HubRide", "HubTurner", "HubSwing", "StarPen", "PenStand", "ChimeBar", "FourInARow", "DiceTable", "ThrownDart", "DartBoard", "MarshStick",
             "HubFireworks", "SeaCatch", "HubBoards", "HubComforts", "HubFolk", "DormRoom", "DormKeeper", "HubWheel", "QuickDraw", "HubFortune", "HubWhistle", "HubBonk", "SpellActor", "SpellStand", "SoundCheck" };
@@ -1258,7 +1268,7 @@ namespace WizardsVRC.EditorTools
             return t;
         }
 
-        /// <summary>Show the castle's testing fixtures (notice board panel, Backpack pedestal, arena teleporter pad).</summary>
+        /// <summary>Show the castle's testing fixtures (notice board panel, Backpack pedestal).</summary>
         private const bool HubTestProps = false;
 
         private static EventRelay BuildBackpackPedestal(Transform hubRoot, Vector3 at, InventoryBook book)
@@ -1288,22 +1298,46 @@ namespace WizardsVRC.EditorTools
 
         private static readonly Vector3 ArenaOrigin = new Vector3(0f, 0f, 400f);
 
-        private static BattleQueuePad BuildQueuePad(Transform hubRoot, Vector3 pos, BattleClient client)
+        /// <summary>
+        /// The Trial Gate in the castle's training yard: a stone arch like the portal room's. Stand in it and a few seconds later
+        /// you're on the trial's floating rock, facing Gloomfang (the school trial's second step; the boss can be fought again
+        /// whenever you like). It sleeps, dark, till the story wakes it (WakeTrialGate).
+        /// </summary>
+        private static BattleQueuePad BuildTrialGate(Transform hubRoot, Vector3 pos, float yaw, BattleClient client)
         {
-            Child(hubRoot, "ArenaTeleporterPad", pos + new Vector3(0, 0.05f, 0));
+            var stone = PsxTexMat("TrialGateStone", new Color(0.66f, 0.6f, 0.72f), TileTexture(TerrainTexDir + "/StoneWall.png"), 2.4f);
+            var gold = PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f));
+            Transform gate = Child(hubRoot, "TrialGate", pos);
+            gate.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Model(gate, "Castle/PortalArch", Vector3.zero, 0f, 1f, "Stone", stone, "Gold", gold);
+            foreach (float s in new[] { -1f, 1f }) SolidBox(gate, "Pillar", new Vector3(s * 1.62f, 2.2f, 0), new Vector3(0.8f, 4.4f, 0.9f), Quaternion.identity);
+            FxAt(gate, "DarkVeil", "Veil", new Vector3(0, 2.3f, 0.05f), new Vector3(3f, 4.7f, 1f), VeilMat("Asleep", new Color(0.12f, 0.09f, 0.2f), new Color(0.03f, 0.02f, 0.06f), true), Quaternion.identity);
+            FxAt(gate, "GlowingVeil", "Veil", new Vector3(0, 2.3f, 0.05f), new Vector3(3f, 4.7f, 1f), VeilMat("Trial", new Color(1f, 0.62f, 0.4f), new Color(0.42f, 0.12f, 0.06f)), Quaternion.identity).SetActive(false);
 
-            var trigger = new GameObject("ArenaQueueTrigger");
-            trigger.transform.SetParent(hubRoot, false);
-            trigger.transform.localPosition = pos + new Vector3(0, 1f, 0);
-            var box = trigger.AddComponent<BoxCollider>();
+            Transform trigger = Child(gate, "TrialQueue", new Vector3(0, 1f, 0));
+            var box = trigger.gameObject.AddComponent<BoxCollider>();
             box.isTrigger = true;
-            box.size = new Vector3(2.6f, 2f, 2.6f);
-            var queue = UdonSharpUndo.AddComponent<BattleQueuePad>(trigger);
+            box.size = new Vector3(2.4f, 2f, 2.2f);
+            var queue = UdonSharpUndo.AddComponent<BattleQueuePad>(trigger.gameObject);
             queue.client = client;
 
-            client.padLabel = WorldText(hubRoot, "ArenaPadLabel", pos + new Vector3(0, 2.6f, 0), Quaternion.LookRotation(new Vector3(pos.x, 0, pos.z)),
-                new Vector2(700, 200), 0.004f, "Boss Arena Teleporter", 48);
+            // (On the front of the arch, below its star; with a back to it, for whoever comes from behind.)
+            client.padLabel = WorldText(gate, "TrialGateLabel", new Vector3(0, 4.85f, 0.86f), Quaternion.Euler(0, 180f, 0), new Vector2(900, 200), 0.004f, "The Trial Gate", 50);
+            DressSign(client.padLabel, 860f, 190f, false);
             return queue;
+        }
+
+        /// <summary>The gate's veil lights up once its quest is done, or once your own school trial has begun (as BattleClient lets you in).</summary>
+        private static void WakeTrialGate(Transform hubRoot, QuestManager qm, int requiredQuest)
+        {
+            Transform gate = hubRoot.Find("TrialGate");
+            if (gate == null) return;
+            var veils = UdonSharpUndo.AddComponent<QuestGate>(gate.gameObject);
+            veils.questManager = qm;
+            veils.requiredQuest = requiredQuest;
+            veils.openIfStarted = new[] { QuestManager.QUEST_TRIAL };
+            veils.openVisual = gate.Find("GlowingVeil").gameObject;
+            veils.closedVisual = gate.Find("DarkVeil").gameObject;
         }
 
         private const string SpellAnimationDir = "Assets/WizardsVRC/SpellAnimations";

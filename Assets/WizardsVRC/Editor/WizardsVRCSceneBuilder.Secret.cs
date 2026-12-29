@@ -78,8 +78,6 @@ namespace WizardsVRC.EditorTools
             dockReturn.localRotation = face;
             var sign = WorldText(dock, "BellSign", new Vector3(-1.6f, 6.9f, 0.6f), Quaternion.identity, new Vector2(1300, 260), 0.004f, sb.entranceLabel, 48);
             DressSign(sign, 1200f, 240f);
-            // Quest arrows for the boss step point here.
-            wb.monsterTargets[boss] = bell;
 
             // ---- the sunken platform, far away
             var root = new GameObject("Sunken_" + z.zoneKey).transform;
@@ -128,6 +126,7 @@ namespace WizardsVRC.EditorTools
             m.queueSeconds = 6;
             Transform spot = Child(root, "SunkenRing", new Vector3(0, 1.2f, 0));
             m.ringSpots = new[] { spot };
+            wb.MeetsMonster(boss, spot);
             client.questManager = qm;
             BuildEncounter(root, spot.localPosition, name, client, 0);
             client.encounterRoot = root.Find("Encounter" + name);
@@ -168,6 +167,7 @@ namespace WizardsVRC.EditorTools
             wb.cullRoots.Add(root.gameObject);
             var secretBox = new Bounds(root.position + new Vector3(0, 25f, 0), new Vector3(200f, 120f, 200f));
             wb.cullBounds.Add(secretBox);
+            wb.GuideArea(secretBox, dockReturn, sb.entranceLabel, bubble, desert ? "Off the train" : "Back to the surface", wb.areaHere);
             wb.MusicArea(z, secretBox, sb.displayName);
             // Reached from inside a dungeon zone, it's still inside for the party (they come back out into the zone).
             if (z.dungeonZone) DungeonAlsoInside(_dungeonSigil, secretBox);

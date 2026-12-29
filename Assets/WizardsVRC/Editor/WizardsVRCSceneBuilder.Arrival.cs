@@ -29,6 +29,7 @@ namespace WizardsVRC.EditorTools
         {
             BookLocations = null;
             _snares.Clear();
+            _ways.Clear();
             NowPlayingLabels.Clear();
         }
 

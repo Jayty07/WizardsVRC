@@ -788,7 +788,7 @@ namespace WizardsVRC
         [Tooltip("Boss arena queue pad: save id of the quest the player must finish before it works (-1 = always).")]
         public int queueRequiredQuest = -1;
         [Tooltip("Shown on the pad while it's locked.")]
-        public string queueLockedText = "Boss Arena Teleporter\n(locked: keep following the story)";
+        public string queueLockedText = "The Trial Gate\n(asleep: keep following the story)";
 
         private bool QueueUnlocked()
         {
@@ -3850,9 +3850,9 @@ namespace WizardsVRC
                     else if (phase == BattleManager.PHASE_QUEUE) padLabel.text = "The fight starts in " + manager.SecondsLeft().ToString() + "s\nWizards in the ring: " + manager.QueueCount().ToString() + " / 4";
                     else padLabel.text = "Battle in progress";
                 }
-                else if (phase == BattleManager.PHASE_IDLE) padLabel.text = "Boss Arena Teleporter\nStep on the pad (up to 4 wizards)";
+                else if (phase == BattleManager.PHASE_IDLE) padLabel.text = "The Trial Gate\nStep in to face Gloomfang";
                 else if (phase == BattleManager.PHASE_QUEUE)
-                    padLabel.text = "Teleporting in " + manager.SecondsLeft().ToString() + "s\nWizards: " + manager.QueueCount().ToString() + " / 4";
+                    padLabel.text = "The gate opens in " + manager.SecondsLeft().ToString() + "s\nWizards: " + manager.QueueCount().ToString() + " / 4";
                 else padLabel.text = "Battle in progress\nPlease wait";
             }
             if (_inBattle && statusLabel != null) statusLabel.text = StatusText();

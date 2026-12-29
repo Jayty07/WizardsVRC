@@ -161,9 +161,13 @@ namespace WizardsVRC.EditorTools
                 e.passage.there = gate.tunnel.mid;
                 gate.tunnel.passage.there = e.mid;
                 gate.gate.openIfStarted = QuestsInZone(z, wb.data);
-                inDoor = gate.front.gameObject;
-                outDoor = e.front.gameObject;
+                // (The quest arrow leads right through; its beam of light stands outside, where it can be seen.)
+                inDoor = gate.tunnel.through.gameObject;
+                outDoor = e.through.gameObject;
+                wb.guideBeams[inDoor.transform] = gate.front;
+                wb.guideBeams[outDoor.transform] = e.front;
                 if (z.dungeonZone) DungeonZone(root, g, z, new Vector2Int(-1, -1), openDir, spawn, gate, e, tm[0], gold, W, H, qm, wb.data, wb.behaviours, paper);
+                if (z.dungeonZone) inDoor = gate.tunnel.root.Find("DungeonSigil").gameObject;
                 sky.hubBearing = BearingOf(gate.tunnel.root.position);
                 sky.ownBearing = BearingOf(e.root.localPosition);
             }
@@ -177,6 +181,7 @@ namespace WizardsVRC.EditorTools
             wb.skyAreas.Add(sky);
             int parentArea = -1;
             if (homeTown != null && _townArea.ContainsKey(homeTown.zoneKey)) parentArea = _townArea[homeTown.zoneKey];
+            wb.areaHere = wb.areaMin.Count + 1;
             wb.areaMin.Add(root.position.y - 50f);
             wb.areaMax.Add(root.position.y + 60f);
             Vector2 gMin, gMax;

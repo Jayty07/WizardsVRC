@@ -10,11 +10,11 @@ using WizardsVRC.EditorTools.WorldData;
 namespace WizardsVRC.EditorTools
 {
     /// <summary>
-    /// Nobody gets stuck. There are always places you can step off into (behind a row of houses, down a bank, on somebody's
+    /// Nobody gets stuck, and nobody loses their way. There are always places you can step off into (behind a row of houses, down a bank, on somebody's
     /// roof) and then not walk out of: nobody in VR jumps, and a step up of a third of a metre is the most anyone can take.
-    ///   - WizardsVRC > Find Places With No Way Back walks everywhere a player could get to in the open scene, zone by zone,
-    ///     and writes what it finds to WorldData/Footing/(zone).txt. A ledge low enough gets a ramp nobody sees; the rest are
-    ///     boxes ("snares").
+    ///   - WizardsVRC > Walk Every Zone goes everywhere a player could get to in the open scene, zone by zone, and writes what
+    ///     it finds to WorldData/Footing/(zone).txt. A ledge low enough gets a ramp nobody sees; the rest are boxes ("snares").
+    ///     The same file has the ways through the zone, for the quest guide (WizardsVRCSceneBuilder.Ways.cs).
     ///   - Building the world reads those files: the ramps are laid (LayFooting), and the boxes go to the LocationKeeper,
     ///     which carries you back to where you last stood well if you've stood in one for a few seconds.
     /// A file is only good for the layout it was made from (its first line is that layout's fingerprint): after laying a zone
@@ -25,8 +25,8 @@ namespace WizardsVRC.EditorTools
         private const string FootingDir = "Assets/WizardsVRC/WorldData/Footing";
         private const float MostStep = 0.36f;           // how high anyone can step up
         private const float MostRamp = 0.95f;           // a ledge higher than this gets no ramp
-        /// <summary>Every zone's boxes, in the world's own metres (WireArrival gives them to the LocationKeeper).</summary>
-        private static readonly List<Bounds> _snares = new List<Bounds>();
+        /// <summary>Every zone's boxes, in the world's own metres, with the zone they're in (WireArrival gives them to the LocationKeeper).</summary>
+        private static readonly List<KeyValuePair<Transform, Bounds>> _snares = new List<KeyValuePair<Transform, Bounds>>();
 
         private static Vector3 Trio(string s)
         {
@@ -56,16 +56,33 @@ namespace WizardsVRC.EditorTools
             string print = Fingerprint(layout);
             if (!lines.Any(l => l == "h|" + print))
             {
-                Debug.LogWarning("[WizardsVRC] " + name + " has been laid out again since its places with no way back were found: they're left out. Once the world is built, run WizardsVRC > Find Places With No Way Back and build again.");
+                Debug.LogWarning("[WizardsVRC] " + name + " has been laid out again since it was last walked: its unseen ramps, its places with no way back and its ways (the quest arrow points straight at things there) are left out. Once the world is built, run WizardsVRC > Walk Every Zone and build again.");
                 return;
             }
             Transform t = null;
+            var ways = new ZoneWays { name = name, roads = layout.Contains("\nr|") };
             foreach (string l in lines)
             {
                 string[] f = l.Split('|');
                 if (f.Length < 3) continue;
+                if (f[0] == "s")
+                {
+                    int i = ways.spots.Count;
+                    ways.spots.Add(root.TransformPoint(Trio(f[1])));
+                    while (ways.links.Count <= i) ways.links.Add(new List<KeyValuePair<int, float>>());
+                    foreach (string n in f[2].Split(new[] { ',' }, System.StringSplitOptions.RemoveEmptyEntries))
+                    {
+                        string[] to = n.Split('*');
+                        int j = int.Parse(to[0], CultureInfo.InvariantCulture);
+                        float counts = to.Length > 1 ? float.Parse(to[1], CultureInfo.InvariantCulture) : 1f;
+                        while (ways.links.Count <= j) ways.links.Add(new List<KeyValuePair<int, float>>());
+                        ways.links[i].Add(new KeyValuePair<int, float>(j, counts));
+                        ways.links[j].Add(new KeyValuePair<int, float>(i, counts));
+                    }
+                    continue;
+                }
                 Vector3 a = Trio(f[1]), b = Trio(f[2]);
-                if (f[0] == "b") _snares.Add(new Bounds(root.TransformPoint((a + b) * 0.5f), b - a));
+                if (f[0] == "b") _snares.Add(new KeyValuePair<Transform, Bounds>(root, new Bounds(root.TransformPoint((a + b) * 0.5f), b - a)));
                 if (f[0] != "r") continue;
                 if (t == null) t = Child(root, "Footing", Vector3.zero);
                 Transform ramp = Child(t, "LedgeRamp", (a + b) * 0.5f);
@@ -73,38 +90,59 @@ namespace WizardsVRC.EditorTools
                 ramp.localPosition -= ramp.localRotation * new Vector3(0f, 0.05f, 0f);
                 ramp.gameObject.AddComponent<BoxCollider>().size = new Vector3(1f, 0.1f, (b - a).magnitude);
             }
+            if (ways.spots.Count > 0) _ways.Add(ways);
         }
 
-        /// <summary>The boxes, sorted by the place they're in.</summary>
+        /// <summary>The boxes, zone by zone.</summary>
         internal static void WireSnares(LocationKeeper keeper)
         {
             var min = new List<Vector3>();
             var max = new List<Vector3>();
             var from = new List<int> { 0 };
-            var left = new List<Bounds>(_snares);
-            for (int i = 0; i < keeper.safeMin.Length; i++)
+            var low = new List<Vector3>();
+            var high = new List<Vector3>();
+            foreach (var zone in _snares.GroupBy(s => s.Key))
             {
-                var place = new Bounds();
-                place.SetMinMax(keeper.safeMin[i], keeper.safeMax[i]);
-                foreach (var b in left.Where(q => place.Contains(q.center)).ToArray())
+                Bounds all = zone.First().Value;
+                foreach (var s in zone)
                 {
-                    min.Add(b.min);
-                    max.Add(b.max);
-                    left.Remove(b);
+                    min.Add(s.Value.min);
+                    max.Add(s.Value.max);
+                    all.Encapsulate(s.Value);
                 }
                 from.Add(min.Count);
+                low.Add(all.min);
+                high.Add(all.max);
             }
             keeper.snareMin = min.ToArray();
             keeper.snareMax = max.ToArray();
             keeper.snareFrom = from.ToArray();
-            if (min.Count > 0) Debug.Log("[WizardsVRC] " + min.Count + " boxes nobody could walk out of: whoever gets into one is carried back.");
+            keeper.snareLow = low.ToArray();
+            keeper.snareHigh = high.ToArray();
+            if (min.Count > 0) Debug.Log("[WizardsVRC] " + min.Count + " boxes nobody could walk out of, in " + low.Count + " zones: whoever gets into one is carried back.");
             _snares.Clear();
+            foreach (var s in Object.FindObjectsOfType<Seat>(true)) s.keeper = keeper;
+            foreach (var r in Object.FindObjectsOfType<RidePlace>(true)) r.keeper = keeper;
+        }
+
+        /// <summary>An area stays on as far out as its boxes reach, or the ground would go from under somebody's feet before they're carried back.</summary>
+        private static void ReachSnares(List<GameObject> areas, List<Bounds> bounds)
+        {
+            foreach (var s in _snares)
+                for (int i = 0; i < areas.Count; i++)
+                {
+                    if (areas[i] == null || areas[i].transform.root != s.Key.root) continue;
+                    Bounds b = bounds[i];
+                    b.Encapsulate(s.Value.min - new Vector3(3f, 3f, 3f));
+                    b.Encapsulate(s.Value.max + new Vector3(3f, 6f, 3f));
+                    bounds[i] = b;
+                }
         }
 
         // ------------------------------------------------------------------ finding them
 
         /// <summary>Walks everywhere somebody could get to from a zone's way in, and sees whether they could walk back.</summary>
-        internal sealed class SnareHunt
+        internal sealed partial class SnareHunt
         {
             /// <summary>The floor's height under a place, looked for from so far over it to so far under it (NaN: none).</summary>
             public System.Func<Vector3, float, float, float> floor;
@@ -122,6 +160,8 @@ namespace WizardsVRC.EditorTools
             public readonly List<Bounds> boxes = new List<Bounds>();
             public readonly List<string> report = new List<string>();
             public int places, stuck, uncovered;
+            /// <summary>Told everywhere it got to, and from which of those places there's a way back (for anybody who wants to know).</summary>
+            public System.Action<List<Vector3>, bool[]> walked;
 
             // Every place looked at: where it is, its square, the (up to four) places next to it that can be stepped to, and a
             // chain of those it can be reached from. The places over one another in a square are a chain too.
@@ -171,8 +211,22 @@ namespace WizardsVRC.EditorTools
                 return y;
             }
 
+            private readonly List<BoxCollider> _passages = new List<BoxCollider>();
+
+            /// <summary>Is this where a tunnel's passage takes you to its other end? (Nobody gets any further in, whatever's behind.)</summary>
+            private bool Whisked(Vector3 p)
+            {
+                foreach (var b in _passages)
+                {
+                    Vector3 l = b.transform.InverseTransformPoint(p + Vector3.up) - b.center, h = b.size * 0.5f;
+                    if (Mathf.Abs(l.x) < h.x && Mathf.Abs(l.y) < h.y && Mathf.Abs(l.z) < h.z) return true;
+                }
+                return false;
+            }
+
             public void Run()
             {
+                foreach (var t in root.root.GetComponentsInChildren<TunnelPassage>(true)) { var b = t.GetComponent<BoxCollider>(); if (b != null) _passages.Add(b); }
                 float y = floor(start, 1.5f, 4f);
                 if (float.IsNaN(y)) { report.Add("nothing to stand on where players come in"); return; }
                 float bottom = root.position.y - 60f;
@@ -188,7 +242,7 @@ namespace WizardsVRC.EditorTools
                         y = Step(p, g);
                         if (float.IsNaN(y) || y < bottom) continue;
                         g.y = y;
-                        if (blocked(g)) continue;
+                        if (blocked(g) || Whisked(g)) continue;
                         Vector3 m = (p + g) * 0.5f;
                         m.y = Mathf.Max(p.y, g.y);
                         if (blocked(m)) continue;
@@ -207,8 +261,16 @@ namespace WizardsVRC.EditorTools
                 Ramps();
                 Boxes();
                 for (int i = 0; i < places; i++) if (!_ok[i] && !known.Any(b => b.Contains(_at[i] + Vector3.up * 0.02f))) uncovered++;
-                _at = null; _key = null; _to = _from = _next = _who = _over = null; _column = null; _ok = null;          // (it's a lot)
+                _from = _next = _who = null;          // (it's a lot)
+                _lo = _hi = Local(_at[0]);
+                for (int i = 0; i < places; i++) if (_ok[i]) { _lo = Vector3.Min(_lo, Local(_at[i])); _hi = Vector3.Max(_hi, Local(_at[i])); }
+                Spots();
+                if (walked != null) walked(_at, _ok);
+                _at = null; _key = null; _to = _over = null; _column = null; _ok = null;
             }
+
+            // From where to where you can walk (the zone's own metres).
+            private Vector3 _lo, _hi;
 
             /// <summary>Everywhere this place can be walked to from has a way back, if this one has.</summary>
             private void Reaches(int i)
@@ -410,11 +472,16 @@ namespace WizardsVRC.EditorTools
             public string Paper(string print)
             {
                 var s = new StringBuilder();
-                s.Append("# Where somebody could get into in " + name + " and not walk out of again, and what's done about it: r a ramp nobody sees (foot, top), b a box whoever stands in is carried back from (two corners).\n");
-                s.Append("# Written by WizardsVRC > Find Places With No Way Back. It's only good for the layout with this fingerprint:\n");
+                s.Append("# Where somebody could get into in " + name + " and not walk out of again, and what's done about it: r a ramp nobody sees (foot, top), b a box whoever stands in is carried back from (two corners). From where to where you can walk: e. And the ways through it: s a spot to walk by, and the later ones it's a straight walk to (*1.3: which counts for that much longer than it is, being off the road).\n");
+                s.Append("# Written by WizardsVRC > Walk Every Zone. It's only good for the layout with this fingerprint:\n");
                 s.Append("h|" + print + "\n");
+                s.Append("e|" + Say3(_lo) + "|" + Say3(_hi) + "\n");
                 foreach (var r in ramps) s.Append("r|" + Say3(r[0]) + "|" + Say3(r[1]) + "\n");
                 foreach (var b in boxes) s.Append("b|" + Say3(b.min) + "|" + Say3(b.max) + "\n");
+                var to = new List<string>[spots.Count];
+                for (int i = 0; i < links.Count; i++)
+                    (to[links[i][0]] ?? (to[links[i][0]] = new List<string>())).Add(links[i][1] + (counts[i] < 1.04f ? "" : "*" + counts[i].ToString("0.0#", CultureInfo.InvariantCulture)));
+                for (int i = 0; i < spots.Count; i++) s.Append("s|" + Say3(Local(spots[i])) + "|" + (to[i] == null ? "" : string.Join(",", to[i])) + "\n");
                 return s.ToString();
             }
         }
@@ -445,13 +512,13 @@ namespace WizardsVRC.EditorTools
             return found;
         }
 
-        [MenuItem("WizardsVRC/Find Places With No Way Back")]
-        private static void FindSnares()
+        [MenuItem("WizardsVRC/Walk Every Zone")]
+        private static void WalkEveryZone()
         {
             var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
             var keeper = Object.FindObjectOfType<LocationKeeper>(true);
             var zones = PaperZonesInScene(scene.GetRootGameObjects());
-            if (zones.Count == 0) { EditorUtility.DisplayDialog("Places with no way back", "There's no world in this scene. Build it first (WizardsVRC > Rebuild MainWorld Scene).", "OK"); return; }
+            if (zones.Count == 0) { EditorUtility.DisplayDialog("Walk Every Zone", "There's no world in this scene. Build it first (WizardsVRC > Rebuild MainWorld Scene).", "OK"); return; }
             Directory.CreateDirectory(FootingDir);
             var said = new StringBuilder();
             var was = scene.GetRootGameObjects().ToDictionary(g => g, g => g.activeSelf);
@@ -463,21 +530,21 @@ namespace WizardsVRC.EditorTools
                 for (int i = 0; i < zones.Count; i++)
                 {
                     string n = zones[i].Key[0];
-                    if (EditorUtility.DisplayCancelableProgressBar("Places with no way back", "Walking round " + n + " (" + (i + 1) + " of " + zones.Count + ")", (float)i / zones.Count)) break;
+                    if (EditorUtility.DisplayCancelableProgressBar("Walk Every Zone", "Walking round " + n + " (" + (i + 1) + " of " + zones.Count + ")", (float)i / zones.Count)) break;
                     Transform root = zones[i].Value.Key;
                     root.root.gameObject.SetActive(true);
                     foreach (var t in root.GetComponentsInChildren<Transform>(true))
                     {
                         if ((t.name == "Within" || t.name == "HubMeshes") && !t.gameObject.activeSelf) { t.gameObject.SetActive(true); on.Add(t.gameObject); }
-                        // (what's shut on purpose, and who walks about)
-                        if (t.name != "Portcullis" && !t.name.StartsWith("QuestGate") && !t.name.StartsWith("Npc_") && !t.name.StartsWith("NPC_") && !t.name.StartsWith("Enemy")) continue;
+                        // (what's shut on purpose, who walks about, and the ramps there are already: they're found afresh)
+                        if (t.name != "Portcullis" && t.name != "Footing" && !t.name.StartsWith("QuestGate") && !t.name.StartsWith("Npc_") && !t.name.StartsWith("NPC_") && !t.name.StartsWith("Enemy")) continue;
                         foreach (var c in t.GetComponentsInChildren<Collider>(true)) if (c.enabled) { c.enabled = false; off.Add(c); }
                     }
                     Physics.SyncTransforms();
                     RaycastHit hit;
                     var hunt = new SnareHunt
                     {
-                        name = n, root = root, start = zones[i].Value.Value, cell = float.Parse(zones[i].Key[2], CultureInfo.InvariantCulture),
+                        name = n, root = root, layout = File.ReadAllText(zones[i].Key[1] + "/" + n + ".txt"), start = zones[i].Value.Value, cell = float.Parse(zones[i].Key[2], CultureInfo.InvariantCulture),
                         floor = (p, up, down) => Physics.Raycast(p + Vector3.up * up, Vector3.down, out hit, up + down, ~(1 << 2), QueryTriggerInteraction.Ignore) ? hit.point.y : float.NaN,
                         blocked = p => Physics.CheckCapsule(p + Vector3.up * (MostStep + 0.2f), p + Vector3.up * 1.45f, 0.2f, ~(1 << 2), QueryTriggerInteraction.Ignore),
                     };
@@ -485,7 +552,7 @@ namespace WizardsVRC.EditorTools
                         for (int k = 0; k < keeper.snareMin.Length; k++) { var b = new Bounds(); b.SetMinMax(keeper.snareMin[k], keeper.snareMax[k]); hunt.known.Add(b); }
                     hunt.Run();
                     File.WriteAllText(FootingDir + "/" + n + ".txt", hunt.Paper(Fingerprint(File.ReadAllText(zones[i].Key[1] + "/" + n + ".txt"))));
-                    said.Append(n + ": " + hunt.places + " places, " + hunt.stuck + " with no way back; " + hunt.ramps.Count + " ramps, " + hunt.boxes.Count + " boxes\n" + string.Join("", hunt.report.Select(l => "    " + l + "\n")));
+                    said.Append(n + ": " + hunt.places + " places, " + hunt.stuck + " with no way back; " + hunt.ramps.Count + " ramps, " + hunt.boxes.Count + " boxes; " + hunt.spots.Count + " spots and " + hunt.links.Count + " straight walks between them for the guide\n" + string.Join("", hunt.report.Select(l => "    " + l + "\n")));
                     root.root.gameObject.SetActive(false);
                 }
             }
@@ -497,7 +564,7 @@ namespace WizardsVRC.EditorTools
                 EditorUtility.ClearProgressBar();
             }
             AssetDatabase.Refresh();
-            Debug.Log("[WizardsVRC] Places with no way back (WorldData/Footing). Build the world again to put them right.\n" + said);
+            Debug.Log("[WizardsVRC] Every zone walked (WorldData/Footing). Build the world again to put its places with no way back right and to give the guide its ways.\n" + said);
         }
     }
 }

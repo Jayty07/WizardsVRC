@@ -51,7 +51,6 @@ namespace WizardsVRC.EditorTools
             DressSign(liftSign, 1100f, 200f);
             Transform vaultReturn = Child(zoneRoot, "RoofLiftReturn", liftAt + face * 3.2f + new Vector3(0, 0.1f, 0));
             vaultReturn.localRotation = Quaternion.LookRotation(face);
-            wb.monsterTargets[boss] = lift;
 
             // ---- the roof, far away
             var root = new GameObject("CasinoRoof_" + z.zoneKey).transform;
@@ -83,6 +82,9 @@ namespace WizardsVRC.EditorTools
             downSign.color = new Color(1f, 0.85f, 0.4f);
             DressSign(downSign, 900f, 150f);
 
+            wb.GuideArea(new Bounds(root.position + new Vector3(0f, 20f, 0f), new Vector3(RoofHalf * 2f + 20f, 60f, RoofHalf * 2f + 20f)),
+                lift, "Roof Lift", down, "Lift down to the vault", wb.areaHere);
+
             // ---- the fight in the ring at the middle of the deck
             string name = z.zoneKey + "_Roof" + index;
             var client = MakeEncounter(systems, name, cardDb, itemDb, playerState, arrival, e.roster.ToArray(), false, encounters);
@@ -91,6 +93,7 @@ namespace WizardsVRC.EditorTools
             m.queueSeconds = 6;
             Transform spot = Child(root, "RoofRing", new Vector3(0, 0.05f, 2f));
             m.ringSpots = new[] { spot };
+            wb.MeetsMonster(boss, spot);
             client.questManager = qm;
             BuildEncounter(root, spot.localPosition, name, client, 0);
             client.encounterRoot = root.Find("Encounter" + name);

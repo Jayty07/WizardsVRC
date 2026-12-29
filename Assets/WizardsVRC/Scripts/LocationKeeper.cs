@@ -50,10 +50,13 @@ namespace WizardsVRC
         public Vector3[] blockedMin;
         public Vector3[] blockedMax;
 
-        [Tooltip("World-space boxes with no way out on foot, place by place: those of safe box i are number snareFrom[i] up to snareFrom[i + 1].")]
+        [Tooltip("World-space boxes with no way out on foot, zone by zone: those of zone i are number snareFrom[i] up to snareFrom[i + 1], and " +
+                 "lie between snareLow[i] and snareHigh[i].")]
         public Vector3[] snareMin;
         public Vector3[] snareMax;
         public int[] snareFrom;
+        public Vector3[] snareLow;
+        public Vector3[] snareHigh;
         [Tooltip("Stand in one this long (seconds) and you're carried back.")]
         public float snareSeconds = 3f;
 
@@ -201,11 +204,11 @@ namespace WizardsVRC
         /// <summary>Is this somewhere nobody could walk out of?</summary>
         public bool Snared(Vector3 p)
         {
-            if (snareMin == null || snareMax == null || snareFrom == null || safeMin == null) return false;
+            if (snareMin == null || snareMax == null || snareFrom == null || snareLow == null || snareHigh == null) return false;
             float x = p.x, y = p.y, z = p.z;
-            for (int i = 0; i < safeMin.Length && i + 1 < snareFrom.Length; i++)
+            for (int i = 0; i < snareLow.Length && i + 1 < snareFrom.Length; i++)
             {
-                Vector3 a = safeMin[i], b = safeMax[i];
+                Vector3 a = snareLow[i], b = snareHigh[i];
                 if (y < a.y || y > b.y || x < a.x || x > b.x || z < a.z || z > b.z) continue;
                 int end = snareFrom[i + 1];
                 for (int k = snareFrom[i]; k < end; k++)
@@ -219,9 +222,20 @@ namespace WizardsVRC
             return false;
         }
 
+        // How many seats you're in (moving from one to the next, you may be in both for a moment).
+        private int _seats;
+
+        public void SatDown() { _seats++; }
+
+        public void GotUp()
+        {
+            _seats = Mathf.Max(0, _seats - 1);
+            _snaredSince = 0f;
+        }
+
         private void Footing()
         {
-            if (snareMin == null || snareMin.Length == 0) return;
+            if (snareMin == null || snareMin.Length == 0 || _seats > 0) return;
             VRCPlayerApi me = Networking.LocalPlayer;
             if (Busy() || !Utilities.IsValid(me)) { _snaredSince = 0f; return; }
             if (!me.IsPlayerGrounded()) return;
@@ -327,6 +341,7 @@ namespace WizardsVRC
         {
             if (_travelling) return;
             _travelling = true;
+            _seats = 0;
             _hasDest = hasDest;
             _dest = pos;
             _destYaw = yaw;

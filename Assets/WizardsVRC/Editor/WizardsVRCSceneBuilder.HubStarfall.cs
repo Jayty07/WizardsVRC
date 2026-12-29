@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UdonSharp;
 using UdonSharpEditor;
 using UnityEngine;
@@ -73,6 +74,9 @@ namespace WizardsVRC.EditorTools
             {
                 if (l == null || l.kind != LandmarkKind.ArenaPad || pad == null) continue;
                 hub.padPos = pad.pos;
+                // (Its face to the middle of the yard.)
+                HubMark yard = paper.Marks("ring").OrderBy(r => (r.pos - pad.pos).sqrMagnitude).FirstOrDefault();
+                if (yard != null) hub.padYaw = Mathf.Atan2(yard.pos.x - pad.pos.x, yard.pos.z - pad.pos.z) * Mathf.Rad2Deg;
                 hub.padRequiredQuest = l.requiredQuest;
                 hub.padLockedHint = l.lockedHint ?? "";
             }

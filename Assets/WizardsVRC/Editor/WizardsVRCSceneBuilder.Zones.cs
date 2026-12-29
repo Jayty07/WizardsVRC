@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UdonSharp;
 using UdonSharpEditor;
 using UnityEngine;
@@ -37,7 +38,27 @@ namespace WizardsVRC.EditorTools
             public readonly Dictionary<string, int> pointIds = new Dictionary<string, int>();
             public readonly Dictionary<string, Transform> pointTargets = new Dictionary<string, Transform>();
             public readonly Dictionary<string, string> pointLabels = new Dictionary<string, string>();
-            public readonly Dictionary<int, Transform> monsterTargets = new Dictionary<int, Transform>();
+            /// <summary>Everywhere a wizard alone meets a monster (its beat, or the ring it's fought in), in the order they're built.</summary>
+            public readonly List<KeyValuePair<int, Transform>> monsterSpots = new List<KeyValuePair<int, Transform>>();
+            /// <summary>Monsters that only come along in a fight for several wizards, and where.</summary>
+            public readonly Dictionary<int, Transform> monsterFollowers = new Dictionary<int, Transform>();
+
+            public void MeetsMonster(int id, Transform where) { monsterSpots.Add(new KeyValuePair<int, Transform>(id, where)); }
+
+            /// <summary>Where to send somebody to fight this monster: in the zone the quest is about if it's met there, else wherever it is.</summary>
+            public Transform MonsterTarget(int id, List<Transform> about)
+            {
+                Transform first = null;
+                foreach (var s in monsterSpots)
+                {
+                    if (s.Key != id) continue;
+                    foreach (var a in about) if (a != null && a.root == s.Value.root) return s.Value;
+                    if (first == null) first = s.Value;
+                }
+                if (first == null) monsterFollowers.TryGetValue(id, out first);
+                return first;
+            }
+
             public readonly List<float> areaMin = new List<float>(), areaMax = new List<float>();
             /// <summary>Each area's ground rectangle (x, z) for the quest guide; min > max = any (only open worlds have one).</summary>
             public readonly List<Vector2> areaMinXZ = new List<Vector2>(), areaMaxXZ = new List<Vector2>();
@@ -47,8 +68,27 @@ namespace WizardsVRC.EditorTools
             public readonly List<Vector4> wells = new List<Vector4>();
             public readonly List<Transform> areaIn = new List<Transform>(), areaOut = new List<Transform>();
             public readonly List<string> areaInNames = new List<string>(), areaOutNames = new List<string>();
-            /// <summary>Guide area each area's way in stands in (-1 = the castle, 0 = the keep interior, else 1 + index).</summary>
+            /// <summary>Where the quest guide's beam of light stands for a way in or out that's hidden inside a tunnel: before its mouth.</summary>
+            public readonly Dictionary<Transform, Transform> guideBeams = new Dictionary<Transform, Transform>();
+            /// <summary>Guide area each area's way in stands in (-1 = the castle, 0 = the keep interior, -2 = the portal room, else 1 + index).</summary>
             public readonly List<int> areaParent = new List<int>();
+            /// <summary>The guide's number for the street or town being built (what its tower and its other far places are reached from).</summary>
+            public int areaHere = -1;
+
+            /// <summary>Another place the quest guide leads into and out of. Its number, for whatever is reached from inside it.</summary>
+            public int GuideArea(Bounds box, Transform way, string wayName, Transform back, string backName, int parent)
+            {
+                areaMin.Add(box.min.y);
+                areaMax.Add(box.max.y);
+                areaMinXZ.Add(new Vector2(box.min.x, box.min.z));
+                areaMaxXZ.Add(new Vector2(box.max.x, box.max.z));
+                areaIn.Add(way);
+                areaOut.Add(back);
+                areaInNames.Add(wayName);
+                areaOutNames.Add(backName);
+                areaParent.Add(parent);
+                return areaMin.Count;
+            }
             /// <summary>Zone roots and their bounds for the AreaCuller.</summary>
             public readonly List<GameObject> cullRoots = new List<GameObject>();
             public readonly List<Bounds> cullBounds = new List<Bounds>();
@@ -371,13 +411,19 @@ namespace WizardsVRC.EditorTools
                 e.passage.there = gate.tunnel.mid;
                 gate.tunnel.passage.there = e.mid;
                 gate.gate.openIfStarted = QuestsInZone(z, wb.data);
-                inDoor = gate.front.gameObject;
-                outDoor = e.front.gameObject;
+                // (The quest arrow leads right through; its beam of light stands outside, where it can be seen.)
+                inDoor = gate.tunnel.through.gameObject;
+                outDoor = e.through.gameObject;
+                wb.guideBeams[inDoor.transform] = gate.front;
+                wb.guideBeams[outDoor.transform] = e.front;
                 // A dungeon zone isn't walked into: its sigil stands before the other end of the tunnel, whose portcullis
                 // stays down; the party arrives here together, and this tunnel is their way out (WizardsVRCSceneBuilder.Dungeon.cs).
                 if (z.dungeonZone)
+                {
                     DungeonZone(root, g, z, start, openDir, spawn, gate, e, tm[0], PMat("Gold", new Color(1f, 0.78f, 0.2f), 1f, new Color(0.25f, 0.18f, 0f)),
                         W, H, qm, wb.data, wb.behaviours);
+                    inDoor = gate.tunnel.root.Find("DungeonSigil").gameObject;
+                }
                 sky.hubBearing = BearingOf(gate.tunnel.root.position);
                 sky.ownBearing = BearingOf(e.root.localPosition);
             }
@@ -410,6 +456,7 @@ namespace WizardsVRC.EditorTools
             sky.world = z.world;
             int parentArea = -1;
             if (homeTown != null && _townArea.ContainsKey(homeTown.zoneKey)) parentArea = _townArea[homeTown.zoneKey];
+            wb.areaHere = wb.areaMin.Count + 1;
             wb.areaMin.Add(root.position.y - 50f);
             wb.areaMax.Add(root.position.y + 60f);
             Vector2 gMin, gMax;
@@ -957,6 +1004,8 @@ namespace WizardsVRC.EditorTools
             var box = thing.AddComponent<BoxCollider>();
             box.center = b.center;
             box.size = Vector3.Max(b.size * 0.95f, Vector3.one * 0.9f);
+            // (Something flat on the ground, or that has a stand of its own to bump into: the box is only for clicking.)
+            box.isTrigger = stays != null || b.max.y < 0.6f;
             labelY = b.max.y + 0.7f;
             return thing;
         }
@@ -1160,6 +1209,7 @@ namespace WizardsVRC.EditorTools
                 {
                     var route = g.PatrolRoute(e.PatrolSymbol, out loop, out ok);
                     if (route != null && route.Count >= 2) foreach (var c in ZoneGrid.Corners(route, loop)) corners.Add(g.Local(c));
+                    if (corners.Count >= 2 && !string.IsNullOrEmpty(z.hubPaper)) ClearBeat(root, corners, loop, home.localPosition, z.displayName + "'s " + e.key);
                 }
                 Transform patrol = Child(root, "Patrol_" + e.key, Vector3.zero);
                 if (corners.Count >= 2)
@@ -1211,8 +1261,48 @@ namespace WizardsVRC.EditorTools
                 // (Where walks and bridges pass over a beat, only those down on its own floor are met.)
                 if (plan != null) wd.aggroHeight = 2.4f;
             }
-            foreach (int id in roster) if (!wb.monsterTargets.ContainsKey(id)) wb.monsterTargets[id] = guideTarget;
+            // Whom a wizard alone would meet here: a boss comes without its followers, and in the street it's whoever walks the beat.
+            var alone = new HashSet<int>();
+            if (e.wanderers <= 0 || cardDb.IsBossMonster(roster[0])) alone.Add(roster[0]);
+            else for (int w = 0; w < e.wanderers; w++) alone.Add(roster[w % roster.Count]);
+            foreach (int id in alone) wb.MeetsMonster(id, guideTarget);
+            foreach (int id in roster) if (!wb.monsterFollowers.ContainsKey(id)) wb.monsterFollowers[id] = guideTarget;
             return lanes;
+        }
+
+        /// <summary>
+        /// A hub's practice round, on the floor as it really is there and clear of whatever stands in the yard: drawn in toward
+        /// its ring a little at a time till nothing's in its way.
+        /// </summary>
+        private static void ClearBeat(Transform root, List<Vector3> corners, bool loop, Vector3 ring, string name)
+        {
+            Physics.SyncTransforms();
+            RaycastHit hit;
+            for (float s = 1f; s > 0.45f; s -= 0.05f)
+            {
+                var at = new List<Vector3>();
+                foreach (Vector3 c in corners)
+                {
+                    Vector3 p = root.TransformPoint(Vector3.Lerp(ring, new Vector3(c.x, ring.y, c.z), s));
+                    if (Physics.Raycast(p + Vector3.up * 1.2f, Vector3.down, out hit, 2.4f, ~0, QueryTriggerInteraction.Ignore)) at.Add(hit.point);
+                }
+                bool clear = at.Count == corners.Count;
+                for (int i = 0; clear && i < (loop ? at.Count : at.Count - 1); i++)
+                {
+                    Vector3 a = at[i], b = at[(i + 1) % at.Count];
+                    int paces = Mathf.Max(1, Mathf.CeilToInt(Vector3.Distance(a, b) / 0.5f));
+                    for (int k = 0; clear && k <= paces; k++)
+                    {
+                        Vector3 q = Vector3.Lerp(a, b, (float)k / paces);
+                        clear = Physics.Raycast(q + Vector3.up * 1.2f, Vector3.down, out hit, 2.4f, ~0, QueryTriggerInteraction.Ignore) && Mathf.Abs(hit.point.y - q.y) < 0.2f &&
+                                !Physics.CheckCapsule(hit.point + Vector3.up * 0.8f, hit.point + Vector3.up * 1.4f, 0.5f, ~0, QueryTriggerInteraction.Ignore);
+                    }
+                }
+                if (!clear) continue;
+                for (int i = 0; i < corners.Count; i++) corners[i] = root.InverseTransformPoint(at[i]);
+                return;
+            }
+            Debug.LogWarning("[WizardsVRC World] " + name + ": there's always something in the way of its round.");
         }
 
         /// <summary>
@@ -1259,6 +1349,9 @@ namespace WizardsVRC.EditorTools
                 if (ProfessorShots[ps] != null && !wb.npcShots.ContainsKey(key)) wb.npcShots[key] = ProfessorShots[ps];
                 if (!wb.npcNames.ContainsKey(key)) wb.npcNames[key] = ProfessorNames[ps];
             }
+            // The Headmaster has his part in the quests too, in his study.
+            wb.npcShots[WorldValidator.Headmaster] = HeadmasterShots;
+            wb.npcNames[WorldValidator.Headmaster] = HeadmasterName;
             var quests = new List<QuestEntry>();
             var seen = new HashSet<int>();
             foreach (var ql in wb.data.questlines)
@@ -1303,6 +1396,13 @@ namespace WizardsVRC.EditorTools
                     offerCs[id] = QuestDialogue(qm, wb, "Quest" + id + "_Offer", q.giverNpc, q.offerDialogue,
                         string.IsNullOrEmpty(q.offerVoicePrefix) ? "q" + id + "_offer" : q.offerVoicePrefix);
 
+                // (Whom and what else this quest is about, to tell which zone's monsters it means.)
+                var about = new List<Transform>();
+                foreach (var st in q.steps)
+                {
+                    Transform at;
+                    if (wb.npcTargets.TryGetValue(st.npc ?? "", out at) || wb.pointTargets.TryGetValue(st.point ?? "", out at)) about.Add(at);
+                }
                 for (int s = 0; s < q.steps.Count && s < MS; s++)
                 {
                     var st = q.steps[s];
@@ -1330,7 +1430,9 @@ namespace WizardsVRC.EditorTools
                         default:
                             type = st.kind == QuestStepKind.Defeat ? QuestManager.STEP_DEFEAT : (st.kind == QuestStepKind.Collect ? QuestManager.STEP_COLLECT : QuestManager.STEP_BOSS);
                             param = st.monsterId;
-                            wb.monsterTargets.TryGetValue(st.monsterId, out target);
+                            target = wb.MonsterTarget(st.monsterId, about);
+                            if (target != null && !wb.monsterSpots.Any(q2 => q2.Key == st.monsterId))
+                                Debug.LogError("[WizardsVRC World] Quest " + id + " '" + q.title + "' wants monster " + st.monsterId + " beaten, but a wizard alone never meets it: it only comes along in a fight for several.");
                             if (string.IsNullOrEmpty(label) && wb.data.monsters != null)
                             {
                                 var m = wb.data.monsters.Find(st.monsterId);
@@ -1420,6 +1522,42 @@ namespace WizardsVRC.EditorTools
             qm.requireIds = flat.ToArray();
         }
 
+        /// <summary>
+        /// What the quests need to know once everything stands: where each street NPC is and what the place is called, every ring
+        /// or beat a monster is met on, and the order the quests come in (by level, then the worlds' storylines, then the rest),
+        /// so there's always somebody to send you to next.
+        /// </summary>
+        private static void FinishQuests(QuestManager qm, WorldBuild wb, BattleClient arena)
+        {
+            int people = 0;
+            foreach (int id in wb.npcIds.Values) people = Mathf.Max(people, id - QuestManager.NPC_STREET_FIRST + 1);
+            qm.streetNpcTargets = new Transform[people];
+            qm.streetNpcNames = Enumerable.Repeat("", people).ToArray();
+            qm.streetNpcPlaces = Enumerable.Repeat("", people).ToArray();
+            foreach (var kv in wb.npcIds)
+            {
+                int k = kv.Value - QuestManager.NPC_STREET_FIRST;
+                Transform at;
+                if (k < 0 || !wb.npcTargets.TryGetValue(kv.Key, out at) || at == null) continue;
+                qm.streetNpcTargets[k] = at;
+                qm.streetNpcNames[k] = wb.npcNames[kv.Key];
+                foreach (var a in wb.skyAreas) if (a.root != null && at.IsChildOf(a.root.transform) && a.zone != null) qm.streetNpcPlaces[k] = a.zone.displayName;
+                if (qm.streetNpcPlaces[k].Length == 0 && at.root.name == "Hub") qm.streetNpcPlaces[k] = "Starfall Castle";
+            }
+
+            if (arena != null && arena.manager != null && arena.manager.roster.Length > 0 && arena.encounterRoot != null) wb.MeetsMonster(arena.manager.roster[0], arena.encounterRoot);
+            qm.monsterSpotIds = wb.monsterSpots.Select(s => s.Key).ToArray();
+            qm.monsterSpots = wb.monsterSpots.Select(s => s.Value).ToArray();
+
+            var story = new Dictionary<int, int>();
+            foreach (var w in wb.data.worlds)
+                if (w != null && w.includeInBuild)
+                    foreach (var sl in w.storylines)
+                        if (sl != null && sl.includeInBuild)
+                            foreach (var q in sl.quests) if (q != null && !story.ContainsKey(q.saveId)) story[q.saveId] = story.Count;
+            qm.questOrder = Enumerable.Range(0, qm.questTitles.Length).OrderBy(q => qm.questMinLevels[q]).ThenBy(q => story.ContainsKey(q) ? story[q] : 100000 + q).ToArray();
+        }
+
         private static bool HasLines(string[] lines)
         {
             if (lines == null) return false;
@@ -1495,35 +1633,74 @@ namespace WizardsVRC.EditorTools
 
         // ================================================================== guide areas
 
-        private static void ApplyGuideAreas(QuestGuide guide, WorldBuild wb, Transform interiorExit, Transform keepEntrance)
+        /// <summary>
+        /// Every place the arrow has to lead you into and out of, and the door for each: the Headmaster's study, the portal room
+        /// off it, the towns and streets, their towers and their other far places, and the trial's arena.
+        /// </summary>
+        private static void ApplyGuideAreas(QuestGuide guide, WorldBuild wb, Interior interior, Transform keepEntrance, Transform arenaGate)
         {
+            // The study first (0), then all the zones' (1 + index), then these two.
             var min = new List<float> { InteriorOrigin.y * 0.5f };
             var max = new List<float> { InteriorOrigin.y + 100f };
+            var minXZ = new List<Vector2> { new Vector2(1f, 1f) };
+            var maxXZ = new List<Vector2> { new Vector2(-1f, -1f) };
             var into = new List<Transform> { keepEntrance };
-            var outof = new List<Transform> { interiorExit };
-            var parents = new List<int> { -1 };
+            var outof = new List<Transform> { interior.exitDoor };
             var inNames = new List<string> { "Headmaster's Tower door" };
             var outNames = new List<string> { "Door to the castle grounds" };
+            var parents = new List<int> { -1 };
+            Vector3 hall = interior.root.TransformPoint(PortalRoomCenter);
+            int portal = wb.GuideArea(new Bounds(hall + new Vector3(0, 5f, 0), new Vector3(PortalRoomRadius * 2f + 3f, 14f, PortalRoomRadius * 2f + 3f)),
+                interior.root.Find("PortalRoomDoor"), "Door to the Portal Room", interior.root.Find("PortalRoom/StudyDoor"), "Door to the Headmaster's study", 0);
+            wb.GuideArea(new Bounds(ArenaOrigin + new Vector3(0, 45f, 0), new Vector3(170f, 210f, 120f)), arenaGate, "The Trial Gate", null, "", -1);
             min.AddRange(wb.areaMin);
             max.AddRange(wb.areaMax);
+            minXZ.AddRange(wb.areaMinXZ);
+            maxXZ.AddRange(wb.areaMaxXZ);
             into.AddRange(wb.areaIn);
             outof.AddRange(wb.areaOut);
             inNames.AddRange(wb.areaInNames);
             outNames.AddRange(wb.areaOutNames);
-            parents.AddRange(wb.areaParent);
-            guide.areaParents = parents.ToArray();
-            guide.areaMinY = min.ToArray();
-            guide.areaMaxY = max.ToArray();
-            var minXZ = new List<Vector2> { new Vector2(1f, 1f) };
-            var maxXZ = new List<Vector2> { new Vector2(-1f, -1f) };
-            minXZ.AddRange(wb.areaMinXZ);
-            maxXZ.AddRange(wb.areaMaxXZ);
-            guide.areaMinXZ = minXZ.ToArray();
-            guide.areaMaxXZ = maxXZ.ToArray();
-            guide.areaEntrances = into.ToArray();
-            guide.areaExits = outof.ToArray();
-            guide.areaEntranceNames = inNames.ToArray();
-            guide.areaExitNames = outNames.ToArray();
+            foreach (int p in wb.areaParent) parents.Add(p == GuidePortalRoom ? portal : p);
+
+            // The smallest first: where one lies in another's band (the portal room beside the study, a tower level with some
+            // street), it's the smaller one you're in.
+            System.Func<int, float> size = i => (max[i] - min[i]) * (minXZ[i].x > maxXZ[i].x ? 1e7f : (maxXZ[i].x - minXZ[i].x) * (maxXZ[i].y - minXZ[i].y));
+            int[] order = Enumerable.Range(0, min.Count).OrderBy(size).ToArray();
+            guide.areaMinY = order.Select(i => min[i]).ToArray();
+            guide.areaMaxY = order.Select(i => max[i]).ToArray();
+            guide.areaMinXZ = order.Select(i => minXZ[i]).ToArray();
+            guide.areaMaxXZ = order.Select(i => maxXZ[i]).ToArray();
+            guide.areaEntrances = order.Select(i => into[i]).ToArray();
+            guide.areaExits = order.Select(i => outof[i]).ToArray();
+            System.Func<Transform, Transform> beam = door => door != null && wb.guideBeams.ContainsKey(door) ? wb.guideBeams[door] : null;
+            guide.areaEntranceBeams = guide.areaEntrances.Select(beam).ToArray();
+            guide.areaExitBeams = guide.areaExits.Select(beam).ToArray();
+            guide.areaEntranceNames = order.Select(i => inNames[i]).ToArray();
+            guide.areaExitNames = order.Select(i => outNames[i]).ToArray();
+            guide.areaParents = order.Select(i => parents[i] < 0 ? -1 : System.Array.IndexOf(order, parents[i])).ToArray();
+
+            // Every door has to stand where it says it does, or the arrow would lead round in circles.
+            for (int i = 0; i < order.Length; i++)
+            {
+                string name = guide.areaEntranceNames[i];
+                if (guide.areaEntrances[i] == null) { Debug.LogError("[WizardsVRC] The guide has no way in for \"" + name + "\"."); continue; }
+                int stands = GuideAreaAt(guide, guide.areaEntrances[i].position);
+                if (stands != guide.areaParents[i])
+                    Debug.LogError("[WizardsVRC] The guide's way in \"" + name + "\" stands in " + (stands < 0 ? "the castle" : "\"" + guide.areaEntranceNames[stands] + "\"") + ", not where it's meant to.");
+                if (guide.areaExits[i] != null && GuideAreaAt(guide, guide.areaExits[i].position) != i) Debug.LogError("[WizardsVRC] The guide's way out \"" + guide.areaExitNames[i] + "\" isn't in the place it leads out of.");
+            }
+        }
+
+        private const int GuidePortalRoom = -2;
+
+        /// <summary>The guide area a place is in, as QuestGuide sees it (-1: the castle).</summary>
+        private static int GuideAreaAt(QuestGuide guide, Vector3 p)
+        {
+            for (int i = 0; i < guide.areaMinY.Length; i++)
+                if (p.y >= guide.areaMinY[i] && p.y < guide.areaMaxY[i] && (guide.areaMinXZ[i].x > guide.areaMaxXZ[i].x ||
+                    p.x >= guide.areaMinXZ[i].x && p.x <= guide.areaMaxXZ[i].x && p.z >= guide.areaMinXZ[i].y && p.z <= guide.areaMaxXZ[i].y)) return i;
+            return -1;
         }
     }
 }

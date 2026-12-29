@@ -87,6 +87,24 @@ namespace WizardsVRC.EditorTools
                 pages.labelTexts[i] = t;
                 b.SetActive(false);
             }
+            // The dotted line to where your quest leads, and the cross at the end of it.
+            pages.questDots = new RectTransform[60];
+            for (int i = 0; i < pages.questDots.Length; i++)
+            {
+                var dot = Panel(map, "QuestDot" + i, Vector2.zero, new Vector2(15, 15), Color.white);
+                var dotImg = dot.GetComponent<Image>();
+                dotImg.sprite = MapSprite("MapDot.png", Vector4.zero);
+                dotImg.raycastTarget = false;
+                dot.gameObject.SetActive(false);
+                pages.questDots[i] = dot;
+            }
+            var cross = Panel(map, "QuestMarker", Vector2.zero, new Vector2(58, 58), Color.white);
+            var crossImg = cross.GetComponent<Image>();
+            crossImg.sprite = MapSprite("MapQuest.png", Vector4.zero);
+            crossImg.preserveAspect = true;
+            crossImg.raycastTarget = false;
+            cross.gameObject.SetActive(false);
+            pages.questMarker = cross;
             // Your marked location (LocationKeeper), under the you-are-here arrow.
             var mark = Panel(map, "MarkMarker", Vector2.zero, new Vector2(54, 54), Color.white);
             var markImg = mark.GetComponent<Image>();

@@ -95,7 +95,9 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.DungeonArt.cs`, `...DungeonArt.Keep.cs`, `...Mine.cs`, `...Fortress.cs`, `...Siphon.cs`, `...Casino.cs` | **Dungeon looks**: each dungeon's own scenery, one builder per look, each laid out a different way with its own set pieces (a ruined keep from its walls and long axis, a timber mine from the ways through it, an iron fortress from its outline, a siphon works from the distance to the boss's ring, a gilded casino cell by cell). `DungeonArt.cs` measures the dungeon (its cells, the buildings round it, its wall faces, the last boss and the wall behind them) and holds the rules all five keep: standing things within 2.4 m of a wall, floor pieces under 7 cm, overhead pieces 9.6 m up |
 | `Assets/WizardsVRC/Scripts/ConfirmPrompt.cs` | The shared "are you sure?" box. A large dungeon's sigil asks with it before it takes you: dungeons last longer than a street fight and their enemies are harder. Boss towers don't ask |
 | `Assets/WizardsVRC/Scripts/InteractMuter.cs` | Keeps pop-up panels (dialogue, NPC menu, spell trainer, new-spell pop-up, book) clickable: while one is open, clickable colliders between your eyes and it are switched off, so an NPC or door you're standing against can't catch the pointer |
-| `Assets/WizardsVRC/Scripts/QuestNpc.cs` | Zone NPC: click to talk, floating ! / ? quest markers |
+| `Assets/WizardsVRC/Scripts/QuestManager.cs` | The quests themselves: what's in hand and how far, who has something to say to you (one thing per conversation), rewards, the tracker's words, and what the arrow should lead to (see *Quests and finding your way*) |
+| `Assets/WizardsVRC/Scripts/QuestNpc.cs`, `QuestTarget.cs`, `QuestGate.cs` | Zone NPC: click to talk, floating ! / ? quest markers; the things and places quests want you to use or find; doors that wait for a quest |
+| `Assets/WizardsVRC/Scripts/QuestGuide.cs`, `WayFinder.cs`, `Editor/WizardsVRCSceneBuilder.Ways.cs` | **The quest arrow and the lights on the ground**, and the ways they follow: along the road, up the stairs and over the bridges (see *Quests and finding your way*) |
 | `Assets/WizardsVRC/Shaders/PSX.shader` | The world's main shader, styled on PS1 platformers like Spyro: Gouraud lighting per vertex (sun, sky/ground ambient and the four nearest point lights, which the builder makes per-vertex), shadowed sides tinted a cool purple-blue, "hand-painted" vertex colour variation, a little extra saturation, vertex snapping (**WizardsVRC > PSX Shake**: Off / Subtle / Classic PS1 / Strong; players can turn the wobble off for themselves in the book's Settings), partly affine textures, per-vertex fog and 15-bit colour with ordered dither. Each material's *PlayStation 1* and *Spyro style colour* settings can be tuned in the inspector |
 | `Tools/make_street_fx.py` | The sprites for the streets' drifting particles (`Textures/StreetFx`): leaf, petal, smoke puff, butterfly (two frames), bubble and drip, all white so each street tints them |
 | `Tools/make_street_textures.py` | The 64x64 PS1-style ground, wall, building, roof, hedge and tree textures (`Textures/Terrain`, `Textures/Street`), plus metal plates, sand, woven cloth, stage velvet and a chalkboard; each zone's *Texture Style* picks a set, its colours tint them. Plain PSX materials named for stone, wood, metal, cloth, sand, snow and so on wear these automatically (`AutoTexture` in `WizardsVRCSceneBuilder.Castle.cs`, laid out in world space); glowing ones keep the fine speckle |
@@ -112,7 +114,7 @@ inspected via **VRChat SDK > ClientSim > Player Data** (exact menu may differ by
 | `Tools/blender/lay_sounds.py` | **What's heard in the hubs**: which of their things make a sound of their own (clocks, kettles, cauldrons, bees, forges...), which loop, how loud and how far |
 | `Tools/blender/lay_*.py`, `rooms_*.py`, `props_starfall*.py`, `props_archrock*.py`, `props_dorm.py`, `Assets/WizardsVRC/WorldData/Hubs/*.txt` | **The hubs, made in Blender.** The models (`build.py props Starfall`), and the plan that puts them down with their lamps and everything the game needs to know: where you arrive, who stands where, what can be sat on, shut, rung or ridden (`build.py hubs Starfall`, which writes the plan as text, one picture for all its painted pieces, and the zone's map) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubStarfall.cs`, `...HubArchrock.cs`, `...HubBigdig.cs`, `...HubTowns.cs`, `...HubThings.cs`, `...HubFittings.cs` | A builder of its own for each hub: puts the plan in the scene and hangs the game on it. HubThings and HubFittings are what more than one of them has (mirrors, mugs, chimes, dice, swings, boards, signs, seats) |
-| `Assets/WizardsVRC/WorldData/Footing/*.txt`, `Editor/WizardsVRCSceneBuilder.Footing.cs` | **Nobody gets stuck.** What can be stepped off into and not walked out of again, zone by zone: low ledges get a ramp nobody sees, and whoever stands anywhere else on the list for three seconds is carried back to where they last stood well (`LocationKeeper`). Each file is only good for the layout it was made from: after laying a zone out again, build the world, run **WizardsVRC > Find Places With No Way Back** and build once more (the Console says when a file is out of date) |
+| `Assets/WizardsVRC/WorldData/Footing/*.txt`, `Editor/WizardsVRCSceneBuilder.Footing.cs` | **Nobody gets stuck.** What can be stepped off into and not walked out of again, zone by zone: low ledges get a ramp nobody sees, and whoever stands anywhere else on the list for three seconds is carried back to where they last stood well (`LocationKeeper`). Each file is only good for the layout it was made from: after laying a zone out again, build the world, run **WizardsVRC > Walk Every Zone** and build once more (the Console says when a file is out of date). The same files hold the ways the quest arrow follows |
 | `Tools/blender/ways.py`, `ways_ground.py`, `ways_town.py`, `way_*.py`, `props_ways.py`, `Assets/WizardsVRC/WorldData/Streets/*.txt`, `Models/<Zone>` | **The streets, made in Blender.** `ways.py` turns a street's plan (its floors, stairs, bridges, beats) into ground, a paper and a map, and checks it; `ways_ground.py` models the ground, walls, cliffs, rails and bridges; `ways_town.py` puts up the houses and everything small; `clear.py` keeps things off the stairs and out of the walls, `apart.py` keeps surfaces out of each other's planes; one `way_` script for each street (`build.py streets LanternRow`) |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.Streets.cs`, `...StreetMaps.cs` | Builds a street from its paper and hangs the game on it (the tunnel home, people, quest things, fights, the boss's tower, caches, orbs), and draws its page in the book's atlas from its real roads, houses and trees |
 | `Assets/WizardsVRC/Editor/WizardsVRCSceneBuilder.HubPaper.cs`, `...HubMerge.cs`, `...HubLight.cs`, `Shaders/PSXHub.shader` | Reads a hub's plan; merges its thousands of pieces into a mesh or a few for each part of it; works out the sun, the sky and every lamp at every corner, with their shade, once, when the world is built; and draws all that, with its floating, flickering and turning things moved on the GPU |
@@ -326,7 +328,7 @@ free seat (up to the encounter's roster size plus one per extra wizard, four at 
 but only while none of the fight's monsters has been defeated: a defeated monster is never replaced. Tower floors cap a
 solo wizard at two monsters, plus one per extra wizard.
 Bosses fight a solo wizard alone and bring one follower per extra wizard. Finishing the gardens opens the
-**Lantern Row** tunnel (now Lv 4-6: rank 1 wisps and snatchers, never more than two to a fight) and the boss arena pad. The locks are the Street Gates' *Required Quest* in the hub map.
+**Lantern Row** tunnel (now Lv 4-6: rank 1 wisps and snatchers, never more than two to a fight). The locks are the Street Gates' *Required Quest* in the hub map.
 
 After Lantern Row the rest of **World 1 (Starfall Isle)** opens street by street, each through its own tunnel:
 **Tidewatch Docks** (Lv 7-9, smugglers and a spy in the castle), **Kiln Street** (Lv 8-10, the forge and the first
@@ -373,14 +375,43 @@ Every other conversation gets this from its plain lines. The scenes that matter 
 the director follows otherwise, and a model that storyboards a scene without Unity (`Tools/cutscene_model.py`) are in
 [CUTSCENES.md](CUTSCENES.md).
 
+## Quests and finding your way
+
+**The arrow** in front of you, its label (the name, how far it is to walk, and ", up" or ", down" when the way climbs or
+drops) and a line of small lights running ahead along the ground lead to the quest you're tracking, the way you'd walk
+it: down the middle of the road, round the houses, up the stairs and over the bridges. A beam of light stands on the place
+itself. When it's in another area they lead to the door on the way there: the tunnel to that street, a tower's sigil, the
+arch to another world, the lift to a roof. (Into a tunnel the arrow leads all the way through; the beam stands before its
+mouth.) The red cross and dotted line on the book's map show the same way.
+
+- **With no quest in hand** the arrow leads to whoever has the next one for you ("Marla the Candlemaker (new quest)"), and
+  the tracker says who that is; when there's nothing till you've gained a level it says which level that is.
+- **People say one thing at a time.** Click somebody and they take what you've brought them first (the tracked quest
+  before the others), then offer what they have, the lowest level first. After a hand-in their next words follow straight on;
+  one new quest per conversation. A quest you take is the one the arrow's about; click another on the Quests page to track that.
+- **Things you're to use or find** (`QuestTarget`) only count, and only light up, for whoever has the step; what one wizard
+  has used is fresh again for the next one on the same save. Several of a kind are led to nearest first, and if you're
+  already standing in a place you're sent to find, that counts.
+- **A full backpack loses nothing:** a quest's item waits, you're told so, and it's handed over as soon as there's room.
+- **Off:** *Quest arrow* on the book's Settings page, or *Guide arrow* on its Quests page.
+
+How it knows the way: **WizardsVRC > Walk Every Zone** goes everywhere a player could get to in every zone and picks a few
+hundred *spots* per zone, down the middle of its roads first (a street's own map says where those are), and which of them
+can be walked between in a straight line; a metre off the road counts for more than two on it, and so does a walk with no
+room to spare beside it. They're the `s` lines of `WorldData/Footing/<Zone>.txt`. In the game `WayFinder` works out the best
+way from every spot of the zone to a new goal, a little every frame (a second at most; the arrow waits for it), and after
+that only has to look which spot you're at. Lay a zone out again and its file no longer fits: the arrow points straight at things there until
+you've run the walk again (the Console says so when you build).
+
 ## Getting about
 
 There are no portals between the castle and the streets: you walk through tunnels into the mountains round the castle and
 come out of a mountainside in the street (they hand you over out of sight between two bends). Each area's sky shows the
 others where they really lie, so from the castle you can see Sunpetal Gardens over the southern pass and Lantern Row over
 the western one, and from the streets the castle with the Starfall Crystal's beam. The sea round the castle rolls with
-swells and breaks in surf on the island. (The boss arena is still reached by its teleporter pad, and the keep's door
-leads to the Headmaster's office.)
+swells and breaks in surf on the island. (The arena of the *Trial of the School*, the big fight of the main story's first
+chapter, is reached through the **Trial Gate** in the castle's training yard, which wakes when that quest sends you there,
+and the keep's door leads to the Headmaster's office.)
 
 Travel **between worlds** goes through the **portal room**, through the door on the west wall of the Headmaster's study:
 a round chamber with five arches. Starfall Isle's always glows; World 2's lights up once you finish quest 16 and takes

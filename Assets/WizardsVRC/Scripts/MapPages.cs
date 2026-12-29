@@ -11,8 +11,9 @@ namespace WizardsVRC
     /// heading. The parchment tags on a zone map name its exits and landmarks; an exit's tag ("Kiln Street >") opens that
     /// zone's map. World Map shows the zones of this zone's world as floating islands (click one to open it), Next World
     /// steps through the worlds, and Where am I? comes back to the zone you're in. Mark Location and Teleport to Mark
-    /// (LocationKeeper) are along the bottom too, and a blue pin shows where your mark is. What's playing is credited in
-    /// the top corner (MusicDirector fills the label).
+    /// (LocationKeeper) are along the bottom too, and a blue pin shows where your mark is. A red cross marks where your quest
+    /// leads, with a dotted line to it from where you stand, along the way the quest arrow goes. What's playing is credited
+    /// in the top corner (MusicDirector fills the label).
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class MapPages : UdonSharpBehaviour
@@ -35,6 +36,15 @@ namespace WizardsVRC
         public LocationKeeper locations;
         [Tooltip("The pin shown where your mark is (on its zone's map, and on that zone's island on the world map).")]
         public RectTransform markMarker;
+
+        [Header("Your quest")]
+        public QuestManager questManager;
+        public QuestGuide guide;
+        [Tooltip("The cross where your quest leads, and the dots of the line to it.")]
+        public RectTransform questMarker;
+        public RectTransform[] questDots;
+        [Tooltip("How far apart the dots are (px).")]
+        public float dotGap = 26f;
 
         [Header("Maps (filled by the builder): the zones', then the worlds'")]
         public Texture[] maps;
@@ -227,6 +237,7 @@ namespace WizardsVRC
         private void PlaceMarker()
         {
             PlaceMark();
+            PlaceQuest();
             if (hereMarker == null) return;
             bool show = false;
             Vector2 uv = Vector2.zero;
@@ -293,6 +304,91 @@ namespace WizardsVRC
             if (!show) return;
             float w = mapRect != null ? mapRect.rect.width : 1500f, h = mapRect != null ? mapRect.rect.height : 1000f;
             markMarker.anchoredPosition = new Vector2((uv.x - 0.5f) * w, (uv.y - 0.5f) * h);
+        }
+
+        /// <summary>
+        /// The cross where your quest leads. On the map of the place you're in it's where the arrow leads (the objective, or the
+        /// door on the way there), with the dotted line; on another zone's map, the objective itself if it's there; on a world
+        /// map, the island it's on.
+        /// </summary>
+        private void PlaceQuest()
+        {
+            if (questMarker == null) return;
+            bool show = false;
+            Vector2 uv = Vector2.zero;
+            int dots = 0;
+            float w = mapRect != null ? mapRect.rect.width : 1500f, h = mapRect != null ? mapRect.rect.height : 1000f;
+            Transform goal = questManager != null ? questManager.GuideTarget() : null;
+            if (goal != null && _shown >= 0)
+            {
+                int here = CurrentZone();
+                if (guide != null && _shown == here && guide.HasGoal())
+                {
+                    uv = Project(here, guide.Beam());
+                    show = true;
+                    if (guide.IsLed()) dots = DrawWay(here, w, h);
+                }
+                else
+                {
+                    // (In a tower, the study or some such place with no map of its own: at its door.)
+                    Vector3 p = goal.position;
+                    int zone = ZoneAt(p);
+                    for (int guard = 0; guard < 4 && zone < 0 && guide != null; guard++)
+                    {
+                        Transform door = guide.DoorTo(p);
+                        if (door == null) break;
+                        p = door.position;
+                        zone = ZoneAt(p);
+                    }
+                    if (zone >= 0 && zone == _shown && mapProjU != null && zone < mapProjU.Length)
+                    {
+                        uv = Project(zone, p);
+                        show = true;
+                    }
+                    else if (zone >= 0 && IsWorld(_shown) && mapWorld != null && zone < mapWorld.Length && mapWorld[zone] == _shown && mapOnWorld != null && zone < mapOnWorld.Length)
+                    {
+                        uv = mapOnWorld[zone] + new Vector2(-0.018f, 0.03f);   // beside the island's own marker
+                        show = true;
+                    }
+                }
+            }
+            if (show && (uv.x < 0f || uv.x > 1f || uv.y < 0f || uv.y > 1f)) show = false;
+            if (questMarker.gameObject.activeSelf != show) questMarker.gameObject.SetActive(show);
+            if (show) questMarker.anchoredPosition = new Vector2((uv.x - 0.5f) * w, (uv.y - 0.5f) * h);
+            if (questDots == null) return;
+            for (int k = 0; k < questDots.Length; k++)
+                if (questDots[k] != null && questDots[k].gameObject.activeSelf != k < dots) questDots[k].gameObject.SetActive(k < dots);
+        }
+
+        private Vector2 OnPage(int zone, Vector3 p, float w, float h)
+        {
+            Vector2 uv = Project(zone, p);
+            return new Vector2((uv.x - 0.5f) * w, (uv.y - 0.5f) * h);
+        }
+
+        /// <summary>The dotted line along the way ahead (WayFinder.route), from where you stand. How many dots it took.</summary>
+        private int DrawWay(int zone, float w, float h)
+        {
+            WayFinder ways = guide.ways;
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (questDots == null || ways == null || !Utilities.IsValid(me)) return 0;
+            Vector2 a = OnPage(zone, me.GetPosition(), w, h);
+            float next = dotGap * 1.4f;
+            int n = 0;
+            for (int k = 0; k < ways.routeCount && n < questDots.Length; k++)
+            {
+                Vector2 b = OnPage(zone, ways.route[k], w, h);
+                float d = (b - a).magnitude;
+                while (next < d && n < questDots.Length)
+                {
+                    if (questDots[n] != null) questDots[n].anchoredPosition = Vector2.Lerp(a, b, next / d);
+                    n++;
+                    next += dotGap;
+                }
+                next -= d;
+                a = b;
+            }
+            return n;
         }
 
         private void Update()
