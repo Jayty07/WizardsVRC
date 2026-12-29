@@ -8,7 +8,7 @@ import numpy as np
 
 import props_stairs as st
 import props_starfall as sf
-from hublay import Lay
+from hublay import Lay, rot
 from props_starfall import CANOPY, COMMONS, GALLERY, GARDEN, GROTTO, H, HALL, NEST, R_ARC, R_BACK, R_PROM, R_ROOM, UPPER, half, off, pt
 
 SCHOOLS = dict(Fire='#e8542c', Ice='#7cc8f0', Storm='#8a5ce0', Life='#5cb85c', Death='#5a6a62', Myth='#e8c040', Balance='#d0905a')
@@ -310,6 +310,9 @@ def gardens(L):
         a = k * 22.5 + 11; L.put('Starfall/Lilies%d' % (k % 2), pt(43.4 + 3.0 * (k % 2), a, WATER + .01), a, 1.1, Petal=('#ffb0d8', '#ffffff', '#ffe080')[k % 3]); [L.put('Starfall/Koi%d' % ((k + j) % 2), pt(44.2 + .8 * j, a + 5 + 3.1 * j, WATER - .26 - .05 * j), a + 96 + 160 * (j % 2), 1.35, loose=True, name='School') for j in range(3)]
     for k in range(4):
         L.mark('boat', pt(45, k * 90 + 30, WATER), k * 90 + 120, paint=('#ff9ac8', '#8fd0ff', '#ffd070', '#b08aff')[k])
+    for k in range(8):                          # and out of it again, on either bank between every two bridges
+        for r, b, q in ((sf.R_CANAL0, k * 45 + 24.5, -90), (sf.R_CANAL1, k * 45 + 20.5, 90)):
+            p, w = pt(r, b, GARDEN), rot((0, b + q, 0)); L.put('Starfall/BankStair', p, b + q, solid=True); m, t, z = sf.ramped(0, 0, 2.0, -1.45, b + q, 1.6); L.box(p + w @ [.72, -.725 - .15, 1.0], z, turn=t, name='StairWalk')
     L.group = 'Walk'
     for k in range(24):
         a = k * 15 + 7.5

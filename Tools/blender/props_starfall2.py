@@ -174,6 +174,18 @@ def CanalBridge(s):
         quadz(s, [(-4.5, y0, z0), (4.5, y0, z0), (4.5, y1, z1), (-4.5, y1, z1)], 'tstone', (0, -1, 0))
 
 
+@prop(F, 64, ground=None)
+def BankStair(s):
+    """Steps down a bank of the canal into the water, 1.55 wide: a landing level with the bank (y 0) from z -.95 to 0, four treads down along the wall to +z, the bed at -1.45. The wall is on the side of -x; two bollards and a rope on the water's side."""
+    mats(s, 3); D = -1.62
+    for z0, z1, y in [(-.95, .03, 0)] + [(.4 * k, .4 * k + .43, -.29 * (k + 1)) for k in range(4)]:
+        s.box((.68, y - .07, (z0 + z1) / 2), (1.76, .14, z1 - z0 + .04), 'ttrim', bevel=.03); s.box((.67, (y - .12 + D) / 2, (z0 + z1) / 2 - .02), (1.68, y - .12 - D, z1 - z0 - .06), 'tstone')
+    for z, y in ((-.74, 0), (1.42, -1.16)):
+        with s.at((1.40, y, z)):
+            s.lathe([(.15, -.02), (.15, .10), (.10, .18), (.09, .62), (.14, .70), (.14, .80), (.02, .84)], 'ttrim', n=8, crease=30); s.blob((0, .92, 0), (.12, .12, .12), 'gold', n=8, k=5); s.lathe([(.115, .50), (.14, .53), (.14, .58), (.115, .61)], 'gold', n=8)
+    s.tube(bend([(1.40, .55, -.74), (1.40, .02, .10), (1.40, -.42, .72), (1.40, -.61, 1.42)], 9), .04, 'rope', n=5)
+
+
 @prop(F, 16, ground=-999)
 def CanalWater(s):
     """The canal's water, an eighth of the ring (r 42 to 48) at y 0. Slot tile Water."""

@@ -99,7 +99,7 @@ def ground(b, r):
     if r < R_CANAL0:
         return GARDEN, 'pave' if r < 38.5 or avenue(b, r) < 4 else 'grass'
     if r < R_CANAL1:
-        return GARDEN - 2.2, 'bed'
+        return GARDEN - 1.45, 'bed'             # (you can wade in it, head and shoulders out of the water)
     if r < 70.5:
         for c in (112.5, 157.5):                # the training yard and the duelling circle are paved round
             x = np.linalg.norm(pt(r, b) - pt(60, c))

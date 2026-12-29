@@ -15,6 +15,9 @@ namespace WizardsVRC
     ///     mark per character; a new mark replaces the old); teleporting to it is free and works from anywhere outside a
     ///     duel, with a quick fade. A rune ring glows at the mark, and the map shows it. On desktop, Page Down marks and
     ///     End teleports; everyone has the two buttons on the book's Map page.
+    ///   - Nobody stays stuck: the world knows the places you can step off into and not walk out of again (behind a row of
+    ///     houses, on a roof, down a bank). Stand in one for a few seconds and you're carried back to where you last stood
+    ///     well. (Found by WizardsVRC > Find Places With No Way Back.)
     /// </summary>
     [UdonBehaviourSyncMode(BehaviourSyncMode.None)]
     public class LocationKeeper : UdonSharpBehaviour
@@ -47,6 +50,13 @@ namespace WizardsVRC
         public Vector3[] blockedMin;
         public Vector3[] blockedMax;
 
+        [Tooltip("World-space boxes with no way out on foot, place by place: those of safe box i are number snareFrom[i] up to snareFrom[i + 1].")]
+        public Vector3[] snareMin;
+        public Vector3[] snareMax;
+        public int[] snareFrom;
+        [Tooltip("Stand in one this long (seconds) and you're carried back.")]
+        public float snareSeconds = 3f;
+
         [Header("Marking")]
         [Tooltip("Marking costs this share of your maximum mana (%), at least 1.")]
         public int markCostPercent = 10;
@@ -72,6 +82,15 @@ namespace WizardsVRC
         private float _nextRemember;
         private Vector3 _remembered;
         private bool _hasRemembered;
+
+        // Where you've stood lately, a metre or more apart, with a way back from all of them.
+        private Vector3[] _stood = new Vector3[4];
+        private float[] _stoodYaw = new float[4];
+        private int _stoodCount;
+        private float _nextFooting;
+        private Vector3 _lastFooting;
+        private float _snaredSince;
+        private bool _carried;
 
         private bool _travelling;
         private bool _toMark;
@@ -153,6 +172,11 @@ namespace WizardsVRC
             if (_slot < 0) return;
             if (Input.GetKeyDown(markKey)) Mark();
             else if (Input.GetKeyDown(teleportKey)) TeleportToMark();
+            if (Time.time >= _nextFooting)
+            {
+                _nextFooting = Time.time + 0.5f;
+                Footing();
+            }
             if (Time.time < _nextRemember) return;
             _nextRemember = Time.time + Mathf.Max(1f, rememberEvery);
             Remember();
@@ -165,11 +189,72 @@ namespace WizardsVRC
             VRCPlayerApi me = Networking.LocalPlayer;
             if (!Utilities.IsValid(me) || !me.IsPlayerGrounded()) return;
             Vector3 p = me.GetPosition();
-            if (PlaceIndex(p) < 0) return;
+            if (PlaceIndex(p) < 0 || Snared(p)) return;
             if (_hasRemembered && (p - _remembered).sqrMagnitude < 1f) return;
             _remembered = p;
             _hasRemembered = true;
             saveManager.SetPlace(_slot, SaveManager.PLACE_LAST, p, me.GetRotation().eulerAngles.y);
+        }
+
+        // ------------------------------------------------------------------ never stuck
+
+        /// <summary>Is this somewhere nobody could walk out of?</summary>
+        public bool Snared(Vector3 p)
+        {
+            if (snareMin == null || snareMax == null || snareFrom == null || safeMin == null) return false;
+            float x = p.x, y = p.y, z = p.z;
+            for (int i = 0; i < safeMin.Length && i + 1 < snareFrom.Length; i++)
+            {
+                Vector3 a = safeMin[i], b = safeMax[i];
+                if (y < a.y || y > b.y || x < a.x || x > b.x || z < a.z || z > b.z) continue;
+                int end = snareFrom[i + 1];
+                for (int k = snareFrom[i]; k < end; k++)
+                {
+                    a = snareMin[k];
+                    if (y < a.y || x < a.x || z < a.z) continue;
+                    b = snareMax[k];
+                    if (y <= b.y && x <= b.x && z <= b.z) return true;
+                }
+            }
+            return false;
+        }
+
+        private void Footing()
+        {
+            if (snareMin == null || snareMin.Length == 0) return;
+            VRCPlayerApi me = Networking.LocalPlayer;
+            if (Busy() || !Utilities.IsValid(me)) { _snaredSince = 0f; return; }
+            if (!me.IsPlayerGrounded()) return;
+            Vector3 p = me.GetPosition();
+            if (_snaredSince <= 0f && (p - _lastFooting).sqrMagnitude < 0.04f) return;          // (standing still, and well)
+            _lastFooting = p;
+            if (!Snared(p))
+            {
+                _snaredSince = 0f;
+                if (_stoodCount > 0 && (p - _stood[0]).sqrMagnitude < 1f) return;
+                for (int i = _stood.Length - 1; i > 0; i--) { _stood[i] = _stood[i - 1]; _stoodYaw[i] = _stoodYaw[i - 1]; }
+                _stood[0] = p;
+                _stoodYaw[0] = me.GetRotation().eulerAngles.y;
+                if (_stoodCount < _stood.Length) _stoodCount++;
+                return;
+            }
+            if (_snaredSince <= 0f) { _snaredSince = Time.time; return; }
+            if (Time.time - _snaredSince < snareSeconds) return;
+            _snaredSince = 0f;
+            // Not the last place itself, which is the very edge you went over, but the one before; and not one that has
+            // moved on since (a lift's floor). With none of them any good, it's the castle.
+            int pick = -1;
+            for (int i = 1; i < _stoodCount && pick < 0; i++) if (GoodSpot(_stood[i])) pick = i;
+            if (pick < 0 && _stoodCount > 0 && GoodSpot(_stood[0])) pick = 0;
+            bool has = pick >= 0;
+            Vector3 to = has ? _stood[pick] : Vector3.zero;
+            float yaw = has ? _stoodYaw[pick] : 0f;
+            _stoodCount = 0;
+            if (uiAudio != null) uiAudio.PlayDiscovery();
+            if (notifications != null) notifications.PostQuiet(NotificationCenter.KIND_INFO, "Carried back", "There was no way out of there on foot.", 0);
+            _toMark = false;
+            _carried = true;
+            BeginTravel(has, to, yaw, markFadeOut, markFadeIn);
         }
 
         // ------------------------------------------------------------------ mark and teleport
@@ -183,7 +268,7 @@ namespace WizardsVRC
             VRCPlayerApi me = Networking.LocalPlayer;
             if (!Utilities.IsValid(me)) return;
             Vector3 p = me.GetPosition();
-            if (!me.IsPlayerGrounded() || PlaceIndex(p) < 0) { Say("Mark Location", "You can't mark a location here."); return; }
+            if (!me.IsPlayerGrounded() || PlaceIndex(p) < 0 || Snared(p)) { Say("Mark Location", "You can't mark a location here."); return; }
             int cost = Mathf.Max(1, playerState.MaxMana() * Mathf.Max(0, markCostPercent) / 100);
             if (playerState.GetMana() < cost) { Say("Mark Location", "Not enough mana (it takes " + cost.ToString() + ")."); return; }
             playerState.SpendMana(cost);
@@ -233,6 +318,8 @@ namespace WizardsVRC
             if (has && PlaceIndex(pos) < 0) has = false;
             _travelling = false;   // a new arrival overrides whatever was under way
             _toMark = false;
+            _carried = false;
+            _stoodCount = 0;
             BeginTravel(has, pos, yaw, arriveFadeOut, arriveFadeIn);
         }
 
@@ -285,9 +372,11 @@ namespace WizardsVRC
             }
             else if (teleporter != null && fallback != null) teleporter.TeleportTo(fallback);
             // The title stage is done with once you've left it (not before: you're standing on it until now).
-            if (!_toMark && titleScreen != null) titleScreen._Departed();
+            if (!_toMark && !_carried && titleScreen != null) titleScreen._Departed();
+            _carried = false;
             if (Utilities.IsValid(me)) me.Immobilize(false);
             _hasRemembered = false;
+            _stoodCount = 0;
             SendCustomEventDelayedSeconds(nameof(_TravelReveal), 0.6f);
         }
 

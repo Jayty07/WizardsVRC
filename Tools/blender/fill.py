@@ -35,7 +35,7 @@ def size(model):
 
 
 FLAT = ('Rug0', 'Rug1', 'HearthRug0', 'HearthRug1', 'OfficeRug', 'RuneRing0', 'RuneRing1', 'RuneRing2')
-SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'RootStair', 'StairTower', 'SpiralWalk', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
+SKIN = ('Party', 'Dorm', 'Headland', 'Floor', 'CanalWater', 'GrottoWater', 'Spill', 'SeaWall', 'CommonsStair', 'PromStair', 'GrandStair', 'CanalBridge', 'Walls', 'Shell', 'Front', 'Back', 'High', 'Upper', 'Roof', 'Garden', 'Ground', 'Outer', 'Cliff', 'Arcade', 'Rail', 'Tree', 'RootStair', 'BankStair', 'StairTower', 'SpiralWalk', 'Limbs', 'Bough', 'CanopyDeck', 'CrowNest', 'SkyBridge', 'Grotto', 'Gatehouse', 'Causeway', 'SeaWall', 'Turret', 'Keep', 'LanternString', 'Festoon')
 SKIN2 = ('Shell', 'Floor', 'Canyon', 'Desert', 'Arch', 'Falls', 'Steam', 'Well', 'CliffFront', 'CliffNook', 'Chimney', 'HangWalk', 'Crown', 'RopeBridge', 'Gangway', 'BowStage', 'Platform', 'FlagLine', 'PepperLights', 'PaperLine', 'HangLamps', 'LongBanner', 'Carriage', 'RailRun', 'GhostFall', 'Ramada', 'WheelFrame', 'Culvert')          # (Archrock's)
 SKIN3 = ('Shell', 'Floor', 'Shaft', 'Belts', 'CogBody', 'CogRim', 'CogRail', 'CogStay', 'Cables', 'Way0', 'Way1', 'Way2', 'Way3', 'Way4', 'Way5', 'Way6', 'Way7', 'Way8', 'Way9', 'Lake', 'Massif', 'Derrick', 'Drill', 'Hotel', 'Palace', 'Library', 'Glasshouse', 'Hangar', 'Canteen', 'Shop', 'Den', 'Rim', 'Ring',
          'Lift', 'Nest', 'Gallery', 'Sill', 'Jetty', 'Tunnel', 'NeonRibs', 'Needle', 'Wall', 'Fan', 'Spout', 'Gold', 'Vein', 'Bucket', 'Airship', 'Mat', 'Bulbs', 'Pendant', 'Washing', 'Dangle', 'PipeArch', 'MirrorBall', 'SkyTub', 'CapStem', 'Chain', 'ClockHand', 'SongNote')          # (Bigdig's)
@@ -54,6 +54,8 @@ class Space:
         X, Z = np.meshgrid(np.arange(lo[0], hi[0] + .01, step), np.arange(lo[1], hi[1] + .01, step)); P = np.stack([X.ravel(), Z.ravel()], 1); h = [y(x, z) for x, z in P]; ok = np.array([q is not None for q in h]); self.P, self.h = P[ok], np.array([q for q in h if q is not None], float)
         lo3 = np.array([lo[0] - 3, lo[1] - 3]); hi3 = np.array([hi[0] + 3, hi[1] + 3])
         for q in L.items:
+            if q['k'] == 'k' and q['kind'] in ('npc', 'shop', 'professor'):         # (somebody stands there)
+                p = (q['pos'] - o) @ m; self.O.append((p[0], p[2], 1, 0, .5, .5, p[1] - .5, p[1] + 2))
             if q['k'] == 'b' and q['name'] in ('Trunk',) or q['k'] == 'm':
                 p = (q['pos'] - o) @ m
                 if p[0] < lo3[0] or p[0] > hi3[0] or p[2] < lo3[1] or p[2] > hi3[1]:

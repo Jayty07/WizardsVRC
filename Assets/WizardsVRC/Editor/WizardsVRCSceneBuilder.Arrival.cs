@@ -28,6 +28,7 @@ namespace WizardsVRC.EditorTools
         private static void ResetArrival()
         {
             BookLocations = null;
+            _snares.Clear();
             NowPlayingLabels.Clear();
         }
 
@@ -147,6 +148,7 @@ namespace WizardsVRC.EditorTools
             keeper.safeMin = min.ToArray();
             keeper.safeMax = max.ToArray();
             keeper.safeNames = names.ToArray();
+            WireSnares(keeper);
 
             // Not inside a dungeon (its party goes in together by the sigil; you'd be in there on your own).
             var bmin = new List<Vector3>();

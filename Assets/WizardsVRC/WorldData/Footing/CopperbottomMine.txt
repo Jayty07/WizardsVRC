@@ -1,0 +1,3 @@
+# Where somebody could get into in CopperbottomMine and not walk out of again, and what's done about it: r a ramp nobody sees (foot, top), b a box whoever stands in is carried back from (two corners).
+# Written by WizardsVRC > Find Places With No Way Back. It's only good for the layout with this fingerprint:
+h|99f06e901836680a

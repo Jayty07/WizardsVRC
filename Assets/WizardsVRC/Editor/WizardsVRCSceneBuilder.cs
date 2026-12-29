@@ -130,7 +130,7 @@ namespace WizardsVRC.EditorTools
             }
             // Opening/creating a scene unloads assets nothing in it uses, which includes the world data loaded above
             // (Unity then reports those objects as null). Load it again now that the new scene exists.
-            worldData = WorldDataStore.Load();
+            worldData = WorldDataStore.Load(); MockHooksX.Only(worldData.zones);
             MeasureHaze(worldData);
             Lap("setup");
 
@@ -441,7 +441,7 @@ namespace WizardsVRC.EditorTools
             // First a last look over the scenery while every block is still its own object: faces that flicker against
             // each other are moved apart, buried signs and banners pushed out, floating pieces listed
             // (WizardsVRCSceneBuilder.Audit.cs).
-            AuditGeometry(scene, cullAreas);
+            if (MockHooksX.BeforeAudit != null) MockHooksX.BeforeAudit(); AuditGeometry(scene, cullAreas);
             Lap("geometry audit");
             MergeStaticScenery(scene);
             Lap("merging static scenery");

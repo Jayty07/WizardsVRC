@@ -26,9 +26,9 @@ a|Ways18|1024|512|512|512
 a|Ways19|1536|512|512|512
 a|Ways20|2048|512|512|512
 a|Ways21|2560|512|512|512
-a|Ways26|3072|512|512|512
-a|Ways27|3584|512|512|512
-a|Ways32|0|0|512|512
+a|Ways27|3072|512|512|512
+a|Ways28|3584|512|512|512
+a|Ways30|0|0|512|512
 a|Ways33|512|0|512|512
 a|Ways5|1024|0|512|512
 a|Ways6|1536|0|512|512
@@ -2364,7 +2364,7 @@ m|Town/Petal_B|20.52,0.22,-98.762|0,90,0|1.063,1,1|||Stone=Footing;Trim=Beams;Wa
 m|Town/Petal_U0|20.52,4.22,-98.762|0,90,0|1.063,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9;Paint=#7ab860
 m|Town/Petal_R2|16.32,7.72,-98.762|0,90,0|1.063,1.063,1.05|||Roof=RoofC;Stone=Footing;Trim=Beams
 b|16.32,4.97,-98.762|0,-90,0|8.501,9.5,8.4|House
-m|Town/Petal_G2|12.128,0.232,-90.542|0,-90,0|1,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
+m|Town/Petal_G2|12.128,0.232,-90.543|0,-90,0|1,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_U1|12.098,4.229,-90.536|0,-90,0|1,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9;Paint=#5aa0c0
 m|Town/Petal_C|16.285,4.238,-86.545|0,0,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|20.512,0.232,-90.48|0,90,0|1,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
@@ -2376,7 +2376,7 @@ m|Town/Petal_B|16.32,0.22,-77.001|0,0,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall
 m|Town/Petal_B|20.52,0.22,-81.759|0,90,0|1.188,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterA;Glass=#ffd080*0.9
 m|Town/Petal_R0|16.32,4.22,-81.759|0,180,0|1.05,1.15,1.188|||Roof=RoofC;Stone=Footing;Trim=Beams;Wall=PlasterA;Glass=#ffd080*0.9
 b|16.32,3.22,-81.759|0,-90,0|9.502,6,8.4|House
-m|Town/Petal_G2|16.829,0.207,-69.535|0,-10.271,0|0.993,1,0.993|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
+m|Town/Petal_G2|16.829,0.207,-69.534|0,-10.271,0|0.993,1,0.993|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_C|16.811,4.247,-69.58|0,-10.271,0|0.993,1,0.993|||Stone=Footing;Trim=Beams;Wall=PlasterB
 m|Town/Petal_B|13.65,0.22,-74.421|0,-100.271,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_U0|13.643,4.22,-74.422|0,-100.271,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9;Paint=#7ab860
@@ -2418,7 +2418,7 @@ m|Town/Petal_B|55.1,0.22,-46.998|0,6.291,0|1.05,1,1|||Stone=Footing;Trim=Beams;W
 m|Town/Petal_C|55.1,4.22,-46.998|0,6.291,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|58.896,0.22,-50.888|0,96.291,0|0.863,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_C|58.896,4.247,-50.888|0,96.291,0|0.863,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
-m|Town/Petal_R1|54.722,7.711,-50.428|0,-83.709,0|0.863,1.05,1.05|||Roof=RoofA;Trim=Beams;Glass=#ffd080*0.9;Paint=#7ab860
+m|Town/Petal_R1|54.722,7.729,-50.428|0,-83.709,0|0.863,1.05,1.05|||Roof=RoofA;Trim=Beams;Glass=#ffd080*0.9;Paint=#7ab860
 b|54.722,4.97,-50.428|0,-83.709,0|6.901,9.5,8.4|House
 m|Town/Petal_G2|41.46,0.22,-36.22|0,-162.768,0|1.029,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_B|46.636,0.22,-33.428|0,107.232,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
@@ -2537,7 +2537,7 @@ m|Town/Petal_B|58.527,-2.78,14.314|0,-82.423,0|1.061,1,1|||Stone=Footing;Trim=Be
 m|Town/Petal_R1|62.691,1.22,13.76|0,-172.423,0|1.05,1.061,1.061|||Roof=RoofA;Trim=Beams;Glass=#ffd080*0.9;Paint=#a07ad0
 b|62.691,0.22,13.76|0,97.577,0|8.486,6,8.4|House
 m|Town/Petal_G0|62.124,-2.78,-4.304|0,113.02,0|0.999,1,0.999|||Roof=RoofB;Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9;Paint=#a07ad0
-m|Town/Petal_C|62.118,1.229,-4.319|0,113.02,0|0.999,1,0.999|||Stone=Footing;Trim=Beams;Wall=PlasterC
+m|Town/Petal_C|62.124,1.229,-4.304|0,113.02,0|0.999,1,0.999|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|59.821,-2.78,1.015|0,23.02,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_C|59.824,1.22,1.021|0,23.02,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|56.697,-2.78,-6.338|0,-156.98,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
@@ -2629,7 +2629,7 @@ m|Town/Petal_B|-55.315,4.72,40.545|0,108.63,0|1.062,1,1|||Stone=Footing;Trim=Bea
 m|Town/Petal_R1|-59.294,8.72,41.887|0,-161.37,0|1.05,1.062,1.062|||Roof=RoofA;Trim=Beams;Glass=#ffd080*0.9;Paint=#5aa0c0
 b|-59.294,7.72,41.887|0,-71.37,0|8.498,6,8.4|House
 m|Town/Petal_G2|-56.537,4.72,59.059|0,-77.731,0|0.987,1,0.987|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
-m|Town/Petal_C|-56.535,8.738,59.067|0,-77.731,0|0.987,1,0.987|||Stone=Footing;Trim=Beams;Wall=PlasterC
+m|Town/Petal_C|-56.539,8.738,59.052|0,-77.731,0|0.987,1,0.987|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|-53.271,4.72,54.31|0,-167.731,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_C|-53.273,8.729,54.303|0,-167.731,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|-51.594,4.72,62.023|0,12.269,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
@@ -2674,7 +2674,7 @@ m|Town/Petal_B|-97.198,4.72,27.98|0,-174.443,0|1.05,1,1|||Stone=Footing;Trim=Bea
 m|Town/Petal_B|-101.016,4.72,32.102|0,-84.443,0|0.931,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_R0|-96.836,8.72,31.696|0,-174.443,0|1.05,1.05,0.931|||Roof=RoofA;Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 b|-96.836,7.72,31.696|0,95.557,0|7.451,6,8.4|House
-m|Town/Petal_G2|-44.406,9.22,76.914|0,8.944,0|1.039,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
+m|Town/Petal_G2|-44.406,9.22,76.915|0,8.944,0|1.039,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_B|-49.165,9.22,73.404|0,-81.056,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_B|-40.955,9.22,72.112|0,98.944,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
 m|Town/Petal_B|-45.714,9.22,68.602|0,-171.056,0|1.039,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterB;Glass=#ffd080*0.9
@@ -2821,7 +2821,7 @@ m|Town/Petal_G2|53.027,13.707,26.095|0,-94.557,0|0.998,1,0.998|||Stone=Footing;T
 m|Town/Petal_U1|53.065,17.72,26.07|0,-94.557,0|0.998,1,0.998|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9;Paint=#e07aa0
 m|Town/Petal_C|57.57,17.729,22.417|0,175.443,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|56.935,13.72,30.381|0,-4.557,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
-m|Town/Petal_C|56.934,17.729,30.39|0,-4.557,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
+m|Town/Petal_C|56.934,17.729,30.389|0,-4.557,0|1.05,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC
 m|Town/Petal_B|61.439,13.72,26.737|0,85.443,0|0.998,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9
 m|Town/Petal_U0|61.439,17.72,26.737|0,85.443,0|0.998,1,1|||Stone=Footing;Trim=Beams;Wall=PlasterC;Glass=#ffd080*0.9;Paint=#e07aa0
 m|Town/Petal_R1|57.252,21.22,26.403|0,-94.557,0|0.998,1.05,1.05|||Roof=RoofC;Trim=Beams;Glass=#ffd080*0.9;Paint=#e07aa0
@@ -3165,7 +3165,7 @@ m|Green/BushBloom0|31.614,0.22,-71.688|0,144.085,0|1.094,1.094,1.094|b0.9||Petal
 m|Green/Flowers0|36.746,0.22,-66.52|0,163.101,0|1.082,1.082,1.082|||Petal=#c08aff
 m|Street/Skep|32.783,0.22,-66.92|0,-11.299,0|1.054,1.054,1.054|b0.9||
 m|Castle/FlowerBed0|22.86,0.22,-37.931|0,129.037,0|0.8,0.8,0.8|b0.9||Petal=#ff6a7a
-m|Starfall/VegBed1|25.36,0.22,-36.531|0,-167.271,0|0.934,0.934,0.934|b0.9||
+m|Starfall/VegBed1|25.265,0.22,-36.725|0,-167.271,0|0.934,0.934,0.934|b0.9||
 m|Green/BushBloom0|1.06,0.22,-41.934|0,-115.393,0|1.001,1.001,1.001|b0.9||Petal=#ff9a5a
 m|Green/BushBloom0|3.039,0.22,-42.276|0,21.031,0|0.971,0.971,0.971|b0.9||Petal=#ff8ab0
 m|Street/Skep|3.066,0.22,-40.278|0,-166.023,0|0.926,0.926,0.926|b0.9||
@@ -3364,7 +3364,7 @@ m|Green/Flowers1|14.975,18.22,43.359|0,64.765,0|1.064,1.064,1.064|||Petal=#ff8ab
 m|Land/Tree4|-36.756,11,22.554|0,-179.432,0|0.736,0.736,0.736|b0.25||
 m|Castle/FlowerBed0|-39.858,11,20.846|0,-3.348,0|0.8,0.8,0.8|b0.9||Petal=#ff9a5a
 m|Green/HedgeMound1|-43.405,11,20.045|0,14.863,0|0.986,0.986,0.986|b0.9||
-m|Starfall/VegBed0|-32.266,11,29.645|0,-85.485,0|1.055,1.055,1.055|b0.9||Petal=#ff8ab0
+m|Starfall/VegBed0|-32.436,11,29.658|0,-85.485,0|1.055,1.055,1.055|b0.9||Petal=#ff8ab0
 m|Starfall/VegBed1|-37.466,11,20.045|0,-20.78,0|0.944,0.944,0.944|b0.9||
 m|Green/BushBloom0|-41.087,11,18.873|0,25.858,0|1.035,1.035,1.035|b0.9||Petal=#ff9a5a
 m|Street/Skep|-38.651,11,22.827|0,-39.226,0|0.964,0.964,0.964|b0.9||
@@ -3922,7 +3922,7 @@ m|Land/Birch0|-39.576,3,-113.723|0,76.24,0|1.391,1.352,1.391|||Leaf=LeavesB;Bark
 m|Land/Tree3|-81.811,14.72,124.28|0,-3.445,0|1.317,1.301,1.317|||Leaf=LeavesB;Bark=Bark
 m|Land/Tree3|39.816,3,-96.561|0,-94.135,0|1.428,1.397,1.428|||Leaf=LeavesC;Bark=Bark
 m|Land/Tree4|114.538,9.22,86.553|0,-85.458,0|1.113,1.22,1.113|||Leaf=LeavesB;Bark=Bark
-m|Land/Tree2|-45.754,4.72,62.86|0,18.636,0|1.098,1.04,1.098|||Leaf=Leaves;Bark=Bark
+m|Land/Tree2|-45.796,4.72,63.373|0,18.636,0|1.098,1.04,1.098|||Leaf=Leaves;Bark=Bark
 m|Land/Tree1|49.542,6.4,-139.695|0,-142.223,0|1.034,0.934,1.034|||Leaf=LeavesC;Bark=Bark
 m|Land/Tree0|25.156,12.22,136.267|0,-144.326,0|0.848,1.007,0.848|||Leaf=Leaves;Bark=Bark
 m|Land/Tree3|-118.841,7.72,47.775|0,-73.164,0|1.16,1.265,1.16|||Leaf=Leaves;Bark=Bark
@@ -4015,7 +4015,7 @@ m|Land/Tree0|68.514,-2.78,87.587|0,12.768,0|1.351,1.446,1.351|||Leaf=LeavesB;Bar
 m|Land/Birch0|-1.148,19.22,164.344|0,-62.431,0|1.434,1.506,1.434|||Leaf=Leaves;Bark=Bark
 m|Land/Tree0|33.553,6.4,-174.335|0,-161.255,0|1.071,1.002,1.071|||Leaf=LeavesB;Bark=Bark
 m|Land/Tree0|-59.32,9.22,119.88|0,-100.732,0|1.003,1.133,1.003|||Leaf=Leaves;Bark=Bark
-m|Land/Tree2|103.666,3,-58.913|0,18.212,0|0.822,0.845,0.822|||Leaf=LeavesB;Bark=Bark
+m|Land/Tree2|103.553,3,-59.062|0,18.212,0|0.822,0.845,0.822|||Leaf=LeavesB;Bark=Bark
 m|Land/Tree2|-104.514,4.72,32.813|0,59.221,0|1.228,1.276,1.228|||Leaf=Leaves;Bark=Bark
 m|Land/Tree0|48.98,6.4,-94.012|0,122.06,0|1.13,1.309,1.13|||Leaf=LeavesB;Bark=Bark
 m|Land/Tree2|117.241,9.22,91.666|0,-169.014,0|1.414,1.664,1.414|||Leaf=LeavesC;Bark=Bark

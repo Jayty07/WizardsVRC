@@ -45,10 +45,10 @@ a|Ways20|2048|1536|512|512
 a|Ways21|2560|1536|512|512
 a|Ways22|3072|1536|512|512
 a|Ways23|3584|1536|512|512
-a|Ways25|0|1024|512|512
-a|Ways28|512|1024|512|512
+a|Ways26|0|1024|512|512
+a|Ways29|512|1024|512|512
 a|Ways3|1024|1024|512|512
-a|Ways31|1536|1024|512|512
+a|Ways32|1536|1024|512|512
 a|Ways34|2048|1024|512|512
 a|Ways4|2560|1024|512|512
 a|Ways9|3072|1024|512|512
@@ -1883,7 +1883,7 @@ m|Town/Pueblo_B|-5.756,0.22,-90.425|0,-6.609,0|0.937,1,1|||Trim=Beams;Wall=Adobe
 m|Town/Pueblo_R0|-5.319,4.22,-94.2|0,83.391,0|0.95,0.95,0.937|||Roof=ReedB;Trim=Beams;Wall=AdobeB;Paint=#6a5aa0
 b|-5.319,3.22,-94.2|0,173.391,0|7.495,6,7.6|House
 m|Town/Pueblo_G0|-12.311,0.22,-98.868|0,167.491,0|0.929,1,0.929|||Stone=Footing;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
-m|Town/Pueblo_U|-12.311,4.012,-98.868|0,167.491,0|0.929,1,0.929|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
+m|Town/Pueblo_U|-12.311,4.175,-98.868|0,167.491,0|0.929,1,0.929|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
 m|Town/Pueblo_C|-9.505,4.22,-94.353|0,77.491,0|0.95,1,1|||Wall=AdobeB
 m|Town/Pueblo_B|-16.763,0.22,-95.963|0,-102.509,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_C|-16.763,4.22,-95.963|0,-102.509,0|0.95,1,1|||Wall=AdobeB
@@ -1895,13 +1895,13 @@ m|Town/Pueblo_G1|-17.998,0.22,-101.29|0,142.991,0|0.616,1,0.616|||Trim=Beams;Wal
 m|Town/Pueblo_B|-18.319,0.22,-96.773|0,52.991,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_B|-22.252,0.22,-99.738|0,-127.009,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_B|-22.573,0.22,-95.221|0,-37.009,0|0.616,1,1|||Trim=Beams;Wall=AdobeB
-m|Town/Pueblo_R2|-20.294,4.218,-98.244|0,52.991,0|0.95,0.95,0.616|||Roof=ReedB;Wall=AdobeB
+m|Town/Pueblo_R2|-20.285,4.22,-98.256|0,52.991,0|0.95,0.95,0.616|||Roof=ReedB;Wall=AdobeB
 b|-20.285,3.22,-98.256|0,142.991,0|4.926,6,7.6|House
 m|Town/Pueblo_G2|-21.388,0.22,-104.901|0,121.494,0|0.614,1,0.614|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
 m|Town/Pueblo_B|-23.347,0.22,-100.824|0,31.494,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_B|-25.911,0.22,-105.009|0,-148.506,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_B|-27.869,0.22,-100.931|0,-58.506,0|0.614,1,1|||Trim=Beams;Wall=AdobeB
-m|Town/Pueblo_R2|-24.641,4.218,-102.908|0,31.494,0|0.95,0.95,0.614|||Roof=ReedA;Wall=AdobeB
+m|Town/Pueblo_R2|-24.629,4.22,-102.916|0,31.494,0|0.95,0.95,0.614|||Roof=ReedA;Wall=AdobeB
 b|-24.629,3.22,-102.916|0,121.494,0|4.908,6,7.6|House
 m|Town/Pueblo_G2|-19.996,0.22,-120.895|0,48.746,0|0.861,1,0.861|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#e0b050
 m|Town/Pueblo_B|-25.123,0.22,-120.812|0,-41.254,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
@@ -1926,7 +1926,7 @@ m|Town/Pueblo_B|10.867,0.22,-131.048|0,177.001,0|0.999,1,1|||Trim=Beams;Wall=Ado
 m|Town/Pueblo_R2|10.668,4.22,-127.253|0,-92.999,0|0.95,0.999,0.999|||Roof=ReedB;Wall=AdobeA
 b|10.668,3.22,-127.253|0,-2.999,0|7.988,6,7.6|House
 m|Town/Pueblo_G2|41.653,0.22,-129.711|0,42.525,0|0.897,1,0.897|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#4a78b0
-m|Town/Pueblo_U|41.653,4.013,-129.711|0,42.525,0|0.897,1,0.897|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#4a78b0
+m|Town/Pueblo_U|41.653,4.177,-129.711|0,42.525,0|0.897,1,0.897|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#4a78b0
 m|Town/Pueblo_B|36.44,0.22,-130.086|0,-47.475,0|0.95,1,1|||Trim=Beams;Wall=AdobeA
 m|Town/Pueblo_C|36.44,4.22,-130.086|0,-47.475,0|0.95,1,1|||Wall=AdobeA
 m|Town/Pueblo_B|41.729,0.22,-134.936|0,132.525,0|0.95,1,1|||Trim=Beams;Wall=AdobeA
@@ -1936,7 +1936,7 @@ m|Town/Pueblo_C|36.516,4.22,-135.312|0,-137.475,0|0.897,1,1|||Wall=AdobeA
 m|Town/Pueblo_R0|39.084,7.72,-132.511|0,-137.475,0|0.897,0.95,0.95|||Roof=ReedB;Trim=Beams;Wall=AdobeA;Paint=#4a78b0
 b|39.084,4.97,-132.511|0,42.525,0|7.176,9.5,7.6|House
 m|Town/Pueblo_G2|45.262,0.22,-135.128|0,72.077,0|0.788,1,0.788|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#c86a4a
-m|Town/Pueblo_C|45.262,4.021,-135.128|0,72.077,0|0.788,1,0.788|||Wall=AdobeA
+m|Town/Pueblo_C|45.262,4.185,-135.128|0,72.077,0|0.788,1,0.788|||Wall=AdobeA
 m|Town/Pueblo_B|42.122,0.22,-132.829|0,-17.923,0|0.57,1,1|||Trim=Beams;Wall=AdobeA
 m|Town/Pueblo_C|42.122,4.22,-132.829|0,-17.923,0|0.57,1,1|||Wall=AdobeA
 m|Town/Pueblo_C|44.063,4.22,-138.83|0,162.077,0|0.57,1,1|||Wall=AdobeA
@@ -1950,7 +1950,7 @@ m|Town/Pueblo_B|38.719,0.22,-143.089|0,-97.433,0|0.987,1,1|||Trim=Beams;Wall=Ado
 m|Town/Pueblo_R2|42.487,4.22,-142.597|0,82.567,0|0.987,0.987,0.95|||Roof=ReedA;Wall=AdobeA
 b|42.487,3.22,-142.597|0,82.567,0|7.9,6,7.6|House
 m|Town/Pueblo_G0|48.335,0.22,-148.171|0,59.369,0|0.612,1,0.612|||Stone=Footing;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
-m|Town/Pueblo_U|48.335,3.994,-148.171|0,59.369,0|0.612,1,0.612|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
+m|Town/Pueblo_U|48.335,4.159,-148.171|0,59.369,0|0.612,1,0.612|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
 m|Town/Pueblo_B|43.818,0.22,-148.002|0,-30.631,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_C|43.818,4.22,-148.002|0,-30.631,0|0.95,1,1|||Wall=AdobeB
 m|Town/Pueblo_B|46.312,0.22,-152.213|0,149.369,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
@@ -1960,7 +1960,7 @@ m|Town/Pueblo_C|41.795,4.22,-152.044|0,-120.631,0|0.612,1,1|||Wall=AdobeB
 m|Town/Pueblo_R1|45.049,7.717,-150.081|0,149.369,0|0.95,0.95,0.612|||Roof=ReedA;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9
 b|45.065,4.97,-150.107|0,59.369,0|4.894,9.5,7.6|House
 m|Town/Pueblo_G0|77.769,0.22,-138.084|0,-96.696,0|0.988,1,0.988|||Stone=Footing;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
-m|Town/Pueblo_U|77.769,3.986,-138.084|0,-96.696,0|0.988,1,0.988|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
+m|Town/Pueblo_U|77.769,4.149,-138.084|0,-96.696,0|0.988,1,0.988|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
 m|Town/Pueblo_B|82.003,0.22,-141.566|0,173.304,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_C|82.003,4.22,-141.566|0,173.304,0|0.95,1,1|||Wall=AdobeB
 m|Town/Pueblo_B|81.082,0.22,-133.716|0,-6.696,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
@@ -1970,7 +1970,7 @@ m|Town/Pueblo_C|85.317,4.22,-137.198|0,83.304,0|0.988,1,1|||Wall=AdobeB
 m|Town/Pueblo_R1|81.495,7.712,-137.647|0,83.304,0|0.988,0.988,0.95|||Roof=ReedB;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9
 b|81.543,4.97,-137.641|0,-96.696,0|7.904,9.5,7.6|House
 m|Town/Pueblo_G1|75.209,0.22,-131.164|0,-124.225,0|0.856,1,0.856|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#6a5aa0
-m|Town/Pueblo_U|75.209,3.873,-131.164|0,-124.225,0|0.856,1,0.856|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#6a5aa0
+m|Town/Pueblo_U|75.209,4.029,-131.164|0,-124.225,0|0.856,1,0.856|||Trim=Beams;Wall=AdobeA;Glass=#ffd080*0.9;Paint=#6a5aa0
 m|Town/Pueblo_B|80.277,0.22,-131.858|0,145.775,0|0.95,1,1|||Trim=Beams;Wall=AdobeA
 m|Town/Pueblo_C|80.277,4.22,-131.858|0,145.775,0|0.95,1,1|||Wall=AdobeA
 m|Town/Pueblo_B|76.424,0.22,-126.195|0,-34.225,0|0.95,1,1|||Trim=Beams;Wall=AdobeA
@@ -1980,7 +1980,7 @@ m|Town/Pueblo_U|81.492,4.22,-126.889|0,55.775,0|0.856,1,1|||Trim=Beams;Wall=Adob
 m|Town/Pueblo_R2|78.326,7.714,-128.991|0,55.775,0|0.856,0.95,0.95|||Roof=ReedB;Wall=AdobeA
 b|78.35,4.97,-129.026|0,-124.225,0|6.849,9.5,7.6|House
 m|Town/Pueblo_G2|67.815,0.22,-119.13|0,-118.005,0|1.011,1,1|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
-m|Town/Pueblo_U|67.815,3.923,-119.13|0,-118.005,0|1.011,1,1|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
+m|Town/Pueblo_U|67.815,4.098,-119.13|0,-118.005,0|1.011,1,1|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#6a5aa0
 m|Town/Pueblo_B|73.07,0.22,-120.917|0,151.995,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_C|73.07,4.22,-120.917|0,151.995,0|0.95,1,1|||Wall=AdobeB
 m|Town/Pueblo_B|69.27,0.22,-113.773|0,-28.005,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
@@ -1990,7 +1990,7 @@ m|Town/Pueblo_C|74.525,4.22,-115.561|0,61.995,0|1.011,1,1|||Wall=AdobeB
 m|Town/Pueblo_R0|71.128,7.713,-117.368|0,-118.005,0|1.011,1.011,0.95|||Roof=ReedA;Trim=Beams;Wall=AdobeB;Paint=#6a5aa0
 b|71.17,4.97,-117.345|0,-118.005,0|8.091,9.5,7.6|House
 m|Town/Pueblo_G2|57.126,0.22,-106.611|0,-145.224,0|0.966,1,0.966|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#e0b050
-m|Town/Pueblo_U|57.126,4.042,-106.611|0,-145.224,0|0.966,1,0.966|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#e0b050
+m|Town/Pueblo_U|57.126,4.195,-106.611|0,-145.224,0|0.966,1,0.966|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#e0b050
 m|Town/Pueblo_B|62.466,0.22,-105.692|0,124.776,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_U|62.466,4.22,-105.692|0,124.776,0|0.95,1,1|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#e0b050
 m|Town/Pueblo_C|56.121,4.22,-101.287|0,-55.224,0|0.95,1,1|||Wall=AdobeB
@@ -2003,7 +2003,7 @@ m|Town/Pueblo_B|53.186,0.22,-95.81|0,23.162,0|1.008,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_R1|51.691,4.22,-99.304|0,-66.838,0|0.95,1.008,1.008|||Roof=ReedA;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9
 b|51.691,3.22,-99.304|0,-156.838,0|8.064,6,7.6|House
 m|Town/Pueblo_G0|42.9,0.22,-100.309|0,-164.419,0|0.916,1,0.916|||Stone=Footing;Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
-m|Town/Pueblo_U|42.9,4.021,-100.309|0,-164.419,0|0.916,1,0.916|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
+m|Town/Pueblo_U|42.9,4.195,-100.309|0,-164.419,0|0.916,1,0.916|||Trim=Beams;Wall=AdobeB;Glass=#ffd080*0.9;Paint=#4a78b0
 m|Town/Pueblo_C|47.45,4.22,-97.633|0,105.581,0|0.95,1,1|||Wall=AdobeB
 m|Town/Pueblo_B|40.391,0.22,-95.664|0,-74.419,0|0.95,1,1|||Trim=Beams;Wall=AdobeB
 m|Town/Pueblo_C|40.391,4.22,-95.664|0,-74.419,0|0.95,1,1|||Wall=AdobeB
@@ -2406,7 +2406,7 @@ m|Green/Boulder1|11.27,35.22,126.163|0,-94.441,0|1.019,1.019,1.019|b0.9||
 m|Archrock/GreatCactus0|9.487,35.22,129.098|0,-155.816,0|0.8,0.8,0.8|b0.9||
 m|Green/Boulder0|2.798,35.22,129.353|0,-180,0|0.971,0.971,0.971|b0.9||
 m|Green/Boulder1|-4.604,35.22,129.332|0,-180,0|0.953,0.953,0.953|b0.9||
-m|Green/Crystals1|-9.427,35.351,128.872|0,158.199,0|0.946,0.946,0.946|b0.9||Crystal=#8adcff*1.2
+m|Green/Crystals1|-9.427,35.22,128.872|0,158.199,0|0.946,0.946,0.946|b0.9||Crystal=#8adcff*1.2
 m|Archrock/Scrub0|-10.813,35.22,123.797|0,90,0|0.929,0.929,0.929|||
 m|Green/Agave|-11.055,35.22,117.9|0,90,0|0.966,0.966,0.966|b0.9||
 m|Green/Boulder1|-15.035,35.22,113.701|0,146.913,0|0.964,0.964,0.964|b0.9||

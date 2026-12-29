@@ -237,7 +237,7 @@ def aloft(L):
     L.own('Hall/WhaleShip', pt(66, 250, 50), 340, 1.0, loose=True, name='Whale')
     [L.own('Hall/FlyingCarpet%d' % k, pt(r, b, y), b + 90, 1.0, loose=True, name='Round') for k, (r, b, y) in enumerate(((60, 100, 27), (63, 220, 32), (57, 345, 29)))]
     [L.put('Starfall/Moth0', pt(18 + (k * 7) % 14, k * 47, COMMONS + 3.2 + (k * 5) % 7 * .55), k * 80, 1.4, loose=True, name='Flutter') for k in range(26)]; [L.put('Starfall/Moth0', pt(24 + (k * 11) % 20, k * 61, CANOPY + 3.4 + (k * 5) % 7 * .5), k * 80, 1.4, loose=True, name='Flutter') for k in range(20)]
-    L.group = 'Canal'; [L.own('Hall/CanalBoat%d' % (k * 3 % 5), pt(43.6 + (k * 1.37) % 2.8, k * 18 + 3, ls.WATER + .02), k * 57, 1.0, loose=True, name='Float') for k in range(20)]
+    L.group = 'Canal'; [L.own('Hall/CanalBoat%d' % (k * 3 % 5), pt(43.6 + (k * 1.37) % 2.8, k * 18 + 9, ls.WATER + .02), k * 57, 1.0, loose=True, name='Float') for k in range(20)]
     L.group = 'Commons'; [L.mark('sparks', pt(r, b, COMMONS + .5), 0, r=6, colour=c) for r, b, c in ((8, 0, '#8fd0ff'), (24, 90, '#ffd890'), (24, 270, '#ffb0e8'))]; L.mark('petals', (0, 24, 0), 0, r=36); L.mark('aurora', (0, 30, 0), 0, r=60)
 
 

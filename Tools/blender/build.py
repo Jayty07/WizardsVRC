@@ -547,7 +547,7 @@ def shut(fam, name):
 
 LEAN = ('Starfall', 'Dorm', 'Archrock', 'Bigdig', 'Chasm', 'Keep', 'Pit', 'Fort', 'Siphon', 'Casino', 'Quest', 'Way', 'Spire', 'Dream', 'Place', 'Last', 'Room', 'Green', 'Castle', 'Street', 'Sight', 'Land', 'Crag', 'Ways')          # built by the hundred: no more faces than their size needs, and none nobody can see
 MENDED = ('Dorm', 'Room', 'Starfall', 'Archrock', 'Bigdig', 'Green', 'Street', 'Castle', 'Sight', 'Town', 'Land', 'Far', 'Chasm', 'Quest', 'Way', 'Place', 'Fort', 'Keep', 'Pit', 'Casino', 'Siphon', 'Dream', 'Spire')          # nothing of these may hang in the air either: mend.py brings loose parts up to what holds them
-FINE = {'Hall': (36, float(os.environ.get('THRIFT', 1.3))), 'Dorm': (48, .30)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
+FINE = {'Hall': (36, float(os.environ.get('THRIFT', 1.3))), 'Dorm': (48, 1.2)}          # made to be seen close to: texels a metre, and how thrifty with sides (0: not at all)
 SHARP = {'Ways': 9, 'Keep': 12, 'Pit': 11, 'Fort': 11, 'Siphon': 10, 'Casino': 9, 'Spire': 10}          # the least texels a metre anything there has (up to a picture 512 wide)
 
 

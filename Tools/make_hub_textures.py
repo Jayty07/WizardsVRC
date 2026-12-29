@@ -149,11 +149,17 @@ def Ivy():
 
 
 def Foliage():
-    """Leaves in clumps, nearly white, for the game to tint any season."""
-    im = blank((.50, .47, .56)); r = np.random.default_rng(31)
-    for k in range(120):
-        x, y = r.integers(0, 64, 2); q = r.uniform(3.2, 5.6); g = lerp_(.62, 1.0, k / 120); a = r.uniform(0, math.tau); dx, dy = (X + .5 - x + 32) % 64 - 32, (Y + .5 - y + 32) % 64 - 32; u, v = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a); m = np.abs(v) < q * .52 * np.clip(1 - (u / q) ** 2, 0, 1); e = m & (np.abs(v) > q * .30 * np.clip(1 - (u / q) ** 2, 0, 1)) & (dy > 0); mix(im, (g, g * .97, g * .98), m); mix(im, (g * .78, g * .74, g * .80), e); mix(im, (min(1, g * 1.12),) * 3, m & (np.abs(v) < .6))
-    grain(im, .03); return im
+    """Big plain leaves lying over one another, each with a lit half and a shaded half, nearly white, for the game to tint any season."""
+    im = blank((.46, .43, .52)); r = np.random.default_rng(31); n = 5; step = 64 / n; best = np.full((64, 64), -1e9); v = np.full((64, 64), -1.)
+    for j in range(n):
+        for i in range(n):
+            cx, cy = (i + .5 * (j % 2) + r.uniform(-.22, .22)) * step, (j + .5 + r.uniform(-.18, .18)) * step; q, tone, a = .80 * step * r.uniform(.88, 1.12), r.uniform(-.09, .09), r.uniform(-.8, .8)
+            for k in (-1, 0, 1):
+                dx, dy = (X + .5 - cx + 32) % 64 - 32, Y + .5 - cy - k * 64; u, w = (dy * math.cos(a) + dx * math.sin(a)) / q, (dx * math.cos(a) - dy * math.sin(a)) / q; wide = .62 * np.clip(1 - u, 0, None) ** .75 * np.clip(1 + u, 0, None) ** .5
+                on = (np.abs(u) < 1) & (np.abs(w) < wide) & (-cy - k * 64 > best); v = np.where(on, np.where(w < 0, .88, .72) + tone + .10 * u - np.where(np.abs(w) > wide - 1.3 / q, .14, 0), v); best = np.where(on, -cy - k * 64, best)
+    for g in np.arange(.50, 1.05, .07):
+        mix(im, (min(1, g), min(1, g * .97), min(1, g * .99)), (v >= g - .035) & (v < g + .035))
+    grain(im, .02); return im
 
 
 # ---------------------------------------------------------------- Archrock
@@ -303,8 +309,11 @@ def Lode():
 
 
 def VeinRock():
-    """The rock it runs in: dark, purple in the cracks, gold in the seams."""
-    n = noise(8, 84); im = blank((.40, .31, .36)); shade(im, .72 + .55 * noise(12, 83)); r = np.abs(np.sin(X * math.tau / 64 * 1 + Y * math.tau / 64 * 2 + n * 7)); shade(im, np.where(r < .10, .56, np.where(r < .2, 1.10, 1))); q = np.abs(np.sin(X * math.tau / 64 * 2 - Y * math.tau / 64 + noise(6, 85) * 9)); mix(im, (.96, .70, .26), (q < .07) * .95); mix(im, (1.0, .90, .56), (q < .03) & (noise(16, 86) > .45)); mix(im, (.52, .36, .50), (noise(8, 87) > .66) * .4); grain(im, .10); return im
+    """The rock it runs in: big dark planes, lit from the top left, purple in the cracks, and gold in a few of the seams between them."""
+    r = np.random.default_rng(84); k = 4; P = np.array([((i + .5 + r.uniform(-.38, .38)) * 16, (j + .5 + r.uniform(-.38, .38)) * 16) for j in range(k) for i in range(k)]); wx, wy = X + .5 + 4 * (noise(6, 81) - .5), Y + .5 + 4 * (noise(6, 82) - .5)
+    d = np.array([np.hypot((wx - a + 32) % 64 - 32, (wy - b + 32) % 64 - 32) for a, b in P]); o = np.argsort(d, 0); a, b = o[0], o[1]; e = np.take_along_axis(d, o[1:2], 0)[0] - np.take_along_axis(d, o[:1], 0)[0]
+    tone = r.uniform(.80, 1.22, len(P))[a]; ax, ay = (X + .5 - P[a, 0] + 32) % 64 - 32, (Y + .5 - P[a, 1] + 32) % 64 - 32; im = blank((.37, .28, .36)); shade(im, tone * (1 - .016 * (ax + ay))); shade(im, np.where((e < 3.4) & (ax + ay < 0), 1.20, 1)); mix(im, (.17, .10, .20), np.where(e < 1.5, .85, 0))
+    seam = (np.minimum(a, b) * 31 + np.maximum(a, b) * 17) % 7 < 2; mix(im, (.80, .52, .16), (seam & (e < 3.0)) * 1.0); mix(im, (1.0, .80, .32), (seam & (e < 2.0)) * 1.0); mix(im, (1.0, .93, .56), (seam & (e < .8)) * 1.0); return im
 
 
 def CogTile():

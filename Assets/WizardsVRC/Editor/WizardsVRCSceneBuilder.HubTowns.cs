@@ -148,6 +148,7 @@ namespace WizardsVRC.EditorTools
             wb.MusicArea(z, all, z.displayName);
             wb.safeBounds.Add(all);
             wb.safeNames.Add(z.displayName);
+            LayFooting(root, paper);
             root.gameObject.SetActive(false);
             return true;
         }

@@ -966,17 +966,17 @@ def StarlingPaper(v):
 # ------------------------------------------------------------------ and the tree in the middle of it all
 @floor(98)
 def GreatBark(v):
-    """Old bark, close to: plates of it, split along their length, moss where the rain runs. Its grain goes up."""
-    r = np.random.default_rng(601); P = [((a + .5 * (b % 2) + r.uniform(-.24, .24) + .5) * N / 7, (b + r.uniform(-.3, .3) + .5) * N / 4) for b in range(4) for a in range(7)]; w = 3.2 * np.sin(Y * TAU / N + 2.0) + 2.0 * np.sin(Y * TAU / N * 2 + X * TAU / N); D = []
+    """Old bark, close to: long plates of it, the way it grows, each lit down its left side and dark down its right, and moss where the rain runs. (No grain: at this size it only shimmers.)"""
+    r = np.random.default_rng(601); cols, rows = 6, 2; P = [((a + .5 * (b % 2) + r.uniform(-.18, .18) + .5) * N / cols, (b + r.uniform(-.22, .22) + .5 + .25 * (a % 2)) * N / rows) for b in range(rows) for a in range(cols)]; w = 4.6 * np.sin(Y * TAU / N + 2.0) + 2.2 * np.sin(Y * TAU / N * 2 + X * TAU / N); D = []; U = []
     for x, y in P:
-        dx, dy = off(x, y); dx = (X + w - x + N / 2) % N - N / 2; D.append(np.hypot(dx, dy * .30) + .9 * (noise(16, 602) - .5) * 2)
-    D = np.stack(D); i = D.argmin(0); o = np.partition(D, 1, axis=0); e = (o[1] - o[0]) / 2; T = [np.random.default_rng(k + (0 if over((P[k][0] - 12, P[k][1] - 24, 24, 48)) else 90 * v)).uniform(.86, 1.14) for k in range(28)]; im = np.array([C('#9a7a62') * q for q in T])[i]
-    g = np.sin((X + w) * 1.35 + 2.2 * np.sin(Y * TAU / 64) + 5 * noise(8, 603)); dim(im, 1 + .10 * g); dim(im, .84, g < -.82); mix(im, '#4e3a34', np.clip(2.1 - e, 0, 1) * .92); mix(im, '#33262a', np.clip(1.0 - e, 0, 1)); lip = (e >= 2.1) & (np.roll(e, 1, 1) < 2.1); dim(im, 1.20, lip); dim(im, .86, (e >= 2.1) & (np.roll(e, -1, 1) < 2.1)); m = noise(8, 604) * .6 + noise(32, 605) * .4; mix(im, '#6e8a52', ((m > .66) & (e > 1.4)) * .75); mix(im, '#8aa866', ((m > .72) & (e > 1.4)) * .7)
+        dx, dy = off(x, y); dx = (X + w - x + N / 2) % N - N / 2; D.append(np.hypot(dx, dy * .20) + 1.3 * (noise(8, 602) - .5) * 2); U.append(dx)
+    D = np.stack(D); U = np.stack(U); i = D.argmin(0); o = np.partition(D, 1, axis=0); e = (o[1] - o[0]) / 2; u = np.take_along_axis(U, i[None], 0)[0]; T = [np.random.default_rng(k + (0 if over((P[k][0] - 14, P[k][1] - 40, 28, 80)) else 90 * v)).uniform(.90, 1.10) for k in range(len(P))]; im = np.array([C('#9a7a62') * q for q in T])[i]
+    dim(im, np.interp(u, (-11, -4, 3, 11), (1.22, 1.08, .96, .78))); m = noise(6, 604) + .10 * (noise(16, 605) - .5); mix(im, '#6e8a52', ((m > .78) & (e > 1.6)) * .8); mix(im, '#8aa866', ((m > .85) & (e > 2.4) & (u < 3)) * .75); mix(im, '#5e483c', ((e < 2.4) & (u > 0)) * .9); mix(im, '#3c2c2c', (e < 1.1) * 1.0)
     if v == 1:                                                         # a knot
-        dx, dy = off(66, 60); d = np.hypot(dx, dy * .72); mix(im, '#5a4238', (d < 11) * .9); mix(im, '#a08068', ((d < 11) & (d > 7.6)) * .7); mix(im, '#2a1e22', (d < 4.4) * .95); dim(im, .84, np.abs(d - 13) < 1)
+        dx, dy = off(66, 60); d = np.hypot(dx, dy * .72); mix(im, '#5a4238', (d < 12) * .95); mix(im, '#a08068', ((d < 12) & (d > 8)) * .8); mix(im, '#2a1e22', (d < 5) * .95); dim(im, .84, np.abs(d - 14) < 1.2)
     elif v == 2:                                                       # somebody was here
-        put(im, 'heart', 62, 64, 20, '#c8a684'); put(im, 'star', 62, 63, 7, '#6a4c40', edge=False)
-    grit(im, 60, .07); return im
+        dx, dy = off(62, 64); hx, hy = dx / 9.0, -dy / 9.0 + .1; h = (hx * hx + hy * hy - 1) ** 3 - hx * hx * hy ** 3; mix(im, '#5a4238', (h < .9) * .9); mix(im, '#d0ae8c', (h < 0) * 1.0); put(im, 'star', 62, 63, 9, '#6a4c40', edge=False)
+    return im
 
 
 # ------------------------------------------------------------------ overhead

@@ -31,7 +31,7 @@ def clump(s, c, r, mat, bone=None, seed=0, n=13, tips=None, flat=.86, tip=1.30, 
     with s.at(c, bone=bone):
         s.blob((0, 0, 0), (r * 1.04, r * flat, r * 1.04), mat, n=9, k=5, shape=f, crease=60); n = max(4, n // 2)         # (big flat facets and a few fat leaves)
         for k in range(n):
-            a = k * 2.39996 + q.uniform(-.2, .2); u = math.asin(-.34 + 1.16 * ((k * .618) % 1)); p = on(a, u); d = p / np.linalg.norm(p); petal(s, p * .90, on(a + q.uniform(-.18, .18), u - .50) * (tip - .08) * q.uniform(.96, 1.06), r * wide, tips or mat, up=d, dip=-r * .06)
+            a = k * 2.39996 + q.uniform(-.2, .2); u = math.asin(-.34 + 1.16 * ((k * .618) % 1)); p = on(a, u); d = p / np.linalg.norm(p); petal(s, p * .74, on(a + q.uniform(-.18, .18), u - .50) * (tip - .08) * q.uniform(.96, 1.06), r * wide, tips or mat, up=d, dip=-r * .06)
     return lambda a, u, k=.97: c + on(a, u) * k
 
 
@@ -59,7 +59,7 @@ def CastleTree(s, i):
         trunk(s, P, R, 5 + i % 2, .85, i); top = np.array(P[-1]); J = []; SK = []
         for k, (x, y, z, r) in enumerate(B):
             j = sway(s, 'Bough%d' % k, top - [0, .35, 0], k, 1.6 if k == 0 else 2.6); c = np.array([x, y, z]); J.append(j); m = (top + c) / 2 + [0, -.18, 0]; s.tube([top - [0, .30, 0], m, c - [0, r * .35, 0]], [R[-1] * .85, R[-1] * .55, R[-1] * .3], 'barkx', n=7, crease=70, bone=j); SK.append(clump(s, c, r, 'lf', j, i * 10 + k, 14, 'tp'))
-        at = lambda k, a, u: SK[k](a, u)
+        at = lambda k, a, u: SK[k](a, u, .89)                           # (in among the leaves: the lump is cut flat, and lies in from its own roundness)
         if i in (0, 6):                                                 # fruit
             s.paint('fru', 'glaze', C('#e0302a' if i == 0 else '#ff9a1a')); [ball(s, at(k, a, u), (.125, .12, .125), 'fru', n=8, k=5, bone=J[k]) for k in range(5) for a, u in ((k * 1.3 + .4, -.35), (k * 1.3 + 2.5, -.10), (k * 1.3 + 4.4, -.30))]
         if i == 0:                                                      # a ladder left against it, a basket, and somebody who's had one already

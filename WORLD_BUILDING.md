@@ -369,6 +369,9 @@ Every zone is culled on each player's own client automatically, so you don't hav
   with `BakeOcclusionOnRebuild` in `WizardsVRCSceneBuilder.Magic.cs`). Only big solid pieces (walls, roofs, rocks) hide
   things; glass, leaves, curtains and small props are occludees only. Rooms and everything behind a hall stop drawing when
   they're out of view.
+- **Find Places With No Way Back** (the WizardsVRC menu) walks everywhere a player could get to in the built world and writes down where
+  they'd be stuck (`WorldData/Footing`): behind houses, on roofs, down banks. The next build lays ramps over the low ledges and has the
+  game carry people back from the rest. Run it again after you change a hub's or a street's layout.
 - **Floating decorations cost no script time.** The hubs' hovering, turning and flickering things are moved on the graphics
   card (`Shaders/PSXHub.shader`); a street's crystals and gems run on Unity's own Animation component (shared clips in
   `Animations/Float`), set to stop while off screen; the hearth fire only flickers while you're within 35 m of it.

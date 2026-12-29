@@ -134,6 +134,8 @@ namespace WizardsVRC.EditorTools
             PlaceHubFolk(root, b);                                  // (what lets a prop turn its head to whoever comes by)
             PokeOut(root);
 
+            LayFooting(root, paper);
+
             // ---- the edges
             Transform bounds = Child(root, "Bounds", Vector3.zero);
             for (int k = 0; k < 32; k++)

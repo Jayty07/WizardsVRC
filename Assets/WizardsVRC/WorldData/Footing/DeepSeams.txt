@@ -1,0 +1,15 @@
+# Where somebody could get into in DeepSeams and not walk out of again, and what's done about it: r a ramp nobody sees (foot, top), b a box whoever stands in is carried back from (two corners).
+# Written by WizardsVRC > Find Places With No Way Back. It's only good for the layout with this fingerprint:
+h|b5db060fa818d7fb
+b|-26.05,-17.13,-19.05|-25.75,-16.18,-18.75
+b|-27.25,-17.13,-18.55|-26.25,-16.18,-17.75
+b|164.75,-1.98,57.25|166.75,-0.03,57.55
+b|167.75,-2.3,58.25|168.25,-1.35,58.75
+b|168.25,-3.89,58.25|168.75,-2.94,58.75
+b|168.75,-5.5,58.25|169.25,-4.55,58.75
+b|169.25,-6.82,58.25|169.75,-5.87,58.75
+b|168.75,-7.08,57.75|169.25,-6.13,58.25
+b|169.25,-8.34,57.75|169.75,-7.39,58.25
+b|168.75,-8.65,57.25|169.25,-7.7,57.75
+b|169.25,-9.88,57.25|169.75,-8.93,57.75
+b|168.75,-10.21,56.75|169.25,-9.26,57.25

@@ -156,37 +156,39 @@ def flagstone():
 
 
 def grass():
+    """A lawn in soft patches of near greens, with a tuft here and there and a daisy or two: nothing finer, or it flickers underfoot."""
     r = rng(31)
-    base = 0.42 + 0.25 * fbm(32) + 0.1 * (value_noise(16, 33) - 0.5)
-    v = base.copy()
-    for _ in range(420):                                     # short blades, a pixel wide, leaning a little
+    v = 0.45 + 0.17 * np.clip((0.6 * value_noise(4, 32) + 0.4 * value_noise(7, 33) - 0.28) / 0.44, 0, 1)
+    for _ in range(34):                                      # tufts: a fan of three blades, dark at the root
+        x, y, tall, tone = r.integers(0, N), r.integers(0, N), r.integers(4, 8), r.uniform(-0.03, 0.05)
+        for q in (-1, 0, 1):
+            v[(y + 1) % N, (x + q) % N] = 0.34
+        for lean, short, lit in ((-1, 2, 0.60), (0, 0, 0.68), (1, 1, 0.52)):
+            for k in range(tall - short):
+                v[(y - k) % N, (x + lean + lean * (k > 2)) % N] = lit + tone + 0.02 * k
+    for _ in range(5):                                       # daisies
         x, y = r.integers(0, N, 2)
-        length = r.integers(2, 5)
-        lean = r.choice([-1, 0, 0, 1])
-        shade = r.uniform(0.15, 0.35) * r.choice([-1, 1, 1])
-        for k in range(length):
-            v[(y - k) % N, (x + (lean if k == length - 1 else 0)) % N] += shade * (1 - k / (length + 1))
-    for _ in range(14):                                      # tiny flowers
-        x, y = r.integers(0, N, 2)
-        v[y, x] = 1.0
-        v[(y + 1) % N, x] = 0.85
-    return finish(v, LEAF)
+        for dx, dy, s in ((0, 0, 0.70), (1, 0, 0.98), (-1, 0, 0.98), (0, 1, 0.92), (0, -1, 0.98), (1, 1, 0.38), (0, 2, 0.34)):
+            v[(y + dy) % N, (x + dx) % N] = s
+    return finish(v, LEAF, levels=12, dither=0.9)
 
 
 def forest_floor():
+    """Bare earth in soft patches with a scatter of fallen leaves big enough to be leaves, and a few twigs."""
     r = rng(41)
-    v = 0.3 + 0.22 * fbm(42)
-    for _ in range(170):                                     # fallen leaves
-        x, y = r.integers(0, N, 2)
-        s = r.uniform(0.35, 0.75)
-        for dx, dy in ((0, 0), (1, 0), (0, 1), (-1, 0), (1, 1)):
-            v[(y + dy) % N, (x + dx) % N] = s + (0.15 if dx + dy < 0 else 0)
-        v[(y + 2) % N, (x + 1) % N] = s - 0.25               # shadow under it
-    for _ in range(10):                                      # twigs
-        x, y = r.integers(0, N, 2)
-        for k in range(r.integers(5, 10)):
-            v[(y + k // 3) % N, (x + k) % N] = 0.12
-    return finish(v, EARTH)
+    v = 0.33 + 0.15 * np.clip((0.6 * value_noise(4, 42) + 0.4 * value_noise(7, 43) - 0.28) / 0.44, 0, 1)
+    for _ in range(26):
+        x, y, a, s, tone = r.uniform(0, N), r.uniform(0, N), r.uniform(0, 2 * np.pi), r.uniform(4.2, 5.8), r.uniform(0.50, 0.74)
+        dx, dy = (XX + 0.5 - x + N / 2) % N - N / 2, (YY + 0.5 - y + N / 2) % N - N / 2
+        for ox, oy, shade in ((1.0, 1.0, None), (0, 0, tone)):          # (its shadow, then the leaf: a lit half, a shaded one, its tip pointed)
+            u, w = ((dx - ox) * np.cos(a) + (dy - oy) * np.sin(a)) / s, ((dy - oy) * np.cos(a) - (dx - ox) * np.sin(a)) / s
+            on = (np.abs(u) < 1) & (np.abs(w) < 0.46 * np.clip(1 - u, 0, 2) ** 0.9 * np.clip(1 + u, 0, 2) ** 0.45)
+            v = np.where(on, v - 0.12 if shade is None else shade - 0.15 * (w > 0), v)
+    for _ in range(4):                                       # twigs
+        x, y, run = r.integers(0, N), r.integers(0, N), r.integers(8, 13)
+        for k in range(run):
+            v[(y + k // 3) % N, (x + k) % N] = 0.14
+    return finish(v, EARTH, levels=12, dither=0.9)
 
 
 def dirt():
@@ -305,27 +307,30 @@ def roof_tiles():
     return finish(v, EARTH)
 
 
+def leafage(seed, rows, size, lean=0.55):
+    """Foliage in big plain leaves lying over one another, each with a lit half and a shaded half either side of its rib, and dark where there's none. (Few and broad: a speckle of little ones only flickers at this size.)"""
+    r = rng(seed); step = N / rows; best = np.full((N, N), -1e9); v = 0.20 + 0.10 * value_noise(4, seed + 1)
+    for j in range(rows):
+        for i in range(rows):
+            cx, cy = (i + 0.5 * (j % 2) + r.uniform(-0.22, 0.22)) * step, (j + 0.5 + r.uniform(-0.18, 0.18)) * step
+            q, tone, a = size * step * r.uniform(0.88, 1.12), r.uniform(-0.10, 0.10), r.uniform(-lean, lean)
+            for k in (-1, 0, 1):                              # (its row in the picture above and in the one below)
+                dx, dy = (XX + 0.5 - cx + N / 2) % N - N / 2, YY + 0.5 - cy - k * N
+                u, w = (dy * np.cos(a) + dx * np.sin(a)) / q, (dx * np.cos(a) - dy * np.sin(a)) / q
+                wide = 0.62 * np.clip(1 - u, 0, None) ** 0.75 * np.clip(1 + u, 0, None) ** 0.5
+                on = (np.abs(u) < 1) & (np.abs(w) < wide) & (-cy - k * N > best)                 # (the upper hang over the lower)
+                shade = np.where(w < 0, 0.62, 0.42) + tone + 0.16 * u - np.where(np.abs(w) > wide - 1.3 / q, 0.17, 0)
+                v = np.where(on, shade, v)
+                best = np.where(on, -cy - k * N, best)
+    return v
+
+
 def leaves():
-    r = rng(121)
-    v = 0.18 + 0.1 * fbm(122)
-    for _ in range(330):
-        x, y = r.integers(0, N, 2)
-        s = r.uniform(0.4, 0.9)
-        for dx, dy, k in ((0, 0, 0), (1, 0, 0), (-1, 0, 0), (0, -1, 0.15), (0, 1, -0.2), (1, -1, 0.1)):
-            v[(y + dy) % N, (x + dx) % N] = max(v[(y + dy) % N, (x + dx) % N], s + k)
-    return finish(v, LEAF)
+    return finish(leafage(121, 5, 0.80, 0.8), LEAF, dither=0.5)
 
 
 def hedge():
-    r = rng(131)
-    v = 0.25 + 0.12 * fbm(132)
-    for _ in range(600):
-        x, y = r.integers(0, N, 2)
-        s = r.uniform(0.45, 0.85)
-        v[y, x] = s + 0.12
-        v[(y + 1) % N, x] = s
-        v[y, (x + 1) % N] = s - 0.1
-    return finish(v, LEAF)
+    return finish(leafage(131, 7, 0.80, 0.8), LEAF, dither=0.5)
 
 
 def bark():

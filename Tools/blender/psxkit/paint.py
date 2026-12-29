@@ -256,9 +256,9 @@ def p_wood(t, s):
         fu = u - pid
         gap = np.minimum(fu, 1 - fu) / n
         x = x + np.where(gap < s.get('gap', 0.011), -0.75, np.where(gap < s.get('gap', 0.011) * 2.4, 0.18, 0)) + (cell(pid, 0, 5) - 0.5) * 0.34
-    g = noise(np.stack([along * s.get('gf', 3.2), across * s.get('ga', 46.0), pid * 7.3 + along * 0], 1), 1.0, 6)
-    ring = np.sin(across * 90 + 9 * noise(np.stack([along * 2.0, across * 8.0, along * 0], 1), 1.0, 2))
-    x = x + (g - 0.5) * 0.62 + np.where(ring > 0.82, -0.16, 0)
+    g = noise(np.stack([along * min(1.2, s.get('gf', 1.2)), across * 9.0, pid * 7.3 + along * 0], 1), 1.0, 6)          # (broad long streaks: a grain finer than the texels is only noise)
+    ring = np.abs((across * 3.6 + 0.5 * g + pid * 0.37) % 1 - 0.5)
+    x = x + np.where(g > 0.60, 0.15, np.where(g < 0.38, -0.15, 0)) + np.where(ring < 0.05, -0.17, 0)
     c = np.broadcast_to(s['color'], (len(x), 3)).copy()
     if 'moss' in s:
         c = np.where(((noise(t.P, 6.0, 15) > 0.6) & (t.N[:, 1] > 0.1))[:, None], C(s['moss']), c)
@@ -371,15 +371,16 @@ def p_leaf(t, s):
 
 
 def p_foliage(t, s):
-    """A mass of leaves: clumps of light and dark, light at the top."""
-    f = s.get('freq', 11.0)
-    a, b = noise(t.P, f, 2), noise(t.P, f * 2.3, 5)
-    x = light(t, 0.1, 5.0, 0.3, 0.3, 1.0) + np.where(a > 0.6, 0.35, np.where(a < 0.38, -0.42, 0)) + np.where(b > 0.68, 0.24, np.where(b < 0.3, -0.18, 0))
+    """A mass of leaves: a few broad clumps of light and dark, light at the top and dark underneath."""
+    f = min(5.0, s.get('freq', 11.0) * 0.45)
+    a, b = noise(t.P, f, 2), noise(t.P, f * 2.0, 5)
+    x = light(t, 0.05, 4.0, 0.25, 0.36, 1.0, steps=0) + np.where(a > 0.60, 0.20, np.where(a < 0.38, -0.22, 0)) + np.where(b > 0.68, 0.10, np.where(b < 0.32, -0.08, 0))
+    x = np.round(x / 0.13) * 0.13
     c = np.broadcast_to(s['color'], (len(x), 3)).copy()
     if 'color2' in s:
-        c = np.where((noise(t.P, f * 1.4, 9) > s.get('c2_at', 0.66))[:, None], C(s['color2']), c)
+        c = np.where((x + (noise(t.P, f * 0.7, 9) - 0.5) * 0.8 > (s.get('c2_at', 0.66) - 0.66) + 0.14)[:, None], mix(c, C(s['color2']), 0.8), c)
     if 'blooms' in s:
-        k = noise(t.P, s.get('bloomfreq', 19.0), 13) > s.get('bloom_at', 0.76)
+        k = noise(t.P, min(9.0, s.get('bloomfreq', 19.0)), 13) > s.get('bloom_at', 0.76)
         c = np.where(k[:, None], C(s['blooms']), c); x = np.where(k, 0.2, x)
     return ramp(c, x)
 

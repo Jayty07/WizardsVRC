@@ -415,7 +415,6 @@ def sky(L):
     for k in range(46):                         # lanterns let go
         a, d = r.uniform(0, math.tau), r.uniform(6, 34); R.air('SkyLamp', d * math.sin(a), r.uniform(24, 70), -20 + 1.9 * d * math.cos(a), r.uniform(0, 360), 'Drift', r.uniform(1.0, 1.7), Glow=('#ffb060*1', '#ffd080*1', '#ff9a70*1')[k % 3])
     [R.air('Starfall/BookFlock', x, y, z, a, 'Loop', 1.4) for x, y, z, a in ((16, 28, -40, 90), (-15, 31, 34, 300))]; [R.air('CardFlock', x, y, z, a, 'Loop', 1.5) for x, y, z, a in ((-13, 21, -66, 90), (14, 25, 26, 200))]; [R.air('Starfall/CarpetFly', x, y, z, a, 'Loop', 1.3, Cloth='#c84a3a') for x, y, z, a in ((17, 29, -8, 0), (-15, 26, -26, 180))]
-    [R.air('Starfall/Constel%d' % (k % 5), 170 * math.sin(b), y, 4 + 210 * math.cos(b), math.degrees(b), 'Twinkle', s, Glow='#ffe890*1') for k, (b, y, s) in enumerate(((.2, 104, 14), (1.2, 96, 13), (2.4, 108, 14), (3.4, 94, 14), (4.4, 104, 13), (5.4, 98, 15)))]; [R.air('Starfall/Comet', x, y, z, a, 'Comet', 2.4, Glow='#ffe0c0*1') for x, y, z, a in ((120, 90, 60, 200), (-130, 96, -40, 80))]
     [L.mark('sparks', p, 0, r=q, colour=c) for p, q, c in (((0, 2, NOON), 10, '#8fe0ff'), ((0, 8, -20), 14, '#ffd890'), ((0, 2, RING), 10, '#ffd890'), ((0, LEDGE + 1, -92), 12, '#ffd890'))]; L.mark('aurora', (0, 60, 20), 0, r=70)
 
 

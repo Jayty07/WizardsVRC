@@ -179,7 +179,7 @@ def _boiler(s, w, n):
 SEATS = (_chesterfield, _log, _barrel, _cloud, _forge, _sledge, _wings, _boiler)
 
 
-@prop(F, 128, n=8)
+@prop(F, 128, n=8, thrift=.30)
 def DormSofa(s, i):
     """Seats before the hearth: a settee for two with its back to the door's side, an armchair, something for your feet and a low table, in the style's own way: 0 deep-buttoned, 1 logs and leaves, 2 barrels, 3 cloud, 4 iron and hide, 5 a sledge in furs, 6 velvet wings, 7 riveted copper."""
     dressed(s, i)
